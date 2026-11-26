@@ -1,7 +1,12 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
 import { getStartupBySlug } from "@/lib/queries";
 import { instrumentInputSchema } from "@/lib/validation";
+import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -26,10 +31,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
           ? 0
           : d.shares;
 
+    const id = crypto.randomUUID();
     const db = await getDb();
     const [created] = await db
       .insert(schema.instruments)
       .values({
+        id,
         startupId: startup.id,
         holder: d.holder,
         holderType: d.holderType,
@@ -50,11 +57,35 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         paidToDateInr: d.paidToDateInr,
         accruedYears: d.accruedYears,
         issueDate: d.issueDate ?? null,
-        notes: d.notes ?? null,
+        notes: encryptOptionalField(d.notes ?? null, startup.id, id),
       })
       .returning();
 
-    return NextResponse.json({ instrument: created }, { status: 201 });
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+
+    await appendAuditEntry({
+      startupId: startup.id,
+      startupSlug: startup.slug,
+      actor,
+      action: "instrument.created",
+      resourceType: "instrument",
+      resourceId: id,
+      summary: `Added ${d.kind.toUpperCase()} (${d.series}) for ${d.holder} on ${startup.name}`,
+      metadata: { kind: d.kind, series: d.series, shares: d.shares, investedInr: d.investedInr },
+      silentRealtime: true,
+    });
+    publishGovernanceEvent({
+      type: "instrument.created",
+      startupSlug: startup.slug,
+      summary: `Added ${d.series} (${d.holder}) on ${startup.name}`,
+      actor,
+    });
+
+    return NextResponse.json(
+      { instrument: { ...created!, notes: decryptOptionalField(created!.notes, startup.id, id) } },
+      { status: 201 },
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to create instrument" },

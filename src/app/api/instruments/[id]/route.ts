@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { instrumentPatchSchema } from "@/lib/validation";
+import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -29,13 +33,39 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           ? 0
           : nextShares;
 
+    const nextNotes =
+      parsed.data.notes !== undefined
+        ? encryptOptionalField(parsed.data.notes, existing.startupId, existing.id)
+        : existing.notes;
+
     const [updated] = await db
       .update(schema.instruments)
-      .set({ ...parsed.data, vestedShares: nextVested })
+      .set({ ...parsed.data, vestedShares: nextVested, notes: nextNotes })
       .where(eq(schema.instruments.id, id))
       .returning();
 
-    return NextResponse.json({ instrument: updated });
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+
+    await appendAuditEntry({
+      startupId: existing.startupId,
+      actor,
+      action: "instrument.updated",
+      resourceType: "instrument",
+      resourceId: existing.id,
+      summary: `Updated ${updated!.kind.toUpperCase()} (${updated!.series}) for ${updated!.holder}`,
+      metadata: { shares: updated!.shares, investedInr: updated!.investedInr },
+      silentRealtime: true,
+    });
+    publishGovernanceEvent({
+      type: "instrument.updated",
+      summary: `Updated ${updated!.series} (${updated!.holder})`,
+      actor,
+    });
+
+    return NextResponse.json({
+      instrument: { ...updated!, notes: decryptOptionalField(updated!.notes, updated!.startupId, updated!.id) },
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update instrument" },
@@ -44,12 +74,32 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 }
 
-export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
     const db = await getDb();
     const [deleted] = await db.delete(schema.instruments).where(eq(schema.instruments.id, id)).returning();
     if (!deleted) return NextResponse.json({ error: "Instrument not found" }, { status: 404 });
+
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+
+    await appendAuditEntry({
+      startupId: deleted.startupId,
+      actor,
+      action: "instrument.deleted",
+      resourceType: "instrument",
+      resourceId: deleted.id,
+      summary: `Removed ${deleted.kind.toUpperCase()} (${deleted.series}) for ${deleted.holder}`,
+      metadata: { kind: deleted.kind, series: deleted.series },
+      silentRealtime: true,
+    });
+    publishGovernanceEvent({
+      type: "instrument.deleted",
+      summary: `Removed ${deleted.series} (${deleted.holder})`,
+      actor,
+    });
+
     return NextResponse.json({ deletedId: deleted.id });
   } catch (err) {
     return NextResponse.json(

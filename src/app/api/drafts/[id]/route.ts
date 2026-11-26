@@ -3,6 +3,10 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { patchDraftSchema } from "@/lib/validation";
 import { DISCLAIMER } from "@/lib/drafts";
+import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -31,18 +35,23 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       }
     }
 
-    // Ensure disclaimer cannot be accidentally stripped when editing body
     let nextBody = parsed.data.body ?? existing.body;
     if (parsed.data.body && !parsed.data.body.includes("DRAFT FOR QUALIFIED HUMAN REVIEW")) {
       nextBody = `${DISCLAIMER}\n\n${parsed.data.body}`;
     }
+
+    // Envelope-encrypt reviewNotes with AAD bound to startupId|draftId
+    const nextReviewNotes =
+      parsed.data.reviewNotes !== undefined
+        ? encryptOptionalField(parsed.data.reviewNotes, existing.startupId, existing.id)
+        : existing.reviewNotes;
 
     const [updated] = await db
       .update(schema.drafts)
       .set({
         status: nextStatus,
         reviewer: parsed.data.reviewer !== undefined ? parsed.data.reviewer : existing.reviewer,
-        reviewNotes: parsed.data.reviewNotes !== undefined ? parsed.data.reviewNotes : existing.reviewNotes,
+        reviewNotes: nextReviewNotes,
         title: parsed.data.title ?? existing.title,
         body: nextBody,
         reviewedAt: nextStatus === "reviewed_by_human" ? new Date() : existing.reviewedAt,
@@ -50,7 +59,32 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       .where(eq(schema.drafts.id, id))
       .returning();
 
-    return NextResponse.json({ draft: updated });
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : updated!.reviewer || "demo-workspace";
+
+    await appendAuditEntry({
+      startupId: existing.startupId,
+      actor,
+      action: nextStatus === "reviewed_by_human" ? "draft.human_reviewed" : "draft.updated",
+      resourceType: "draft",
+      resourceId: existing.id,
+      summary: `Draft "${updated!.title}" moved to status "${nextStatus}"${updated!.reviewer ? ` by ${updated!.reviewer}` : ""}`,
+      metadata: { status: nextStatus, reviewerPresent: Boolean(updated!.reviewer), reviewNotesEncrypted: Boolean(nextReviewNotes) },
+      silentRealtime: true,
+    });
+    // Strictly never publish decrypted reviewNotes over SSE
+    publishGovernanceEvent({
+      type: "draft.updated",
+      summary: `Draft "${updated!.title}" status → ${nextStatus}`,
+      actor,
+    });
+
+    return NextResponse.json({
+      draft: {
+        ...updated!,
+        reviewNotes: decryptOptionalField(updated!.reviewNotes, updated!.startupId, updated!.id),
+      },
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update draft" },
@@ -59,12 +93,27 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 }
 
-export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
     const db = await getDb();
     const [deleted] = await db.delete(schema.drafts).where(eq(schema.drafts.id, id)).returning();
     if (!deleted) return NextResponse.json({ error: "Draft not found" }, { status: 404 });
+
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    await appendAuditEntry({
+      startupId: deleted.startupId,
+      actor,
+      action: "draft.deleted",
+      resourceType: "draft",
+      resourceId: deleted.id,
+      summary: `Deleted secretarial draft "${deleted.title}"`,
+      metadata: { type: deleted.type },
+      silentRealtime: true,
+    });
+    publishGovernanceEvent({ type: "draft.deleted", summary: `Deleted draft "${deleted.title}"`, actor });
+
     return NextResponse.json({ deletedId: deleted.id });
   } catch (err) {
     return NextResponse.json(

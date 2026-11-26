@@ -1,0 +1,82 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { verifyCsrfOrigin } from "@/lib/security/csrf";
+import { checkRateLimit, rateLimitHeaders } from "@/lib/security/rate-limit";
+import { metrics } from "@/lib/resilience/metrics";
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=()",
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+};
+
+function getClientIp(req: NextRequest): string {
+  const fwd = req.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0]!.trim();
+  return req.headers.get("x-real-ip") ?? "127.0.0.1";
+}
+
+export function proxy(req: NextRequest) {
+  const requestId = req.headers.get("x-request-id") || crypto.randomUUID();
+  const pathname = req.nextUrl.pathname;
+
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-request-id", requestId);
+
+  const attachCommon = (res: NextResponse) => {
+    res.headers.set("x-request-id", requestId);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+      if (!res.headers.has(k)) res.headers.set(k, v);
+    }
+    return res;
+  };
+
+  if (pathname.startsWith("/api/")) {
+    // 1. Strict Same-Origin CSRF enforcement on mutating API calls
+    const csrf = verifyCsrfOrigin(req);
+    if (!csrf.allowed) {
+      metrics.incSecurityBlock("csrf_origin");
+      metrics.incHttp(pathname, 403);
+      return attachCommon(
+        NextResponse.json(
+          { error: "Cross-origin mutating request rejected by CSRF protection", detail: csrf.reason },
+          { status: 403 },
+        ),
+      );
+    }
+
+    // 2. Sliding-window rate limiting (exempt SSE stream & health probes from tight buckets)
+    const isProbe = pathname.startsWith("/api/health") || pathname === "/api/metrics" || pathname === "/api/stream";
+    if (!isProbe) {
+      const ip = getClientIp(req);
+      const isAuth = pathname.startsWith("/api/auth/");
+      const limitCfg = isAuth
+        ? { limit: Number(process.env.RATE_LIMIT_AUTH_PER_MIN ?? 30), windowMs: 60_000 }
+        : { limit: Number(process.env.RATE_LIMIT_API_PER_MIN ?? 240), windowMs: 60_000 };
+      const rl = checkRateLimit(`${isAuth ? "auth" : "api"}:${ip}`, limitCfg);
+      const rlHeaders = rateLimitHeaders(rl);
+      if (!rl.allowed) {
+        metrics.incSecurityBlock("rate_limit");
+        metrics.incHttp(pathname, 429);
+        const res = NextResponse.json(
+          { error: "Rate limit exceeded. Please slow down and retry after the reset window." },
+          { status: 429, headers: rlHeaders },
+        );
+        return attachCommon(res);
+      }
+      metrics.incHttp(pathname, 200);
+      const res = NextResponse.next({ request: { headers: requestHeaders } });
+      for (const [k, v] of Object.entries(rlHeaders)) res.headers.set(k, v);
+      return attachCommon(res);
+    }
+  }
+
+  return attachCommon(NextResponse.next({ request: { headers: requestHeaders } }));
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

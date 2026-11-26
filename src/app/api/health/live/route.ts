@@ -1,0 +1,13 @@
+import { NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
+
+export function GET() {
+  return NextResponse.json({
+    ok: true,
+    status: "alive",
+    service: "india-captable-governance",
+    uptimeSec: Math.floor(process.uptime()),
+    ts: new Date().toISOString(),
+  });
+}

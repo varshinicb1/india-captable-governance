@@ -3,6 +3,9 @@ import { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
 import { getStartupBySlug, linkState, ROLE_META } from "@/lib/queries";
 import { createLinkSchema } from "@/lib/validation";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -40,6 +43,28 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         expiresAt,
       })
       .returning();
+
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+
+    await appendAuditEntry({
+      startupId: startup.id,
+      startupSlug: startup.slug,
+      actor,
+      action: "dataroom.link_created",
+      resourceType: "share_link",
+      resourceId: created!.id,
+      summary: `Created ${roleLabel} data-room link for "${d.recipientLabel}" (${d.expiresInDays}d) on ${startup.name}`,
+      metadata: { role: d.role, expiresAt: expiresAt.toISOString(), scopedDocument: Boolean(d.documentId) },
+      silentRealtime: true,
+    });
+    // Strictly omit raw share token from SSE broadcast
+    publishGovernanceEvent({
+      type: "link.created",
+      startupSlug: startup.slug,
+      summary: `Created ${roleLabel} link for ${d.recipientLabel} on ${startup.name}`,
+      actor,
+    });
 
     return NextResponse.json({ link: { ...created!, state: linkState(created!) } }, { status: 201 });
   } catch (err) {

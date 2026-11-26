@@ -1,9 +1,13 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
 import { getStartupBySlug } from "@/lib/queries";
 import { renderDraft } from "@/lib/drafts";
 import { polishDraft } from "@/lib/ai";
 import { createDraftSchema } from "@/lib/validation";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -36,10 +40,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       generator = polished.generator;
     }
 
+    const draftId = crypto.randomUUID();
     const db = await getDb();
     const [created] = await db
       .insert(schema.drafts)
       .values({
+        id: draftId,
         startupId: startup.id,
         type: parsed.data.type,
         title: rendered.title,
@@ -49,6 +55,27 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         status: "draft",
       })
       .returning();
+
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+
+    await appendAuditEntry({
+      startupId: startup.id,
+      startupSlug: startup.slug,
+      actor,
+      action: "draft.created",
+      resourceType: "draft",
+      resourceId: draftId,
+      summary: `Generated secretarial draft "${rendered.title}" (${parsed.data.type}) for ${startup.name}`,
+      metadata: { type: parsed.data.type, generator, humanReviewRequired: true },
+      silentRealtime: true,
+    });
+    publishGovernanceEvent({
+      type: "draft.created",
+      startupSlug: startup.slug,
+      summary: `Generated draft "${rendered.title}" on ${startup.name}`,
+      actor,
+    });
 
     return NextResponse.json({ draft: created }, { status: 201 });
   } catch (err) {
