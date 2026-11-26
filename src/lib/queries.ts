@@ -1,8 +1,11 @@
 import { asc, desc, eq } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { schema, withReadFailover } from "@/db";
 import type { Instrument } from "@/lib/domain/types";
 import { buildCapTable } from "@/lib/domain/captable";
 import { linkState, ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
+import { decryptOptionalField, getEncryptionPosture, isEncryptedValue } from "@/lib/security/crypto";
+import { verifyAuditChain } from "@/lib/security/audit-chain";
+import { listCircuitSnapshots } from "@/lib/resilience/circuit-breaker";
 
 export { linkState, ROLE_META, type DataRoomRole, type LinkState };
 
@@ -11,6 +14,7 @@ export type StartupRow = typeof schema.startups.$inferSelect;
 export type DraftRow = typeof schema.drafts.$inferSelect;
 export type DocumentRow = typeof schema.documents.$inferSelect;
 export type ShareLinkRow = typeof schema.shareLinks.$inferSelect;
+export type AuditLogRow = typeof schema.auditLogs.$inferSelect;
 
 export const toDomain = (r: InstrumentRow): Instrument => ({
   id: r.id,
@@ -34,109 +38,237 @@ export const toDomain = (r: InstrumentRow): Instrument => ({
   accruedYears: r.accruedYears,
 });
 
+function decryptInstrumentRow(r: InstrumentRow): InstrumentRow {
+  return {
+    ...r,
+    notes: decryptOptionalField(r.notes, r.startupId, r.id),
+  };
+}
+
+function decryptDraftRow(r: DraftRow): DraftRow {
+  return {
+    ...r,
+    reviewNotes: decryptOptionalField(r.reviewNotes, r.startupId, r.id),
+  };
+}
+
 export async function getFirm() {
-  const db = await getDb();
-  const [firm] = await db.select().from(schema.firms).limit(1);
-  return firm ?? null;
+  return withReadFailover(async (db) => {
+    const [firm] = await db.select().from(schema.firms).limit(1);
+    return firm ?? null;
+  });
 }
 
 export async function listStartups() {
-  const db = await getDb();
-  return db.select().from(schema.startups).orderBy(asc(schema.startups.name));
+  return withReadFailover((db) => db.select().from(schema.startups).orderBy(asc(schema.startups.name)));
 }
 
 export async function getFirmOverview() {
-  const db = await getDb();
-  const [firm] = await db.select().from(schema.firms).limit(1);
-  const allStartups = await db.select().from(schema.startups).orderBy(asc(schema.startups.name));
-  const allInstruments = await db.select().from(schema.instruments);
-  const allDrafts = await db.select().from(schema.drafts);
-  const allLinks = await db.select().from(schema.shareLinks);
-  const now = new Date();
+  return withReadFailover(async (db) => {
+    const [firm] = await db.select().from(schema.firms).limit(1);
+    const allStartups = await db.select().from(schema.startups).orderBy(asc(schema.startups.name));
+    const allInstruments = await db.select().from(schema.instruments);
+    const allDrafts = await db.select().from(schema.drafts);
+    const allLinks = await db.select().from(schema.shareLinks);
+    const now = new Date();
 
-  const clients = allStartups.map((st) => {
-    const inst = allInstruments.filter((i) => i.startupId === st.id);
-    const cap = buildCapTable(inst.map(toDomain));
-    const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
-    const stLinks = allLinks.filter((l) => l.startupId === st.id);
-    const founderPct = cap.holdings
-      .filter((h) => h.holderType === "founder")
-      .reduce((a, h) => a + h.fdPct, 0);
-    return {
-      startup: st,
-      totalFd: cap.totalFd,
-      founderPct,
-      esopTotalShares: cap.totalEsopPool,
-      unconvertedNotesCount: cap.unconvertedNotes.length,
-      unconvertedNotesInr: cap.unconvertedNotesInr,
-      instrumentCount: inst.length,
-      draftCount: stDrafts.length,
-      pendingReviewDrafts: stDrafts.filter((d) => d.status !== "reviewed_by_human").length,
-      activeLinksCount: stLinks.filter((l) => linkState(l, now) === "active").length,
-    };
+    const clients = allStartups.map((st) => {
+      const inst = allInstruments.filter((i) => i.startupId === st.id);
+      const cap = buildCapTable(inst.map(toDomain));
+      const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
+      const stLinks = allLinks.filter((l) => l.startupId === st.id);
+      const founderPct = cap.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.fdPct, 0);
+      return {
+        startup: st,
+        totalFd: cap.totalFd,
+        founderPct,
+        esopTotalShares: cap.totalEsopPool,
+        unconvertedNotesCount: cap.unconvertedNotes.length,
+        unconvertedNotesInr: cap.unconvertedNotesInr,
+        instrumentCount: inst.length,
+        draftCount: stDrafts.length,
+        pendingReviewDrafts: stDrafts.filter((d) => d.status !== "reviewed_by_human").length,
+        activeLinksCount: stLinks.filter((l) => linkState(l, now) === "active").length,
+      };
+    });
+
+    return { firm: firm ?? null, clients };
   });
-
-  return { firm: firm ?? null, clients };
 }
 
 export async function getStartupBySlug(slug: string) {
-  const db = await getDb();
-  const [s] = await db.select().from(schema.startups).where(eq(schema.startups.slug, slug)).limit(1);
-  return s ?? null;
+  return withReadFailover(async (db) => {
+    const [s] = await db.select().from(schema.startups).where(eq(schema.startups.slug, slug)).limit(1);
+    return s ?? null;
+  });
 }
 
 export async function getInstruments(startupId: string) {
-  const db = await getDb();
-  return db
-    .select()
-    .from(schema.instruments)
-    .where(eq(schema.instruments.startupId, startupId))
-    .orderBy(asc(schema.instruments.kind), asc(schema.instruments.holder));
+  const rows = await withReadFailover((db) =>
+    db
+      .select()
+      .from(schema.instruments)
+      .where(eq(schema.instruments.startupId, startupId))
+      .orderBy(asc(schema.instruments.kind), asc(schema.instruments.holder)),
+  );
+  return rows.map(decryptInstrumentRow);
 }
 
 export async function getDrafts(startupId: string) {
-  const db = await getDb();
-  return db
-    .select()
-    .from(schema.drafts)
-    .where(eq(schema.drafts.startupId, startupId))
-    .orderBy(desc(schema.drafts.createdAt));
+  const rows = await withReadFailover((db) =>
+    db.select().from(schema.drafts).where(eq(schema.drafts.startupId, startupId)).orderBy(desc(schema.drafts.createdAt)),
+  );
+  return rows.map(decryptDraftRow);
 }
 
 export async function getDraft(id: string) {
-  const db = await getDb();
-  const [d] = await db.select().from(schema.drafts).where(eq(schema.drafts.id, id)).limit(1);
-  return d ?? null;
+  const row = await withReadFailover(async (db) => {
+    const [d] = await db.select().from(schema.drafts).where(eq(schema.drafts.id, id)).limit(1);
+    return d ?? null;
+  });
+  return row ? decryptDraftRow(row) : null;
 }
 
 export async function getDocuments(startupId: string) {
-  const db = await getDb();
-  return db
-    .select()
-    .from(schema.documents)
-    .where(eq(schema.documents.startupId, startupId))
-    .orderBy(asc(schema.documents.name));
+  return withReadFailover((db) =>
+    db.select().from(schema.documents).where(eq(schema.documents.startupId, startupId)).orderBy(asc(schema.documents.name)),
+  );
 }
 
 export async function getLinks(startupId: string) {
-  const db = await getDb();
-  return db
-    .select()
-    .from(schema.shareLinks)
-    .where(eq(schema.shareLinks.startupId, startupId))
-    .orderBy(desc(schema.shareLinks.createdAt));
+  return withReadFailover((db) =>
+    db
+      .select()
+      .from(schema.shareLinks)
+      .where(eq(schema.shareLinks.startupId, startupId))
+      .orderBy(desc(schema.shareLinks.createdAt)),
+  );
 }
 
 export async function getLinkByToken(token: string) {
-  const db = await getDb();
-  const [l] = await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.token, token)).limit(1);
-  if (!l) return null;
-  const [s] = await db.select().from(schema.startups).where(eq(schema.startups.id, l.startupId)).limit(1);
-  if (!s) return null;
-  const [doc] = l.documentId
-    ? await db.select().from(schema.documents).where(eq(schema.documents.id, l.documentId)).limit(1)
-    : [];
-  const allDocs = await getDocuments(s.id);
-  const inst = await getInstruments(s.id);
-  return { link: l, startup: s, document: doc ?? null, documents: allDocs, instruments: inst };
+  return withReadFailover(async (db) => {
+    const [l] = await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.token, token)).limit(1);
+    if (!l) return null;
+    const [s] = await db.select().from(schema.startups).where(eq(schema.startups.id, l.startupId)).limit(1);
+    if (!s) return null;
+    const [doc] = l.documentId
+      ? await db.select().from(schema.documents).where(eq(schema.documents.id, l.documentId)).limit(1)
+      : [];
+    const allDocs = await db
+      .select()
+      .from(schema.documents)
+      .where(eq(schema.documents.startupId, s.id))
+      .orderBy(asc(schema.documents.name));
+    const inst = await db
+      .select()
+      .from(schema.instruments)
+      .where(eq(schema.instruments.startupId, s.id))
+      .orderBy(asc(schema.instruments.kind), asc(schema.instruments.holder));
+    return { link: l, startup: s, document: doc ?? null, documents: allDocs, instruments: inst.map(decryptInstrumentRow) };
+  });
+}
+
+export async function getComplianceSnapshot() {
+  return withReadFailover(async (db) => {
+    const [allStartups, allInstruments, allDrafts, allLinks, users] = await Promise.all([
+      db.select().from(schema.startups).orderBy(asc(schema.startups.name)),
+      db.select().from(schema.instruments),
+      db.select().from(schema.drafts),
+      db.select().from(schema.shareLinks),
+      db.select().from(schema.workspaceUsers),
+    ]);
+    const chain = await verifyAuditChain(db);
+    const now = new Date();
+    const encryption = getEncryptionPosture();
+
+    const encryptedReviewNotes = allDrafts.filter((d) => isEncryptedValue(d.reviewNotes)).length;
+    const totalReviewNotes = allDrafts.filter((d) => Boolean(d.reviewNotes)).length;
+    const encryptedInstrumentNotes = allInstruments.filter((i) => isEncryptedValue(i.notes)).length;
+    const totalInstrumentNotes = allInstruments.filter((i) => Boolean(i.notes)).length;
+
+    const perStartup = allStartups.map((st) => {
+      const inst = allInstruments.filter((i) => i.startupId === st.id);
+      const cap = buildCapTable(inst.map(toDomain));
+      const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
+      const stLinks = allLinks.filter((l) => l.startupId === st.id);
+      const headroomPct = st.authorisedShares > 0 ? Math.round((cap.totalFd / st.authorisedShares) * 1000) / 10 : 0;
+      const reviewedCount = stDrafts.filter((d) => d.status === "reviewed_by_human").length;
+      const pendingCount = stDrafts.length - reviewedCount;
+      const activeLinks = stLinks.filter((l) => linkState(l, now) === "active").length;
+      const revokedOrExpired = stLinks.length - activeLinks;
+      const hasNotes = cap.unconvertedNotes.length > 0;
+      return {
+        id: st.id,
+        slug: st.slug,
+        name: st.name,
+        cin: st.cin,
+        stage: st.stage,
+        authorisedHeadroomPct: headroomPct,
+        needsSh7Attention: headroomPct > 80,
+        draftsTotal: stDrafts.length,
+        draftsHumanReviewed: reviewedCount,
+        draftsPendingHumanReview: pendingCount,
+        unconvertedNotesCount: cap.unconvertedNotes.length,
+        hasFemaDraftAwarenessFlag: hasNotes || st.stage.includes("Series"),
+        activeLinks,
+        revokedOrExpiredLinks: revokedOrExpired,
+      };
+    });
+
+    const mfaEnrolledUsers = users.filter((u) => u.mfaEnabled).length;
+
+    return {
+      generatedAt: now.toISOString(),
+      disclaimer:
+        "TECHNICAL READINESS & DRAFT GOVERNANCE STATUS ONLY — NOT LEGAL, SECRETARIAL, TAX, OR REGULATORY COMPLIANCE ADVICE. No MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA (FC-GPR) filings are performed by this system. Qualified CS/CA/legal human review is mandatory.",
+      encryption: {
+        ...encryption,
+        encryptedReviewNotes,
+        totalReviewNotes,
+        encryptedInstrumentNotes,
+        totalInstrumentNotes,
+      },
+      auditChain: chain,
+      authPosture: {
+        usersCount: users.length,
+        mfaEnrolledUsers,
+        passwordKdf: "scrypt (N=16384, r=8, p=1, random 128-bit salt)",
+        antiEnumeration: "Constant-work dummy scrypt + progressive lockout",
+        csrfProtection: "Same-origin Origin/Referer + Sec-Fetch-Site enforcement (HTTP 403)",
+        sessionSigning: "HMAC-SHA256 HttpOnly SameSite=Lax with global sessionVersion revocation",
+      },
+      frameworks: [
+        {
+          id: "companies-act-2013",
+          name: "Companies Act, 2013 — Secretarial Draft Readiness",
+          scope: "PAS-3, PAS-4, PAS-5, MGT-14, SH-7, SH-4 & SS-1/SS-2",
+          status: perStartup.every((s) => s.draftsTotal > 0) ? "drafts_tracked" : "attention",
+          summary: `${allDrafts.filter((d) => d.status === "reviewed_by_human").length}/${allDrafts.length} drafts signed off by a human reviewer; mandatory human CA/CS sign-off gate enforced in API.`,
+        },
+        {
+          id: "fema-rbi",
+          name: "FEMA / RBI FC-GPR & FC-TRS Draft Awareness",
+          scope: "Non-resident CCPS/CCD/iSAFE reporting checklists",
+          status: "advisory_draft",
+          summary: "Checklists surface valuation certificate & 30-day RBI FIRMS FC-GPR reminders for qualified CA/CS verification; zero automated filing claimed.",
+        },
+        {
+          id: "dpdp-gdpr",
+          name: "India DPDP Act, 2023 & GDPR Data-Privacy Controls",
+          scope: "Encryption at rest, minimization, watermarked expiry & erasure simulation",
+          status: chain.valid ? "controls_active" : "tamper_alert",
+          summary: `Per-startup HKDF-SHA256 + AES-256-GCM AAD encryption active (${encryptedReviewNotes}/${totalReviewNotes} review notes, ${encryptedInstrumentNotes}/${totalInstrumentNotes} confidential notes encrypted); ${allLinks.filter((l) => linkState(l, now) === "active").length} active watermarked links with instant revocation.`,
+        },
+        {
+          id: "soc2-iso27001",
+          name: "SOC 2 Type II / ISO 27001 Technical Controls",
+          scope: "Audit hash chain, MFA, rate limiting, CSP/HSTS, failover & probes",
+          status: chain.valid ? "controls_active" : "tamper_alert",
+          summary: `SHA-256 audit chain (${chain.totalEntries} entries) verified=${chain.valid}; strict CSP/HSTS/COOP/CORP headers, sliding-window rate limits, and 3-state circuit breakers active.`,
+        },
+      ],
+      circuits: listCircuitSnapshots(),
+      startups: perStartup,
+    };
+  });
 }

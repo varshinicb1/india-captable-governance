@@ -1,7 +1,11 @@
+import crypto from "node:crypto";
 import { count } from "drizzle-orm";
 import type { Db } from "./index";
-import { documents, drafts, firms, instruments, shareLinks, startups } from "./schema";
+import { documents, drafts, firms, instruments, shareLinks, startups, workspaceUsers } from "./schema";
 import { renderDraft, type DraftInputs, type DraftType } from "@/lib/drafts";
+import { encryptOptionalField } from "@/lib/security/crypto";
+import { hashPassword } from "@/lib/security/auth";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 type Inst = Partial<typeof instruments.$inferInsert> &
   Pick<typeof instruments.$inferInsert, "holder" | "holderType" | "kind" | "series">;
@@ -398,6 +402,7 @@ const DOCS: [string, string, string, string][] = [
 export async function seedIfEmpty(db: Db) {
   const [{ n }] = (await db.select({ n: count() }).from(firms)) as [{ n: number }];
   if (n > 0) return false;
+
   const [firm] = await db
     .insert(firms)
     .values({
@@ -406,14 +411,51 @@ export async function seedIfEmpty(db: Db) {
       registrationNote: "Fictional multi-client CA/CS practice for demonstration only — not a real firm.",
     })
     .returning();
+
+  // Seed default synthetic demo operator account for optional hardened auth + MFA testing
+  await db.insert(workspaceUsers).values({
+    email: "cs.lead@sutraledger.demo",
+    name: "CS Ananya Kulkarni (Synthetic Demo)",
+    role: "ca_cs",
+    passwordHash: hashPassword("DemoSecure#2026"),
+    mfaEnabled: false,
+    sessionVersion: 1,
+  });
+
+  await appendAuditEntry(
+    {
+      actor: "system:seed",
+      action: "workspace.initialized",
+      resourceType: "firm",
+      resourceId: firm!.id,
+      summary: `Initialized synthetic CA/CS firm "${firm!.name}" with AES-256-GCM envelope encryption`,
+      metadata: { syntheticDemo: true, clientCount: SEEDS.length },
+      silentRealtime: true,
+    },
+    db,
+  );
+
   const day = 86_400_000;
   for (const seed of SEEDS) {
     const [st] = await db.insert(startups).values({ ...seed.s, firmId: firm!.id }).returning();
-    await db.insert(instruments).values(seed.inst.map((i) => ({ ...i, startupId: st!.id })));
+
+    // Insert instruments with envelope-encrypted confidential notes bound to startupId|instrumentId
+    const instWithIds = seed.inst.map((i) => {
+      const id = crypto.randomUUID();
+      return {
+        ...i,
+        id,
+        startupId: st!.id,
+        notes: encryptOptionalField(i.notes ?? null, st!.id, id),
+      };
+    });
+    await db.insert(instruments).values(instWithIds);
+
     const docs = await db
       .insert(documents)
       .values(DOCS.map(([name, category, sizeLabel, description]) => ({ startupId: st!.id, name, category, sizeLabel, description })))
       .returning();
+
     const now = Date.now();
     await db.insert(shareLinks).values([
       {
@@ -454,9 +496,12 @@ export async function seedIfEmpty(db: Db) {
         revokedAt: new Date(now - day),
       },
     ]);
+
     for (const ds of seed.draftSeed) {
       const rendered = renderDraft(ds.type, ds.inputs);
+      const draftId = crypto.randomUUID();
       await db.insert(drafts).values({
+        id: draftId,
         startupId: st!.id,
         type: ds.type,
         title: rendered.title,
@@ -465,10 +510,25 @@ export async function seedIfEmpty(db: Db) {
         generator: "local-template",
         status: ds.status,
         reviewer: ds.reviewer ?? null,
-        reviewNotes: ds.reviewNotes ?? null,
+        reviewNotes: encryptOptionalField(ds.reviewNotes ?? null, st!.id, draftId),
         reviewedAt: ds.status === "reviewed_by_human" ? new Date(now - 12 * 3_600_000) : null,
       });
     }
+
+    await appendAuditEntry(
+      {
+        startupId: st!.id,
+        startupSlug: st!.slug,
+        actor: "system:seed",
+        action: "startup.seeded",
+        resourceType: "startup",
+        resourceId: st!.id,
+        summary: `Seeded synthetic cap table (${instWithIds.length} instruments), secretarial drafts, and data-room links for ${st!.name}`,
+        metadata: { slug: st!.slug, cin: st!.cin, instruments: instWithIds.length },
+        silentRealtime: true,
+      },
+      db,
+    );
   }
   return true;
 }
