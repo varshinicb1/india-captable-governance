@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgbouncer-config
+  namespace: sutraledger
+data:
+  pgbouncer.ini: |
+    [databases]
+    captable = host=postgres-primary.sutraledger.svc.cluster.local port=5432 dbname=captable
+    captable_ro = host=postgres-replica.sutraledger.svc.cluster.local port=5432 dbname=captable
+
+    [pgbouncer]
+    listen_addr = 0.0.0.0
+    listen_port = 6432
+    auth_type = scram-sha-256
+    auth_file = /etc/pgbouncer/userlist.txt
+    pool_mode = transaction
+    max_client_conn = 2000
+    default_pool_size = 40
+    reserve_pool_size = 10
+    reserve_pool_timeout = 3
+    server_idle_timeout = 300
+    server_reset_query = DISCARD ALL
+    ignore_startup_parameters = extra_float_digits
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgbouncer
+  namespace: sutraledger
+  labels:
+    app: pgbouncer
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pgbouncer
+  template:
+    metadata:
+      labels:
+        app: pgbouncer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: pgbouncer
+          image: edoburu/pgbouncer:v1.23.1-p0
+          ports:
+            - containerPort: 6432
+              name: pg
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pgbouncer/pgbouncer.ini
+              subPath: pgbouncer.ini
+            - name: auth
+              mountPath: /etc/pgbouncer/userlist.txt
+              subPath: userlist.txt
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: config
+          configMap:
+            name: pgbouncer-config
+        - name: auth
+          secret:
+            secretName: pgbouncer-userlist
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgbouncer
+  namespace: sutraledger
+spec:
+  selector:
+    app: pgbouncer
+  ports:
+    - name: pg
+      port: 6432
+      targetPort: pg
