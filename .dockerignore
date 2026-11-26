@@ -2,7 +2,12 @@ node_modules
 .next
 .data
 .git
-.env
-.env.local
-coverage
+.wrangler
+cloudflare
+deploy
+docs
+tests
 *.log
+.env
+.env.*
+!.env.example

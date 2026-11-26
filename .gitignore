@@ -1,6 +1,7 @@
 node_modules
 .next
 .data
+.wrangler
 .pglite
 data/
 *.db
