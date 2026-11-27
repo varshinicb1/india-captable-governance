@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Building2,
   FileCheck2,
-  LockKeyhole,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
   Moon,
   Scale,
   Search,
@@ -18,6 +20,7 @@ import { useTheme } from "./theme-provider";
 import { Badge, cn } from "./ui/primitives";
 import { LiveStatusPill } from "./live-status-pill";
 import { CommandPalette } from "./command-palette";
+import { notifyAuthChanged } from "./auth-security-console";
 
 export interface NavStartupItem {
   slug: string;
@@ -25,11 +28,37 @@ export interface NavStartupItem {
   stage: string;
 }
 
+interface NavUser {
+  name: string;
+  email: string;
+  role: string;
+  avatarUrl?: string | null;
+}
+
 export function TopNav({ startups }: { startups: NavStartupItem[] }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggle } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [navUser, setNavUser] = useState<NavUser | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadUser = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ authenticated: boolean; user: NavUser | null }>) : null))
+        .then((j) => {
+          if (active) setNavUser(j?.authenticated ? j.user : null);
+        })
+        .catch(() => {});
+    };
+    loadUser();
+    window.addEventListener("sutraledger-auth-changed", loadUser);
+    return () => {
+      active = false;
+      window.removeEventListener("sutraledger-auth-changed", loadUser);
+    };
+  }, [pathname]);
 
   const isFounderView = pathname.startsWith("/founder");
   const isShareView = pathname.startsWith("/share");
@@ -48,6 +77,13 @@ export function TopNav({ startups }: { startups: NavStartupItem[] }) {
         ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950"
         : "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70",
     );
+
+  const quickSignOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setNavUser(null);
+    notifyAuthChanged();
+    router.refresh();
+  };
 
   return (
     <>
@@ -72,17 +108,17 @@ export function TopNav({ startups }: { startups: NavStartupItem[] }) {
             </Link>
 
             <div className="hidden xl:flex items-center gap-1 pl-2 border-l border-zinc-200/80 dark:border-zinc-800/80">
+              <Link href="/portal" className={navLinkClass(pathname === "/portal")}>
+                <LayoutDashboard className="h-3.5 w-3.5" />
+                Portal
+              </Link>
               <Link href="/compliance" className={navLinkClass(pathname === "/compliance")}>
                 <FileCheck2 className="h-3.5 w-3.5" />
                 Compliance
               </Link>
               <Link href="/audit" className={navLinkClass(pathname === "/audit")}>
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Audit Chain
-              </Link>
-              <Link href="/auth" className={navLinkClass(pathname === "/auth")}>
-                <LockKeyhole className="h-3.5 w-3.5" />
-                Security &amp; MFA
+                Audit
               </Link>
             </div>
           </div>
@@ -93,10 +129,9 @@ export function TopNav({ startups }: { startups: NavStartupItem[] }) {
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open Spotlight command palette"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900 px-2.5 py-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900 px-2.5 py-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition cursor-pointer"
             >
               <Search className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Jump…</span>
               <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-mono text-zinc-500 dark:text-zinc-300">
                 ⌘K
               </kbd>
@@ -107,19 +142,19 @@ export function TopNav({ startups }: { startups: NavStartupItem[] }) {
             {/* Segmented View Switcher: CA/CS Firm vs Founder View */}
             <nav
               aria-label="Workspace mode"
-              className="inline-flex items-center rounded-full bg-zinc-200/75 dark:bg-zinc-900 p-0.5 border border-zinc-200/80 dark:border-zinc-800"
+              className="hidden md:inline-flex items-center rounded-full bg-zinc-200/75 dark:bg-zinc-900 p-0.5 border border-zinc-200/80 dark:border-zinc-800"
             >
               <Link
                 href="/"
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all",
-                  !isFounderView && pathname !== "/compliance" && pathname !== "/audit" && pathname !== "/auth"
+                  !isFounderView && pathname !== "/compliance" && pathname !== "/audit" && pathname !== "/auth" && pathname !== "/portal"
                     ? "bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs"
                     : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200",
                 )}
               >
                 <Building2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">CA/CS Firm</span>
+                <span>CA/CS</span>
               </Link>
               <Link
                 href={`/founder/${activeSlug}`}
@@ -131,7 +166,7 @@ export function TopNav({ startups }: { startups: NavStartupItem[] }) {
                 )}
               >
                 <UserRound className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Founder</span>
+                <span>Founder</span>
               </Link>
             </nav>
 
@@ -144,7 +179,7 @@ export function TopNav({ startups }: { startups: NavStartupItem[] }) {
                   const nextSlug = e.target.value;
                   router.push(isFounderView ? `/founder/${nextSlug}` : `/startups/${nextSlug}`);
                 }}
-                className="hidden lg:block max-w-44 truncate rounded-full border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-[#0071e3] cursor-pointer"
+                className="hidden 2xl:block max-w-44 truncate rounded-full border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-[#0071e3] cursor-pointer"
               >
                 {startups.map((s) => (
                   <option key={s.slug} value={s.slug}>
@@ -152,6 +187,43 @@ export function TopNav({ startups }: { startups: NavStartupItem[] }) {
                   </option>
                 ))}
               </select>
+            )}
+
+            {/* Account Pill: Sign In -> /auth OR User -> /portal + quick Sign Out */}
+            {navUser ? (
+              <div className="inline-flex items-center gap-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900 pl-1.5 pr-1 py-0.5">
+                <Link
+                  href="/portal"
+                  className="inline-flex items-center gap-1.5 pr-1.5 text-xs font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#0071e3] dark:hover:text-[#2997ff] transition"
+                >
+                  {navUser.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={navUser.avatarUrl} alt={navUser.name} className="h-5 w-5 rounded-full object-cover" />
+                  ) : (
+                    <span className="h-5 w-5 rounded-full bg-[#0071e3] dark:bg-[#2997ff] text-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-semibold">
+                      {navUser.name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="max-w-28 truncate hidden sm:inline">{navUser.name.split(" ")[0]}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={quickSignOut}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="h-6 w-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                >
+                  <LogOut className="h-3 w-3" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/auth"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3] dark:bg-[#2997ff] text-white dark:text-zinc-950 px-3 py-1.5 text-xs font-medium hover:opacity-90 transition whitespace-nowrap"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sign In</span>
+              </Link>
             )}
 
             {/* Theme Toggle */}

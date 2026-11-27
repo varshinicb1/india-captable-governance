@@ -30,6 +30,15 @@ function resolveMigrationsFolder(): string {
   return local;
 }
 
+async function ensureUserProfileColumns(db: Db) {
+  await db.execute(sql`ALTER TABLE "workspace_users" ADD COLUMN IF NOT EXISTS "auth_provider" text NOT NULL DEFAULT 'password'`);
+  await db.execute(sql`ALTER TABLE "workspace_users" ADD COLUMN IF NOT EXISTS "google_sub" text`);
+  await db.execute(sql`ALTER TABLE "workspace_users" ADD COLUMN IF NOT EXISTS "avatar_url" text`);
+  await db.execute(
+    sql`ALTER TABLE "workspace_users" ADD COLUMN IF NOT EXISTS "firm_name" text NOT NULL DEFAULT 'Mehta & Kulkarni CA/CS Associates (Synthetic Demo)'`,
+  );
+}
+
 async function createPrimary(autoSeed: boolean): Promise<Db> {
   const migrationsFolder = resolveMigrationsFolder();
   if (process.env.DATABASE_URL) {
@@ -44,6 +53,7 @@ async function createPrimary(autoSeed: boolean): Promise<Db> {
     });
     const db = drizzle(pool, { schema });
     await migrate(db, { migrationsFolder });
+    await ensureUserProfileColumns(db as unknown as Db);
     if (autoSeed) {
       const { seedIfEmpty } = await import("./seed");
       await seedIfEmpty(db as unknown as Db);
@@ -57,6 +67,7 @@ async function createPrimary(autoSeed: boolean): Promise<Db> {
   await client.waitReady;
   const db = drizzlePglite(client, { schema });
   await migratePglite(db, { migrationsFolder });
+  await ensureUserProfileColumns(db);
   if (autoSeed) {
     const { seedIfEmpty } = await import("./seed");
     await seedIfEmpty(db);

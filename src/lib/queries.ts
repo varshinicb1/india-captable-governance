@@ -272,3 +272,82 @@ export async function getComplianceSnapshot() {
     };
   });
 }
+
+export async function getPortalHubData() {
+  return withReadFailover(async (db) => {
+    const [allStartups, allInstruments, allDrafts, allLinks] = await Promise.all([
+      db.select().from(schema.startups).orderBy(asc(schema.startups.name)),
+      db.select().from(schema.instruments),
+      db.select().from(schema.drafts).orderBy(desc(schema.drafts.createdAt)),
+      db.select().from(schema.shareLinks).orderBy(desc(schema.shareLinks.createdAt)),
+    ]);
+    const audit = await verifyAuditChain(db);
+    const now = new Date();
+    const startupById = new Map(allStartups.map((s) => [s.id, s]));
+
+    const startups = allStartups.map((st) => {
+      const inst = allInstruments.filter((i) => i.startupId === st.id);
+      const cap = buildCapTable(inst.map(toDomain));
+      const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
+      const stLinks = allLinks.filter((l) => l.startupId === st.id);
+      const founderPct = cap.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.fdPct, 0);
+      return {
+        id: st.id,
+        slug: st.slug,
+        name: st.name,
+        cin: st.cin,
+        stage: st.stage,
+        city: st.city,
+        state: st.state,
+        latestValuationInr: st.latestValuationInr,
+        founderPct,
+        pendingDrafts: stDrafts.filter((d) => d.status !== "reviewed_by_human").length,
+        activeLinks: stLinks.filter((l) => linkState(l, now) === "active").length,
+      };
+    });
+
+    const pendingDrafts = allDrafts
+      .filter((d) => d.status !== "reviewed_by_human")
+      .slice(0, 12)
+      .map((d) => {
+        const st = startupById.get(d.startupId);
+        return {
+          id: d.id,
+          title: d.title,
+          type: d.type,
+          status: d.status,
+          reviewer: d.reviewer,
+          startupName: st?.name ?? "Unknown startup",
+          startupSlug: st?.slug ?? "",
+          createdAt: d.createdAt.toISOString(),
+        };
+      });
+
+    const activeLinks = allLinks
+      .filter((l) => linkState(l, now) === "active")
+      .slice(0, 12)
+      .map((l) => {
+        const st = startupById.get(l.startupId);
+        return {
+          id: l.id,
+          token: l.token,
+          recipientLabel: l.recipientLabel,
+          role: l.role,
+          expiresAt: l.expiresAt.toISOString(),
+          startupName: st?.name ?? "Unknown startup",
+          startupSlug: st?.slug ?? "",
+        };
+      });
+
+    return {
+      startups,
+      pendingDrafts,
+      activeLinks,
+      auditSummary: {
+        valid: audit.valid,
+        totalEntries: audit.totalEntries,
+        headHash: audit.headHash,
+      },
+    };
+  });
+}

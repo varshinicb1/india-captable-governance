@@ -72,10 +72,11 @@ export function CommandPalette({
     };
 
     const list: CommandItem[] = [
+      { id: "nav-portal", group: "Account & Portal", label: "Account & Practice Management Portal (/portal)", hint: "Profile, MFA, password, 5 startups, drafts & data room", icon: "auth", run: () => go("/portal") },
+      { id: "nav-auth", group: "Account & Portal", label: "Sign In / Google Sign-Up (/auth)", hint: "Continue with Google OAuth / Sandbox or 1-Click Demo Login", icon: "auth", run: () => go("/auth") },
       { id: "nav-firm", group: "Workspaces", label: "CA/CS Firm Multi-Client Dashboard", hint: "All 5 synthetic Indian startups", icon: "firm", run: () => go("/") },
       { id: "nav-compliance", group: "Governance & Security", label: "India Corporate & DPDP Compliance Center", hint: "Companies Act 2013, FEMA, DPDP 2023, SOC 2", icon: "compliance", run: () => go("/compliance") },
       { id: "nav-audit", group: "Governance & Security", label: "Tamper-Evident SHA-256 Audit Ledger", hint: "Verify hash chain integrity", icon: "audit", run: () => go("/audit") },
-      { id: "nav-auth", group: "Governance & Security", label: "Hardened Auth, TOTP MFA & Session Revocation", hint: "scrypt, RFC 6238 MFA, lockout", icon: "auth", run: () => go("/auth") },
       { id: "tab-round", group: "Active Startup Modules", label: "Open Round Modeler (Pre vs. Post ESOP Shuffle)", hint: activeSlug, icon: "round", run: () => go(`/startups/${activeSlug}?tab=round`) },
       { id: "tab-waterfall", group: "Active Startup Modules", label: "Open Exit Waterfall Simulator", hint: activeSlug, icon: "waterfall", run: () => go(`/startups/${activeSlug}?tab=waterfall`) },
       { id: "tab-drafts", group: "Active Startup Modules", label: "Open Secretarial Drafts (PAS-3 / MGT-14 / SH-7)", hint: activeSlug, icon: "drafts", run: () => go(`/startups/${activeSlug}?tab=drafts`) },

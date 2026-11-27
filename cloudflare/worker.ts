@@ -6,6 +6,9 @@ export interface Env {
   SESSION_SECRET?: string;
   DATABASE_URL?: string;
   DATABASE_READ_REPLICA_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  APP_BASE_URL?: string;
   AI_PROVIDER?: string;
   OPENAI_API_KEY?: string;
   ANTHROPIC_API_KEY?: string;
@@ -22,6 +25,7 @@ export class CapTableContainer extends Container<Env> {
     const hasExternalService = Boolean(
       env.DATABASE_URL ||
         env.DATABASE_READ_REPLICA_URL ||
+        env.GOOGLE_CLIENT_ID ||
         env.OPENAI_API_KEY ||
         env.ANTHROPIC_API_KEY ||
         env.GEMINI_API_KEY,
@@ -40,6 +44,9 @@ export class CapTableContainer extends Container<Env> {
       ...(env.DATABASE_READ_REPLICA_URL
         ? { DATABASE_READ_REPLICA_URL: env.DATABASE_READ_REPLICA_URL }
         : {}),
+      ...(env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID } : {}),
+      ...(env.GOOGLE_CLIENT_SECRET ? { GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET } : {}),
+      ...(env.APP_BASE_URL ? { APP_BASE_URL: env.APP_BASE_URL } : {}),
       ...(env.AI_PROVIDER ? { AI_PROVIDER: env.AI_PROVIDER } : {}),
       ...(env.OPENAI_API_KEY ? { OPENAI_API_KEY: env.OPENAI_API_KEY } : {}),
       ...(env.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY } : {}),

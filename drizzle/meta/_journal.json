@@ -8,6 +8,13 @@
       "when": 1795730619498,
       "tag": "0000_legal_elektra",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795737424276,
+      "tag": "0001_tan_smasher",
+      "breakpoints": true
     }
   ]
 }
