@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Ban, Building2, Calculator, ExternalLink, FileText, FolderLock, Layers, PieChart, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Ban, Calculator, ExternalLink, FileText, FolderLock, Layers, PieChart } from "lucide-react";
 import { buildCapTable } from "@/lib/domain/captable";
 import { modelRound, type PoolTiming } from "@/lib/domain/round";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
@@ -11,6 +11,7 @@ import { ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import type { DraftRow, InstrumentRow, ShareLinkRow, StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Button, Card, NoticeBanner } from "@/components/ui/primitives";
+import { OwnershipSvgBar } from "@/components/ui/equity-charts";
 
 interface Props {
   startup: StartupRow;
@@ -57,6 +58,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
   const founderHoldings = cap.holdings.filter((h) => h.holderType === "founder");
   const founderTotalPct = founderHoldings.reduce((a, h) => a + h.fdPct, 0);
   const investorTotalPct = cap.holdings.filter((h) => h.holderType === "investor").reduce((a, h) => a + h.fdPct, 0);
+  const esopGrantedPct = cap.holdings.filter((h) => h.holderType === "employee").reduce((a, h) => a + h.fdPct, 0);
+  const esopPoolPct = cap.holdings.filter((h) => h.holderType === "pool").reduce((a, h) => a + h.fdPct, 0);
 
   const quickModel = useMemo(() => {
     try {
@@ -97,102 +100,101 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Founder Hero */}
+    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
+      {/* Editorial Founder Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0071e3] dark:text-[#2997ff]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Startup Founder View · {startup.founderName}</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0f766e] dark:text-[#14b8a6]">
+            Founder View · {startup.founderName}
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-[46px] leading-[1.05] text-[#141413] dark:text-[#f5f4f0]">
             {startup.name}
           </h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="font-mono">{startup.cin}</span> · {startup.stage} · {startup.city}, {startup.state}
+          <p className="text-xs text-[#787670] dark:text-[#8c96a2]">
+            <span className="font-num">{startup.cin}</span> · {startup.stage} · {startup.city}, {startup.state}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
-          >
-            <Building2 className="h-3.5 w-3.5" />
-            CA/CS Firm Overview
-          </Link>
-          <Link
-            href={`/startups/${startup.slug}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3] dark:bg-[#2997ff] text-white dark:text-zinc-950 px-4 py-2 text-xs font-medium hover:bg-[#0060c2] transition"
-          >
-            Open Full Governance Ledger
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+        <Link
+          href={`/startups/${startup.slug}`}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-[#071312] px-4 py-2.5 text-xs font-semibold hover:bg-[#115e59] dark:hover:bg-[#2dd4bf] transition shrink-0"
+        >
+          Open Full Governance Ledger
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
 
-      <NoticeBanner tone="amber" title="Founder Planning View — Synthetic Demo Data">
-        Numbers shown are illustrative synthetic demo models. Share all final term sheets, cap-table schedules, and secretarial drafts with your practicing CS/CA and corporate counsel before signing or filing.
-      </NoticeBanner>
-
-      {/* Top Executive KPIs */}
+      {/* Executive Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-5">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Founders Fully Diluted Stake</p>
-          <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums text-[#0071e3] dark:text-[#2997ff]">
-            {fmtPct(founderTotalPct)}
-          </p>
-          <p className="mt-1 text-xs text-zinc-500 tabular-nums">{founderHoldings.length} founding equity holders</p>
+        <Card className="p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Founders FD Stake</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">{fmtPct(founderTotalPct)}</p>
+          <p className="mt-1.5 text-xs text-[#787670]">{founderHoldings.length} founding holders</p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Investors Fully Diluted Stake</p>
-          <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums">{fmtPct(investorTotalPct)}</p>
-          <p className="mt-1 text-xs text-zinc-500 tabular-nums">
-            {cap.unconvertedNotes.length > 0
-              ? `+ ${fmtInrCompact(cap.unconvertedNotesInr)} unconverted notes`
-              : "No unconverted notes"}
+        <Card className="p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Investors FD Stake</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">{fmtPct(investorTotalPct)}</p>
+          <p className="mt-1.5 text-xs text-[#787670] font-num">
+            {cap.unconvertedNotes.length > 0 ? `+ ${fmtInrCompact(cap.unconvertedNotesInr)} open notes` : "No unconverted notes"}
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">ESOP Pool Health</p>
-          <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums">
+        <Card className="p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">ESOP Pool Health</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
             {fmtPct(cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0, 1)}
           </p>
-          <p className="mt-1 text-xs text-zinc-500 tabular-nums">
-            {fmtNum(cap.vestedOptions)} vested · {fmtNum(cap.unallocatedPool)} unallocated
+          <p className="mt-1.5 text-xs text-[#787670] font-num">
+            {fmtNum(cap.vestedOptions)} vested · {fmtNum(cap.unallocatedPool)} unalloc.
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Latest Valuation (Synthetic)</p>
-          <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums">
-            {fmtInrCompact(startup.latestValuationInr)}
+        <Card className="p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Implied Founder Value</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+            {fmtInrCompact((startup.latestValuationInr * founderTotalPct) / 100)}
           </p>
-          <p className="mt-1 text-xs text-zinc-500 tabular-nums">
-            Implied founder stake: {fmtInrCompact((startup.latestValuationInr * founderTotalPct) / 100)}
+          <p className="mt-1.5 text-xs text-[#787670] font-num">
+            At {fmtInrCompact(startup.latestValuationInr)} valuation
           </p>
         </Card>
       </div>
 
-      {/* Main Grid: Quick Dilution Preview + ESOP & Founder Breakdown */}
+      {/* Prominent SVG Ownership Bar */}
+      <Card className="p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Company Ownership Overview</h2>
+          <span className="text-xs font-num text-[#787670]">{fmtNum(cap.totalFd)} fully diluted shares</span>
+        </div>
+        <OwnershipSvgBar
+          height={16}
+          ariaLabel="Founder ownership breakdown"
+          segments={[
+            { label: "Founders", pct: founderTotalPct, color: "#0f766e" },
+            { label: "Investors", pct: investorTotalPct, color: "#334155" },
+            { label: "Employee Grants", pct: esopGrantedPct, color: "#c27803" },
+            { label: "Unallocated ESOP", pct: esopPoolPct, color: "#b8b4ab" },
+          ]}
+        />
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Quick Round Dilution Preview */}
+        {/* Quick Dilution Preview */}
         <Card className="lg:col-span-7 p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold tracking-tight flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]" />
-                Quick Next-Round Dilution Preview
+              <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
+                <Calculator className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+                Next-Round Dilution Preview
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                Slide pre-money &amp; raise size (with a 10% target ESOP pool &amp; note conversion) to gauge founder dilution instantly.
+              <p className="text-xs text-[#787670] mt-0.5">
+                Interactive preview assuming a 10% post-money unallocated ESOP pool and note conversion.
               </p>
             </div>
-            <div className="inline-flex rounded-full bg-zinc-100 dark:bg-zinc-900 p-0.5 border border-zinc-200 dark:border-zinc-800 text-[11px]">
+            <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setPoolTiming("pre_money")}
-                className={`rounded-full px-2.5 py-1 font-medium cursor-pointer ${
-                  poolTiming === "pre_money" ? "bg-white dark:bg-zinc-800 shadow-xs" : "text-zinc-500"
+                className={`rounded-lg px-2.5 py-1 font-medium cursor-pointer ${
+                  poolTiming === "pre_money" ? "bg-white dark:bg-[#1a2029] shadow-2xs" : "text-[#787670]"
                 }`}
               >
                 Pre-Money Pool
@@ -200,8 +202,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               <button
                 type="button"
                 onClick={() => setPoolTiming("post_money")}
-                className={`rounded-full px-2.5 py-1 font-medium cursor-pointer ${
-                  poolTiming === "post_money" ? "bg-white dark:bg-zinc-800 shadow-xs" : "text-zinc-500"
+                className={`rounded-lg px-2.5 py-1 font-medium cursor-pointer ${
+                  poolTiming === "post_money" ? "bg-white dark:bg-[#1a2029] shadow-2xs" : "text-[#787670]"
                 }`}
               >
                 Post-Money Pool
@@ -209,11 +211,11 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-zinc-500">Pre-Money Valuation</span>
-                <span className="font-semibold tabular-nums">₹{quickPreCr} Cr</span>
+                <span className="text-[#787670]">Pre-Money Valuation</span>
+                <span className="font-num font-semibold">₹{quickPreCr} Cr</span>
               </div>
               <input
                 type="range"
@@ -223,13 +225,13 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 step={5}
                 value={Math.min(350, quickPreCr)}
                 onChange={(e) => setQuickPreCr(Number(e.target.value))}
-                className="w-full accent-[#0071e3] cursor-pointer"
+                className="w-full accent-[#0f766e] dark:accent-[#14b8a6] cursor-pointer"
               />
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-zinc-500">New Capital Raised</span>
-                <span className="font-semibold tabular-nums">₹{quickRaiseCr} Cr</span>
+                <span className="text-[#787670]">New Capital Raised</span>
+                <span className="font-num font-semibold">₹{quickRaiseCr} Cr</span>
               </div>
               <input
                 type="range"
@@ -239,29 +241,29 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 step={1}
                 value={Math.min(120, quickRaiseCr)}
                 onChange={(e) => setQuickRaiseCr(Number(e.target.value))}
-                className="w-full accent-[#0071e3] cursor-pointer"
+                className="w-full accent-[#0f766e] dark:accent-[#14b8a6] cursor-pointer"
               />
             </div>
           </div>
 
           {quickModel && (
-            <div className="grid grid-cols-3 gap-3 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 p-4 tabular-nums">
+            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.06] dark:border-white/[0.07] p-4 font-num">
               <div>
-                <p className="text-[11px] text-zinc-500">Founders After Round</p>
-                <p className="text-xl font-semibold mt-0.5">{fmtPct(founderPostPct)}</p>
+                <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">Founders Post</p>
+                <p className="text-xl font-semibold mt-1 text-[#0f766e] dark:text-[#2dd4bf]">{fmtPct(founderPostPct)}</p>
                 <p className="text-[11px] text-rose-600 dark:text-rose-400">
-                  {(founderPostPct - founderTotalPct).toFixed(2)} pts dilution
+                  {(founderPostPct - founderTotalPct).toFixed(2)} pts
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-zinc-500">New Investor Gets</p>
-                <p className="text-xl font-semibold mt-0.5">{fmtPct(quickModel.investorPct)}</p>
-                <p className="text-[11px] text-zinc-500">at ₹{quickModel.pricePerShareInr.toFixed(2)} / sh</p>
+                <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">New Investor</p>
+                <p className="text-xl font-semibold mt-1">{fmtPct(quickModel.investorPct)}</p>
+                <p className="text-[11px] text-[#787670]">₹{quickModel.pricePerShareInr.toFixed(2)} / sh</p>
               </div>
               <div>
-                <p className="text-[11px] text-zinc-500">Post-Money Valuation</p>
-                <p className="text-xl font-semibold mt-0.5">{fmtInrCompact(quickModel.postMoneyInr)}</p>
-                <p className="text-[11px] text-zinc-500">+{fmtNum(quickModel.poolTopUpShares)} ESOP top-up</p>
+                <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">Post-Money</p>
+                <p className="text-xl font-semibold mt-1">{fmtInrCompact(quickModel.postMoneyInr)}</p>
+                <p className="text-[11px] text-[#787670]">+{fmtNum(quickModel.poolTopUpShares)} ESOP</p>
               </div>
             </div>
           )}
@@ -269,21 +271,21 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/startups/${startup.slug}?tab=round`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 px-3.5 py-1.5 text-xs font-medium hover:opacity-90 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#141413] dark:bg-[#f5f4f0] text-white dark:text-[#0a0c0f] px-3.5 py-2 text-xs font-medium hover:opacity-90 transition"
             >
               <Calculator className="h-3.5 w-3.5" />
               Full Round Modeler
             </Link>
             <Link
               href={`/startups/${startup.slug}?tab=waterfall`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 px-3.5 py-1.5 text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-3.5 py-2 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05] transition"
             >
               <Layers className="h-3.5 w-3.5" />
-              Simulate Exit Payouts
+              Exit Payouts
             </Link>
             <Link
               href={`/startups/${startup.slug}?tab=captable`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 px-3.5 py-1.5 text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-3.5 py-2 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05] transition"
             >
               <PieChart className="h-3.5 w-3.5" />
               Edit Cap Table
@@ -291,78 +293,53 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           </div>
         </Card>
 
-        {/* Founder Equity & ESOP Vesting Breakdown */}
+        {/* Founders & ESOP Vesting */}
         <Card className="lg:col-span-5 p-6 space-y-5">
           <div>
-            <h2 className="text-base font-semibold tracking-tight">Founders &amp; ESOP Vesting</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Current fully diluted breakdown</p>
+            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Founders &amp; ESOP Vesting</h2>
+            <p className="text-xs text-[#787670] mt-0.5">Current fully diluted breakdown</p>
           </div>
 
-          <div className="space-y-2.5 tabular-nums">
+          <div className="space-y-2.5">
             {founderHoldings.map((f) => (
-              <div key={f.holder} className="flex items-center justify-between text-xs py-1.5 border-b border-zinc-200/60 dark:border-zinc-800/60">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">{f.holder}</span>
-                <span className="text-zinc-600 dark:text-zinc-300">
-                  {fmtNum(f.fdShares)} sh · <strong>{fmtPct(f.fdPct)}</strong>
+              <div key={f.holder} className="flex items-center justify-between text-xs py-2 border-b border-black/[0.05] dark:border-white/[0.06]">
+                <span className="font-medium text-[#141413] dark:text-[#f5f4f0]">{f.holder}</span>
+                <span className="font-num text-[#52514c] dark:text-[#a8b0ba]">
+                  {fmtNum(f.fdShares)} · <strong className="text-[#0f766e] dark:text-[#2dd4bf]">{fmtPct(f.fdPct)}</strong>
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="space-y-2 pt-1">
-            <div className="flex justify-between text-xs">
-              <span className="font-medium">ESOP Pool Allocation ({fmtNum(cap.totalEsopPool)} total)</span>
-            </div>
-            <div className="h-3 w-full rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex">
-              {cap.totalEsopPool > 0 && (
-                <>
-                  <div
-                    className="bg-emerald-500 h-full"
-                    style={{ width: `${(cap.vestedOptions / cap.totalEsopPool) * 100}%` }}
-                    title={`Vested: ${fmtNum(cap.vestedOptions)}`}
-                  />
-                  <div
-                    className="bg-amber-400 h-full"
-                    style={{ width: `${(cap.unvestedOptions / cap.totalEsopPool) * 100}%` }}
-                    title={`Unvested: ${fmtNum(cap.unvestedOptions)}`}
-                  />
-                  <div
-                    className="bg-zinc-400 dark:bg-zinc-600 h-full"
-                    style={{ width: `${(cap.unallocatedPool / cap.totalEsopPool) * 100}%` }}
-                    title={`Unallocated: ${fmtNum(cap.unallocatedPool)}`}
-                  />
-                </>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-3 text-[11px] text-zinc-500 tabular-nums">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" /> Vested {fmtNum(cap.vestedOptions)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-amber-400" /> Unvested {fmtNum(cap.unvestedOptions)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-zinc-400" /> Unallocated {fmtNum(cap.unallocatedPool)}
-              </span>
-            </div>
+          <div className="space-y-2.5 pt-1">
+            <p className="text-xs font-medium">ESOP Pool Allocation ({fmtNum(cap.totalEsopPool)} total)</p>
+            <OwnershipSvgBar
+              height={10}
+              ariaLabel="ESOP pool vesting split"
+              segments={[
+                { label: "Vested", pct: cap.totalEsopPool > 0 ? (cap.vestedOptions / cap.totalEsopPool) * 100 : 0, color: "#0f766e" },
+                { label: "Unvested", pct: cap.totalEsopPool > 0 ? (cap.unvestedOptions / cap.totalEsopPool) * 100 : 0, color: "#c27803" },
+                { label: "Unallocated", pct: cap.totalEsopPool > 0 ? (cap.unallocatedPool / cap.totalEsopPool) * 100 : 0, color: "#b8b4ab" },
+              ]}
+            />
           </div>
         </Card>
       </div>
 
-      {/* Bottom Row: Secretarial Drafts + Active Data Room Links */}
+      {/* Bottom Governance Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-5 space-y-4">
+        <Card className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]" />
-              Secretarial Drafts from Your CA/CS Team
+              <FileText className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              Secretarial Drafts from CA/CS Team
             </h3>
-            <Link href={`/startups/${startup.slug}?tab=drafts`} className="text-xs font-medium text-[#0071e3] dark:text-[#2997ff] hover:underline">
+            <Link href={`/startups/${startup.slug}?tab=drafts`} className="text-xs font-medium text-[#0f766e] dark:text-[#2dd4bf] hover:underline">
               Open Drafts →
             </Link>
           </div>
           {drafts.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-4">No drafts yet.</p>
+            <p className="text-xs text-[#787670] py-4">No drafts yet.</p>
           ) : (
             <div className="space-y-2.5">
               {drafts.map((d) => {
@@ -370,11 +347,11 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 return (
                   <div
                     key={d.id}
-                    className="rounded-xl border border-zinc-200/70 dark:border-zinc-800 p-3 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold truncate">{d.title}</p>
-                      <p className="text-[11px] text-zinc-500 truncate">
+                      <p className="text-[11px] text-[#787670] truncate">
                         {d.reviewer ? `Reviewer: ${d.reviewer}` : "Awaiting CA/CS/legal review"}
                       </p>
                     </div>
@@ -386,18 +363,18 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           )}
         </Card>
 
-        <Card className="p-5 space-y-4">
+        <Card className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <FolderLock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Active Investor &amp; Auditor Data-Room Links
+              <FolderLock className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              Active Investor &amp; Auditor Links
             </h3>
-            <Link href={`/startups/${startup.slug}?tab=dataroom`} className="text-xs font-medium text-[#0071e3] dark:text-[#2997ff] hover:underline">
+            <Link href={`/startups/${startup.slug}?tab=dataroom`} className="text-xs font-medium text-[#0f766e] dark:text-[#2dd4bf] hover:underline">
               Manage Room →
             </Link>
           </div>
           {activeLinks.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-4">No active external share links right now.</p>
+            <p className="text-xs text-[#787670] py-4">No active external share links right now.</p>
           ) : (
             <div className="space-y-2.5">
               {activeLinks.map((l) => {
@@ -405,31 +382,26 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 return (
                   <div
                     key={l.id}
-                    className="rounded-xl border border-zinc-200/70 dark:border-zinc-800 p-3 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
                         <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                       </div>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-[#787670]">
                         Expires {new Date(l.expiresAt).toLocaleDateString("en-IN")}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
                         href={`/share/${l.token}`}
-                        className="rounded-full border border-zinc-200 dark:border-zinc-800 p-1.5 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        className="rounded-lg border border-black/[0.1] dark:border-white/[0.1] p-1.5 text-[#52514c] dark:text-[#a8b0ba] hover:bg-[#f2f0eb] dark:hover:bg-white/[0.06]"
                         aria-label="Preview link"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Link>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        disabled={revokingId === l.id}
-                        onClick={() => revokeLink(l.id)}
-                      >
+                      <Button variant="danger" size="sm" disabled={revokingId === l.id} onClick={() => revokeLink(l.id)}>
                         <Ban className="h-3 w-3" />
                         Revoke
                       </Button>
@@ -441,6 +413,10 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           )}
         </Card>
       </div>
+
+      <NoticeBanner tone="amber" title="Illustrative Founder Planning View — Synthetic Demo Data">
+        Figures shown are synthetic models. Share final term sheets, cap-table schedules, and secretarial drafts with your practicing CS/CA and legal counsel before execution.
+      </NoticeBanner>
     </div>
   );
 }

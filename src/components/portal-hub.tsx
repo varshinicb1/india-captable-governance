@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import {
   ArrowRight,
+  ArrowUpRight,
   Ban,
   Building2,
   CheckCircle2,
@@ -16,7 +17,6 @@ import {
   FileText,
   FolderLock,
   KeyRound,
-  LayoutDashboard,
   LockKeyhole,
   LogOut,
   Save,
@@ -92,25 +92,21 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const [user, setUser] = useState<PortalUser | null>(null);
   const [googleConfigured, setGoogleConfigured] = useState(false);
 
-  // Profile form state
   const [name, setName] = useState("");
   const [role, setRole] = useState<"ca_cs" | "founder">("ca_cs");
   const [firmName, setFirmName] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
 
-  // Password form state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // MFA state
   const [enrollData, setEnrollData] = useState<{ secret: string; otpauthUri: string } | null>(null);
   const [verifyCode, setVerifyCode] = useState("");
   const [disableCode, setDisableCode] = useState("");
   const [showDisableForm, setShowDisableForm] = useState(false);
 
-  // Active links interactive revocation
   const [links, setLinks] = useState(initial.activeLinks);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
@@ -168,10 +164,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   }, []);
 
   const quickGoogleLogin = async () => {
-    if (googleConfigured) {
-      window.location.assign(`${window.location.origin}/api/auth/google?returnTo=/portal`);
-      return;
-    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -248,7 +240,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       if (!res.ok) throw new Error(json.error ?? "Password update failed");
       setCurrentPassword("");
       setNewPassword("");
-      setFeedback({ tone: "ok", msg: json.message ?? "Password updated securely with salted scrypt." });
+      setFeedback({ tone: "ok", msg: json.message ?? "Password updated securely." });
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Password update failed" });
     } finally {
@@ -372,18 +364,16 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const isOAuthUser = user?.authProvider === "google" || user?.authProvider === "google-sandbox";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Header */}
+    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0071e3] dark:text-[#2997ff]">
-            <LayoutDashboard className="h-3.5 w-3.5" />
-            <span>Account &amp; Practice Management Portal</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-            {user ? `Welcome, ${user.name}` : "SutraLedger Management Portal"}
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0f766e] dark:text-[#14b8a6]">
+            Account &amp; Practice Management Hub
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-[44px] leading-[1.05] text-[#141413] dark:text-[#f5f4f0]">
+            {user ? `Welcome, ${user.name}` : "My Portal"}
           </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-[#52514c] dark:text-[#98a1ab]">
             {user
               ? `${user.firmName} · ${user.email}`
               : "Sign in with Google or 1-Click Demo Login to manage your profile, MFA security, 5 startup clients, secretarial drafts, and data-room links."}
@@ -406,10 +396,10 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
       {feedback && (
         <div
-          className={`rounded-2xl px-4 py-3 text-xs font-medium border flex items-center gap-2 ${
+          className={`rounded-xl px-4 py-3 text-xs font-medium border flex items-center gap-2 ${
             feedback.tone === "ok"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-              : "bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
+              ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
+              : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
           }`}
         >
           {feedback.tone === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <ShieldAlert className="h-4 w-4 shrink-0" />}
@@ -418,156 +408,156 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       )}
 
       {loading ? (
-        <Card className="p-12 text-center text-xs text-zinc-500">Loading your portal…</Card>
+        <Card className="p-12 text-center text-xs text-[#787670]">Loading portal…</Card>
       ) : !user ? (
         <Card className="max-w-2xl mx-auto p-8 text-center space-y-5">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-[#0071e3]/10 dark:bg-[#2997ff]/15 text-[#0071e3] dark:text-[#2997ff] flex items-center justify-center">
-            <LockKeyhole className="h-6 w-6" />
+          <div className="mx-auto h-12 w-12 rounded-xl bg-[#0f766e]/10 dark:bg-[#14b8a6]/15 text-[#0f766e] dark:text-[#2dd4bf] flex items-center justify-center">
+            <LockKeyhole className="h-5 w-5" />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-xl font-semibold tracking-tight">Sign in to manage your account &amp; practice portal</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
+            <h2 className="font-editorial text-3xl text-[#141413] dark:text-[#f5f4f0]">Sign in to access your portal</h2>
+            <p className="text-xs text-[#787670] max-w-md mx-auto leading-relaxed">
               Sign up instantly with Google, jump in with 1-Click Demo Login, or use email &amp; password on the sign-in screen.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
-            <Button onClick={quickGoogleLogin} disabled={busy}>
-              <GoogleLogo className="h-4 w-4" />
-              {googleConfigured ? "Continue with Google" : "Continue with Google (Sandbox)"}
-            </Button>
+            {googleConfigured ? (
+              <a
+                href="/api/auth/google?returnTo=/portal"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-[#071312] hover:bg-[#115e59] dark:hover:bg-[#2dd4bf] px-4 py-2.5 text-sm font-medium shadow-xs transition"
+              >
+                <GoogleLogo className="h-4 w-4" />
+                Continue with Google
+              </a>
+            ) : (
+              <Button onClick={quickGoogleLogin} disabled={busy}>
+                <GoogleLogo className="h-4 w-4" />
+                Continue with Google (Sandbox)
+              </Button>
+            )}
             <Button variant="secondary" onClick={quickDemoLogin} disabled={busy}>
               <Zap className="h-3.5 w-3.5" />
               1-Click Demo Login
             </Button>
             <Link
               href="/auth"
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-4 py-2.5 text-sm font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05] transition"
             >
-              More Sign-In Options
+              More Options
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </Card>
       ) : (
         <>
-          {/* Live Portal KPIs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-5">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Managed Synthetic Startups</p>
-              <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums">{initial.startups.length}</p>
-              <p className="mt-1 text-xs text-zinc-500">Cap table, round &amp; waterfall models</p>
+            <Card className="p-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Managed Entities</p>
+              <p className="mt-2 font-num text-3xl font-semibold">{initial.startups.length}</p>
+              <p className="mt-1.5 text-xs text-[#787670]">Cap table, round &amp; waterfall</p>
             </Card>
-            <Card className="p-5">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pending CA/CS Draft Reviews</p>
-              <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums text-amber-600 dark:text-amber-400">
+            <Card className="p-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Pending Draft Reviews</p>
+              <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
                 {initial.pendingDrafts.length}
               </p>
-              <p className="mt-1 text-xs text-zinc-500">Mandatory human review required</p>
+              <p className="mt-1.5 text-xs text-[#787670]">Mandatory CA/CS human review</p>
             </Card>
-            <Card className="p-5">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Active Data-Room Links</p>
-              <p className="mt-1.5 text-3xl font-semibold tracking-tight tabular-nums">{links.length}</p>
-              <p className="mt-1 text-xs text-zinc-500">1-click instant revocation enabled</p>
+            <Card className="p-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Active Data-Room Links</p>
+              <p className="mt-2 font-num text-3xl font-semibold">{links.length}</p>
+              <p className="mt-1.5 text-xs text-[#787670]">Instant 1-click revocation</p>
             </Card>
-            <Card className="p-5">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Audit Chain &amp; MFA</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+            <Card className="p-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Security Posture</p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 <Badge tone={initial.auditSummary.valid ? "emerald" : "rose"}>
                   Chain {initial.auditSummary.valid ? "Verified" : "Alert"} ({initial.auditSummary.totalEntries})
                 </Badge>
-                <Badge tone={user.mfaEnabled ? "emerald" : "amber"}>
-                  MFA {user.mfaEnabled ? "Active" : "Off"}
-                </Badge>
+                <Badge tone={user.mfaEnabled ? "emerald" : "amber"}>MFA {user.mfaEnabled ? "Active" : "Off"}</Badge>
               </div>
-              <p className="mt-1.5 text-[11px] font-mono text-zinc-500">Session v{user.sessionVersion}</p>
+              <p className="mt-1.5 text-[11px] font-num text-[#787670]">Session v{user.sessionVersion}</p>
             </Card>
           </div>
 
-          <NoticeBanner tone="amber" title="Synthetic Demo Governance Portal — Mandatory Qualified CA/CS/Legal Human Review">
-            All startup cap tables, CIN placeholders, secretarial drafts (PAS-3, MGT-14, SH-7, SH-4), and data-room links are synthetic demo data. No legal advice is given and no MCA21/RBI filings are executed.
+          <NoticeBanner tone="amber" title="Synthetic Demo Governance Portal — Mandatory Qualified CA/CS Human Review">
+            All startup cap tables, CIN placeholders, secretarial drafts (PAS-3, MGT-14, SH-7, SH-4), and data-room links are synthetic demo data. No legal advice is provided and no MCA21/RBI filings are executed.
           </NoticeBanner>
 
-          {/* Main Portal Tabs */}
           <RadixTabs.Root defaultValue="practice" className="space-y-6">
-            <RadixTabs.List className="flex items-center gap-1 overflow-x-auto rounded-2xl bg-zinc-200/70 dark:bg-zinc-900 p-1 border border-zinc-200/80 dark:border-zinc-800">
-              <RadixTabs.Trigger
-                value="practice"
-                className="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium whitespace-nowrap text-zinc-600 dark:text-zinc-400 cursor-pointer data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-950 dark:data-[state=active]:text-white data-[state=active]:shadow-xs"
-              >
-                <Building2 className="h-3.5 w-3.5" />
-                Practice &amp; Startups ({initial.startups.length})
-              </RadixTabs.Trigger>
-              <RadixTabs.Trigger
-                value="profile"
-                className="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium whitespace-nowrap text-zinc-600 dark:text-zinc-400 cursor-pointer data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-950 dark:data-[state=active]:text-white data-[state=active]:shadow-xs"
-              >
-                <UserCog className="h-3.5 w-3.5" />
-                Profile &amp; Persona
-              </RadixTabs.Trigger>
-              <RadixTabs.Trigger
-                value="security"
-                className="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium whitespace-nowrap text-zinc-600 dark:text-zinc-400 cursor-pointer data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-950 dark:data-[state=active]:text-white data-[state=active]:shadow-xs"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Security, Password &amp; MFA
-              </RadixTabs.Trigger>
+            <RadixTabs.List className="flex items-center gap-1 overflow-x-auto border-b border-black/[0.08] dark:border-white/[0.08]">
+              {[
+                { id: "practice", label: `Practice & Startups (${initial.startups.length})`, icon: Building2 },
+                { id: "profile", label: "Profile & Persona", icon: UserCog },
+                { id: "security", label: "Security, Password & MFA", icon: ShieldCheck },
+              ].map((t) => {
+                const Icon = t.icon;
+                return (
+                  <RadixTabs.Trigger
+                    key={t.id}
+                    value={t.id}
+                    className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-[#787670] dark:text-[#8c96a2] cursor-pointer hover:text-[#141413] dark:hover:text-[#f5f4f0] data-[state=active]:text-[#0f766e] dark:data-[state=active]:text-[#2dd4bf] data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:inset-x-2 data-[state=active]:after:h-[2px] data-[state=active]:after:rounded-full data-[state=active]:after:bg-[#0f766e] dark:data-[state=active]:after:bg-[#14b8a6] focus-visible:outline-none"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {t.label}
+                  </RadixTabs.Trigger>
+                );
+              })}
             </RadixTabs.List>
 
-            {/* Tab 1: Practice & Startup Management Hub */}
+            {/* Tab 1: Practice & Startups */}
             <RadixTabs.Content value="practice" className="space-y-6 focus:outline-none">
-              {/* 5 Startups Quick Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {initial.startups.map((st) => (
-                  <Card key={st.id} className="p-5 flex flex-col justify-between gap-4">
+                  <Card key={st.id} className="p-6 flex flex-col justify-between gap-4">
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <Link
                           href={`/startups/${st.slug}`}
-                          className="text-sm font-semibold tracking-tight hover:text-[#0071e3] dark:hover:text-[#2997ff]"
+                          className="font-editorial text-xl leading-tight hover:text-[#0f766e] dark:hover:text-[#2dd4bf]"
                         >
                           {st.name}
                         </Link>
                         <Badge tone="blue">{st.stage}</Badge>
                       </div>
-                      <p className="text-[11px] font-mono text-zinc-500">{st.cin}</p>
-                      <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-300 tabular-nums pt-1">
-                        <span>Val: <strong>{fmtInrCompact(st.latestValuationInr)}</strong></span>
-                        <span>Founders: <strong>{fmtPct(st.founderPct, 1)}</strong></span>
+                      <p className="text-[11px] font-num text-[#787670]">{st.cin}</p>
+                      <div className="flex items-center justify-between text-xs text-[#52514c] dark:text-[#a8b0ba] font-num pt-1">
+                        <span>Val {fmtInrCompact(st.latestValuationInr)}</span>
+                        <span>Founders {fmtPct(st.founderPct, 1)}</span>
                       </div>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-[#787670]">
                         {st.pendingDrafts} open draft(s) · {st.activeLinks} active link(s)
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 pt-3 border-t border-zinc-200/70 dark:border-zinc-800/70">
+                    <div className="flex items-center gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.07]">
                       <Link
                         href={`/startups/${st.slug}`}
-                        className="flex-1 text-center rounded-full bg-[#0071e3] dark:bg-[#2997ff] text-white dark:text-zinc-950 px-3 py-1.5 text-xs font-medium hover:opacity-90 transition"
+                        className="flex-1 text-center rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-[#071312] px-3 py-1.5 text-xs font-semibold hover:opacity-90 transition"
                       >
                         Cap Table
                       </Link>
                       <Link
                         href={`/founder/${st.slug}`}
-                        className="flex-1 text-center rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+                        className="flex-1 text-center rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05] transition"
                       >
-                        Founder View
+                        Founder
                       </Link>
                     </div>
                   </Card>
                 ))}
               </div>
 
-              {/* Pending Drafts + Active Data Room Links */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="p-5 space-y-4">
+                <Card className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-amber-500" />
+                      <FileText className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
                       Pending Secretarial Drafts ({initial.pendingDrafts.length})
                     </h3>
-                    <Badge tone="amber">Human CA/CS Sign-Off</Badge>
+                    <Badge tone="amber">Human Review</Badge>
                   </div>
                   {initial.pendingDrafts.length === 0 ? (
-                    <p className="text-xs text-zinc-500 py-4">All drafts have been signed off by a qualified reviewer.</p>
+                    <p className="text-xs text-[#787670] py-4">All drafts have been reviewed by a qualified professional.</p>
                   ) : (
                     <div className="space-y-2.5">
                       {initial.pendingDrafts.map((d) => {
@@ -575,17 +565,17 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         return (
                           <div
                             key={d.id}
-                            className="rounded-xl border border-zinc-200/70 dark:border-zinc-800 p-3 flex items-center justify-between gap-3"
+                            className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] p-3.5 flex items-center justify-between gap-3"
                           >
                             <div className="min-w-0">
                               <p className="text-xs font-semibold truncate">{d.title}</p>
-                              <p className="text-[11px] text-zinc-500 truncate">{d.startupName}</p>
+                              <p className="text-[11px] text-[#787670] truncate">{d.startupName}</p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <Badge tone={meta.tone}>{meta.label}</Badge>
                               <Link
                                 href={`/startups/${d.startupSlug}?tab=drafts`}
-                                className="text-xs font-medium text-[#0071e3] dark:text-[#2997ff] hover:underline"
+                                className="text-xs font-medium text-[#0f766e] dark:text-[#2dd4bf] hover:underline"
                               >
                                 Review →
                               </Link>
@@ -597,16 +587,16 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   )}
                 </Card>
 
-                <Card className="p-5 space-y-4">
+                <Card className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-                      <FolderLock className="h-4 w-4 text-emerald-500" />
-                      Active Data-Room Share Links ({links.length})
+                      <FolderLock className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+                      Active Data-Room Links ({links.length})
                     </h3>
                     <Badge tone="emerald">1-Click Revoke</Badge>
                   </div>
                   {links.length === 0 ? (
-                    <p className="text-xs text-zinc-500 py-4">No active external share links across managed startups.</p>
+                    <p className="text-xs text-[#787670] py-4">No active external share links across managed startups.</p>
                   ) : (
                     <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                       {links.map((l) => {
@@ -614,14 +604,14 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         return (
                           <div
                             key={l.id}
-                            className="rounded-xl border border-zinc-200/70 dark:border-zinc-800 p-3 flex items-center justify-between gap-3"
+                            className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] p-3.5 flex items-center justify-between gap-3"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
                                 <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                               </div>
-                              <p className="text-[11px] text-zinc-500 truncate">
+                              <p className="text-[11px] text-[#787670] truncate">
                                 {l.startupName} · Expires {new Date(l.expiresAt).toLocaleDateString("en-IN")}
                               </p>
                             </div>
@@ -629,16 +619,11 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                               <Link
                                 href={`/share/${l.token}`}
                                 aria-label="Preview watermarked link"
-                                className="rounded-full border border-zinc-200 dark:border-zinc-800 p-1.5 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                className="rounded-lg border border-black/[0.1] dark:border-white/[0.1] p-1.5 text-[#52514c] dark:text-[#a8b0ba] hover:bg-[#f2f0eb] dark:hover:bg-white/[0.06]"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </Link>
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                disabled={revokingId === l.id}
-                                onClick={() => revokeDataRoomLink(l.id)}
-                              >
+                              <Button variant="danger" size="sm" disabled={revokingId === l.id} onClick={() => revokeDataRoomLink(l.id)}>
                                 <Ban className="h-3 w-3" />
                                 Revoke
                               </Button>
@@ -651,36 +636,35 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 </Card>
               </div>
 
-              {/* Quick Governance Links */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Link href="/compliance" className="block group">
-                  <Card className="p-5 flex items-center justify-between gap-4 hover:border-[#0071e3] transition">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <Card className="p-6 flex items-center justify-between gap-4 hover:border-[#0f766e] dark:hover:border-[#14b8a6] transition">
+                    <div className="flex items-center gap-3.5">
+                      <div className="h-10 w-10 rounded-xl bg-[#0f766e]/10 dark:bg-[#14b8a6]/15 text-[#0f766e] dark:text-[#2dd4bf] flex items-center justify-center">
                         <FileCheck2 className="h-5 w-5" />
                       </div>
                       <div>
                         <p className="text-sm font-semibold">India Compliance &amp; DPDP Center</p>
-                        <p className="text-xs text-zinc-500">Companies Act 2013, FEMA, DPDP 2023 &amp; downloadable readiness pack</p>
+                        <p className="text-xs text-[#787670]">Companies Act 2013, FEMA, DPDP 2023 &amp; readiness pack</p>
                       </div>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-zinc-400 group-hover:text-[#0071e3] transition" />
+                    <ArrowUpRight className="h-4 w-4 text-[#8c8a84] group-hover:text-[#0f766e] transition" />
                   </Card>
                 </Link>
                 <Link href="/audit" className="block group">
-                  <Card className="p-5 flex items-center justify-between gap-4 hover:border-[#0071e3] transition">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0071e3] dark:text-[#2997ff] flex items-center justify-center">
+                  <Card className="p-6 flex items-center justify-between gap-4 hover:border-[#0f766e] dark:hover:border-[#14b8a6] transition">
+                    <div className="flex items-center gap-3.5">
+                      <div className="h-10 w-10 rounded-xl bg-[#0f766e]/10 dark:bg-[#14b8a6]/15 text-[#0f766e] dark:text-[#2dd4bf] flex items-center justify-center">
                         <ShieldCheck className="h-5 w-5" />
                       </div>
                       <div>
                         <p className="text-sm font-semibold">SHA-256 Corporate Audit Ledger</p>
-                        <p className="text-xs text-zinc-500">
-                          {initial.auditSummary.totalEntries} cryptographically linked entries · Verify integrity
+                        <p className="text-xs text-[#787670]">
+                          {initial.auditSummary.totalEntries} linked entries · Cryptographic verification
                         </p>
                       </div>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-zinc-400 group-hover:text-[#0071e3] transition" />
+                    <ArrowUpRight className="h-4 w-4 text-[#8c8a84] group-hover:text-[#0f766e] transition" />
                   </Card>
                 </Link>
               </div>
@@ -692,16 +676,16 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 <Card className="lg:col-span-7 p-6 space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-semibold tracking-tight">Profile &amp; Workspace Persona</h2>
-                      <p className="text-xs text-zinc-500 mt-0.5">
-                        Your name and persona appear on SHA-256 audit entries and default workspace navigation.
+                      <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Profile &amp; Workspace Persona</h2>
+                      <p className="text-xs text-[#787670] mt-0.5">
+                        Your name and persona attribute SHA-256 audit entries and personalize navigation.
                       </p>
                     </div>
                     <Badge tone="blue">{providerLabel(user.authProvider)}</Badge>
                   </div>
 
                   <form onSubmit={handleSaveProfile} className="space-y-4">
-                    <Field label="Account Email (verified identity)">
+                    <Field label="Verified Account Email">
                       <Input value={user.email} disabled className="opacity-70" />
                     </Field>
                     <Field label="Full Name">
@@ -728,42 +712,42 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   <div className="flex items-center gap-3.5">
                     {user.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={user.avatarUrl} alt={user.name} className="h-12 w-12 rounded-2xl object-cover border border-zinc-200 dark:border-zinc-800" />
+                      <img src={user.avatarUrl} alt={user.name} className="h-12 w-12 rounded-xl object-cover border border-black/10 dark:border-white/10" />
                     ) : (
-                      <div className="h-12 w-12 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center text-sm font-semibold">
+                      <div className="h-12 w-12 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-[#071312] flex items-center justify-center text-sm font-semibold">
                         {user.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0">
                       <p className="text-sm font-semibold truncate">{user.name}</p>
-                      <p className="text-xs text-zinc-500 truncate">{user.email}</p>
+                      <p className="text-xs text-[#787670] truncate">{user.email}</p>
                     </div>
                   </div>
-                  <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-zinc-800 p-4 space-y-2 text-xs">
+                  <div className="rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.06] dark:border-white/[0.07] p-4 space-y-2 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Auth Provider</span>
+                      <span className="text-[#787670]">Auth Provider</span>
                       <span className="font-medium">{providerLabel(user.authProvider)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Persona</span>
+                      <span className="text-[#787670]">Persona</span>
                       <span className="font-medium">{user.role === "ca_cs" ? "CA/CS Practice" : "Startup Founder"}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Session Version</span>
-                      <span className="font-mono">v{user.sessionVersion}</span>
+                      <span className="text-[#787670]">Session Version</span>
+                      <span className="font-num">v{user.sessionVersion}</span>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <Link
                       href="/"
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-3 py-2 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05]"
                     >
                       <Building2 className="h-3.5 w-3.5" />
                       CA/CS Firm
                     </Link>
                     <Link
                       href="/founder/kaveri-agritech"
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-2 text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-3 py-2 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05]"
                     >
                       <UserRound className="h-3.5 w-3.5" />
                       Founder View
@@ -776,18 +760,17 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
             {/* Tab 3: Security, Password & MFA */}
             <RadixTabs.Content value="security" className="space-y-6 focus:outline-none">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                {/* MFA Card */}
                 <Card className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base font-semibold tracking-tight flex items-center gap-2">
-                      <Smartphone className="h-4 w-4 text-[#0071e3]" />
-                      RFC 6238 TOTP Multi-Factor Auth
+                    <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
+                      <Smartphone className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+                      RFC 6238 TOTP MFA
                     </h2>
                     <Badge tone={user.mfaEnabled ? "emerald" : "amber"}>
                       {user.mfaEnabled ? "Enabled" : "Not Enrolled"}
                     </Badge>
                   </div>
-                  <p className="text-xs text-zinc-500 leading-relaxed">
+                  <p className="text-xs text-[#787670] leading-relaxed">
                     160-bit Base32 TOTP secret encrypted via AES-256-GCM with per-scope HKDF-SHA256 key derivation and AAD bound to your user ID.
                   </p>
 
@@ -798,11 +781,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         {user.mfaEnabled ? "Rotate TOTP Secret" : "Enroll Authenticator App"}
                       </Button>
                       {user.mfaEnabled && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => setShowDisableForm((s) => !s)}
-                        >
+                        <Button size="sm" variant="secondary" onClick={() => setShowDisableForm((s) => !s)}>
                           Disable MFA
                         </Button>
                       )}
@@ -810,27 +789,20 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   ) : (
                     <form
                       onSubmit={confirmMfa}
-                      className="space-y-3 rounded-2xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 p-4"
+                      className="space-y-3 rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.07] dark:border-white/[0.08] p-4"
                     >
                       <div className="space-y-1">
-                        <p className="text-[11px] font-semibold uppercase text-zinc-500">Base32 Secret Key</p>
-                        <p className="font-mono text-xs break-all bg-white dark:bg-zinc-950 rounded-lg px-3 py-2 border border-zinc-200 dark:border-zinc-800">
+                        <p className="text-[11px] font-semibold uppercase text-[#787670]">Base32 Secret Key</p>
+                        <p className="font-num text-xs break-all bg-white dark:bg-[#141820] rounded-lg px-3 py-2 border border-black/[0.07] dark:border-white/[0.08]">
                           {enrollData.secret}
                         </p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[11px] font-semibold uppercase text-zinc-500">otpauth:// URI</p>
-                        <p className="font-mono text-[10px] break-all text-zinc-500">{enrollData.otpauthUri}</p>
+                        <p className="text-[11px] font-semibold uppercase text-[#787670]">otpauth:// URI</p>
+                        <p className="font-num text-[10px] break-all text-[#787670]">{enrollData.otpauthUri}</p>
                       </div>
                       <Field label="Enter 6-Digit Code to Activate">
-                        <Input
-                          required
-                          inputMode="numeric"
-                          maxLength={6}
-                          value={verifyCode}
-                          onChange={(e) => setVerifyCode(e.target.value)}
-                          placeholder="123456"
-                        />
+                        <Input required inputMode="numeric" maxLength={6} value={verifyCode} onChange={(e) => setVerifyCode(e.target.value)} placeholder="123456" />
                       </Field>
                       <div className="flex gap-2">
                         <Button type="submit" size="sm" disabled={busy}>
@@ -846,17 +818,10 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   {user.mfaEnabled && showDisableForm && (
                     <form
                       onSubmit={handleDisableMfa}
-                      className="space-y-3 rounded-2xl bg-rose-50/60 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/60 p-4"
+                      className="space-y-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/60 p-4"
                     >
                       <Field label="Confirm current 6-digit TOTP code to disable MFA">
-                        <Input
-                          required
-                          inputMode="numeric"
-                          maxLength={6}
-                          value={disableCode}
-                          onChange={(e) => setDisableCode(e.target.value)}
-                          placeholder="123456"
-                        />
+                        <Input required inputMode="numeric" maxLength={6} value={disableCode} onChange={(e) => setDisableCode(e.target.value)} placeholder="123456" />
                       </Field>
                       <Button type="submit" variant="danger" size="sm" disabled={busy}>
                         Confirm Disable MFA
@@ -865,29 +830,23 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   )}
                 </Card>
 
-                {/* Change / Set Backup Password Card */}
                 <Card className="p-6 space-y-4">
                   <div>
-                    <h2 className="text-base font-semibold tracking-tight flex items-center gap-2">
-                      <LockKeyhole className="h-4 w-4 text-violet-500" />
+                    <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
+                      <LockKeyhole className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
                       {isOAuthUser ? "Set Backup Password" : "Change Password"}
                     </h2>
-                    <p className="text-xs text-zinc-500 mt-0.5">
+                    <p className="text-xs text-[#787670] mt-0.5">
                       {isOAuthUser
-                        ? "Optionally configure a salted scrypt backup password so you can also sign in with email & password."
-                        : "Stored with unique 128-bit random salt and scrypt (N=16384, r=8, p=1)."}
+                        ? "Configure a salted scrypt backup password so you can sign in via Google or email/password."
+                        : "Protected with unique 128-bit salt and scrypt (N=16384, r=8, p=1)."}
                     </p>
                   </div>
 
                   <form onSubmit={handleSavePassword} className="space-y-3.5">
                     {!isOAuthUser && (
                       <Field label="Current Password">
-                        <Input
-                          type="password"
-                          required
-                          value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                        />
+                        <Input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
                       </Field>
                     )}
                     <Field label="New Strong Password" hint="Min 10 chars, uppercase, lowercase, and digit">
@@ -903,7 +862,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                           type="button"
                           onClick={() => setShowNewPassword((s) => !s)}
                           aria-label={showNewPassword ? "Hide password" : "Show password"}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8c8a84] hover:text-[#141413] cursor-pointer"
                         >
                           {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -916,13 +875,12 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 </Card>
               </div>
 
-              {/* Session Revocation Card */}
               <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h3 className="text-sm font-semibold tracking-tight">Active Sessions &amp; Global Revocation</h3>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[#787670]">
                     Signed <code className="font-mono">HMAC-SHA256 HttpOnly SameSite=Lax</code> cookie · Current version{" "}
-                    <code className="font-mono">v{user.sessionVersion}</code>. Revoking increments your version globally across all devices.
+                    <code className="font-mono">v{user.sessionVersion}</code>. Revoking invalidates all devices immediately.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">

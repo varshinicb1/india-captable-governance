@@ -57,7 +57,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       setRecipientLabel("");
       setWatermark("");
       await onRefresh();
-      setFeedback({ tone: "ok", msg: "Simulated expiring watermark link created." });
+      setFeedback({ tone: "ok", msg: "Simulated expiring watermark link created and audit-logged." });
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Failed to create link" });
     } finally {
@@ -76,7 +76,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       });
       if (!res.ok) throw new Error("Failed to update link");
       await onRefresh();
-      setFeedback({ tone: "ok", msg: action === "revoke" ? "Link revoked immediately." : "Link reactivated for +7 days." });
+      setFeedback({ tone: "ok", msg: action === "revoke" ? "Link revoked immediately." : "Link re-enabled for +7 days." });
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Action failed" });
     } finally {
@@ -106,16 +106,16 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
 
   return (
     <div className="space-y-6">
-      <NoticeBanner tone="blue" title="Data-Room Sharing Simulator Mode — No External File Hosting">
-        This module simulates role-based data-room access (Founder, CA/CS, Investor, Auditor), expiring links, instant revocation, and dynamic recipient watermarks using synthetic metadata. No real external files are uploaded or transmitted.
+      <NoticeBanner tone="blue" title="Data-Room Sharing Simulator — Mock Expiring Links & Watermarks">
+        Simulates role-based diligence access (Founder, CA/CS, Investor, Auditor), expiring links, instant revocation, and dynamic recipient watermarks using synthetic metadata. No external binary files are hosted.
       </NoticeBanner>
 
       {feedback && (
         <div
-          className={`rounded-2xl px-4 py-2.5 text-xs font-medium border ${
+          className={`rounded-xl px-4 py-2.5 text-xs font-medium border ${
             feedback.tone === "ok"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200"
-              : "bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200"
+              ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
+              : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
           }`}
         >
           {feedback.msg}
@@ -123,15 +123,14 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Create Mock Link Form */}
-        <Card className="lg:col-span-5 p-5 space-y-4">
+        <Card className="lg:col-span-5 p-6 space-y-4">
           <div>
-            <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <Link2 className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]" />
-              Generate Mock Expiring Share Link
-            </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Assign a role, expiry window, and watermark overlay. Preview the recipient experience live via the generated link.
+            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              Issue Share Link
+            </h2>
+            <p className="text-xs text-[#787670] mt-0.5">
+              Assign a role, expiry window, and watermark overlay to test live recipient gates.
             </p>
           </div>
 
@@ -165,9 +164,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                   ))}
                 </Select>
               </Field>
-              <Field label="Expires In (Days)">
+              <Field label="Expires In">
                 <Select value={expiresInDays} onChange={(e) => setExpiresInDays(e.target.value)}>
-                  <option value="1">24 Hours (1 day)</option>
+                  <option value="1">24 Hours</option>
                   <option value="7">7 Days</option>
                   <option value="14">14 Days</option>
                   <option value="30">30 Days</option>
@@ -175,7 +174,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
               </Field>
             </div>
 
-            <Field label="Watermark Text (Optional)" hint="Auto-generated with role & company name if left blank">
+            <Field label="Watermark Text (Optional)">
               <Input
                 value={watermark}
                 onChange={(e) => setWatermark(e.target.value)}
@@ -189,25 +188,24 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           </form>
         </Card>
 
-        {/* Right: Document Index */}
         <Card className="lg:col-span-7 overflow-hidden">
-          <div className="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between">
+          <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between">
             <h4 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <FolderLock className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]" />
+              <FolderLock className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
               Synthetic Data-Room Index
             </h4>
-            <Badge tone="neutral">{documents.length} placeholders</Badge>
+            <Badge tone="neutral">{documents.length} items</Badge>
           </div>
-          <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+          <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
             {documents.map((doc) => (
-              <div key={doc.id} className="px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40">
+              <div key={doc.id} className="px-6 py-4 flex items-start justify-between gap-4 hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{doc.name}</p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{doc.description}</p>
+                  <p className="text-xs font-semibold text-[#141413] dark:text-[#f5f4f0]">{doc.name}</p>
+                  <p className="text-[11px] text-[#787670] mt-0.5">{doc.description}</p>
                 </div>
                 <div className="text-right shrink-0 space-y-1">
                   <Badge tone="neutral">{doc.category}</Badge>
-                  <p className="text-[11px] text-zinc-400">{doc.sizeLabel}</p>
+                  <p className="text-[10px] font-num text-[#8c8a84]">{doc.sizeLabel}</p>
                 </div>
               </div>
             ))}
@@ -215,17 +213,14 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
         </Card>
       </div>
 
-      {/* Share Links Table */}
       <Card className="overflow-hidden">
-        <div className="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/70 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <Shield className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Shield className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
               Share Links, Watermarks &amp; Revocation Control
             </h4>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Click &ldquo;Preview&rdquo; on any active, expired, or revoked link to test the recipient watermarked gate.
-            </p>
+            <p className="text-xs text-[#787670]">Preview any link to test the watermarked viewer and expired/revoked gates.</p>
           </div>
           <div className="flex gap-1.5">
             {(["all", "active", "expired", "revoked"] as const).map((st) => (
@@ -233,10 +228,10 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                 key={st}
                 type="button"
                 onClick={() => setFilterState(st)}
-                className={`rounded-full px-3 py-1 text-[11px] font-medium capitalize transition cursor-pointer ${
+                className={`rounded-lg px-3 py-1 text-[11px] font-medium capitalize transition cursor-pointer ${
                   filterState === st
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
+                    ? "bg-[#141413] text-white dark:bg-[#f5f4f0] dark:text-[#0a0c0f]"
+                    : "bg-[#f2f0eb] text-[#52514c] hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#a8b0ba]"
                 }`}
               >
                 {st}
@@ -245,28 +240,28 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           </div>
         </div>
 
-        <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
           {visibleLinks.length === 0 ? (
-            <div className="px-5 py-10 text-center text-xs text-zinc-500">No share links match this status filter.</div>
+            <div className="px-6 py-10 text-center text-xs text-[#787670]">No share links match this status filter.</div>
           ) : (
             visibleLinks.map((l) => {
               const roleMeta = ROLE_META[l.role as DataRoomRole] ?? ROLE_META.investor;
               const docName = l.documentId ? docsById.get(l.documentId)?.name ?? "Single document" : "Full Data Room";
               return (
-                <div key={l.id} className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div key={l.id} className="px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{l.recipientLabel}</span>
+                      <span className="text-sm font-semibold text-[#141413] dark:text-[#f5f4f0]">{l.recipientLabel}</span>
                       <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                       <Badge tone={STATE_TONE[l.state]}>{l.state.toUpperCase()}</Badge>
                     </div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Scope: <strong className="text-zinc-700 dark:text-zinc-300">{docName}</strong> ·{" "}
+                    <p className="text-xs text-[#787670]">
+                      Scope: <strong className="text-[#3b3a36] dark:text-[#c7cdd6]">{docName}</strong> ·{" "}
                       {l.revokedAt
-                        ? `Revoked on ${new Date(l.revokedAt).toLocaleDateString("en-IN")}`
+                        ? `Revoked ${new Date(l.revokedAt).toLocaleDateString("en-IN")}`
                         : `Expires ${new Date(l.expiresAt).toLocaleDateString("en-IN")}`}
                     </p>
-                    <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-100/80 dark:bg-zinc-900 inline-block px-2 py-0.5 rounded-md max-w-full truncate">
+                    <p className="text-[11px] font-num text-[#787670] bg-[#f4f2ed] dark:bg-white/[0.04] inline-block px-2.5 py-0.5 rounded-md max-w-full truncate">
                       Watermark: {l.watermark}
                     </p>
                   </div>
@@ -274,7 +269,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <Link
                       href={`/share/${l.token}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#171c24] px-3 py-1.5 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.06] transition"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       Preview
@@ -291,11 +286,11 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                     ) : (
                       <Button variant="secondary" size="sm" disabled={busyId === l.id} onClick={() => mutateLink(l.id, "extend")}>
                         <RefreshCw className="h-3.5 w-3.5" />
-                        Re-enable (+7d)
+                        +7d
                       </Button>
                     )}
                     <Button variant="ghost" size="sm" disabled={busyId === l.id} onClick={() => deleteLink(l.id)} aria-label="Delete link">
-                      <Trash2 className="h-3.5 w-3.5 text-zinc-400 hover:text-rose-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-[#8c8a84] hover:text-rose-500" />
                     </Button>
                   </div>
                 </div>

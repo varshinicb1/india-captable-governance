@@ -7,6 +7,7 @@ import type { Instrument, InstrumentKind } from "@/lib/domain/types";
 import type { InstrumentRow, StartupRow } from "@/lib/queries";
 import { fmtInr, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL, KIND_LABEL } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, Select, Textarea } from "@/components/ui/primitives";
+import { OwnershipSvgBar } from "@/components/ui/equity-charts";
 
 interface Props {
   startup: StartupRow;
@@ -196,7 +197,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       if (!res.ok) throw new Error(json.error ?? "Failed to save instrument");
       await onRefresh();
       setModalOpen(false);
-      setFeedback({ tone: "ok", msg: editingId ? "Instrument updated." : "Instrument added to cap table." });
+      setFeedback({ tone: "ok", msg: editingId ? "Instrument updated and audit-logged." : "Instrument recorded in cap table." });
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Save failed" });
     } finally {
@@ -255,66 +256,78 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
     <div className="space-y-6">
       {feedback && (
         <div
-          className={`rounded-2xl px-4 py-2.5 text-xs font-medium border ${
+          className={`rounded-xl px-4 py-2.5 text-xs font-medium border ${
             feedback.tone === "ok"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200"
-              : "bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200"
+              ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
+              : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
           }`}
         >
           {feedback.msg}
         </div>
       )}
 
-      {/* KPI Row */}
+      {/* Executive Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-5">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Fully Diluted Shares</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">{fmtNum(cap.totalFd)}</p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-            Issued: {fmtNum(cap.totalIssued)} · Face value {fmtInr(startup.faceValueInr)}
+        <Card className="p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+            Fully Diluted Shares
+          </p>
+          <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">{fmtNum(cap.totalFd)}</p>
+          <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2] font-num">
+            Issued {fmtNum(cap.totalIssued)} · FV {fmtInr(startup.faceValueInr)}
           </p>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-6">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Authorised Capital Headroom</p>
-            <span className="text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{fmtPct(headroomPct, 1)}</span>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+              Authorised Capital
+            </p>
+            <span className="text-xs font-num font-medium text-[#52514c] dark:text-[#a8b0ba]">{fmtPct(headroomPct, 1)}</span>
           </div>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">{fmtNum(startup.authorisedShares)}</p>
-          <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+          <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+            {fmtNum(startup.authorisedShares)}
+          </p>
+          <div className="mt-2.5 h-1.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
             <div
-              className={`h-full rounded-full ${headroomPct > 85 ? "bg-amber-500" : "bg-[#0071e3] dark:bg-[#2997ff]"}`}
+              className={`h-full rounded-full ${headroomPct > 85 ? "bg-amber-600" : "bg-[#0f766e] dark:bg-[#14b8a6]"}`}
               style={{ width: `${headroomPct}%` }}
             />
           </div>
         </Card>
 
-        <Card className="p-5">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">ESOP Pool (Granted / Vested / Unallocated)</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">{fmtNum(cap.totalEsopPool)}</p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-            {fmtNum(cap.vestedOptions)} vested · {fmtNum(cap.unvestedOptions)} unvested · {fmtNum(cap.unallocatedPool)} unallocated
+        <Card className="p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+            ESOP Pool Breakdown
+          </p>
+          <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+            {fmtNum(cap.totalEsopPool)}
+          </p>
+          <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2] font-num">
+            {fmtNum(cap.vestedOptions)} vested · {fmtNum(cap.unallocatedPool)} unalloc.
           </p>
         </Card>
 
-        <Card className="p-5">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Notes, Phantom &amp; RBF Obligations</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">
+        <Card className="p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+            Notes &amp; Obligations
+          </p>
+          <p className="mt-2 font-num text-2xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
             {cap.unconvertedNotesInr > 0 ? fmtInrCompact(cap.unconvertedNotesInr) : "₹0"}
           </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-            {cap.unconvertedNotes.length} note(s) · {fmtNum(cap.phantomUnits)} phantom · {fmtInrCompact(cap.revShareRemainingInr)} RBF cap
+          <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2] font-num">
+            {cap.unconvertedNotes.length} note(s) · {fmtNum(cap.phantomUnits)} phantom · {fmtInrCompact(cap.revShareRemainingInr)} RBF
           </p>
         </Card>
       </div>
 
-      {/* Ownership Proportional Visual Bar */}
-      <Card className="p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Prominent SVG Ownership Breakdown Chart */}
+      <Card className="p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="text-sm font-semibold tracking-tight">Fully Diluted Ownership Split</h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Includes Equity, CCPS (as-converted), ESOP Grants, and Unallocated ESOP Pool. Excludes unconverted CCD/iSAFE notes and cash-settled phantom units.
+            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Fully Diluted Ownership Split</h2>
+            <p className="text-xs text-[#787670] dark:text-[#8c96a2] mt-0.5">
+              Equity, CCPS (as-converted), ESOP Grants, and Unallocated ESOP Pool. Unconverted CCD/iSAFE notes and cash-settled phantom units are tracked separately.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -329,68 +342,53 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           </div>
         </div>
 
-        <div className="h-3.5 w-full rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex">
-          {byGroup.founder > 0 && (
-            <div className="bg-[#0071e3] dark:bg-[#2997ff] h-full transition-all" style={{ width: `${byGroup.founder}%` }} title={`Founders: ${fmtPct(byGroup.founder)}`} />
-          )}
-          {byGroup.investor > 0 && (
-            <div className="bg-violet-500 h-full transition-all" style={{ width: `${byGroup.investor}%` }} title={`Investors: ${fmtPct(byGroup.investor)}`} />
-          )}
-          {byGroup.employee > 0 && (
-            <div className="bg-emerald-500 h-full transition-all" style={{ width: `${byGroup.employee}%` }} title={`Employees: ${fmtPct(byGroup.employee)}`} />
-          )}
-          {byGroup.pool > 0 && (
-            <div className="bg-zinc-400 dark:bg-zinc-600 h-full transition-all" style={{ width: `${byGroup.pool}%` }} title={`Unallocated Pool: ${fmtPct(byGroup.pool)}`} />
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#0071e3] dark:bg-[#2997ff]" /> Founders {fmtPct(byGroup.founder)}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-violet-500" /> Investors {fmtPct(byGroup.investor)}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Employees / Grants {fmtPct(byGroup.employee)}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-400 dark:bg-zinc-600" /> Unallocated ESOP Pool {fmtPct(byGroup.pool)}
-          </span>
-        </div>
+        <OwnershipSvgBar
+          height={16}
+          ariaLabel="Fully diluted ownership distribution"
+          segments={[
+            { label: "Founders", pct: byGroup.founder, color: "#0f766e" },
+            { label: "Investors (CCPS)", pct: byGroup.investor, color: "#334155" },
+            { label: "Employees & Grants", pct: byGroup.employee, color: "#c27803" },
+            { label: "Unallocated ESOP Pool", pct: byGroup.pool, color: "#b8b4ab" },
+          ]}
+        />
       </Card>
 
-      {/* Stakeholder Summary Table */}
+      {/* Stakeholder Ownership Register */}
       <Card className="overflow-hidden">
-        <div className="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between">
-          <h3 className="text-sm font-semibold tracking-tight">Stakeholder Ownership Register (Fully Diluted)</h3>
-          <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">{cap.holdings.length} stakeholders</span>
+        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between">
+          <h3 className="text-sm font-semibold tracking-tight">Stakeholder Ownership Register</h3>
+          <span className="text-xs font-num text-[#787670] dark:text-[#8c96a2]">{cap.holdings.length} holders</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <thead className="bg-[#f8f7f4] dark:bg-[#0e1116] text-[11px] uppercase tracking-[0.08em] text-[#787670] dark:text-[#76808c]">
               <tr>
-                <th className="px-5 py-3 font-medium">Stakeholder</th>
-                <th className="px-4 py-3 font-medium">Category</th>
-                <th className="px-4 py-3 font-medium text-right">Issued Shares</th>
-                <th className="px-4 py-3 font-medium text-right">FD Shares</th>
-                <th className="px-4 py-3 font-medium text-right">FD Ownership</th>
-                <th className="px-5 py-3 font-medium text-right">Invested Capital</th>
+                <th className="px-6 py-3.5 font-medium">Stakeholder</th>
+                <th className="px-4 py-3.5 font-medium">Category</th>
+                <th className="px-4 py-3.5 font-medium text-right">Issued Shares</th>
+                <th className="px-4 py-3.5 font-medium text-right">FD Shares</th>
+                <th className="px-4 py-3.5 font-medium text-right">FD Ownership</th>
+                <th className="px-6 py-3.5 font-medium text-right">Invested Capital</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60 tabular-nums">
+            <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {cap.holdings.map((h) => (
-                <tr key={`${h.holder}-${h.holderType}`} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40 transition-colors">
-                  <td className="px-5 py-3 font-medium text-zinc-900 dark:text-zinc-100">{h.holder}</td>
-                  <td className="px-4 py-3">
+                <tr key={`${h.holder}-${h.holderType}`} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025] transition-colors">
+                  <td className="px-6 py-3.5 font-medium text-[#141413] dark:text-[#f5f4f0]">{h.holder}</td>
+                  <td className="px-4 py-3.5">
                     <Badge tone={h.holderType === "founder" ? "blue" : h.holderType === "investor" ? "violet" : h.holderType === "employee" ? "emerald" : "neutral"}>
                       {HOLDER_TYPE_LABEL[h.holderType] ?? h.holderType}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right text-zinc-600 dark:text-zinc-300">{fmtNum(h.issuedShares)}</td>
-                  <td className="px-4 py-3 text-right font-medium">{fmtNum(h.fdShares)}</td>
-                  <td className="px-4 py-3 text-right font-semibold text-zinc-900 dark:text-zinc-100">{fmtPct(h.fdPct)}</td>
-                  <td className="px-5 py-3 text-right text-zinc-600 dark:text-zinc-300">
+                  <td className="px-4 py-3.5 text-right font-num text-xs text-[#52514c] dark:text-[#98a1ab]">
+                    {fmtNum(h.issuedShares)}
+                  </td>
+                  <td className="px-4 py-3.5 text-right font-num text-xs font-medium">{fmtNum(h.fdShares)}</td>
+                  <td className="px-4 py-3.5 text-right font-num text-xs font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
+                    {fmtPct(h.fdPct)}
+                  </td>
+                  <td className="px-6 py-3.5 text-right font-num text-xs text-[#52514c] dark:text-[#98a1ab]">
                     {h.investedInr > 0 ? fmtInrCompact(h.investedInr) : "—"}
                   </td>
                 </tr>
@@ -400,13 +398,13 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         </div>
       </Card>
 
-      {/* Complete Instruments Ledger (CRUD) */}
+      {/* Securities & Instruments Ledger */}
       <Card className="overflow-hidden">
-        <div className="px-5 py-4 border-b border-zinc-200/70 dark:border-zinc-800/70 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-5 border-b border-black/[0.06] dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold tracking-tight">Securities &amp; Instruments Ledger</h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Add, edit, or remove Equity, CCPS, CCD, iSAFE, ESOP Pool/Grants, Phantom units, and Revenue-Share contracts.
+            <p className="text-xs text-[#787670] dark:text-[#8c96a2] mt-0.5">
+              Full CRUD across Equity, CCPS, CCD, iSAFE, ESOP Pool/Grants, Phantom units, and Revenue-Share contracts.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -415,10 +413,10 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 key={k}
                 type="button"
                 onClick={() => setFilterKind(k)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
                   filterKind === k
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                    ? "bg-[#141413] text-white dark:bg-[#f5f4f0] dark:text-[#0a0c0f]"
+                    : "bg-[#f2f0eb] text-[#52514c] hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#a8b0ba] dark:hover:bg-white/[0.1]"
                 }`}
               >
                 {k === "all" ? `All (${instruments.length})` : KIND_LABEL[k]}
@@ -429,47 +427,47 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <thead className="bg-[#f8f7f4] dark:bg-[#0e1116] text-[11px] uppercase tracking-[0.08em] text-[#787670] dark:text-[#76808c]">
               <tr>
-                <th className="px-5 py-3 font-medium">Holder &amp; Series</th>
+                <th className="px-6 py-3 font-medium">Holder &amp; Series</th>
                 <th className="px-3 py-3 font-medium">Instrument</th>
                 <th className="px-3 py-3 font-medium text-right">Shares / Units</th>
                 <th className="px-3 py-3 font-medium text-right">Invested / Principal</th>
                 <th className="px-3 py-3 font-medium">Key Terms</th>
-                <th className="px-5 py-3 font-medium text-right">Actions</th>
+                <th className="px-6 py-3 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60 tabular-nums">
+            <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-zinc-500 dark:text-zinc-400">
+                  <td colSpan={6} className="px-6 py-10 text-center text-[#787670]">
                     No instruments match this filter. Click &ldquo;Add Instrument&rdquo; to record one.
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((r) => (
-                  <tr key={r.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40">
-                    <td className="px-5 py-3">
-                      <div className="font-medium text-zinc-900 dark:text-zinc-100">{r.holder}</div>
-                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {r.series} {r.issueDate ? `· Issued ${r.issueDate}` : ""}
+                  <tr key={r.id} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
+                    <td className="px-6 py-3.5">
+                      <div className="font-medium text-[#141413] dark:text-[#f5f4f0]">{r.holder}</div>
+                      <div className="text-[11px] text-[#787670] dark:text-[#8c96a2]">
+                        {r.series} {r.issueDate ? `· ${r.issueDate}` : ""}
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3.5">
                       <Badge tone={KIND_TONE[r.kind] ?? "neutral"}>{KIND_LABEL[r.kind] ?? r.kind}</Badge>
                     </td>
-                    <td className="px-3 py-3 text-right">
+                    <td className="px-3 py-3.5 text-right font-num">
                       <div className="font-medium">{r.shares > 0 ? fmtNum(r.shares) : "—"}</div>
                       {r.kind === "esop_grant" && (
-                        <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                        <div className="text-[11px] text-[#0f766e] dark:text-[#2dd4bf]">
                           {fmtNum(r.vestedShares)} vested ({r.shares > 0 ? Math.round((r.vestedShares / r.shares) * 100) : 0}%)
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right font-medium">
+                    <td className="px-3 py-3.5 text-right font-num font-medium">
                       {r.investedInr > 0 ? fmtInrCompact(r.investedInr) : "—"}
                     </td>
-                    <td className="px-3 py-3 text-zinc-600 dark:text-zinc-300 max-w-xs">
+                    <td className="px-3 py-3.5 text-[#52514c] dark:text-[#a8b0ba] max-w-xs">
                       {r.kind === "ccps" && (
                         <span>
                           {r.liqMultiple}x {r.participating ? (r.participationCapMultiple > 0 ? `participating (${r.participationCapMultiple}x cap)` : "participating") : "non-participating"} · Rank {r.seniority} · Conv {r.conversionRatio}:1
@@ -496,16 +494,16 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                         </span>
                       )}
                       {(r.kind === "equity" || r.kind === "esop_pool") && (
-                        <span className="text-zinc-400">{r.notes || "Standard class"}</span>
+                        <span className="text-[#8c8a84]">{r.notes || "Standard class"}</span>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-right">
+                    <td className="px-6 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => openEdit(r)}
                           aria-label={`Edit ${r.holder}`}
-                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                          className="rounded-lg p-1.5 text-[#787670] hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#141413] dark:hover:text-white cursor-pointer"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -514,7 +512,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                           disabled={deletingId === r.id}
                           onClick={() => handleDelete(r.id, r.holder)}
                           aria-label={`Delete ${r.holder}`}
-                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 cursor-pointer disabled:opacity-40"
+                          className="rounded-lg p-1.5 text-[#787670] hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 cursor-pointer disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -533,7 +531,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         open={modalOpen}
         onOpenChange={setModalOpen}
         title={editingId ? "Edit Security / Instrument" : "Add Security / Instrument"}
-        description="Changes save directly to the local database and recompute ownership, dilution, and exit waterfall models."
+        description="Persists to DB, updates the SHA-256 audit chain, and immediately recomputes dilution and exit waterfalls."
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -585,53 +583,29 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {form.kind !== "ccd" && form.kind !== "isafe" && form.kind !== "rev_share" && (
               <Field label={form.kind === "phantom" ? "Phantom Units" : "Number of Shares / Options"}>
-                <Input
-                  type="number"
-                  min={0}
-                  step="1"
-                  value={form.shares}
-                  onChange={(e) => setForm({ ...form, shares: e.target.value })}
-                />
+                <Input type="number" min={0} step="1" value={form.shares} onChange={(e) => setForm({ ...form, shares: e.target.value })} />
               </Field>
             )}
             {(form.kind === "esop_grant" || form.kind === "phantom") && (
               <Field label="Vested Options / Units" hint="Must not exceed total granted shares">
-                <Input
-                  type="number"
-                  min={0}
-                  step="1"
-                  value={form.vestedShares}
-                  onChange={(e) => setForm({ ...form, vestedShares: e.target.value })}
-                />
+                <Input type="number" min={0} step="1" value={form.vestedShares} onChange={(e) => setForm({ ...form, vestedShares: e.target.value })} />
               </Field>
             )}
             {(form.kind === "ccps" || form.kind === "ccd" || form.kind === "isafe" || form.kind === "rev_share" || form.kind === "equity") && (
               <Field label="Invested / Principal Amount (INR)">
-                <Input
-                  type="number"
-                  min={0}
-                  step="1000"
-                  value={form.investedInr}
-                  onChange={(e) => setForm({ ...form, investedInr: e.target.value })}
-                />
+                <Input type="number" min={0} step="1000" value={form.investedInr} onChange={(e) => setForm({ ...form, investedInr: e.target.value })} />
               </Field>
             )}
             {(form.kind === "esop_grant" || form.kind === "phantom") && (
               <Field label="Strike / Base Price (INR)">
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.5"
-                  value={form.strikeInr}
-                  onChange={(e) => setForm({ ...form, strikeInr: e.target.value })}
-                />
+                <Input type="number" min={0} step="0.5" value={form.strikeInr} onChange={(e) => setForm({ ...form, strikeInr: e.target.value })} />
               </Field>
             )}
           </div>
 
           {form.kind === "ccps" && (
-            <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 p-4 space-y-3">
-              <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">CCPS Preference &amp; Conversion Terms</p>
+            <div className="rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.07] dark:border-white/[0.08] p-4 space-y-3">
+              <p className="text-xs font-semibold">CCPS Preference &amp; Conversion Terms</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <Field label="Conv. Ratio">
                   <Input type="number" min={0.1} step="0.1" value={form.conversionRatio} onChange={(e) => setForm({ ...form, conversionRatio: e.target.value })} />
@@ -646,12 +620,12 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                   <Input type="number" min={0} step="0.5" value={form.participationCapMultiple} onChange={(e) => setForm({ ...form, participationCapMultiple: e.target.value })} />
                 </Field>
               </div>
-              <label className="inline-flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-[#52514c] dark:text-[#a8b0ba] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.participating}
                   onChange={(e) => setForm({ ...form, participating: e.target.checked })}
-                  className="rounded border-zinc-300"
+                  className="rounded border-black/20"
                 />
                 Participating preference (receives preference + pro-rata residual up to cap)
               </label>
@@ -659,7 +633,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           )}
 
           {(form.kind === "ccd" || form.kind === "isafe") && (
-            <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 p-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.07] dark:border-white/[0.08] p-4 grid grid-cols-2 gap-3">
               <Field label="Valuation Cap (INR)" hint="0 = uncapped">
                 <Input type="number" min={0} step="100000" value={form.capInr} onChange={(e) => setForm({ ...form, capInr: e.target.value })} />
               </Field>
@@ -680,7 +654,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           )}
 
           {form.kind === "rev_share" && (
-            <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 p-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.07] dark:border-white/[0.08] p-4 grid grid-cols-2 gap-3">
               <Field label="Repayment Cap Multiple (x)">
                 <Input type="number" min={1} step="0.1" value={form.liqMultiple} onChange={(e) => setForm({ ...form, liqMultiple: e.target.value })} />
               </Field>
@@ -694,12 +668,12 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
             <Field label="Issue Date">
               <Input type="date" value={form.issueDate} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} />
             </Field>
-            <Field label="Notes">
+            <Field label="Confidential Notes (AES-256-GCM encrypted)">
               <Textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional synthetic terms or register notes" />
             </Field>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.07]">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Cancel
             </Button>

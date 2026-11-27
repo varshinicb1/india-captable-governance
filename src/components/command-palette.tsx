@@ -72,11 +72,11 @@ export function CommandPalette({
     };
 
     const list: CommandItem[] = [
-      { id: "nav-portal", group: "Account & Portal", label: "Account & Practice Management Portal (/portal)", hint: "Profile, MFA, password, 5 startups, drafts & data room", icon: "auth", run: () => go("/portal") },
-      { id: "nav-auth", group: "Account & Portal", label: "Sign In / Google Sign-Up (/auth)", hint: "Continue with Google OAuth / Sandbox or 1-Click Demo Login", icon: "auth", run: () => go("/auth") },
-      { id: "nav-firm", group: "Workspaces", label: "CA/CS Firm Multi-Client Dashboard", hint: "All 5 synthetic Indian startups", icon: "firm", run: () => go("/") },
-      { id: "nav-compliance", group: "Governance & Security", label: "India Corporate & DPDP Compliance Center", hint: "Companies Act 2013, FEMA, DPDP 2023, SOC 2", icon: "compliance", run: () => go("/compliance") },
-      { id: "nav-audit", group: "Governance & Security", label: "Tamper-Evident SHA-256 Audit Ledger", hint: "Verify hash chain integrity", icon: "audit", run: () => go("/audit") },
+      { id: "nav-portal", group: "Account & Portal", label: "Account & Practice Management Portal", hint: "Profile, MFA, password, 5 startups, drafts & data room", icon: "auth", run: () => go("/portal") },
+      { id: "nav-auth", group: "Account & Portal", label: "Sign In / Google Sign-Up", hint: "Continue with Google OAuth / Sandbox or 1-Click Demo Login", icon: "auth", run: () => go("/auth") },
+      { id: "nav-firm", group: "Workspaces", label: "CA/CS Practice Overview", hint: "All 5 synthetic Indian startups", icon: "firm", run: () => go("/") },
+      { id: "nav-compliance", group: "Governance", label: "India Corporate & DPDP Compliance Center", hint: "Companies Act 2013, FEMA, DPDP 2023, SOC 2", icon: "compliance", run: () => go("/compliance") },
+      { id: "nav-audit", group: "Governance", label: "Tamper-Evident SHA-256 Audit Ledger", hint: "Verify hash chain integrity", icon: "audit", run: () => go("/audit") },
       { id: "tab-round", group: "Active Startup Modules", label: "Open Round Modeler (Pre vs. Post ESOP Shuffle)", hint: activeSlug, icon: "round", run: () => go(`/startups/${activeSlug}?tab=round`) },
       { id: "tab-waterfall", group: "Active Startup Modules", label: "Open Exit Waterfall Simulator", hint: activeSlug, icon: "waterfall", run: () => go(`/startups/${activeSlug}?tab=waterfall`) },
       { id: "tab-drafts", group: "Active Startup Modules", label: "Open Secretarial Drafts (PAS-3 / MGT-14 / SH-7)", hint: activeSlug, icon: "drafts", run: () => go(`/startups/${activeSlug}?tab=drafts`) },
@@ -97,9 +97,9 @@ export function CommandPalette({
     for (const s of startups) {
       list.push({
         id: `firm-${s.slug}`,
-        group: "Client Workspaces (CA/CS)",
+        group: "Client Entities",
         label: s.name,
-        hint: `${s.stage} · Governance workspace`,
+        hint: `${s.stage} · Cap Table & Governance`,
         icon: "firm",
         run: () => go(`/startups/${s.slug}`),
       });
@@ -134,25 +134,25 @@ export function CommandPalette({
   const renderIcon = (kind: CommandItem["icon"]) => {
     switch (kind) {
       case "firm":
-        return <Building2 className="h-4 w-4 text-sky-500" />;
+        return <Building2 className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
       case "founder":
-        return <UserRound className="h-4 w-4 text-indigo-500" />;
+        return <UserRound className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
       case "round":
-        return <Calculator className="h-4 w-4 text-sky-500" />;
+        return <Calculator className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
       case "waterfall":
-        return <Layers className="h-4 w-4 text-violet-500" />;
+        return <Layers className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
       case "drafts":
-        return <FileText className="h-4 w-4 text-amber-500" />;
+        return <FileText className="h-4 w-4 text-amber-700 dark:text-amber-400" />;
       case "dataroom":
-        return <FolderLock className="h-4 w-4 text-emerald-500" />;
+        return <FolderLock className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
       case "compliance":
-        return <FileCheck2 className="h-4 w-4 text-emerald-500" />;
+        return <FileCheck2 className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
       case "audit":
-        return <ShieldCheck className="h-4 w-4 text-sky-500" />;
+        return <ShieldCheck className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
       case "auth":
-        return <LockKeyhole className="h-4 w-4 text-violet-500" />;
+        return <LockKeyhole className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
       case "theme":
-        return theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-zinc-500" />;
+        return theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-500" />;
     }
   };
 
@@ -165,11 +165,11 @@ export function CommandPalette({
       onClick={() => onOpenChange(false)}
     >
       <div
-        className="w-full max-w-xl rounded-3xl bg-white/95 dark:bg-zinc-950/95 border border-zinc-200/90 dark:border-zinc-800 shadow-2xl overflow-hidden backdrop-blur-xl"
+        className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#12161c] border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800/80">
-          <Search className="h-4 w-4 text-zinc-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-black/[0.07] dark:border-white/[0.08]">
+          <Search className="h-4 w-4 text-[#8c8a84] shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -189,17 +189,17 @@ export function CommandPalette({
                 filtered[clampedIndex]!.run();
               }
             }}
-            placeholder="Jump to startup, Round Modeler, Compliance, Audit Ledger, or toggle theme…"
-            className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none"
+            placeholder="Jump to client entity, Round Modeler, Compliance, Audit, or Portal…"
+            className="w-full bg-transparent text-sm text-[#141413] dark:text-[#f5f4f0] placeholder:text-[#8c8a84] focus:outline-none"
           />
-          <kbd className="rounded-md border border-zinc-200 dark:border-zinc-700 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
+          <kbd className="rounded-md border border-black/10 dark:border-white/10 px-1.5 py-0.5 text-[10px] font-mono text-[#787670]">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
           {filtered.length === 0 ? (
-            <p className="py-10 text-center text-xs text-zinc-500">No matching commands or startup clients.</p>
+            <p className="py-10 text-center text-xs text-[#787670]">No matching commands or client entities.</p>
           ) : (
             filtered.map((item, idx) => (
               <button
@@ -209,26 +209,26 @@ export function CommandPalette({
                 onClick={item.run}
                 className={`w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition cursor-pointer ${
                   idx === clampedIndex
-                    ? "bg-[#0071e3]/10 dark:bg-[#2997ff]/15 text-zinc-950 dark:text-white"
-                    : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/70 dark:hover:bg-zinc-900"
+                    ? "bg-[#0f766e]/10 dark:bg-[#14b8a6]/15 text-[#141413] dark:text-white"
+                    : "text-[#52514c] dark:text-[#a8b0ba] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {renderIcon(item.icon)}
                   <div className="min-w-0">
                     <p className="text-xs font-medium truncate">{item.label}</p>
-                    <p className="text-[11px] text-zinc-500 truncate">{item.hint}</p>
+                    <p className="text-[11px] text-[#787670] dark:text-[#8c96a2] truncate">{item.hint}</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-medium text-zinc-400 shrink-0">{item.group}</span>
+                <span className="text-[10px] font-medium text-[#8c8a84] shrink-0">{item.group}</span>
               </button>
             ))
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between text-[11px] text-zinc-400">
-          <span>↑↓ Navigate · ↵ Select</span>
-          <span>SutraLedger Spotlight · ⌘K</span>
+        <div className="px-4 py-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] text-[#8c8a84]">
+          <span>↑↓ Navigate · ↵ Open</span>
+          <span>SutraLedger · ⌘K</span>
         </div>
       </div>
     </div>

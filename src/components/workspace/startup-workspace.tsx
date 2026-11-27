@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import * as RadixTabs from "@radix-ui/react-tabs";
-import { ArrowLeft, Calculator, FileText, FolderLock, Layers, PieChart, UserRound } from "lucide-react";
+import { Calculator, FileText, FolderLock, Layers, PieChart, UserRound } from "lucide-react";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
 import { fmtInrCompact } from "@/lib/format";
@@ -70,53 +70,48 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
   const activeLinks = data.shareLinks.filter((l) => l.state === "active").length;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Startup Header */}
+    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-9 space-y-7">
+      {/* Startup Editorial Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 no-print">
         <div className="space-y-2">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            All CA/CS Firm Clients
-          </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-              {data.startup.name}
-            </h1>
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="blue">{data.startup.stage}</Badge>
             <Badge tone="neutral">{data.startup.sector}</Badge>
             {syncing && <Badge tone="amber">Syncing…</Badge>}
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-mono">{data.startup.cin}</span>
+          <h1 className="font-editorial text-4xl sm:text-[44px] leading-[1.05] text-[#141413] dark:text-[#f5f4f0]">
+            {data.startup.name}
+          </h1>
+          <p className="text-xs text-[#787670] dark:text-[#8c96a2] flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-num">{data.startup.cin}</span>
             <span>·</span>
             <span>
               {data.startup.city}, {data.startup.state} (Inc. {data.startup.incorporationYear})
             </span>
             <span>·</span>
-            <span>Latest Valuation: {fmtInrCompact(data.startup.latestValuationInr)}</span>
+            <span className="font-num font-medium text-[#141413] dark:text-[#f5f4f0]">
+              Valuation {fmtInrCompact(data.startup.latestValuationInr)}
+            </span>
           </p>
         </div>
 
         <Link
           href={`/founder/${data.startup.slug}`}
-          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#141820] px-4 py-2 text-xs font-medium text-[#141413] dark:text-[#f5f4f0] hover:bg-[#f2f0eb] dark:hover:bg-white/[0.06] transition shrink-0"
         >
           <UserRound className="h-3.5 w-3.5" />
-          Switch to Founder View
+          Open Founder View
         </Link>
       </div>
 
-      {/* Radix Tabs */}
-      <RadixTabs.Root value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      {/* Serene Underline / Segmented Tabs */}
+      <RadixTabs.Root value={activeTab} onValueChange={setActiveTab} className="space-y-7">
         <RadixTabs.List
           aria-label="Startup governance modules"
-          className="no-print flex items-center gap-1 overflow-x-auto rounded-2xl bg-zinc-200/70 dark:bg-zinc-900 p-1 border border-zinc-200/80 dark:border-zinc-800"
+          className="no-print flex items-center gap-1 overflow-x-auto border-b border-black/[0.08] dark:border-white/[0.08] pb-0"
         >
           {[
-            { id: "captable", label: "Cap Table & Instruments", icon: PieChart, badge: String(data.instruments.length) },
+            { id: "captable", label: "Cap Table", icon: PieChart, badge: String(data.instruments.length) },
             { id: "round", label: "Round Modeler", icon: Calculator },
             { id: "waterfall", label: "Exit Waterfall", icon: Layers },
             { id: "drafts", label: "Secretarial Drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
@@ -127,12 +122,12 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
               <RadixTabs.Trigger
                 key={tab.id}
                 value={tab.id}
-                className="flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap text-zinc-600 dark:text-zinc-400 transition-all cursor-pointer data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-950 dark:data-[state=active]:text-white data-[state=active]:shadow-xs focus-visible:outline-2 focus-visible:outline-[#0071e3]"
+                className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-[#787670] dark:text-[#8c96a2] transition-colors cursor-pointer hover:text-[#141413] dark:hover:text-[#f5f4f0] data-[state=active]:text-[#0f766e] dark:data-[state=active]:text-[#2dd4bf] data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:inset-x-2 data-[state=active]:after:h-[2px] data-[state=active]:after:rounded-full data-[state=active]:after:bg-[#0f766e] dark:data-[state=active]:after:bg-[#14b8a6] focus-visible:outline-none"
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
                 {tab.badge && (
-                  <span className="rounded-full bg-zinc-100 dark:bg-zinc-900 px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-600 dark:text-zinc-300">
+                  <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.07] px-2 py-0.5 text-[10px] font-num text-[#52514c] dark:text-[#a8b0ba]">
                     {tab.badge}
                   </span>
                 )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Download, FileText, Printer, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
+import { Check, Copy, Download, FileText, Printer, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { DRAFT_STATUS_META, DRAFT_TYPES, type DraftStatus, type DraftType } from "@/lib/drafts";
 import type { DraftRow, StartupRow } from "@/lib/queries";
 import { Badge, Button, Card, Field, Input, NoticeBanner, Select, Textarea } from "@/components/ui/primitives";
@@ -80,7 +80,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
       if (!res.ok || !json.draft) throw new Error(json.error ?? "Failed to generate draft");
       await onRefresh();
       selectDraft(json.draft);
-      setFeedback({ tone: "ok", msg: `Draft "${json.draft.title}" created (${json.draft.generator}).` });
+      setFeedback({ tone: "ok", msg: `Draft "${json.draft.title}" generated (${json.draft.generator}).` });
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Generation failed" });
     } finally {
@@ -105,7 +105,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
       const json = (await res.json()) as { draft?: DraftRow; error?: string };
       if (!res.ok) throw new Error(json.error ?? "Update failed");
       await onRefresh();
-      setFeedback({ tone: "ok", msg: `Draft status updated to "${DRAFT_STATUS_META[status].label}".` });
+      setFeedback({ tone: "ok", msg: `Status updated to "${DRAFT_STATUS_META[status].label}" and recorded in SHA-256 audit chain.` });
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Status update failed" });
     } finally {
@@ -148,16 +148,16 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
 
   return (
     <div className="space-y-6">
-      <NoticeBanner tone="amber" title="Mandatory Qualified CA / CS / Legal Human Review — Drafts Only (Not Legal Advice)" className="no-print">
-        Outputs are unexecuted drafts generated from structured inputs. Nothing here constitutes legal or tax advice, and this workspace <strong>never</strong> executes meetings, passes resolutions, allots securities, or submits MCA (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA filings.
+      <NoticeBanner tone="amber" title="Drafting Workbench — Mandatory Qualified CA / CS / Legal Human Review" className="no-print">
+        All outputs are unexecuted secretarial drafts — not legal or tax advice. This workspace never conducts board/member meetings, allots securities, or files MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA forms.
       </NoticeBanner>
 
       {feedback && (
         <div
-          className={`no-print rounded-2xl px-4 py-2.5 text-xs font-medium border ${
+          className={`no-print rounded-xl px-4 py-2.5 text-xs font-medium border ${
             feedback.tone === "ok"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200"
-              : "bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200"
+              ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
+              : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
           }`}
         >
           {feedback.msg}
@@ -165,15 +165,14 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Structured Draft Generator */}
-        <Card className="lg:col-span-5 p-5 space-y-4 no-print">
+        <Card className="lg:col-span-5 p-6 space-y-4 no-print">
           <div>
-            <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]" />
-              Generate Secretarial Draft
-            </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Turn structured corporate inputs into a reviewable Companies Act, 2013 / SS-1 draft pack.
+            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
+              <FileText className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              Draft Generator
+            </h2>
+            <p className="text-xs text-[#787670] dark:text-[#8c96a2] mt-0.5">
+              Turn structured inputs into a Companies Act, 2013 &amp; SS-1 draft pack.
             </p>
           </div>
 
@@ -197,7 +196,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               </Field>
             </div>
 
-            <Field label="Venue / Video-Conference Details">
+            <Field label="Venue / Video-Conference">
               <Input value={venue} onChange={(e) => setVenue(e.target.value)} />
             </Field>
 
@@ -213,7 +212,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             {draftType === "shareholder_resolution" && (
               <Field label="Resolution Type">
                 <Select value={resolutionKind} onChange={(e) => setResolutionKind(e.target.value as "Special" | "Ordinary")}>
-                  <option value="Special">Special Resolution (75% majority · MGT-14)</option>
+                  <option value="Special">Special Resolution (75% · MGT-14)</option>
                   <option value="Ordinary">Ordinary Resolution (simple majority)</option>
                 </Select>
               </Field>
@@ -241,19 +240,17 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               <Textarea rows={3} value={agenda} onChange={(e) => setAgenda(e.target.value)} />
             </Field>
 
-            <div className="rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 p-3 flex items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+            <div className="rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.06] dark:border-white/[0.07] p-3">
+              <label className="inline-flex items-center gap-2 text-xs text-[#52514c] dark:text-[#a8b0ba] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={useAiPolish}
                   disabled={!aiProvider}
                   onChange={(e) => setUseAiPolish(e.target.checked)}
-                  className="rounded border-zinc-300"
+                  className="rounded border-black/20 accent-[#0f766e]"
                 />
-                <Sparkles className="h-3.5 w-3.5 text-violet-500" />
-                <span>
-                  {aiProvider ? `Polish prose with ${aiProvider}` : "Deterministic local template (no AI key set)"}
-                </span>
+                <Sparkles className="h-3.5 w-3.5 text-[#0f766e] dark:text-[#14b8a6]" />
+                <span>{aiProvider ? `Polish prose with ${aiProvider}` : "Deterministic local template mode"}</span>
               </label>
             </div>
 
@@ -263,18 +260,13 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
           </form>
         </Card>
 
-        {/* Right: Saved Drafts + Review & Print Workbench */}
-        <div className="lg:col-span-7 space-y-4">
-          <Card className="p-4 no-print">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                Draft Register ({drafts.length})
-              </h4>
-            </div>
+        <div className="lg:col-span-7 space-y-5">
+          <Card className="p-5 no-print">
+            <h4 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] mb-3">
+              Draft Register ({drafts.length})
+            </h4>
             {drafts.length === 0 ? (
-              <p className="text-xs text-zinc-500 py-6 text-center">
-                No drafts generated yet. Use the form on the left to generate a board notice, resolution, minutes skeleton, or MCA filing checklist.
-              </p>
+              <p className="text-xs text-[#787670] py-6 text-center">No drafts generated yet.</p>
             ) : (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {drafts.map((d) => {
@@ -287,14 +279,14 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                       onClick={() => selectDraft(d)}
                       className={`w-full text-left rounded-xl border px-3.5 py-2.5 transition cursor-pointer flex items-center justify-between gap-3 ${
                         isSel
-                          ? "border-[#0071e3] bg-sky-50/60 dark:border-[#2997ff] dark:bg-sky-950/30"
-                          : "border-zinc-200/80 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
+                          ? "border-[#0f766e] bg-[#0f766e]/6 dark:border-[#14b8a6] dark:bg-[#14b8a6]/10"
+                          : "border-black/[0.07] dark:border-white/[0.08] hover:bg-[#f8f7f4] dark:hover:bg-white/[0.03]"
                       }`}
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">{d.title}</p>
-                        <p className="text-[11px] text-zinc-500 truncate">
-                          {d.generator} {d.reviewer ? `· Reviewer: ${d.reviewer}` : ""}
+                        <p className="text-[11px] text-[#787670] truncate">
+                          {d.generator} {d.reviewer ? `· ${d.reviewer}` : ""}
                         </p>
                       </div>
                       <Badge tone={meta.tone}>{meta.label}</Badge>
@@ -306,12 +298,12 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
           </Card>
 
           {activeDraft && (
-            <Card className="p-5 space-y-4">
+            <Card className="p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 no-print">
                 <div>
-                  <h4 className="text-sm font-semibold tracking-tight">{activeDraft.title}</h4>
-                  <p className="text-xs text-zinc-500 mt-0.5">
-                    Generator: {activeDraft.generator} · Created {new Date(activeDraft.createdAt).toLocaleDateString("en-IN")}
+                  <h4 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">{activeDraft.title}</h4>
+                  <p className="text-xs text-[#787670] mt-0.5">
+                    {activeDraft.generator} · Created {new Date(activeDraft.createdAt).toLocaleDateString("en-IN")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -321,7 +313,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                   </Button>
                   <Button variant="secondary" size="sm" onClick={handleDownload}>
                     <Download className="h-3.5 w-3.5" />
-                    Export .txt
+                    .txt
                   </Button>
                   <Button variant="secondary" size="sm" onClick={() => window.print()}>
                     <Printer className="h-3.5 w-3.5" />
@@ -333,26 +325,25 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                 </div>
               </div>
 
-              {/* Human Review Sign-Off Panel */}
-              <div className="no-print rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 p-4 space-y-3">
+              <div className="no-print rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.06] dark:border-white/[0.07] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold flex items-center gap-1.5">
-                    <ShieldAlert className="h-3.5 w-3.5 text-amber-500" />
-                    Qualified Human Review Tracking (CS / CA / Legal)
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#0f766e] dark:text-[#14b8a6]" />
+                    Qualified Human Review Sign-Off (Notes encrypted via AES-256-GCM)
                   </p>
                   <Badge tone={(DRAFT_STATUS_META[activeDraft.status as DraftStatus] ?? DRAFT_STATUS_META.draft).tone}>
                     {(DRAFT_STATUS_META[activeDraft.status as DraftStatus] ?? DRAFT_STATUS_META.draft).label}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Field label="Reviewing Professional (Name & ACS/FCA/Bar ID)">
+                  <Field label="Reviewing Professional (ACS / FCA / Bar ID)">
                     <Input
                       value={reviewerName}
                       onChange={(e) => setReviewerName(e.target.value)}
                       placeholder="e.g. CS Ananya Kulkarni, ACS (synthetic)"
                     />
                   </Field>
-                  <Field label="Review Notes / Conditions">
+                  <Field label="Confidential Review Notes">
                     <Input
                       value={reviewNotes}
                       onChange={(e) => setReviewNotes(e.target.value)}
@@ -373,8 +364,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                 </div>
               </div>
 
-              {/* Rendered Draft Body */}
-              <pre className="print-document rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950 p-5 text-xs leading-relaxed font-mono whitespace-pre-wrap overflow-x-auto text-zinc-800 dark:text-zinc-200">
+              <pre className="print-document rounded-xl border border-black/[0.07] dark:border-white/[0.08] bg-[#f8f7f4] dark:bg-[#0a0c0f] p-5 text-xs leading-relaxed font-mono whitespace-pre-wrap overflow-x-auto text-[#292826] dark:text-[#d5dae0]">
                 {activeDraft.body}
               </pre>
             </Card>

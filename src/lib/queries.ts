@@ -78,10 +78,16 @@ export async function getFirmOverview() {
       const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
       const stLinks = allLinks.filter((l) => l.startupId === st.id);
       const founderPct = cap.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.fdPct, 0);
+      const investorPct = cap.holdings.filter((h) => h.holderType === "investor").reduce((a, h) => a + h.fdPct, 0);
+      const esopPct = cap.holdings
+        .filter((h) => h.holderType === "employee" || h.holderType === "pool")
+        .reduce((a, h) => a + h.fdPct, 0);
       return {
         startup: st,
         totalFd: cap.totalFd,
         founderPct,
+        investorPct,
+        esopPct,
         esopTotalShares: cap.totalEsopPool,
         unconvertedNotesCount: cap.unconvertedNotes.length,
         unconvertedNotesInr: cap.unconvertedNotesInr,
