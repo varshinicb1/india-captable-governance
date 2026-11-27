@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
+import { toast } from "sonner";
 import { ArrowUpRight, Ban, Calculator, ExternalLink, FileText, FolderLock, Layers, PieChart } from "lucide-react";
 import { buildCapTable } from "@/lib/domain/captable";
 import { modelRound, type PoolTiming } from "@/lib/domain/round";
@@ -11,7 +13,8 @@ import { ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import type { DraftRow, InstrumentRow, ShareLinkRow, StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Button, Card, NoticeBanner } from "@/components/ui/primitives";
-import { OwnershipSvgBar } from "@/components/ui/equity-charts";
+import { EquityDonutChart, OwnershipSvgBar } from "@/components/ui/equity-charts";
+import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {
   startup: StartupRow;
@@ -57,9 +60,13 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
 
   const founderHoldings = cap.holdings.filter((h) => h.holderType === "founder");
   const founderTotalPct = founderHoldings.reduce((a, h) => a + h.fdPct, 0);
+  const founderTotalShares = founderHoldings.reduce((a, h) => a + h.fdShares, 0);
   const investorTotalPct = cap.holdings.filter((h) => h.holderType === "investor").reduce((a, h) => a + h.fdPct, 0);
+  const investorTotalShares = cap.holdings.filter((h) => h.holderType === "investor").reduce((a, h) => a + h.fdShares, 0);
   const esopGrantedPct = cap.holdings.filter((h) => h.holderType === "employee").reduce((a, h) => a + h.fdPct, 0);
+  const esopGrantedShares = cap.holdings.filter((h) => h.holderType === "employee").reduce((a, h) => a + h.fdShares, 0);
   const esopPoolPct = cap.holdings.filter((h) => h.holderType === "pool").reduce((a, h) => a + h.fdPct, 0);
+  const esopPoolShares = cap.holdings.filter((h) => h.holderType === "pool").reduce((a, h) => a + h.fdShares, 0);
 
   const quickModel = useMemo(() => {
     try {
@@ -83,7 +90,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
 
   const activeLinks = links.filter((l) => l.state === "active");
 
-  const revokeLink = async (id: string) => {
+  const revokeLink = async (id: string, label: string) => {
     setRevokingId(id);
     try {
       const res = await fetch(`/api/links/${id}`, {
@@ -91,9 +98,11 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "revoke" }),
       });
-      if (res.ok) {
-        setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, state: "revoked", revokedAt: new Date() } : l)));
-      }
+      if (!res.ok) throw new Error("Failed to revoke data-room link");
+      setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, state: "revoked", revokedAt: new Date() } : l)));
+      toast.success(`Revoked data-room link for ${label}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not revoke link");
     } finally {
       setRevokingId(null);
     }
@@ -124,16 +133,20 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         </Link>
       </div>
 
-      {/* Executive Metrics */}
+      {/* Executive Kinetic Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Founders FD Stake</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">{fmtPct(founderTotalPct)}</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
+            <KineticPct value={founderTotalPct} />
+          </p>
           <p className="mt-1.5 text-xs text-[#787670]">{founderHoldings.length} founding holders</p>
         </Card>
         <Card className="p-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Investors FD Stake</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">{fmtPct(investorTotalPct)}</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+            <KineticPct value={investorTotalPct} />
+          </p>
           <p className="mt-1.5 text-xs text-[#787670] font-num">
             {cap.unconvertedNotes.length > 0 ? `+ ${fmtInrCompact(cap.unconvertedNotesInr)} open notes` : "No unconverted notes"}
           </p>
@@ -141,7 +154,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         <Card className="p-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">ESOP Pool Health</p>
           <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
-            {fmtPct(cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0, 1)}
+            <KineticPct value={cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0} decimals={1} />
           </p>
           <p className="mt-1.5 text-xs text-[#787670] font-num">
             {fmtNum(cap.vestedOptions)} vested · {fmtNum(cap.unallocatedPool)} unalloc.
@@ -150,7 +163,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         <Card className="p-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Implied Founder Value</p>
           <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
-            {fmtInrCompact((startup.latestValuationInr * founderTotalPct) / 100)}
+            <KineticInrCompact value={(startup.latestValuationInr * founderTotalPct) / 100} />
           </p>
           <p className="mt-1.5 text-xs text-[#787670] font-num">
             At {fmtInrCompact(startup.latestValuationInr)} valuation
@@ -158,20 +171,22 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         </Card>
       </div>
 
-      {/* Prominent SVG Ownership Bar */}
-      <Card className="p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Company Ownership Overview</h2>
+      {/* Interactive Recharts Equity Donut Chart */}
+      <Card className="p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Company Ownership Overview</h2>
+            <p className="text-xs text-[#787670] mt-0.5">Hover any slice or card to focus exact share counts</p>
+          </div>
           <span className="text-xs font-num text-[#787670]">{fmtNum(cap.totalFd)} fully diluted shares</span>
         </div>
-        <OwnershipSvgBar
-          height={16}
-          ariaLabel="Founder ownership breakdown"
+        <EquityDonutChart
+          totalShares={cap.totalFd}
           segments={[
-            { label: "Founders", pct: founderTotalPct, color: "#0f766e" },
-            { label: "Investors", pct: investorTotalPct, color: "#334155" },
-            { label: "Employee Grants", pct: esopGrantedPct, color: "#c27803" },
-            { label: "Unallocated ESOP", pct: esopPoolPct, color: "#b8b4ab" },
+            { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "#0f766e" },
+            { label: "Investors", pct: investorTotalPct, shares: investorTotalShares, color: "#334155" },
+            { label: "Employee Grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "#c27803" },
+            { label: "Unallocated ESOP", pct: esopPoolPct, shares: esopPoolShares, color: "#94a3b8" },
           ]}
         />
       </Card>
@@ -190,24 +205,33 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               </p>
             </div>
             <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => setPoolTiming("pre_money")}
-                className={`rounded-lg px-2.5 py-1 font-medium cursor-pointer ${
-                  poolTiming === "pre_money" ? "bg-white dark:bg-[#1a2029] shadow-2xs" : "text-[#787670]"
-                }`}
-              >
-                Pre-Money Pool
-              </button>
-              <button
-                type="button"
-                onClick={() => setPoolTiming("post_money")}
-                className={`rounded-lg px-2.5 py-1 font-medium cursor-pointer ${
-                  poolTiming === "post_money" ? "bg-white dark:bg-[#1a2029] shadow-2xs" : "text-[#787670]"
-                }`}
-              >
-                Post-Money Pool
-              </button>
+              {(
+                [
+                  { id: "pre_money", label: "Pre-Money Pool" },
+                  { id: "post_money", label: "Post-Money Pool" },
+                ] as const
+              ).map((opt) => {
+                const active = poolTiming === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPoolTiming(opt.id)}
+                    className={`relative rounded-lg px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                      active ? "text-[#141413] dark:text-[#f5f4f0]" : "text-[#787670]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="founder-pool-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-lg bg-white dark:bg-[#1a2029] shadow-2xs"
+                      />
+                    )}
+                    <span className="relative z-10">{opt.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -215,7 +239,9 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-[#787670]">Pre-Money Valuation</span>
-                <span className="font-num font-semibold">₹{quickPreCr} Cr</span>
+                <span className="font-num font-semibold">
+                  <KineticInrCompact value={quickPreCr * 1e7} />
+                </span>
               </div>
               <input
                 type="range"
@@ -231,7 +257,9 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-[#787670]">New Capital Raised</span>
-                <span className="font-num font-semibold">₹{quickRaiseCr} Cr</span>
+                <span className="font-num font-semibold">
+                  <KineticInrCompact value={quickRaiseCr * 1e7} />
+                </span>
               </div>
               <input
                 type="range"
@@ -250,20 +278,30 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.06] dark:border-white/[0.07] p-4 font-num">
               <div>
                 <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">Founders Post</p>
-                <p className="text-xl font-semibold mt-1 text-[#0f766e] dark:text-[#2dd4bf]">{fmtPct(founderPostPct)}</p>
+                <p className="text-xl font-semibold mt-1 text-[#0f766e] dark:text-[#2dd4bf]">
+                  <KineticPct value={founderPostPct} />
+                </p>
                 <p className="text-[11px] text-rose-600 dark:text-rose-400">
-                  {(founderPostPct - founderTotalPct).toFixed(2)} pts
+                  <KineticPct value={founderPostPct - founderTotalPct} sign />
                 </p>
               </div>
               <div>
                 <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">New Investor</p>
-                <p className="text-xl font-semibold mt-1">{fmtPct(quickModel.investorPct)}</p>
-                <p className="text-[11px] text-[#787670]">₹{quickModel.pricePerShareInr.toFixed(2)} / sh</p>
+                <p className="text-xl font-semibold mt-1">
+                  <KineticPct value={quickModel.investorPct} />
+                </p>
+                <p className="text-[11px] text-[#787670]">
+                  <KineticPrice value={quickModel.pricePerShareInr} /> / sh
+                </p>
               </div>
               <div>
                 <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">Post-Money</p>
-                <p className="text-xl font-semibold mt-1">{fmtInrCompact(quickModel.postMoneyInr)}</p>
-                <p className="text-[11px] text-[#787670]">+{fmtNum(quickModel.poolTopUpShares)} ESOP</p>
+                <p className="text-xl font-semibold mt-1">
+                  <KineticInrCompact value={quickModel.postMoneyInr} />
+                </p>
+                <p className="text-[11px] text-[#787670]">
+                  +<KineticInt value={quickModel.poolTopUpShares} /> ESOP
+                </p>
               </div>
             </div>
           )}
@@ -401,7 +439,12 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Link>
-                      <Button variant="danger" size="sm" disabled={revokingId === l.id} onClick={() => revokeLink(l.id)}>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={revokingId === l.id}
+                        onClick={() => revokeLink(l.id, l.recipientLabel)}
+                      >
                         <Ban className="h-3 w-3" />
                         Revoke
                       </Button>

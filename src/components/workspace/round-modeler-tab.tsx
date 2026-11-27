@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { AlertCircle, ArrowRightLeft, Calculator, CheckCircle2 } from "lucide-react";
 import { modelRound, type PoolTiming } from "@/lib/domain/round";
 import type { Instrument } from "@/lib/domain/types";
 import type { StartupRow } from "@/lib/queries";
 import { fmtInr2, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL } from "@/lib/format";
 import { Badge, Card, Field, Input, NoticeBanner } from "@/components/ui/primitives";
-import { DilutionComparisonSvg } from "@/components/ui/equity-charts";
+import { DilutionBarChart } from "@/components/ui/equity-charts";
+import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {
   startup: StartupRow;
@@ -47,14 +49,21 @@ export function RoundModelerTab({ startup, instruments }: Props) {
 
   const founderComparison = useMemo(() => {
     if (!result || !altResult) return null;
-    const sumFounders = (r: typeof result) =>
+    const sumFoundersAfter = (r: typeof result) =>
       r.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.afterPct, 0);
-    const currentFounderPct = sumFounders(result);
-    const altFounderPct = sumFounders(altResult);
+    const sumFoundersBefore = (r: typeof result) =>
+      r.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.beforePct, 0);
+    const beforeFounderPct = sumFoundersBefore(result);
+    const currentFounderPct = sumFoundersAfter(result);
+    const altFounderPct = sumFoundersAfter(altResult);
+    const effectiveDilutionPct = beforeFounderPct > 0 ? ((beforeFounderPct - currentFounderPct) / beforeFounderPct) * 100 : 0;
     return {
+      beforeFounderPct,
       currentFounderPct,
       altFounderPct,
       diffPts: currentFounderPct - altFounderPct,
+      founderPtsChange: currentFounderPct - beforeFounderPct,
+      effectiveDilutionPct,
     };
   }, [result, altResult]);
 
@@ -76,28 +85,33 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           </div>
 
           <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-1 border border-black/[0.06] dark:border-white/[0.07]">
-            <button
-              type="button"
-              onClick={() => setPoolTiming("pre_money")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                poolTiming === "pre_money"
-                  ? "bg-white dark:bg-[#1a2029] text-[#141413] dark:text-[#f5f4f0] shadow-2xs"
-                  : "text-[#6b6963] dark:text-[#8c96a2]"
-              }`}
-            >
-              Pre-Money Shuffle
-            </button>
-            <button
-              type="button"
-              onClick={() => setPoolTiming("post_money")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                poolTiming === "post_money"
-                  ? "bg-white dark:bg-[#1a2029] text-[#141413] dark:text-[#f5f4f0] shadow-2xs"
-                  : "text-[#6b6963] dark:text-[#8c96a2]"
-              }`}
-            >
-              Post-Money Expansion
-            </button>
+            {(
+              [
+                { id: "pre_money", label: "Pre-Money Shuffle" },
+                { id: "post_money", label: "Post-Money Expansion" },
+              ] as const
+            ).map((opt) => {
+              const active = poolTiming === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPoolTiming(opt.id)}
+                  className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    active ? "text-[#141413] dark:text-[#f5f4f0]" : "text-[#6b6963] dark:text-[#8c96a2]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="round-pool-timing-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white dark:bg-[#1a2029] shadow-2xs"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -141,9 +155,17 @@ export function RoundModelerTab({ startup, instruments }: Props) {
             <div className="inline-flex items-center gap-2 rounded-full bg-[#0f766e]/10 dark:bg-[#14b8a6]/15 px-3.5 py-1 text-xs text-[#0f766e] dark:text-[#2dd4bf] font-num">
               <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
               <span>
-                {poolTiming === "pre_money"
-                  ? `Pre-money shuffle costs founders ${Math.abs(founderComparison.diffPts).toFixed(2)} pts vs post-money`
-                  : `Post-money expansion preserves +${founderComparison.diffPts.toFixed(2)} pts for founders`}
+                {poolTiming === "pre_money" ? (
+                  <>
+                    Pre-money shuffle costs founders{" "}
+                    <KineticPct value={Math.abs(founderComparison.diffPts)} decimals={2} className="font-semibold" /> vs post-money
+                  </>
+                ) : (
+                  <>
+                    Post-money expansion preserves{" "}
+                    <KineticPct value={founderComparison.diffPts} decimals={2} sign className="font-semibold" /> for founders
+                  </>
+                )}
               </span>
             </div>
           )}
@@ -164,48 +186,75 @@ export function RoundModelerTab({ startup, instruments }: Props) {
             </NoticeBanner>
           )}
 
+          {/* Kinetic Financial Odometers */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Issue Price / Share</p>
               <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
-                ₹{result.pricePerShareInr.toFixed(4)}
+                <KineticPrice value={result.pricePerShareInr} decimals={4} />
               </p>
-              <p className="mt-1.5 text-xs font-num text-[#787670]">Pre-FD: {fmtNum(result.preFd)}</p>
+              <p className="mt-1.5 text-xs font-num text-[#787670]">
+                Pre-FD: <KineticInt value={result.preFd} />
+              </p>
             </Card>
             <Card className="p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Headline / Implied Post</p>
               <p className="mt-2 font-num text-2xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
-                {fmtInrCompact(result.postMoneyInr)}
+                <KineticInrCompact value={result.postMoneyInr} />
               </p>
-              <p className="mt-1.5 text-xs font-num text-[#787670]">Implied: {fmtInrCompact(result.impliedPostMoneyInr)}</p>
+              <p className="mt-1.5 text-xs font-num text-[#787670]">
+                Implied: <KineticInrCompact value={result.impliedPostMoneyInr} />
+              </p>
             </Card>
             <Card className="p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">New Investor Stake</p>
               <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
-                {fmtPct(result.investorPct)}
-              </p>
-              <p className="mt-1.5 text-xs font-num text-[#787670]">{fmtNum(result.newInvestorShares)} whole shares</p>
-            </Card>
-            <Card className="p-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Post-Round ESOP Pool</p>
-              <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
-                {fmtPct(result.poolPctPost)}
+                <KineticPct value={result.investorPct} />
               </p>
               <p className="mt-1.5 text-xs font-num text-[#787670]">
-                +{fmtNum(result.poolTopUpShares)} ({poolTiming === "pre_money" ? "pre-money" : "post-money"})
+                <KineticInt value={result.newInvestorShares} /> whole shares
+              </p>
+            </Card>
+            <Card className="p-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">
+                {founderComparison ? "Founder Dilution / Pool" : "Post-Round ESOP Pool"}
+              </p>
+              <p className="mt-2 font-num text-2xl font-semibold text-rose-600 dark:text-rose-400">
+                {founderComparison ? (
+                  <KineticPct value={founderComparison.founderPtsChange} sign />
+                ) : (
+                  <KineticPct value={result.poolPctPost} />
+                )}
+              </p>
+              <p className="mt-1.5 text-xs font-num text-[#787670]">
+                ESOP <KineticPct value={result.poolPctPost} decimals={1} /> (+<KineticInt value={result.poolTopUpShares} /> {poolTiming === "pre_money" ? "pre" : "post"})
               </p>
             </Card>
           </div>
 
-          {/* Visual SVG Dilution Comparison Chart */}
+          {/* Interactive Recharts Before/After Dilution BarChart */}
           <Card className="p-6 space-y-4">
-            <div>
-              <h3 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Ownership Dilution Impact</h3>
-              <p className="text-xs text-[#787670] dark:text-[#8c96a2]">
-                Side-by-side comparison of pre-round vs. post-round fully diluted percentages.
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">
+                  Pre-Round vs. Post-Round Ownership Dilution
+                </h3>
+                <p className="text-xs text-[#787670] dark:text-[#8c96a2] mt-0.5">
+                  Hover any stakeholder bar to inspect exact pre-money vs. post-money ownership shifts and ESOP shuffle impact.
+                </p>
+              </div>
+              <div className="flex items-center gap-4 text-xs">
+                <span className="inline-flex items-center gap-1.5 text-[#52514c] dark:text-[#a8b0ba]">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#94a3b8]" />
+                  Pre-Round %
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[#52514c] dark:text-[#a8b0ba]">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#0f766e]" />
+                  Post-Round %
+                </span>
+              </div>
             </div>
-            <DilutionComparisonSvg rows={result.holdings} />
+            <DilutionBarChart rows={result.holdings} />
           </Card>
 
           {result.warnings.length > 0 && (

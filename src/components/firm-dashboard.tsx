@@ -7,6 +7,7 @@ import type { StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Card, Input, NoticeBanner } from "@/components/ui/primitives";
 import { OwnershipSvgBar } from "@/components/ui/equity-charts";
+import { KineticInrCompact, KineticInt } from "@/components/ui/kinetic-number";
 
 export interface FirmClientSummary {
   startup: StartupRow;
@@ -78,7 +79,9 @@ export function FirmDashboard({ firm, clients }: Props) {
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
             Managed Entities
           </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">{clients.length}</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+            <KineticInt value={clients.length} />
+          </p>
           <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">KA · TN · MH · TG jurisdictions</p>
         </Card>
 
@@ -87,7 +90,7 @@ export function FirmDashboard({ firm, clients }: Props) {
             Aggregate Valuation
           </p>
           <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
-            {fmtInrCompact(totalValuation)}
+            <KineticInrCompact value={totalValuation} />
           </p>
           <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">Seed through Series B synthetic</p>
         </Card>
@@ -96,7 +99,9 @@ export function FirmDashboard({ firm, clients }: Props) {
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
             Drafts Awaiting Review
           </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">{totalPendingDrafts}</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+            <KineticInt value={totalPendingDrafts} />
+          </p>
           <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">Requires qualified CA/CS sign-off</p>
         </Card>
 
@@ -104,7 +109,9 @@ export function FirmDashboard({ firm, clients }: Props) {
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
             Active Data-Room Links
           </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">{totalActiveLinks}</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+            <KineticInt value={totalActiveLinks} />
+          </p>
           <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">Watermarked &amp; revocable</p>
         </Card>
       </div>

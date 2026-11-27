@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as RadixTabs from "@radix-ui/react-tabs";
+import { toast } from "sonner";
 import {
   ArrowRight,
   ArrowUpRight,
   Ban,
   Building2,
-  CheckCircle2,
   ExternalLink,
   Eye,
   EyeOff,
@@ -31,6 +31,7 @@ import { DRAFT_STATUS_META, type DraftStatus } from "@/lib/drafts";
 import { ROLE_META, type DataRoomRole } from "@/lib/dataroom";
 import { fmtInrCompact, fmtPct } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, NoticeBanner, Select } from "@/components/ui/primitives";
+import { KineticInt } from "@/components/ui/kinetic-number";
 import { GoogleLogo, notifyAuthChanged } from "./auth-security-console";
 
 interface PortalUser {
@@ -111,7 +112,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<{ tone: "ok" | "err"; msg: string } | null>(null);
 
   const syncMe = async () => {
     const res = await fetch("/api/auth/me", { cache: "no-store" });
@@ -165,7 +165,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
   const quickGoogleLogin = async () => {
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/google/demo", {
         method: "POST",
@@ -175,9 +174,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       if (!res.ok) throw new Error("Google Sandbox login failed");
       await syncMe();
       notifyAuthChanged();
-      setFeedback({ tone: "ok", msg: "Signed in via Google Demo Sandbox." });
+      toast.success("Signed in via Google Demo Sandbox.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Login failed" });
+      toast.error(err instanceof Error ? err.message : "Login failed");
     } finally {
       setBusy(false);
     }
@@ -185,7 +184,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
   const quickDemoLogin = async () => {
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -196,9 +194,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       if (!res.ok) throw new Error(j.error ?? "Demo login failed");
       await syncMe();
       notifyAuthChanged();
-      setFeedback({ tone: "ok", msg: "Signed in as CS Ananya Kulkarni (Synthetic Demo)." });
+      toast.success("Signed in as CS Ananya Kulkarni (Synthetic Demo).");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Demo login failed" });
+      toast.error(err instanceof Error ? err.message : "Demo login failed");
     } finally {
       setBusy(false);
     }
@@ -207,7 +205,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingProfile(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/profile", {
         method: "PATCH",
@@ -218,9 +215,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       if (!res.ok || !json.user) throw new Error(json.error ?? "Failed to save profile");
       setUser(json.user);
       notifyAuthChanged();
-      setFeedback({ tone: "ok", msg: "Profile saved and audit-logged to the SHA-256 chain." });
+      toast.success("Profile saved and audit-logged to the SHA-256 chain.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Profile update failed" });
+      toast.error(err instanceof Error ? err.message : "Profile update failed");
     } finally {
       setSavingProfile(false);
     }
@@ -229,7 +226,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingPassword(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/password", {
         method: "POST",
@@ -240,9 +236,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       if (!res.ok) throw new Error(json.error ?? "Password update failed");
       setCurrentPassword("");
       setNewPassword("");
-      setFeedback({ tone: "ok", msg: json.message ?? "Password updated securely." });
+      toast.success(json.message ?? "Password updated securely.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Password update failed" });
+      toast.error(err instanceof Error ? err.message : "Password update failed");
     } finally {
       setSavingPassword(false);
     }
@@ -250,14 +246,13 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
   const startMfaEnroll = async () => {
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/mfa/enroll", { method: "POST" });
       const json = (await res.json()) as { secret?: string; otpauthUri?: string; error?: string };
       if (!res.ok || !json.secret) throw new Error(json.error ?? "Failed to start MFA enrollment");
       setEnrollData({ secret: json.secret, otpauthUri: json.otpauthUri ?? "" });
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "MFA enrollment failed" });
+      toast.error(err instanceof Error ? err.message : "MFA enrollment failed");
     } finally {
       setBusy(false);
     }
@@ -266,7 +261,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const confirmMfa = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/mfa/verify", {
         method: "POST",
@@ -278,9 +272,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       setEnrollData(null);
       setVerifyCode("");
       await syncMe();
-      setFeedback({ tone: "ok", msg: "RFC 6238 TOTP MFA activated and encrypted at rest." });
+      toast.success("RFC 6238 TOTP MFA activated and encrypted at rest.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "MFA verification failed" });
+      toast.error(err instanceof Error ? err.message : "MFA verification failed");
     } finally {
       setBusy(false);
     }
@@ -289,7 +283,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const handleDisableMfa = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/mfa/disable", {
         method: "POST",
@@ -301,9 +294,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       setDisableCode("");
       setShowDisableForm(false);
       await syncMe();
-      setFeedback({ tone: "ok", msg: "TOTP MFA disabled and logged to the audit chain." });
+      toast.success("TOTP MFA disabled and logged to the audit chain.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Failed to disable MFA" });
+      toast.error(err instanceof Error ? err.message : "Failed to disable MFA");
     } finally {
       setBusy(false);
     }
@@ -311,19 +304,15 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
   const revokeAllSessions = async () => {
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/auth/revoke-all", { method: "POST" });
       const json = (await res.json()) as { sessionVersion?: number; error?: string };
       if (!res.ok) throw new Error(json.error ?? "Failed to revoke sessions");
       setUser(null);
       notifyAuthChanged();
-      setFeedback({
-        tone: "ok",
-        msg: `All active sessions globally revoked (sessionVersion → v${json.sessionVersion}).`,
-      });
+      toast.success(`All active sessions globally revoked (sessionVersion → v${json.sessionVersion}).`);
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Revocation failed" });
+      toast.error(err instanceof Error ? err.message : "Revocation failed");
     } finally {
       setBusy(false);
     }
@@ -335,13 +324,12 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
     setUser(null);
     notifyAuthChanged();
     router.refresh();
-    setFeedback({ tone: "ok", msg: "Signed out cleanly." });
+    toast.success("Signed out cleanly.");
     setBusy(false);
   };
 
   const revokeDataRoomLink = async (id: string) => {
     setRevokingId(id);
-    setFeedback(null);
     try {
       const res = await fetch(`/api/links/${id}`, {
         method: "PATCH",
@@ -350,9 +338,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       });
       if (!res.ok) throw new Error("Failed to revoke data-room link");
       setLinks((prev) => prev.filter((l) => l.id !== id));
-      setFeedback({ tone: "ok", msg: "Data-room share link revoked immediately and recorded in audit chain." });
+      toast.success("Data-room share link revoked immediately and recorded in audit chain.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Revoke failed" });
+      toast.error(err instanceof Error ? err.message : "Revoke failed");
     } finally {
       setRevokingId(null);
     }
@@ -393,19 +381,6 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
           </div>
         )}
       </div>
-
-      {feedback && (
-        <div
-          className={`rounded-xl px-4 py-3 text-xs font-medium border flex items-center gap-2 ${
-            feedback.tone === "ok"
-              ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-              : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
-          }`}
-        >
-          {feedback.tone === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <ShieldAlert className="h-4 w-4 shrink-0" />}
-          <span>{feedback.msg}</span>
-        </div>
-      )}
 
       {loading ? (
         <Card className="p-12 text-center text-xs text-[#787670]">Loading portal…</Card>
@@ -453,19 +428,23 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Managed Entities</p>
-              <p className="mt-2 font-num text-3xl font-semibold">{initial.startups.length}</p>
+              <p className="mt-2 font-num text-3xl font-semibold">
+                <KineticInt value={initial.startups.length} />
+              </p>
               <p className="mt-1.5 text-xs text-[#787670]">Cap table, round &amp; waterfall</p>
             </Card>
             <Card className="p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Pending Draft Reviews</p>
               <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
-                {initial.pendingDrafts.length}
+                <KineticInt value={initial.pendingDrafts.length} />
               </p>
               <p className="mt-1.5 text-xs text-[#787670]">Mandatory CA/CS human review</p>
             </Card>
             <Card className="p-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Active Data-Room Links</p>
-              <p className="mt-2 font-num text-3xl font-semibold">{links.length}</p>
+              <p className="mt-2 font-num text-3xl font-semibold">
+                <KineticInt value={links.length} />
+              </p>
               <p className="mt-1.5 text-xs text-[#787670]">Instant 1-click revocation</p>
             </Card>
             <Card className="p-6">

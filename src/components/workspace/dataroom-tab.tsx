@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Ban, Check, Copy, ExternalLink, FolderLock, Link2, RefreshCw, Shield, Trash2 } from "lucide-react";
 import { ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import type { DocumentRow, ShareLinkRow, StartupRow } from "@/lib/queries";
@@ -32,14 +33,12 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [filterState, setFilterState] = useState<"all" | LinkState>("all");
-  const [feedback, setFeedback] = useState<{ tone: "ok" | "err"; msg: string } | null>(null);
 
   const docsById = new Map(documents.map((d) => [d.id, d]));
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreating(true);
-    setFeedback(null);
     try {
       const res = await fetch(`/api/startups/${startup.slug}/links`, {
         method: "POST",
@@ -57,9 +56,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       setRecipientLabel("");
       setWatermark("");
       await onRefresh();
-      setFeedback({ tone: "ok", msg: "Simulated expiring watermark link created and audit-logged." });
+      toast.success("Watermarked data-room link created and recorded in SHA-256 audit chain.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Failed to create link" });
+      toast.error(err instanceof Error ? err.message : "Failed to create link");
     } finally {
       setCreating(false);
     }
@@ -67,7 +66,6 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
 
   const mutateLink = async (id: string, action: "revoke" | "extend") => {
     setBusyId(id);
-    setFeedback(null);
     try {
       const res = await fetch(`/api/links/${id}`, {
         method: "PATCH",
@@ -76,9 +74,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       });
       if (!res.ok) throw new Error("Failed to update link");
       await onRefresh();
-      setFeedback({ tone: "ok", msg: action === "revoke" ? "Link revoked immediately." : "Link re-enabled for +7 days." });
+      toast.success(action === "revoke" ? "Link revoked immediately." : "Link re-enabled for +7 days.");
     } catch (err) {
-      setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Action failed" });
+      toast.error(err instanceof Error ? err.message : "Action failed");
     } finally {
       setBusyId(null);
     }
@@ -90,6 +88,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       const res = await fetch(`/api/links/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to delete link");
       await onRefresh();
+      toast.success("Share link deleted.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setBusyId(null);
     }
@@ -99,6 +100,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
     const url = `${window.location.origin}/share/${token}`;
     await navigator.clipboard.writeText(url);
     setCopiedToken(token);
+    toast.success("Watermarked share URL copied to clipboard.");
     setTimeout(() => setCopiedToken(null), 1800);
   };
 
@@ -109,18 +111,6 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       <NoticeBanner tone="blue" title="Data-Room Sharing Simulator — Mock Expiring Links & Watermarks">
         Simulates role-based diligence access (Founder, CA/CS, Investor, Auditor), expiring links, instant revocation, and dynamic recipient watermarks using synthetic metadata. No external binary files are hosted.
       </NoticeBanner>
-
-      {feedback && (
-        <div
-          className={`rounded-xl px-4 py-2.5 text-xs font-medium border ${
-            feedback.tone === "ok"
-              ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-              : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
-          }`}
-        >
-          {feedback.msg}
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <Card className="lg:col-span-5 p-6 space-y-4">

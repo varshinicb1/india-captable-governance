@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { MotionConfig } from "motion/react";
+import { Toaster } from "sonner";
 
 type Theme = "light" | "dark";
 
@@ -54,7 +56,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     emitChange();
   };
 
-  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme, toggle }}>
+      <MotionConfig reducedMotion="user">
+        {children}
+        <Toaster
+          position="bottom-right"
+          richColors
+          closeButton
+          theme={theme}
+          toastOptions={{
+            className: "font-sans text-xs",
+          }}
+        />
+      </MotionConfig>
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {
