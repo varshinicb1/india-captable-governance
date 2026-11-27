@@ -1,23 +1,55 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
+import { GuidedTour, type TourStep } from "@/components/brand/GuidedTour";
 import { listStartups } from "@/lib/queries";
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument",
-  display: "swap",
-});
+const SUTRA_TOUR_STEPS: TourStep[] = [
+  {
+    id: "overview",
+    title: "Welcome to SutraLedger",
+    description:
+      "Manage multi-client Indian startup cap tables, CCPS/iSAFE instruments, and governance workflows from one precision ledger.",
+    pose: "wave",
+    badge: "1 · Practice",
+    route: "/",
+  },
+  {
+    id: "captable",
+    title: "Live Dilution & Exit Waterfalls",
+    description:
+      "Open any client entity to model pre/post-round dilution, liquidation preferences, and interactive ₹ Cr exit waterfalls.",
+    pose: "point",
+    badge: "2 · Cap Table",
+    route: "/startups/kaveri-agritech",
+  },
+  {
+    id: "founder",
+    title: "Founder View & Watermarked Rooms",
+    description:
+      "Switch to Founder View for equity clarity, ESOP vesting schedules, and revocable investor diligence rooms.",
+    pose: "think",
+    badge: "3 · Founder View",
+    route: "/founder/kaveri-agritech",
+  },
+  {
+    id: "portal",
+    title: "Portal, Compliance & Audit Chain",
+    description:
+      "Sign in with Google or Demo Sandbox in your Portal to manage MCA secretarial checklists and verify SHA-256 audit logs.",
+    pose: "cheer",
+    badge: "4 · Portal",
+    route: "/portal",
+  },
+];
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta",
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -31,7 +63,10 @@ const jetBrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "SutraLedger — India Cap-Table & Secretarial Governance",
   description:
-    "Private-banking caliber cap-table, dilution/waterfall modeling, and secretarial governance platform for Indian startups and CA/CS practices (synthetic demo).",
+    "Precision cap-table, dilution/waterfall modeling, and secretarial governance platform for Indian startups and CA/CS practices.",
+  icons: {
+    icon: "/brand/logo.svg",
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -44,11 +79,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${instrumentSerif.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
+      className={`${inter.variable} ${jetBrainsMono.variable}`}
     >
       <body className="min-h-screen antialiased">
         <ThemeProvider>
           <TopNav startups={navItems}>{children}</TopNav>
+          <GuidedTour
+            appName="SutraLedger"
+            storageKey="sutraledger:tour-seen:v1"
+            steps={SUTRA_TOUR_STEPS}
+          />
         </ThemeProvider>
       </body>
     </html>

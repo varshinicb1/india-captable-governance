@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileText, FolderLock, Search, UserRound } from "lucide-react";
 import type { StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
-import { Badge, Card, Input, NoticeBanner } from "@/components/ui/primitives";
+import { Badge, Card, Input } from "@/components/ui/primitives";
 import { OwnershipSvgBar } from "@/components/ui/equity-charts";
 import { KineticInrCompact, KineticInt } from "@/components/ui/kinetic-number";
 
@@ -55,76 +55,82 @@ export function FirmDashboard({ firm, clients }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
-      {/* Editorial Practice Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0f766e] dark:text-[#14b8a6]">
+      {/* Authoritative Apple / Mercury Practice Header with 3D Blender Scene */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="lg:col-span-7 space-y-2.5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#059669] dark:text-[#10b981]">
             Multi-Client CA / CS Practice · {firm?.city ?? "Bengaluru · Mumbai"}
           </p>
-          <h1 className="font-editorial text-4xl sm:text-[46px] leading-[1.05] text-[#141413] dark:text-[#f5f4f0]">
+          <h1 className="text-3xl sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1] text-[#111113] dark:text-[#fafafa]">
             {firm?.name?.replace(" (Synthetic Demo)", "") ?? "Mehta & Kulkarni CA/CS Associates"}
           </h1>
-          <p className="text-sm text-[#52514c] dark:text-[#98a1ab] max-w-2xl leading-relaxed">
+          <p className="text-sm text-[#52525b] dark:text-[#a1a1aa] max-w-2xl leading-relaxed">
             Cap-table ledgers, CCPS/CCD/iSAFE dilution modeling, exit waterfalls, Companies Act secretarial drafts, and watermarked diligence rooms across Indian startup entities.
           </p>
         </div>
-        <div className="shrink-0">
-          <Badge tone="neutral">Synthetic Demo Portfolio</Badge>
+        <div className="lg:col-span-5">
+          <div className="relative overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-[#0b101b] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.45)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/scenes/hero.png"
+              alt="3D equity cap-table growth pillars"
+              className="aspect-[16/9] w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent px-4 py-2.5 flex items-center justify-between text-[11px] font-medium text-white/90">
+              <span>Equity &amp; Waterfall Ledger</span>
+              <span className="font-num text-white/70">INR · MCA</span>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Executive KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
             Managed Entities
           </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="mt-2 font-num text-3xl font-semibold text-[#111113] dark:text-[#fafafa]">
             <KineticInt value={clients.length} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">KA · TN · MH · TG jurisdictions</p>
+          <p className="mt-1.5 text-xs text-[#71717a]">KA · TN · MH · TG jurisdictions</p>
         </Card>
 
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
             Aggregate Valuation
           </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
+          <p className="mt-2 font-num text-3xl font-semibold text-[#059669] dark:text-[#10b981]">
             <KineticInrCompact value={totalValuation} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">Seed through Series B synthetic</p>
+          <p className="mt-1.5 text-xs text-[#71717a]">Seed – Series B · {clients.length} active entities</p>
         </Card>
 
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
             Drafts Awaiting Review
           </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="mt-2 font-num text-3xl font-semibold text-[#111113] dark:text-[#fafafa]">
             <KineticInt value={totalPendingDrafts} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">Requires qualified CA/CS sign-off</p>
+          <p className="mt-1.5 text-xs text-[#71717a]">Requires qualified CA/CS sign-off</p>
         </Card>
 
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] dark:text-[#76808c]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
             Active Data-Room Links
           </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="mt-2 font-num text-3xl font-semibold text-[#111113] dark:text-[#fafafa]">
             <KineticInt value={totalActiveLinks} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670] dark:text-[#8c96a2]">Watermarked &amp; revocable</p>
+          <p className="mt-1.5 text-xs text-[#71717a]">Watermarked &amp; revocable</p>
         </Card>
       </div>
-
-      {/* Calm Refined Governance Disclosure */}
-      <NoticeBanner tone="amber" title="Synthetic Demonstration Workspace — Mandatory Qualified CA/CS Human Review">
-        All 5 entities, CIN placeholders, valuations, and stakeholders are fictional demo records. Secretarial notices, resolutions, minutes, and MCA checklists (PAS-3, MGT-14, SH-7, SH-4) are unexecuted drafts — not legal advice or completed regulatory filings.
-      </NoticeBanner>
 
       {/* Search & Stage Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         <div className="relative max-w-sm w-full">
-          <Search className="h-4 w-4 text-[#8c8a84] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-4 w-4 text-[#a1a1aa] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -140,8 +146,8 @@ export function FirmDashboard({ firm, clients }: Props) {
               onClick={() => setStageFilter(st)}
               className={`rounded-xl px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                 stageFilter === st
-                  ? "bg-[#141413] text-white dark:bg-[#f5f4f0] dark:text-[#0a0c0f]"
-                  : "bg-white dark:bg-[#12161c] border border-black/[0.08] dark:border-white/[0.08] text-[#52514c] dark:text-[#a8b0ba] hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05]"
+                  ? "bg-[#111113] text-white dark:bg-white dark:text-[#09090b]"
+                  : "bg-white dark:bg-[#121215] border border-black/[0.07] dark:border-white/[0.08] text-[#52525b] dark:text-[#a1a1aa] hover:bg-[#f4f4f5] dark:hover:bg-white/[0.05]"
               }`}
             >
               {st === "all" ? "All Stages" : st}
@@ -150,120 +156,123 @@ export function FirmDashboard({ firm, clients }: Props) {
         </div>
       </div>
 
-      {/* Portfolio Cards with Mini SVG Ownership Bar */}
+      {/* Portfolio Cards with Crisp Equity Split Bar */}
       {filtered.length === 0 ? (
         <Card className="p-12 text-center space-y-2">
           <p className="text-sm font-medium">No client entities match your filter.</p>
-          <p className="text-xs text-[#787670]">Try clearing the search query or selecting All Stages.</p>
+          <p className="text-xs text-[#71717a]">Try clearing the search query or selecting All Stages.</p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {filtered.map((c) => (
-            <Card
-              key={c.startup.id}
-              className="p-6 flex flex-col justify-between gap-5 hover:border-black/20 dark:hover:border-white/20 transition-colors"
-            >
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/startups/${c.startup.slug}`}
-                        className="font-editorial text-2xl leading-tight text-[#141413] dark:text-[#f5f4f0] hover:text-[#0f766e] dark:hover:text-[#2dd4bf] transition"
-                      >
-                        {c.startup.name}
-                      </Link>
-                      <Badge tone="blue">{c.startup.stage}</Badge>
+          {filtered.map((c) => {
+            const cleanCin = c.startup.cin.replace(/\s*\(SYNTHETIC\)/i, "");
+            return (
+              <Card
+                key={c.startup.id}
+                className="p-6 flex flex-col justify-between gap-5 hover:border-black/[0.14] dark:hover:border-white/[0.16] transition-colors"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/startups/${c.startup.slug}`}
+                          className="text-[17px] font-semibold tracking-[-0.02em] leading-snug text-[#111113] dark:text-[#fafafa] hover:text-[#059669] dark:hover:text-[#10b981] transition"
+                        >
+                          {c.startup.name}
+                        </Link>
+                        <Badge tone="neutral">{c.startup.stage}</Badge>
+                      </div>
+                      <p className="text-[11px] font-num text-[#71717a] mt-1">
+                        {cleanCin} · {c.startup.city}, {c.startup.state}
+                      </p>
                     </div>
-                    <p className="text-[11px] font-num text-[#787670] dark:text-[#76808c] mt-1">
-                      {c.startup.cin} · {c.startup.city}, {c.startup.state}
-                    </p>
+                    <div className="text-right shrink-0">
+                      <p className="font-num text-lg font-semibold text-[#111113] dark:text-[#fafafa]">
+                        {fmtInrCompact(c.startup.latestValuationInr)}
+                      </p>
+                      <p className="text-[11px] text-[#71717a]">{c.startup.sector}</p>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="font-num text-lg font-semibold text-[#141413] dark:text-[#f5f4f0]">
-                      {fmtInrCompact(c.startup.latestValuationInr)}
-                    </p>
-                    <p className="text-[11px] text-[#787670] dark:text-[#76808c]">{c.startup.sector}</p>
+
+                  <p className="text-xs text-[#52525b] dark:text-[#a1a1aa] leading-relaxed">{c.startup.summary}</p>
+
+                  {/* Mini Stacked SVG Ownership Bar */}
+                  <div className="rounded-xl bg-[#f5f5f7]/80 dark:bg-[#18181b] border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">Fully Diluted Split</span>
+                      <span className="font-num text-[#71717a]">{fmtNum(c.totalFd)} shares</span>
+                    </div>
+                    <OwnershipSvgBar
+                      height={7}
+                      showLegend={false}
+                      ariaLabel={`${c.startup.name} ownership split`}
+                      segments={[
+                        { label: "Founders", pct: c.founderPct, color: "#059669" },
+                        { label: "Investors", pct: c.investorPct, color: "#27272a" },
+                        { label: "ESOP Pool", pct: c.esopPct, color: "#d97706" },
+                      ]}
+                    />
+                    <div className="flex items-center justify-between text-[11px] font-num text-[#52525b] dark:text-[#a1a1aa] pt-0.5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#059669]" />
+                        Founders {fmtPct(c.founderPct, 1)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#27272a] dark:bg-zinc-400" />
+                        Investors {fmtPct(c.investorPct, 1)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#d97706]" />
+                        ESOP {fmtPct(c.esopPct, 1)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Next Governance Workflow Item */}
+                  <div className="flex items-center justify-between gap-3 text-xs text-[#52525b] dark:text-[#a1a1aa]">
+                    <span className="truncate">
+                      <span className="font-semibold text-[#111113] dark:text-[#fafafa]">Next:</span> {c.startup.nextAction}
+                    </span>
+                    {c.unconvertedNotesCount > 0 && (
+                      <Badge tone="neutral" className="shrink-0 font-num">
+                        {fmtInrCompact(c.unconvertedNotesInr)} notes
+                      </Badge>
+                    )}
                   </div>
                 </div>
 
-                <p className="text-xs text-[#52514c] dark:text-[#a8b0ba] leading-relaxed">{c.startup.summary}</p>
-
-                {/* Mini Stacked SVG Ownership Bar */}
-                <div className="rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-medium text-[#52514c] dark:text-[#a8b0ba]">Fully Diluted Split</span>
-                    <span className="font-num text-[#787670] dark:text-[#8c96a2]">{fmtNum(c.totalFd)} shares</span>
-                  </div>
-                  <OwnershipSvgBar
-                    height={8}
-                    showLegend={false}
-                    ariaLabel={`${c.startup.name} ownership split`}
-                    segments={[
-                      { label: "Founders", pct: c.founderPct, color: "#0f766e" },
-                      { label: "Investors", pct: c.investorPct, color: "#334155" },
-                      { label: "ESOP Pool", pct: c.esopPct, color: "#c27803" },
-                    ]}
-                  />
-                  <div className="flex items-center justify-between text-[11px] font-num text-[#52514c] dark:text-[#98a1ab] pt-0.5">
+                {/* Card Footer Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.07]">
+                  <div className="flex items-center gap-4 text-[11px] text-[#71717a]">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#0f766e]" />
-                      Founders {fmtPct(c.founderPct, 1)}
+                      <FileText className="h-3.5 w-3.5" /> {c.pendingReviewDrafts} open draft{c.pendingReviewDrafts === 1 ? "" : "s"}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#334155] dark:bg-slate-400" />
-                      Investors {fmtPct(c.investorPct, 1)}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#c27803]" />
-                      ESOP {fmtPct(c.esopPct, 1)}
+                      <FolderLock className="h-3.5 w-3.5" /> {c.activeLinksCount} active link{c.activeLinksCount === 1 ? "" : "s"}
                     </span>
                   </div>
-                </div>
 
-                {/* Next Governance Workflow Item */}
-                <div className="flex items-center justify-between gap-3 text-xs text-[#52514c] dark:text-[#a8b0ba]">
-                  <span className="truncate">
-                    <span className="font-semibold text-[#141413] dark:text-[#f5f4f0]">Next:</span> {c.startup.nextAction}
-                  </span>
-                  {c.unconvertedNotesCount > 0 && (
-                    <Badge tone="violet" className="shrink-0 font-num">
-                      {fmtInrCompact(c.unconvertedNotesInr)} notes
-                    </Badge>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/founder/${c.startup.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#3f3f46] dark:text-[#d4d4d8] hover:bg-[#f4f4f5] dark:hover:bg-white/[0.06] transition"
+                    >
+                      <UserRound className="h-3.5 w-3.5" />
+                      Founder
+                    </Link>
+                    <Link
+                      href={`/startups/${c.startup.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#111113] text-white hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 px-3.5 py-1.5 text-xs font-medium transition"
+                    >
+                      Open Ledger
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
                 </div>
-              </div>
-
-              {/* Card Footer Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.07]">
-                <div className="flex items-center gap-4 text-[11px] text-[#787670] dark:text-[#8c96a2]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5" /> {c.pendingReviewDrafts} open draft{c.pendingReviewDrafts === 1 ? "" : "s"}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <FolderLock className="h-3.5 w-3.5" /> {c.activeLinksCount} active link{c.activeLinksCount === 1 ? "" : "s"}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={`/founder/${c.startup.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.09] dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#3b3a36] dark:text-[#c7cdd6] hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05] transition"
-                  >
-                    <UserRound className="h-3.5 w-3.5" />
-                    Founder
-                  </Link>
-                  <Link
-                    href={`/startups/${c.startup.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-[#071312] px-3.5 py-1.5 text-xs font-semibold hover:bg-[#115e59] dark:hover:bg-[#2dd4bf] transition"
-                  >
-                    Open Ledger
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
