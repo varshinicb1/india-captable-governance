@@ -75,10 +75,19 @@ function rowsOf(res: unknown): Array<Record<string, unknown>> {
   return [];
 }
 
-let bootstrapped = false;
+let bootstrapPromise: Promise<void> | null = null;
 
 export async function ensureOpsTables(): Promise<void> {
-  if (bootstrapped) return;
+  if (!bootstrapPromise) {
+    bootstrapPromise = runEnsureOpsTables().catch((err) => {
+      bootstrapPromise = null;
+      throw err;
+    });
+  }
+  return bootstrapPromise;
+}
+
+async function runEnsureOpsTables(): Promise<void> {
   const db = await getDb();
 
   await db.execute(sql`
@@ -173,7 +182,7 @@ export async function ensureOpsTables(): Promise<void> {
         'Director & Authorized Signatory',
         'Registered under the Companies Act, 2013 · Bengaluru, Karnataka, India',
         ${new Date().toISOString()}
-      )
+      ) ON CONFLICT ("id") DO NOTHING
     `);
   }
 
@@ -192,6 +201,7 @@ export async function ensureOpsTables(): Promise<void> {
           "id", "employee_code", "full_name", "email", "department", "designation",
           "portal_role", "annual_ctc_inr", "esop_options", "joining_date", "status"
         ) VALUES (${e[0]}, ${e[1]}, ${e[2]}, ${e[3]}, ${e[4]}, ${e[5]}, ${e[6]}, ${e[7]}, ${e[8]}, ${e[9]}, ${e[10]})
+        ON CONFLICT ("id") DO NOTHING
       `);
     }
   }
@@ -212,11 +222,10 @@ export async function ensureOpsTables(): Promise<void> {
           "id", "tx_type", "category", "party_name", "description", "amount_inr",
           "commission_rate_pct", "commission_agent", "commission_amount_inr", "commission_status", "tx_date", "reference_no"
         ) VALUES (${t[0]}, ${t[1]}, ${t[2]}, ${t[3]}, ${t[4]}, ${t[5]}, ${t[6]}, ${t[7]}, ${t[8]}, ${t[9]}, ${t[10]}, ${t[11]})
+        ON CONFLICT ("id") DO NOTHING
       `);
     }
   }
-
-  bootstrapped = true;
 }
 
 export async function getLetterhead(): Promise<CompanyLetterhead> {
