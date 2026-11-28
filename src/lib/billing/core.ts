@@ -5,6 +5,65 @@ export const COMPANY_LEGAL_NAME = "ML Dynamic Solutions Private Limited";
 export const COMPANY_SHORT_NAME = "ML Dynamic Solutions";
 export const INDIA_GST_RATE = 0.18;
 
+export const BILLING_NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, private",
+  Pragma: "no-cache",
+  "X-Content-Type-Options": "nosniff",
+} as const;
+
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+/** Validates optional 15-character Indian GSTIN format. Returns normalized GSTIN or throws Error. */
+export function normalizeAndValidateGstin(raw?: string | null): string | null {
+  if (!raw || !raw.trim()) return null;
+  const cleaned = raw.trim().toUpperCase();
+  if (!GSTIN_REGEX.test(cleaned)) {
+    throw new Error("Invalid GSTIN format. Expected 15-character Indian GSTIN (e.g. 29ABCDE1234F1Z5).");
+  }
+  return cleaned;
+}
+
+const rateBuckets = new Map<string, number[]>();
+
+/**
+ * Enforces CSRF Origin/Sec-Fetch-Site validation and sliding-window per-IP rate limiting
+ * on state-changing billing endpoints (/api/billing/checkout, /api/billing/manage).
+ */
+export function enforceBillingMutationGuard(req: Request): { ok: true } | { ok: false; status: number; error: string } {
+  // 1. CSRF check: block cross-site browser mutations
+  const fetchSite = req.headers.get("sec-fetch-site")?.toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site" && fetchSite !== "none") {
+    return { ok: false, status: 403, error: "Cross-origin billing mutation blocked (CSRF protection)." };
+  }
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      if (originHost !== host.toLowerCase()) {
+        return { ok: false, status: 403, error: "Origin mismatch blocked (CSRF protection)." };
+      }
+    } catch {
+      return { ok: false, status: 403, error: "Malformed Origin header." };
+    }
+  }
+
+  // 2. Per-IP sliding-window rate limit (20 billing mutations / 60s)
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    "local";
+  const now = Date.now();
+  const windowMs = 60_000;
+  const hits = (rateBuckets.get(ip) ?? []).filter((t) => now - t < windowMs);
+  if (hits.length >= 20) {
+    return { ok: false, status: 429, error: "Too many billing requests. Please wait a minute and retry." };
+  }
+  hits.push(now);
+  rateBuckets.set(ip, hits);
+  return { ok: true };
+}
+
 export type PlanId = "starter" | "pro" | "enterprise";
 export type BillingInterval = "month" | "year";
 export type BillingCurrency = "INR" | "USD";
@@ -456,6 +515,10 @@ export function verifyStripeWebhookSignature(
     }),
   );
   if (!parts.t || !parts.v1) return false;
+  const timestampSec = Number(parts.t);
+  if (!Number.isFinite(timestampSec)) return false;
+  // Reject replayed webhooks older/newer than 5 minutes (Stripe security spec)
+  if (Math.abs(Math.floor(Date.now() / 1000) - timestampSec) > 300) return false;
   const expected = crypto
     .createHmac("sha256", secret)
     .update(`${parts.t}.${rawBody}`)
