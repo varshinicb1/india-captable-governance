@@ -1,0 +1,141 @@
+import { NextResponse } from "next/server";
+import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
+import {
+  createFinanceTransaction,
+  listFinanceTransactions,
+  markCommissionPaid,
+  type FinanceTxRecord,
+} from "@/lib/ops/store";
+
+export const dynamic = "force-dynamic";
+
+function computeFinanceSummary(transactions: FinanceTxRecord[]) {
+  const totalPayIn = transactions
+    .filter((t) => t.txType === "pay_in")
+    .reduce((acc, t) => acc + t.amountInr, 0);
+  const totalPayOut = transactions
+    .filter((t) => t.txType === "pay_out")
+    .reduce((acc, t) => acc + t.amountInr, 0);
+  const pendingCommissions = transactions
+    .filter((t) => t.commissionStatus === "pending")
+    .reduce((acc, t) => acc + t.commissionAmountInr, 0);
+  const paidCommissions = transactions
+    .filter((t) => t.commissionStatus === "paid")
+    .reduce((acc, t) => acc + t.commissionAmountInr, 0);
+  const netProfit = totalPayIn - totalPayOut;
+  const profitMarginPct = totalPayIn > 0 ? Math.round((netProfit / totalPayIn) * 1000) / 10 : 0;
+
+  return {
+    totalPayIn,
+    totalPayOut,
+    pendingCommissions,
+    paidCommissions,
+    netProfit,
+    profitMarginPct,
+  };
+}
+
+export async function GET() {
+  try {
+    const transactions = await listFinanceTransactions();
+    return NextResponse.json(
+      { transactions, summary: computeFinanceSummary(transactions) },
+      { headers: BILLING_NO_STORE_HEADERS },
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to load finance ledger" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function POST(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const txType = body.txType === "pay_out" ? "pay_out" : "pay_in";
+    const category = typeof body.category === "string" && body.category.trim() ? body.category.trim() : txType === "pay_in" ? "Client Revenue" : "Operations";
+    const partyName = typeof body.partyName === "string" ? body.partyName.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    const amountInr = Math.round(Number(body.amountInr ?? 0));
+    const commissionRatePct = Number(body.commissionRatePct ?? 0);
+    const commissionAgent = typeof body.commissionAgent === "string" ? body.commissionAgent.trim() : null;
+    const txDate =
+      typeof body.txDate === "string" && body.txDate.trim()
+        ? body.txDate.trim()
+        : new Date().toISOString().slice(0, 10);
+    const referenceNo = typeof body.referenceNo === "string" ? body.referenceNo.trim() : undefined;
+
+    if (partyName.length < 2 || amountInr <= 0) {
+      return NextResponse.json(
+        { error: "Counterparty name and a positive INR amount are required." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+
+    const transaction = await createFinanceTransaction({
+      txType,
+      category,
+      partyName,
+      description,
+      amountInr,
+      commissionRatePct,
+      commissionAgent,
+      txDate,
+      referenceNo,
+    });
+
+    const transactions = await listFinanceTransactions();
+    return NextResponse.json(
+      { transaction, transactions, summary: computeFinanceSummary(transactions) },
+      { status: 201, headers: BILLING_NO_STORE_HEADERS },
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to record transaction" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function PATCH(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const txId = typeof body.txId === "string" ? body.txId.trim() : "";
+    if (!txId) {
+      return NextResponse.json(
+        { error: "Missing txId to settle commission." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+
+    const payout = await markCommissionPaid(txId);
+    if (!payout) {
+      return NextResponse.json(
+        { error: "Pending commission not found or already settled." },
+        { status: 404, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+
+    const transactions = await listFinanceTransactions();
+    return NextResponse.json(
+      { payout, transactions, summary: computeFinanceSummary(transactions) },
+      { headers: BILLING_NO_STORE_HEADERS },
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to settle commission" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}

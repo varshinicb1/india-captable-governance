@@ -10,6 +10,7 @@ import {
   Compass,
   CreditCard,
   FileCheck2,
+  FileSignature,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -17,8 +18,11 @@ import {
   Moon,
   Search,
   ShieldCheck,
+  Stamp,
   Sun,
+  TrendingUp,
   UserRound,
+  Users,
   X,
 } from "lucide-react";
 import { useTheme } from "./theme-provider";
@@ -98,6 +102,10 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
     if (pathname === "/pricing") return { section: "Billing", page: "Plans & Pricing" };
     if (pathname === "/compliance") return { section: "Governance", page: "Compliance Center" };
     if (pathname === "/audit") return { section: "Governance", page: "SHA-256 Audit Ledger" };
+    if (pathname === "/letterhead") return { section: "Company OS", page: "Letterhead Studio" };
+    if (pathname === "/studio") return { section: "Company OS", page: "HR · CS · Legal Studio" };
+    if (pathname === "/hr") return { section: "Company OS", page: "HR & Payroll Portal" };
+    if (pathname === "/finance") return { section: "Company OS", page: "Finance & Commissions" };
     if (pathname === "/auth") return { section: "Account", page: "Sign In" };
     if (pathname.startsWith("/founder/") && activeStartup) {
       return { section: "Founder View", page: shortEntityName(activeStartup.name) };
@@ -208,6 +216,16 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
               </Link>
             );
           })}
+        </div>
+
+        <div className="space-y-1">
+          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-2">
+            Company OS
+          </p>
+          {renderSidebarNavLink("/letterhead", "Letterhead Studio", Stamp, pathname === "/letterhead")}
+          {renderSidebarNavLink("/studio", "HR · CS · Legal", FileSignature, pathname === "/studio")}
+          {renderSidebarNavLink("/hr", "HR & Payroll", Users, pathname === "/hr")}
+          {renderSidebarNavLink("/finance", "Finance & Profit", TrendingUp, pathname === "/finance")}
         </div>
 
         <div className="space-y-1">

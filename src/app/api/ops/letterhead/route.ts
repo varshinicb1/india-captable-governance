@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
+import { getLetterhead, saveLetterhead, type LetterheadStyle } from "@/lib/ops/store";
+
+export const dynamic = "force-dynamic";
+
+const ALLOWED_STYLES: LetterheadStyle[] = ["executive", "minimal", "classic", "modern"];
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export async function GET() {
+  try {
+    const letterhead = await getLetterhead();
+    return NextResponse.json({ letterhead }, { headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to load letterhead" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function POST(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
+    if (companyName.length < 2) {
+      return NextResponse.json(
+        { error: "Company legal name must be at least 2 characters." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+
+    let logoDataUrl: string | null | undefined = undefined;
+    if (body.logoDataUrl === null || body.logoDataUrl === "") {
+      logoDataUrl = null;
+    } else if (typeof body.logoDataUrl === "string") {
+      if (!body.logoDataUrl.startsWith("data:image/")) {
+        return NextResponse.json(
+          { error: "Logo must be a valid image data URL (PNG, JPG, WebP, or SVG)." },
+          { status: 400, headers: BILLING_NO_STORE_HEADERS },
+        );
+      }
+      if (body.logoDataUrl.length > 400_000) {
+        return NextResponse.json(
+          { error: "Logo image exceeds 400 KB limit. Please upload a smaller or compressed logo." },
+          { status: 400, headers: BILLING_NO_STORE_HEADERS },
+        );
+      }
+      logoDataUrl = body.logoDataUrl;
+    }
+
+    const rawStyle = typeof body.templateStyle === "string" ? (body.templateStyle as LetterheadStyle) : "executive";
+    const templateStyle: LetterheadStyle = ALLOWED_STYLES.includes(rawStyle) ? rawStyle : "executive";
+
+    const rawColor = typeof body.accentColor === "string" ? body.accentColor.trim() : "#047857";
+    const accentColor = HEX_COLOR_RE.test(rawColor) ? rawColor : "#047857";
+
+    const letterhead = await saveLetterhead({
+      companyName,
+      tagline: typeof body.tagline === "string" ? body.tagline.trim() : "",
+      cin: typeof body.cin === "string" ? body.cin.trim().toUpperCase() : "",
+      gstin: typeof body.gstin === "string" ? body.gstin.trim().toUpperCase() : "",
+      registeredAddress: typeof body.registeredAddress === "string" ? body.registeredAddress.trim() : "",
+      email: typeof body.email === "string" ? body.email.trim() : "",
+      phone: typeof body.phone === "string" ? body.phone.trim() : "",
+      website: typeof body.website === "string" ? body.website.trim() : "",
+      ...(logoDataUrl !== undefined ? { logoDataUrl } : {}),
+      accentColor,
+      templateStyle,
+      signatoryName: typeof body.signatoryName === "string" ? body.signatoryName.trim() : "",
+      signatoryTitle: typeof body.signatoryTitle === "string" ? body.signatoryTitle.trim() : "Director",
+      footerNote: typeof body.footerNote === "string" ? body.footerNote.trim() : "",
+    });
+
+    return NextResponse.json({ letterhead, saved: true }, { headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to save letterhead" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}

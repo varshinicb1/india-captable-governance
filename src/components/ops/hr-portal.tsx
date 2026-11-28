@@ -1,0 +1,463 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import {
+  FileText,
+  Lock,
+  Plus,
+  ReceiptIndianRupee,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
+import type { HrEmployeeRecord, HrPortalRole } from "@/lib/ops/store";
+import { computeIndianMonthlyPayroll } from "@/lib/ops/templates";
+
+const ROLES: Array<{ role: HrPortalRole; badge: string; scope: string }> = [
+  { role: "Founder / Admin", badge: "Full Access", scope: "All salaries, ESOPs, onboarding & payroll" },
+  { role: "HR Manager", badge: "People & Payroll", scope: "Add employees, issue offers & monthly slips" },
+  { role: "CA / CS", badge: "Statutory Audit", scope: "Read-only payroll TDS/PF & ESOP register" },
+  { role: "Employee", badge: "Self-Service", scope: "Own payslip & ESOP only (peer salaries masked)" },
+];
+
+export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRecord[] }) {
+  const [employees, setEmployees] = useState<HrEmployeeRecord[]>(initialEmployees);
+  const [activeRole, setActiveRole] = useState<HrPortalRole>("Founder / Admin");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Add Employee form state
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [department, setDepartment] = useState("Engineering");
+  const [designation, setDesignation] = useState("");
+  const [portalRole, setPortalRole] = useState<HrPortalRole>("Employee");
+  const [annualCtcInr, setAnnualCtcInr] = useState("1800000");
+  const [esopOptions, setEsopOptions] = useState("10000");
+  const [joiningDate, setJoiningDate] = useState(new Date().toISOString().slice(0, 10));
+
+  const canAddEmployee = activeRole === "Founder / Admin" || activeRole === "HR Manager";
+  const canViewAllComp = activeRole !== "Employee";
+
+  const visibleEmployees = useMemo(() => {
+    if (activeRole !== "Employee") return employees;
+    return employees.filter((e) => e.portalRole === "Employee").slice(0, 1);
+  }, [employees, activeRole]);
+
+  const totals = useMemo(() => {
+    const monthlyGross = visibleEmployees.reduce(
+      (sum, e) => sum + computeIndianMonthlyPayroll(e.annualCtcInr).monthlyGross,
+      0,
+    );
+    const monthlyNet = visibleEmployees.reduce(
+      (sum, e) => sum + computeIndianMonthlyPayroll(e.annualCtcInr).netPay,
+      0,
+    );
+    const monthlyStatutory = visibleEmployees.reduce(
+      (sum, e) => sum + computeIndianMonthlyPayroll(e.annualCtcInr).totalDeductions,
+      0,
+    );
+    const totalEsops = visibleEmployees.reduce((sum, e) => sum + e.esopOptions, 0);
+    return { monthlyGross, monthlyNet, monthlyStatutory, totalEsops };
+  }, [visibleEmployees]);
+
+  const handleAddEmployee = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/ops/hr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName,
+          email,
+          department,
+          designation,
+          portalRole,
+          annualCtcInr: Number(annualCtcInr),
+          esopOptions: Number(esopOptions),
+          joiningDate,
+        }),
+      });
+      const data = (await res.json()) as { employee?: HrEmployeeRecord; error?: string };
+      if (!res.ok || !data.employee) throw new Error(data.error || "Could not add employee.");
+      setEmployees((prev) => [...prev, data.employee!]);
+      setModalOpen(false);
+      setFullName("");
+      setEmail("");
+      setDesignation("");
+      toast.success(`Added ${data.employee.fullName} (${data.employee.employeeCode}) to HR directory.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to add employee.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8 space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10b981]">
+            Company OS · Role-Based People &amp; Payroll
+          </p>
+          <h1
+            className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa] mt-1"
+            style={{ fontFamily: "var(--font-serif)" }}
+          >
+            HR, Payroll &amp; ESOP Portal
+          </h1>
+          <p className="text-sm text-[#47524d] dark:text-[#a1a1aa] mt-1 max-w-2xl">
+            Role-based employee directory with automated Indian CTC payroll breakdowns (Basic, HRA, EPF, PT, TDS), ESOP allocations, and 1-click letterhead Offer &amp; Payslip generation.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          {canAddEmployee ? (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-4 py-2 text-xs font-semibold shadow-2xs transition cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Employee</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-[#18181b] px-3 py-2 text-[11px] font-medium text-[#6f7a74]">
+              <Lock className="h-3.5 w-3.5" />
+              Read-only in {activeRole} view
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* RBAC Role Switcher Strip */}
+      <section className="surface-card rounded-2xl p-4">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#047857]" />
+            <span className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+              Active Portal Role (RBAC Access Preview)
+            </span>
+          </div>
+          <span className="text-[11px] text-[#6f7a74] hidden sm:inline">
+            Switch personas to verify permission &amp; salary privacy boundaries
+          </span>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {ROLES.map((r) => {
+            const active = activeRole === r.role;
+            return (
+              <button
+                key={r.role}
+                type="button"
+                onClick={() => setActiveRole(r.role)}
+                className={`text-left rounded-xl p-3 border transition cursor-pointer ${
+                  active
+                    ? "border-[#047857] bg-[#047857]/[0.06] dark:bg-[#10b981]/[0.12]"
+                    : "border-black/[0.07] dark:border-white/[0.08] hover:border-black/20"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">{r.role}</span>
+                  <span className="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/[0.08] text-[#47524d] dark:text-[#a1a1aa]">
+                    {r.badge}
+                  </span>
+                </div>
+                <p className="text-[10.5px] text-[#6f7a74] mt-1 leading-snug">{r.scope}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Executive Payroll & ESOP KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="surface-card rounded-2xl p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+            {canViewAllComp ? "Active Headcount" : "My Profile"}
+          </p>
+          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+            {visibleEmployees.length}
+          </p>
+          <p className="text-[11px] text-[#6f7a74] mt-1">
+            {canViewAllComp ? "Full-time Indian payroll roster" : "Self-service employee view"}
+          </p>
+        </div>
+
+        <div className="surface-card rounded-2xl p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+            Monthly Gross Payroll
+          </p>
+          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+            ₹{totals.monthlyGross.toLocaleString("en-IN")}
+          </p>
+          <p className="text-[11px] text-[#047857] dark:text-[#10b981] mt-1 font-num">
+            Net Disbursal: ₹{totals.monthlyNet.toLocaleString("en-IN")}
+          </p>
+        </div>
+
+        <div className="surface-card rounded-2xl p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+            Monthly Statutory (PF + PT + TDS)
+          </p>
+          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+            ₹{totals.monthlyStatutory.toLocaleString("en-IN")}
+          </p>
+          <p className="text-[11px] text-[#6f7a74] mt-1">EPF ₹1,800 cap · Karnataka PT · Est. TDS</p>
+        </div>
+
+        <div className="surface-card rounded-2xl p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+            Allocated ESOP Options
+          </p>
+          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+            {totals.totalEsops.toLocaleString("en-IN")}
+          </p>
+          <p className="text-[11px] text-[#6f7a74] mt-1">Synced with Form SH-6 grant resolutions</p>
+        </div>
+      </div>
+
+      {/* Employee Directory & Payroll Breakdown Table */}
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-[#047857]" />
+            <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+              {activeRole === "Employee" ? "My Employment & Payroll Record" : "Team Directory & Monthly Payroll Breakdown"}
+            </h2>
+          </div>
+          <Link
+            href="/studio"
+            className="text-xs font-semibold text-[#047857] dark:text-[#10b981] hover:underline"
+          >
+            Open Document Studio →
+          </Link>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[10.5px] uppercase tracking-[0.08em] text-[#6f7a74]">
+                <th className="py-2.5 pr-4 font-semibold">Employee</th>
+                <th className="py-2.5 px-3 font-semibold">Role &amp; Dept</th>
+                <th className="py-2.5 px-3 text-right font-semibold">Annual CTC</th>
+                <th className="py-2.5 px-3 text-right font-semibold">Monthly Net</th>
+                <th className="py-2.5 px-3 text-right font-semibold">PF + PT + TDS</th>
+                <th className="py-2.5 px-3 text-right font-semibold">ESOPs</th>
+                <th className="py-2.5 pl-3 text-right font-semibold">1-Click Docs</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              {visibleEmployees.map((emp) => {
+                const pay = computeIndianMonthlyPayroll(emp.annualCtcInr);
+                return (
+                  <tr key={emp.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                    <td className="py-3.5 pr-4">
+                      <p className="font-semibold text-[#0f1b16] dark:text-[#fafafa]">{emp.fullName}</p>
+                      <p className="text-[10.5px] text-[#6f7a74] font-mono">
+                        {emp.employeeCode} · {emp.email}
+                      </p>
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <p className="font-medium text-[#0f1b16] dark:text-[#fafafa]">{emp.designation}</p>
+                      <p className="text-[10.5px] text-[#6f7a74]">
+                        {emp.department} · <span className="text-[#047857] dark:text-[#10b981]">{emp.portalRole}</span>
+                      </p>
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-num font-medium text-[#0f1b16] dark:text-[#fafafa]">
+                      ₹{emp.annualCtcInr.toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-num font-semibold text-[#047857] dark:text-[#10b981]">
+                      ₹{pay.netPay.toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-num text-[#6f7a74]">
+                      ₹{pay.totalDeductions.toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-num text-[#0f1b16] dark:text-[#fafafa]">
+                      {emp.esopOptions.toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
+                      <Link
+                        href={`/studio?template=hr-payslip&empId=${encodeURIComponent(emp.id)}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                      >
+                        <ReceiptIndianRupee className="h-3 w-3" />
+                        Payslip
+                      </Link>
+                      {canAddEmployee && (
+                        <Link
+                          href={`/studio?template=hr-offer-letter&empId=${encodeURIComponent(emp.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                        >
+                          <FileText className="h-3 w-3" />
+                          Offer
+                        </Link>
+                      )}
+                      {activeRole === "CA / CS" && (
+                        <Link
+                          href={`/studio?template=cs-board-esop&empId=${encodeURIComponent(emp.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                        >
+                          <FileText className="h-3 w-3" />
+                          ESOP Res.
+                        </Link>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Add Employee Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="surface-card w-full max-w-lg rounded-2xl p-6 space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                  Onboard New Employee
+                </h3>
+                <p className="text-xs text-[#6f7a74]">
+                  Auto-assigns employee code and enables 1-click letterhead offers &amp; payslips.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="rounded-lg p-1.5 text-[#6f7a74] hover:bg-black/5 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  Full Name
+                </label>
+                <input
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Kavya Subramanian"
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  Work Email
+                </label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="kavya@company.in"
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  Portal Access Role
+                </label>
+                <select
+                  value={portalRole}
+                  onChange={(e) => setPortalRole(e.target.value as HrPortalRole)}
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                >
+                  <option value="Employee">Employee</option>
+                  <option value="HR Manager">HR Manager</option>
+                  <option value="CA / CS">CA / CS</option>
+                  <option value="Founder / Admin">Founder / Admin</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  Department
+                </label>
+                <input
+                  required
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  Designation
+                </label>
+                <input
+                  required
+                  value={designation}
+                  onChange={(e) => setDesignation(e.target.value)}
+                  placeholder="Product Engineer"
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  Annual CTC (INR)
+                </label>
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  value={annualCtcInr}
+                  onChange={(e) => setAnnualCtcInr(e.target.value)}
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  ESOP Options
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={esopOptions}
+                  onChange={(e) => setEsopOptions(e.target.value)}
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  Joining Date
+                </label>
+                <input
+                  type="date"
+                  value={joiningDate}
+                  onChange={(e) => setJoiningDate(e.target.value)}
+                  className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num"
+                />
+              </div>
+
+              <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-xl border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-4 py-2 text-xs font-semibold cursor-pointer"
+                >
+                  {submitting ? "Adding…" : "Add to Roster"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

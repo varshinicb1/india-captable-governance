@@ -1,0 +1,126 @@
+import { NextResponse } from "next/server";
+import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
+import {
+  createOpsDocument,
+  deleteOpsDocument,
+  getLetterhead,
+  listOpsDocuments,
+  updateOpsDocumentStatus,
+  type OpsDocCategory,
+  type OpsDocStatus,
+} from "@/lib/ops/store";
+
+export const dynamic = "force-dynamic";
+
+const VALID_CATEGORIES: OpsDocCategory[] = ["hr", "cs", "legal"];
+const VALID_STATUSES: OpsDocStatus[] = ["draft", "review", "signed"];
+
+export async function GET() {
+  try {
+    const [documents, letterhead] = await Promise.all([listOpsDocuments(), getLetterhead()]);
+    return NextResponse.json({ documents, letterhead }, { headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to load documents" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function POST(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const category = typeof body.category === "string" && VALID_CATEGORIES.includes(body.category as OpsDocCategory)
+      ? (body.category as OpsDocCategory)
+      : "hr";
+    const docType = typeof body.docType === "string" ? body.docType.trim() : "custom";
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const counterparty = typeof body.counterparty === "string" ? body.counterparty.trim() : "";
+    const bodyText = typeof body.bodyText === "string" ? body.bodyText.trim() : "";
+    const createdBy = typeof body.createdBy === "string" ? body.createdBy.trim() : "Workspace Operator";
+
+    if (title.length < 2 || bodyText.length < 10) {
+      return NextResponse.json(
+        { error: "Document title and body content are required." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+
+    const document = await createOpsDocument({
+      category,
+      docType,
+      title,
+      counterparty,
+      bodyText,
+      createdBy,
+    });
+
+    if (typeof body.status === "string" && VALID_STATUSES.includes(body.status as OpsDocStatus) && body.status !== "draft") {
+      await updateOpsDocumentStatus(document.id, body.status as OpsDocStatus);
+      document.status = body.status as OpsDocStatus;
+    }
+
+    return NextResponse.json({ document }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to save document" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function PATCH(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    const status = typeof body.status === "string" ? (body.status as OpsDocStatus) : null;
+    if (!id || !status || !VALID_STATUSES.includes(status)) {
+      return NextResponse.json(
+        { error: "Valid document id and status (draft | review | signed) are required." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+    await updateOpsDocumentStatus(id, status);
+    return NextResponse.json({ ok: true, id, status }, { headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to update document status" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function DELETE(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+
+  try {
+    const url = new URL(req.url);
+    const id = url.searchParams.get("id")?.trim() ?? "";
+    if (!id) {
+      return NextResponse.json(
+        { error: "Missing document id query parameter." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+    await deleteOpsDocument(id);
+    return NextResponse.json({ ok: true, id }, { headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to delete document" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
