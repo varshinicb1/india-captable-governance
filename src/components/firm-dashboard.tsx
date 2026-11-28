@@ -55,31 +55,72 @@ export function FirmDashboard({ firm, clients }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
-      {/* Authoritative Apple / Mercury Practice Header with 3D Blender Scene */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div className="lg:col-span-7 space-y-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#059669] dark:text-[#10b981]">
-            Multi-Client CA / CS Practice · {firm?.city ?? "Bengaluru · Mumbai"}
-          </p>
-          <h1 className="text-3xl sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1] text-[#111113] dark:text-[#fafafa]">
-            {firm?.name?.replace(" (Synthetic Demo)", "") ?? "Mehta & Kulkarni CA/CS Associates"}
-          </h1>
-          <p className="text-sm text-[#52525b] dark:text-[#a1a1aa] max-w-2xl leading-relaxed">
-            Cap-table ledgers, CCPS/CCD/iSAFE dilution modeling, exit waterfalls, Companies Act secretarial drafts, and watermarked diligence rooms across Indian startup entities.
-          </p>
-        </div>
-        <div className="lg:col-span-5">
-          <div className="relative overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-[#0b101b] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.45)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/scenes/hero.png"
-              alt="3D equity cap-table growth pillars"
-              className="aspect-[16/9] w-full object-cover"
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent px-4 py-2.5 flex items-center justify-between text-[11px] font-medium text-white/90">
-              <span>Equity &amp; Waterfall Ledger</span>
-              <span className="font-num text-white/70">INR · MCA</span>
+      {/* Private-Banking / Carta Practice Header */}
+      <div className="flex flex-col gap-6 border-b border-black/[0.07] dark:border-white/[0.08] pb-7">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10b981]">
+              Multi-Client CA / CS Practice · {firm?.city ?? "Bengaluru · Mumbai"}
+            </p>
+            <h1
+              className="text-3xl sm:text-[40px] font-medium tracking-[-0.025em] leading-[1.08] text-[#0f1b16] dark:text-[#fafafa]"
+              style={{ fontFamily: "var(--font-serif)" }}
+            >
+              {firm?.name?.replace(" (Synthetic Demo)", "") ?? "Mehta & Kulkarni CA/CS Associates"}
+            </h1>
+            <p className="text-[13.5px] text-[#47524d] dark:text-[#a1a1aa] max-w-2xl leading-relaxed">
+              Cap-table ledgers, CCPS/CCD/iSAFE dilution modeling, exit waterfalls, Companies Act secretarial drafts, and watermarked diligence rooms.
+            </p>
+          </div>
+          <div className="flex items-baseline gap-2 sm:text-right shrink-0">
+            <div>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+                Aggregate Valuation
+              </p>
+              <p className="font-num text-3xl sm:text-[34px] font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]">
+                <KineticInrCompact value={totalValuation} />
+              </p>
             </div>
+          </div>
+        </div>
+
+        {/* Institutional Portfolio Valuation Allocation Bar */}
+        <div className="space-y-2.5">
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.06] gap-[2px]">
+            {clients.map((c, idx) => {
+              const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
+              const palette = ["#047857", "#0f1b16", "#b45309", "#0369a1", "#6d7f76"];
+              const color = palette[idx % palette.length];
+              return (
+                <Link
+                  key={c.startup.id}
+                  href={`/startups/${c.startup.slug}`}
+                  title={`${c.startup.name}: ${fmtInrCompact(c.startup.latestValuationInr)} (${pct.toFixed(1)}%)`}
+                  style={{ width: `${Math.max(pct, 2)}%`, backgroundColor: color }}
+                  className="h-full transition-opacity hover:opacity-80"
+                />
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11.5px] text-[#47524d] dark:text-[#a1a1aa]">
+            {clients.map((c, idx) => {
+              const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
+              const palette = ["#047857", "#0f1b16", "#b45309", "#0369a1", "#6d7f76"];
+              const color = palette[idx % palette.length];
+              const shortName = c.startup.name.replace(/\s+Pvt\s+Ltd$/i, "").replace(/\s+(Solutions|Technologies|Analytics|Systems)$/i, "");
+              return (
+                <Link
+                  key={c.startup.id}
+                  href={`/startups/${c.startup.slug}`}
+                  className="inline-flex items-center gap-1.5 hover:text-[#0f1b16] dark:hover:text-white transition-colors"
+                >
+                  <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                  <span className="font-medium">{shortName}</span>
+                  <span className="font-num text-[#6f7a74]">{fmtInrCompact(c.startup.latestValuationInr)}</span>
+                  <span className="font-num text-[10.5px] text-[#6f7a74]/80">({pct.toFixed(0)}%)</span>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </div>

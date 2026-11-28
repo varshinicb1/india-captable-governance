@@ -123,16 +123,16 @@ export function OrbitMascot({
         <AnimatePresence mode="wait">
           <motion.img
             key={activePose}
-            src={`/mascot/orbit-${activePose}.png`}
+            src="/mascot/orbit-studio.jpg"
             alt={ariaLabel}
             width={size}
             height={size}
             draggable={false}
-            initial={{ opacity: 0.35, scale: 0.95 }}
+            initial={{ opacity: 0.4, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0.35, scale: 0.95 }}
+            exit={{ opacity: 0.4, scale: 0.94 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="h-full w-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.16)]"
+            className="h-full w-full rounded-full object-cover shadow-[0_12px_28px_-8px_rgba(0,0,0,0.22)] ring-1 ring-black/8 dark:ring-white/15"
           />
         </AnimatePresence>
       </motion.div>

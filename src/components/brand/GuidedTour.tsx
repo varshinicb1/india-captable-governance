@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, Compass, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Compass, X } from "lucide-react";
 import { OrbitMascot, type OrbitPose } from "./OrbitMascot";
 
 export interface TourStep {
@@ -25,33 +25,20 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [stepIdx, setStepIdx] = React.useState(0);
-  const [dismissed, setDismissed] = React.useState(true);
 
   React.useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        if (!localStorage.getItem(storageKey)) {
-          setDismissed(false);
-        }
-      } catch {
-        setDismissed(true);
-      }
-    }, 0);
     const onOpenTour = () => {
       setStepIdx(0);
       setOpen(true);
-      setDismissed(true);
     };
     window.addEventListener("orbit:open-tour", onOpenTour);
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener("orbit:open-tour", onOpenTour);
     };
-  }, [storageKey]);
+  }, []);
 
   const finish = React.useCallback(() => {
     setOpen(false);
-    setDismissed(true);
     try {
       localStorage.setItem(storageKey, "done");
     } catch {
@@ -77,44 +64,7 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
 
   return (
     <>
-      {/* Floating Orbit Guide Dock (bottom-right, safe above mobile chrome) */}
-      {!open && (
-        <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2 sm:bottom-6 sm:right-6">
-          <AnimatePresence>
-            {!dismissed && (
-              <motion.button
-                type="button"
-                initial={{ opacity: 0, x: 12, scale: 0.96 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 8, scale: 0.96 }}
-                onClick={() => {
-                  setStepIdx(0);
-                  setOpen(true);
-                }}
-                className="hidden sm:inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/95 px-3.5 py-2 text-xs font-medium text-[#1d1d1f] shadow-lg backdrop-blur-xl transition hover:scale-[1.02] dark:border-white/15 dark:bg-[#1c1c1e]/95 dark:text-[#f5f5f7] cursor-pointer"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#2997ff]" />
-                <span>Take a 30s tour of {appName}</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
-
-          <button
-            type="button"
-            onClick={() => {
-              setStepIdx(0);
-              setOpen(true);
-            }}
-            aria-label={`Open guided tour for ${appName}`}
-            title={`Guided tour (${appName})`}
-            className="group relative flex h-14 w-14 items-center justify-center rounded-full border border-black/10 bg-white/95 shadow-[0_8px_28px_rgba(0,0,0,0.14)] backdrop-blur-xl transition hover:scale-105 active:scale-95 dark:border-white/15 dark:bg-[#1c1c1e]/95 cursor-pointer"
-          >
-            <OrbitMascot pose={!dismissed ? "wave" : "idle"} size={50} interactive />
-          </button>
-        </div>
-      )}
-
-      {/* Interactive Guided Tour Modal / Sheet */}
+      {/* Interactive Guided Tour Modal / Sheet (triggered cleanly from header/sidebar — never overlaps UI) */}
       <AnimatePresence>
         {open && (
           <motion.div
