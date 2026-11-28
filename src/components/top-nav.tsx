@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   Building2,
   Compass,
+  CreditCard,
   FileCheck2,
   LayoutDashboard,
   LogIn,
@@ -94,6 +95,7 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
   const breadcrumb = (() => {
     if (pathname === "/") return { section: "Practice", page: "Overview" };
     if (pathname === "/portal") return { section: "Account", page: "Management Portal" };
+    if (pathname === "/pricing") return { section: "Billing", page: "Plans & Pricing" };
     if (pathname === "/compliance") return { section: "Governance", page: "Compliance Center" };
     if (pathname === "/audit") return { section: "Governance", page: "SHA-256 Audit Ledger" };
     if (pathname === "/auth") return { section: "Account", page: "Sign In" };
@@ -213,6 +215,7 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
             Account &amp; Governance
           </p>
           {renderSidebarNavLink("/portal", "My Portal", LayoutDashboard, pathname === "/portal")}
+          {renderSidebarNavLink("/pricing", "Plans & Billing", CreditCard, pathname === "/pricing")}
           {renderSidebarNavLink("/compliance", "Compliance", FileCheck2, pathname === "/compliance")}
           {renderSidebarNavLink("/audit", "Audit Ledger", ShieldCheck, pathname === "/audit")}
         </div>
@@ -376,7 +379,7 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
         <footer className="no-print border-t border-black/[0.06] dark:border-white/[0.07] mt-16 py-6 px-4 sm:px-8 text-[11px] text-[#71717a]">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>
-              <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">SutraLedger Demonstration Workspace</span> · Synthetic entities, CIN placeholders, valuations, and stakeholders.
+              <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">SutraLedger · ML Dynamic Solutions Private Limited</span> · © {new Date().getFullYear()} · Illustrative workspace data.
             </p>
             <p>Secretarial drafts &amp; MCA checklists (PAS-3, MGT-14, SH-7, SH-4) require qualified CA/CS/legal human review — not legal advice or completed filings.</p>
           </div>

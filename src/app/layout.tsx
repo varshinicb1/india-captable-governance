@@ -68,11 +68,18 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "SutraLedger — India Cap-Table & Secretarial Governance",
+  title: "SutraLedger — India Cap-Table & Secretarial Governance | ML Dynamic Solutions",
   description:
-    "Precision cap-table, dilution/waterfall modeling, and secretarial governance platform for Indian startups and CA/CS practices.",
+    "Precision cap-table, dilution/waterfall modeling, and secretarial governance platform for Indian startups and CA/CS practices by ML Dynamic Solutions Private Limited.",
   icons: {
     icon: "/brand/logo.svg",
+  },
+  openGraph: {
+    title: "SutraLedger — India Cap-Table & Secretarial Governance",
+    description:
+      "Multi-client cap-table ledgers, CCPS/iSAFE waterfalls, and Companies Act secretarial drafts by ML Dynamic Solutions Private Limited.",
+    type: "website",
+    siteName: "SutraLedger · ML Dynamic Solutions Private Limited",
   },
 };
 
