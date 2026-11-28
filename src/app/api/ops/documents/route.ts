@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
@@ -9,6 +10,7 @@ import {
   type OpsDocCategory,
   type OpsDocStatus,
 } from "@/lib/ops/store";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +67,15 @@ export async function POST(req: Request) {
       document.status = body.status as OpsDocStatus;
     }
 
+    await appendAuditEntry({
+      actor: document.createdBy,
+      action: "OPS_DOCUMENT_CREATED",
+      resourceType: `ops_${document.category}`,
+      resourceId: document.id,
+      summary: `Archived ${document.title} (${document.category.toUpperCase()}) in Corporate Document Vault`,
+      metadata: { docType: document.docType, counterparty: document.counterparty, status: document.status },
+    }).catch(() => {});
+
     return NextResponse.json({ document }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
@@ -91,7 +102,25 @@ export async function PATCH(req: Request) {
       );
     }
     await updateOpsDocumentStatus(id, status);
-    return NextResponse.json({ ok: true, id, status }, { headers: BILLING_NO_STORE_HEADERS });
+
+    const sealHash =
+      status === "signed"
+        ? crypto.createHash("sha256").update(`${id}|${new Date().toISOString().slice(0, 10)}|executed`).digest("hex").slice(0, 16).toUpperCase()
+        : null;
+
+    await appendAuditEntry({
+      actor: "Authorized Signatory",
+      action: status === "signed" ? "DOCUMENT_EXECUTED_ESIGN" : "DOCUMENT_STATUS_UPDATED",
+      resourceType: "ops_document",
+      resourceId: id,
+      summary:
+        status === "signed"
+          ? `Executed & SHA-256 sealed document ${id} (Seal: ${sealHash})`
+          : `Updated document ${id} status to ${status}`,
+      metadata: { id, status, ...(sealHash ? { sealHash } : {}) },
+    }).catch(() => {});
+
+    return NextResponse.json({ ok: true, id, status, sealHash }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update document status" },

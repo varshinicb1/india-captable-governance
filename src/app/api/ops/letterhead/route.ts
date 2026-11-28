@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import { getLetterhead, saveLetterhead, type LetterheadStyle } from "@/lib/ops/store";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,15 @@ export async function POST(req: Request) {
       signatoryTitle: typeof body.signatoryTitle === "string" ? body.signatoryTitle.trim() : "Director",
       footerNote: typeof body.footerNote === "string" ? body.footerNote.trim() : "",
     });
+
+    await appendAuditEntry({
+      actor: "Brand Identity Agent",
+      action: "LETTERHEAD_UPDATED",
+      resourceType: "company_letterhead",
+      resourceId: letterhead.id,
+      summary: `Updated official corporate letterhead for ${letterhead.companyName} (${letterhead.templateStyle})`,
+      metadata: { companyName: letterhead.companyName, style: letterhead.templateStyle, cin: letterhead.cin },
+    }).catch(() => {});
 
     return NextResponse.json({ letterhead, saved: true }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {

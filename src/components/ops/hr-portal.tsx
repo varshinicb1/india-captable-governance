@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   FileText,
   Lock,
+  Play,
   Plus,
   ReceiptIndianRupee,
   ShieldCheck,
@@ -27,6 +28,32 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
   const [activeRole, setActiveRole] = useState<HrPortalRole>("Founder / Admin");
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [runningPayroll, setRunningPayroll] = useState(false);
+
+  const handleRunMonthlyPayroll = async () => {
+    setRunningPayroll(true);
+    try {
+      const res = await fetch("/api/ops/hr/run-payroll", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json()) as {
+        payMonth?: string;
+        totalGross?: number;
+        headcount?: number;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || "Could not run payroll.");
+      toast.success(
+        `Posted ${data.payMonth} payroll (₹${(data.totalGross ?? 0).toLocaleString("en-IN")} across ${data.headcount} employees) to Finance Ledger, Document Vault & SHA-256 Audit Chain.`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to run payroll.");
+    } finally {
+      setRunningPayroll(false);
+    }
+  };
 
   // Add Employee form state
   const [fullName, setFullName] = useState("");
@@ -115,16 +142,27 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {canAddEmployee ? (
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-4 py-2 text-xs font-semibold shadow-2xs transition cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Employee</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleRunMonthlyPayroll}
+                disabled={runningPayroll}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] text-[#0f1b16] dark:text-[#fafafa] px-3.5 py-2 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+              >
+                <Play className="h-3.5 w-3.5 text-[#047857]" />
+                <span>{runningPayroll ? "Posting Payroll…" : "Run Payroll → Finance"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-4 py-2 text-xs font-semibold shadow-2xs transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Employee</span>
+              </button>
+            </>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-[#18181b] px-3 py-2 text-[11px] font-medium text-[#6f7a74]">
               <Lock className="h-3.5 w-3.5" />

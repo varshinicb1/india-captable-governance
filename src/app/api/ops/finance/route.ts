@@ -6,6 +6,7 @@ import {
   markCommissionPaid,
   type FinanceTxRecord,
 } from "@/lib/ops/store";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,20 @@ export async function POST(req: Request) {
       referenceNo,
     });
 
+    await appendAuditEntry({
+      actor: "Treasury Operator",
+      action: txType === "pay_in" ? "FINANCE_PAY_IN_RECORDED" : "FINANCE_PAY_OUT_RECORDED",
+      resourceType: "finance_transaction",
+      resourceId: transaction.id,
+      summary: `${txType === "pay_in" ? "Pay-In" : "Pay-Out"} ₹${transaction.amountInr.toLocaleString("en-IN")} — ${transaction.partyName} (${transaction.category})`,
+      metadata: {
+        txType,
+        category: transaction.category,
+        amountInr: transaction.amountInr,
+        commissionAmountInr: transaction.commissionAmountInr,
+      },
+    }).catch(() => {});
+
     const transactions = await listFinanceTransactions();
     return NextResponse.json(
       { transaction, transactions, summary: computeFinanceSummary(transactions) },
@@ -126,6 +141,15 @@ export async function PATCH(req: Request) {
         { status: 404, headers: BILLING_NO_STORE_HEADERS },
       );
     }
+
+    await appendAuditEntry({
+      actor: "Treasury Operator",
+      action: "COMMISSION_SETTLED",
+      resourceType: "finance_transaction",
+      resourceId: payout.id,
+      summary: `Settled commission ₹${payout.amountInr.toLocaleString("en-IN")} to ${payout.partyName} (auto-posted payout ${payout.referenceNo})`,
+      metadata: { sourceTxId: txId, payoutTxId: payout.id, amountInr: payout.amountInr },
+    }).catch(() => {});
 
     const transactions = await listFinanceTransactions();
     return NextResponse.json(

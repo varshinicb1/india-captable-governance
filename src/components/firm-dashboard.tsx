@@ -2,7 +2,17 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, FileText, FolderLock, Search, UserRound } from "lucide-react";
+import {
+  ArrowUpRight,
+  FileSignature,
+  FileText,
+  FolderLock,
+  Search,
+  Stamp,
+  TrendingUp,
+  UserRound,
+  Users,
+} from "lucide-react";
 import type { StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Card, Input } from "@/components/ui/primitives";
@@ -24,12 +34,24 @@ export interface FirmClientSummary {
   activeLinksCount: number;
 }
 
+export interface CompanyOsOverview {
+  companyName: string;
+  letterheadStyle: string;
+  employeeCount: number;
+  monthlyGrossPayroll: number;
+  vaultDocCount: number;
+  signedDocCount: number;
+  netProfitInr: number;
+  pendingCommissionsInr: number;
+}
+
 interface Props {
   firm: { name: string; city: string; registrationNote: string } | null;
   clients: FirmClientSummary[];
+  companyOs?: CompanyOsOverview;
 }
 
-export function FirmDashboard({ firm, clients }: Props) {
+export function FirmDashboard({ firm, clients, companyOs }: Props) {
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
 
@@ -167,6 +189,105 @@ export function FirmDashboard({ firm, clients }: Props) {
           <p className="mt-1.5 text-xs text-[#71717a]">Watermarked &amp; revocable</p>
         </Card>
       </div>
+
+      {/* Unified Company OS Live Operations Strip */}
+      {companyOs && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10b981]">
+              Company OS · Unified HR, CS, Legal &amp; Treasury Hub
+            </p>
+            <span className="text-[11px] text-[#6f7a74] hidden sm:inline">
+              Connected to SHA-256 Audit Ledger
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <Link
+              href="/letterhead"
+              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                  <Stamp className="h-3.5 w-3.5 text-[#047857]" />
+                  Letterhead Studio
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] truncate">
+                  {companyOs.companyName}
+                </p>
+                <p className="text-[11px] text-[#6f7a74] capitalize mt-0.5">
+                  {companyOs.letterheadStyle} style · Auto-stamped
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href="/studio"
+              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                  <FileSignature className="h-3.5 w-3.5 text-[#047857]" />
+                  HR · CS · Legal Vault
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold font-num text-[#0f1b16] dark:text-[#fafafa]">
+                  {companyOs.vaultDocCount} Archived · {companyOs.signedDocCount} Signed
+                </p>
+                <p className="text-[11px] text-[#6f7a74] mt-0.5">
+                  10 templates · SHA-256 e-Sign seal
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href="/hr"
+              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                  <Users className="h-3.5 w-3.5 text-[#047857]" />
+                  HR &amp; Payroll Portal
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold font-num text-[#0f1b16] dark:text-[#fafafa]">
+                  {companyOs.employeeCount} Active · ₹{companyOs.monthlyGrossPayroll.toLocaleString("en-IN")}/mo
+                </p>
+                <p className="text-[11px] text-[#6f7a74] mt-0.5">
+                  RBAC roles · 1-click Payroll → Finance
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href="/finance"
+              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                  <TrendingUp className="h-3.5 w-3.5 text-[#047857]" />
+                  Finance &amp; Commissions
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold font-num text-[#047857] dark:text-[#10b981]">
+                  ₹{companyOs.netProfitInr.toLocaleString("en-IN")} Net Profit
+                </p>
+                <p className="text-[11px] text-[#6f7a74] font-num mt-0.5">
+                  Pending Comm: ₹{companyOs.pendingCommissionsInr.toLocaleString("en-IN")}
+                </p>
+              </div>
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Search & Stage Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">

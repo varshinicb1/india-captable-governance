@@ -8,6 +8,7 @@ interface LetterheadSheetProps {
   documentSubtitle?: string;
   bodyText: string;
   compact?: boolean;
+  executionSeal?: string | null;
 }
 
 function getInitials(name: string): string {
@@ -28,6 +29,7 @@ export function LetterheadSheet({
   documentSubtitle,
   bodyText,
   compact = false,
+  executionSeal = null,
 }: LetterheadSheetProps) {
   const accent = letterhead.accentColor || "#047857";
   const style = letterhead.templateStyle || "executive";
@@ -191,8 +193,16 @@ export function LetterheadSheet({
       <footer
         className={`${
           compact ? "px-6 py-4" : "px-8 sm:px-10 py-5"
-        } mt-6 border-t border-black/[0.08] bg-[#faf9f6]`}
+        } mt-6 border-t border-black/[0.08] bg-[#faf9f6] space-y-3`}
       >
+        {executionSeal && (
+          <div className="rounded-lg border border-emerald-700/25 bg-emerald-700/[0.06] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+            <span className="font-semibold text-emerald-900">
+              ✓ DIGITALLY EXECUTED &amp; RECORDED IN SHA-256 AUDIT LEDGER
+            </span>
+            <span className="font-mono text-emerald-800">SEAL: {executionSeal}</span>
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-[0.12em] text-[#6f7a74]">

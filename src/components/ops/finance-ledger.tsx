@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import {
   ArrowDownLeft,
@@ -351,14 +352,22 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
                         ₹{tx.commissionAmountInr.toLocaleString("en-IN")}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled={settlingId === tx.id}
-                      onClick={() => handleSettleCommission(tx.id)}
-                      className="rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white px-3 py-2 text-[11px] font-semibold shrink-0 cursor-pointer"
-                    >
-                      {settlingId === tx.id ? "Settling…" : "Mark Paid"}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Link
+                        href={`/studio?template=legal-mou&partner=${encodeURIComponent(tx.commissionAgent || "Partner")}&commissionPct=${encodeURIComponent(String(tx.commissionRatePct))}`}
+                        className="rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] px-2.5 py-2 text-[11px] font-medium text-[#0f1b16] dark:text-[#fafafa] transition"
+                      >
+                        Draft MoU
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={settlingId === tx.id}
+                        onClick={() => handleSettleCommission(tx.id)}
+                        className="rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white px-3 py-2 text-[11px] font-semibold cursor-pointer"
+                      >
+                        {settlingId === tx.id ? "Settling…" : "Mark Paid"}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

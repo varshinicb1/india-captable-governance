@@ -6,6 +6,7 @@ import {
   Building2,
   Calculator,
   FileCheck2,
+  FileSignature,
   FileText,
   FolderLock,
   Layers,
@@ -13,8 +14,11 @@ import {
   Moon,
   Search,
   ShieldCheck,
+  Stamp,
   Sun,
+  TrendingUp,
   UserRound,
+  Users,
 } from "lucide-react";
 import { useTheme } from "./theme-provider";
 import type { NavStartupItem } from "./top-nav";
@@ -24,7 +28,7 @@ interface CommandItem {
   group: string;
   label: string;
   hint: string;
-  icon: "firm" | "founder" | "round" | "waterfall" | "drafts" | "dataroom" | "compliance" | "audit" | "auth" | "theme";
+  icon: "firm" | "founder" | "round" | "waterfall" | "drafts" | "dataroom" | "compliance" | "audit" | "auth" | "theme" | "letterhead" | "studio" | "hr" | "finance";
   run: () => void;
 }
 
@@ -72,6 +76,12 @@ export function CommandPalette({
     };
 
     const list: CommandItem[] = [
+      { id: "os-letterhead", group: "Company OS", label: "Official Corporate Letterhead Studio", hint: "Upload logo, CIN/GSTIN & save letterhead for all docs", icon: "letterhead", run: () => go("/letterhead") },
+      { id: "os-studio", group: "Company OS", label: "HR, CS & Legal Document Studio", hint: "Offer Letters, Payslips, PAS-3, NDA, MoU & SHA-256 e-Sign", icon: "studio", run: () => go("/studio") },
+      { id: "os-hr", group: "Company OS", label: "Role-Based HR & Payroll Portal", hint: "RBAC directory, Indian CTC payroll & 1-click Payroll → Finance", icon: "hr", run: () => go("/hr") },
+      { id: "os-finance", group: "Company OS", label: "Pay-In, Pay-Out, Commissions & Profit Ledger", hint: "Revenue, payroll payouts, partner commissions & Net Profit", icon: "finance", run: () => go("/finance") },
+      { id: "os-quick-mou", group: "Quick Actions", label: "Draft Partner Commission MoU on Letterhead", hint: "Opens Legal Agreements Agent pre-selected to MoU", icon: "studio", run: () => go("/studio?template=legal-mou") },
+      { id: "os-quick-pas3", group: "Quick Actions", label: "Draft PAS-3 Share Allotment Board Resolution", hint: "Opens Company Secretary Agent on official letterhead", icon: "studio", run: () => go("/studio?template=cs-board-allotment") },
       { id: "nav-portal", group: "Account & Portal", label: "Account & Practice Management Portal", hint: "Profile, MFA, password, 5 startups, drafts & data room", icon: "auth", run: () => go("/portal") },
       { id: "nav-auth", group: "Account & Portal", label: "Sign In / Google Sign-Up", hint: "Continue with Google OAuth / Sandbox or 1-Click Demo Login", icon: "auth", run: () => go("/auth") },
       { id: "nav-firm", group: "Workspaces", label: "CA/CS Practice Overview", hint: "All 5 synthetic Indian startups", icon: "firm", run: () => go("/") },
@@ -151,6 +161,14 @@ export function CommandPalette({
         return <ShieldCheck className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
       case "auth":
         return <LockKeyhole className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
+      case "letterhead":
+        return <Stamp className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
+      case "studio":
+        return <FileSignature className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
+      case "hr":
+        return <Users className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
+      case "finance":
+        return <TrendingUp className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
       case "theme":
         return theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-500" />;
     }

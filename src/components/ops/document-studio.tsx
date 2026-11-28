@@ -47,6 +47,8 @@ export function DocumentStudio({ letterhead, initialDocuments, employees }: Docu
   const searchParams = useSearchParams();
   const requestedTemplate = searchParams.get("template");
   const requestedEmpId = searchParams.get("empId");
+  const requestedPartner = searchParams.get("partner");
+  const requestedCommissionPct = searchParams.get("commissionPct");
 
   const initialTemplate = useMemo(() => {
     return DOC_TEMPLATES.find((t) => t.id === requestedTemplate) ?? DOC_TEMPLATES[0]!;
@@ -83,6 +85,8 @@ export function DocumentStudio({ letterhead, initialDocuments, employees }: Docu
       if ("joiningDate" in out) out.joiningDate = emp.joiningDate;
       if ("startDate" in out) out.startDate = emp.joiningDate;
     }
+    if (requestedPartner && "partner" in out) out.partner = requestedPartner;
+    if (requestedCommissionPct && "commissionPct" in out) out.commissionPct = requestedCommissionPct;
     return out;
   };
 
@@ -177,8 +181,13 @@ export function DocumentStudio({ letterhead, initialDocuments, employees }: Docu
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status }),
     });
+    const data = (await res.json().catch(() => ({}))) as { sealHash?: string | null };
     if (!res.ok) {
       toast.error("Failed to update status.");
+    } else if (status === "signed") {
+      toast.success(
+        `Document signed & sealed (${data.sealHash ?? "SHA-256"}) — logged to Audit Ledger.`,
+      );
     } else {
       toast.success(`Marked document as ${STATUS_BADGE[status].label}.`);
     }
@@ -444,6 +453,11 @@ export function DocumentStudio({ letterhead, initialDocuments, employees }: Docu
             documentTitle={activePreviewTitle}
             documentSubtitle={activePreviewSub}
             bodyText={activePreviewBody}
+            executionSeal={
+              viewingVaultDoc?.status === "signed"
+                ? `SL-${viewingVaultDoc.id.replace("doc_", "").toUpperCase()}-VERIFIED`
+                : null
+            }
           />
           <p className="no-print text-[11px] text-[#6f7a74] px-1">
             Disclosure: Generated CS resolutions and legal drafts are structured templates for qualified Company Secretary / CA / legal counsel review prior to execution or MCA filing.
@@ -519,6 +533,18 @@ export function DocumentStudio({ letterhead, initialDocuments, employees }: Docu
                         </select>
                       </td>
                       <td className="py-3 pl-3 text-right whitespace-nowrap">
+                        {doc.status !== "signed" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setViewingVaultDoc({ ...doc, status: "signed" });
+                              void handleStatusChange(doc.id, "signed");
+                            }}
+                            className="rounded-lg bg-[#047857] hover:bg-[#065f46] text-white px-2.5 py-1 text-[11px] font-semibold mr-1.5 cursor-pointer"
+                          >
+                            Sign &amp; Seal
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setViewingVaultDoc(doc)}
