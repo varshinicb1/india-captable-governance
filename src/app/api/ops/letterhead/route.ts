@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
-import { getLetterhead, saveLetterhead, type LetterheadStyle } from "@/lib/ops/store";
+import {
+  getLetterhead,
+  listCompanies,
+  saveLetterhead,
+  type CompanyJurisdiction,
+  type LetterheadStyle,
+} from "@/lib/ops/store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 export const dynamic = "force-dynamic";
@@ -8,10 +14,11 @@ export const dynamic = "force-dynamic";
 const ALLOWED_STYLES: LetterheadStyle[] = ["executive", "minimal", "classic", "modern"];
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const letterhead = await getLetterhead();
-    return NextResponse.json({ letterhead }, { headers: BILLING_NO_STORE_HEADERS });
+    const companyId = new URL(req.url).searchParams.get("company");
+    const [letterhead, companies] = await Promise.all([getLetterhead(companyId), listCompanies()]);
+    return NextResponse.json({ letterhead, companies }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to load letterhead" },
@@ -28,6 +35,7 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json()) as Record<string, unknown>;
+    const companyId = typeof body.id === "string" ? body.id.trim() : typeof body.companyId === "string" ? body.companyId.trim() : undefined;
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     if (companyName.length < 2) {
       return NextResponse.json(
@@ -61,30 +69,48 @@ export async function POST(req: Request) {
     const rawColor = typeof body.accentColor === "string" ? body.accentColor.trim() : "#047857";
     const accentColor = HEX_COLOR_RE.test(rawColor) ? rawColor : "#047857";
 
-    const letterhead = await saveLetterhead({
-      companyName,
-      tagline: typeof body.tagline === "string" ? body.tagline.trim() : "",
-      cin: typeof body.cin === "string" ? body.cin.trim().toUpperCase() : "",
-      gstin: typeof body.gstin === "string" ? body.gstin.trim().toUpperCase() : "",
-      registeredAddress: typeof body.registeredAddress === "string" ? body.registeredAddress.trim() : "",
-      email: typeof body.email === "string" ? body.email.trim() : "",
-      phone: typeof body.phone === "string" ? body.phone.trim() : "",
-      website: typeof body.website === "string" ? body.website.trim() : "",
-      ...(logoDataUrl !== undefined ? { logoDataUrl } : {}),
-      accentColor,
-      templateStyle,
-      signatoryName: typeof body.signatoryName === "string" ? body.signatoryName.trim() : "",
-      signatoryTitle: typeof body.signatoryTitle === "string" ? body.signatoryTitle.trim() : "Director",
-      footerNote: typeof body.footerNote === "string" ? body.footerNote.trim() : "",
-    });
+    const jurisdiction: CompanyJurisdiction = body.jurisdiction === "US" ? "US" : "IN";
+    const rawOpacity = Number(body.watermarkOpacity ?? 0.06);
+    const watermarkOpacity = Number.isFinite(rawOpacity) ? Math.max(0.03, Math.min(0.18, rawOpacity)) : 0.06;
+
+    const letterhead = await saveLetterhead(
+      {
+        domain: typeof body.domain === "string" ? body.domain.trim().toLowerCase() : undefined,
+        jurisdiction,
+        currency: jurisdiction === "US" ? "USD" : "INR",
+        companyName,
+        tagline: typeof body.tagline === "string" ? body.tagline.trim() : "",
+        cin: typeof body.cin === "string" ? body.cin.trim().toUpperCase() : "",
+        gstin: typeof body.gstin === "string" ? body.gstin.trim().toUpperCase() : "",
+        registeredAddress: typeof body.registeredAddress === "string" ? body.registeredAddress.trim() : "",
+        email: typeof body.email === "string" ? body.email.trim() : "",
+        phone: typeof body.phone === "string" ? body.phone.trim() : "",
+        website: typeof body.website === "string" ? body.website.trim() : "",
+        ...(logoDataUrl !== undefined ? { logoDataUrl } : {}),
+        accentColor,
+        templateStyle,
+        watermarkEnabled: typeof body.watermarkEnabled === "boolean" ? body.watermarkEnabled : true,
+        watermarkText: typeof body.watermarkText === "string" ? body.watermarkText.trim() : "",
+        watermarkOpacity,
+        signatoryName: typeof body.signatoryName === "string" ? body.signatoryName.trim() : "",
+        signatoryTitle: typeof body.signatoryTitle === "string" ? body.signatoryTitle.trim() : "Director",
+        footerNote: typeof body.footerNote === "string" ? body.footerNote.trim() : "",
+      },
+      companyId,
+    );
 
     await appendAuditEntry({
       actor: "Brand Identity Agent",
       action: "LETTERHEAD_UPDATED",
       resourceType: "company_letterhead",
       resourceId: letterhead.id,
-      summary: `Updated official corporate letterhead for ${letterhead.companyName} (${letterhead.templateStyle})`,
-      metadata: { companyName: letterhead.companyName, style: letterhead.templateStyle, cin: letterhead.cin },
+      summary: `Updated official letterhead & watermark for ${letterhead.companyName} (${letterhead.jurisdiction} · ${letterhead.templateStyle})`,
+      metadata: {
+        companyId: letterhead.id,
+        companyName: letterhead.companyName,
+        jurisdiction: letterhead.jurisdiction,
+        watermarkEnabled: letterhead.watermarkEnabled,
+      },
     }).catch(() => {});
 
     return NextResponse.json({ letterhead, saved: true }, { headers: BILLING_NO_STORE_HEADERS });

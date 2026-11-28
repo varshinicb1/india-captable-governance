@@ -13,7 +13,7 @@ interface LetterheadSheetProps {
 
 function getInitials(name: string): string {
   const parts = name
-    .replace(/\b(private|limited|pvt|ltd|llp|inc)\b/gi, "")
+    .replace(/\b(private|limited|pvt|ltd|llp|inc|corp|corporation)\b/gi, "")
     .trim()
     .split(/\s+/)
     .filter(Boolean);
@@ -34,13 +34,17 @@ export function LetterheadSheet({
   const accent = letterhead.accentColor || "#047857";
   const style = letterhead.templateStyle || "executive";
   const initials = getInitials(letterhead.companyName);
+  const isUs = letterhead.jurisdiction === "US";
+  const regLabel1 = isUs ? "DE File #" : "CIN";
+  const regLabel2 = isUs ? "EIN" : "GSTIN";
+  const wmOpacity = Math.max(0.03, Math.min(0.18, letterhead.watermarkOpacity ?? 0.06));
 
   const logoElement = letterhead.logoDataUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={letterhead.logoDataUrl}
       alt={letterhead.companyName}
-      className="h-12 w-12 object-contain rounded-lg bg-white"
+      className="h-12 w-12 object-contain rounded-lg bg-white shrink-0"
     />
   ) : (
     <div
@@ -53,21 +57,56 @@ export function LetterheadSheet({
 
   return (
     <article
-      className={`print-document bg-white text-[#0f1b16] rounded-xl border border-black/[0.09] shadow-[0_14px_40px_-24px_rgba(15,27,22,0.28)] overflow-hidden flex flex-col justify-between ${
-        compact ? "min-h-[540px]" : "min-h-[760px]"
+      className={`print-document relative bg-white text-[#0f1b16] rounded-xl border border-black/[0.09] shadow-[0_14px_40px_-24px_rgba(15,27,22,0.28)] overflow-hidden flex flex-col justify-between ${
+        compact ? "min-h-[540px]" : "min-h-[780px]"
       }`}
     >
+      {/* Logo + Brand Watermark Layer (Prints cleanly onto PDF!) */}
+      {letterhead.watermarkEnabled && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center z-0 overflow-hidden"
+          style={{ opacity: wmOpacity }}
+        >
+          <div className="flex flex-col items-center justify-center -rotate-24 scale-110">
+            {letterhead.logoDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={letterhead.logoDataUrl}
+                alt=""
+                className="h-52 w-52 object-contain grayscale"
+              />
+            ) : (
+              <div
+                className="h-44 w-44 rounded-3xl flex items-center justify-center text-white font-bold text-6xl tracking-tighter"
+                style={{ backgroundColor: accent }}
+              >
+                {initials}
+              </div>
+            )}
+            {(letterhead.watermarkText || letterhead.companyName) && (
+              <p
+                className="mt-4 text-2xl sm:text-3xl font-bold uppercase tracking-[0.28em] text-center whitespace-nowrap"
+                style={{ color: accent }}
+              >
+                {letterhead.watermarkText || letterhead.companyName}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Top Architectural Accent Bar */}
-      {style === "executive" && <div className="h-2 w-full" style={{ backgroundColor: accent }} />}
+      {style === "executive" && <div className="relative z-10 h-2 w-full" style={{ backgroundColor: accent }} />}
       {style === "modern" && (
         <div
-          className="h-1.5 w-full"
+          className="relative z-10 h-1.5 w-full"
           style={{ background: `linear-gradient(90deg, ${accent} 0%, #0f1b16 100%)` }}
         />
       )}
 
-      {/* Header */}
-      <div className={compact ? "px-6 pt-6 pb-4" : "px-8 sm:px-10 pt-8 pb-6"}>
+      {/* Main Content */}
+      <div className={`relative z-10 ${compact ? "px-6 pt-6 pb-4" : "px-8 sm:px-10 pt-8 pb-6"}`}>
         {style === "classic" ? (
           <header className="text-center border-b-2 pb-5" style={{ borderColor: accent }}>
             <div className="flex justify-center mb-3">{logoElement}</div>
@@ -89,16 +128,16 @@ export function LetterheadSheet({
             </p>
             {(letterhead.cin || letterhead.gstin) && (
               <p className="text-[10px] font-mono text-[#6f7a74] mt-1">
-                {letterhead.cin ? `CIN: ${letterhead.cin}` : ""}
+                {letterhead.cin ? `${regLabel1}: ${letterhead.cin}` : ""}
                 {letterhead.cin && letterhead.gstin ? "   |   " : ""}
-                {letterhead.gstin ? `GSTIN: ${letterhead.gstin}` : ""}
+                {letterhead.gstin ? `${regLabel2}: ${letterhead.gstin}` : ""}
               </p>
             )}
           </header>
         ) : style === "modern" ? (
           <header
             className="rounded-xl p-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-            style={{ backgroundColor: "#0f1b16" }}
+            style={{ backgroundColor: "#0f172a" }}
           >
             <div className="flex items-center gap-3.5 min-w-0">
               {logoElement}
@@ -109,12 +148,24 @@ export function LetterheadSheet({
                 {letterhead.tagline && (
                   <p className="text-[11px] text-white/75 mt-0.5 truncate">{letterhead.tagline}</p>
                 )}
+                {letterhead.registeredAddress && (
+                  <p className="text-[10px] text-white/60 mt-1 truncate">{letterhead.registeredAddress}</p>
+                )}
               </div>
             </div>
             <div className="text-[10px] text-white/80 sm:text-right leading-relaxed shrink-0">
               {letterhead.email && <p>{letterhead.email}</p>}
               {letterhead.phone && <p>{letterhead.phone}</p>}
-              {letterhead.cin && <p className="font-mono text-white/65 mt-0.5">CIN: {letterhead.cin}</p>}
+              {letterhead.cin && (
+                <p className="font-mono text-white/65 mt-0.5">
+                  {regLabel1}: {letterhead.cin}
+                </p>
+              )}
+              {letterhead.gstin && (
+                <p className="font-mono text-white/65">
+                  {regLabel2}: {letterhead.gstin}
+                </p>
+              )}
             </div>
           </header>
         ) : style === "minimal" ? (
@@ -129,12 +180,20 @@ export function LetterheadSheet({
               </div>
             </div>
             <div className="text-[10px] text-[#52525b] sm:text-right leading-relaxed font-mono">
-              {letterhead.cin && <p>CIN {letterhead.cin}</p>}
-              {letterhead.gstin && <p>GSTIN {letterhead.gstin}</p>}
+              {letterhead.cin && (
+                <p>
+                  {regLabel1} {letterhead.cin}
+                </p>
+              )}
+              {letterhead.gstin && (
+                <p>
+                  {regLabel2} {letterhead.gstin}
+                </p>
+              )}
             </div>
           </header>
         ) : (
-          /* Executive (default Mercury/Carta private-bank editorial style) */
+          /* Executive Editorial */
           <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-black/[0.1]">
             <div className="flex items-start gap-3.5 min-w-0">
               {logoElement}
@@ -163,23 +222,32 @@ export function LetterheadSheet({
               {letterhead.website && <p className="text-[#6f7a74]">{letterhead.website}</p>}
               {(letterhead.cin || letterhead.gstin) && (
                 <div className="mt-1.5 pt-1.5 border-t border-black/[0.08] font-mono text-[9.5px] text-[#6f7a74]">
-                  {letterhead.cin && <p>CIN: {letterhead.cin}</p>}
-                  {letterhead.gstin && <p>GSTIN: {letterhead.gstin}</p>}
+                  {letterhead.cin && (
+                    <p>
+                      {regLabel1}: {letterhead.cin}
+                    </p>
+                  )}
+                  {letterhead.gstin && (
+                    <p>
+                      {regLabel2}: {letterhead.gstin}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
           </header>
         )}
 
-        {/* Optional Document Title Ribbon */}
+        {/* Document Title & Paper Jurisdiction Ribbon */}
         {documentTitle && (
-          <div className="mt-5 mb-4 flex flex-wrap items-baseline justify-between gap-2 pb-2.5 border-b border-dashed border-black/[0.1]">
+          <div className="mt-5 mb-4 flex flex-wrap items-baseline justify-between gap-2 pb-2.5 border-b border-dashed border-black/[0.12]">
             <h3 className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: accent }}>
               {documentTitle}
             </h3>
-            {documentSubtitle && (
-              <span className="text-[10.5px] font-mono text-[#6f7a74]">{documentSubtitle}</span>
-            )}
+            <span className="text-[10px] font-mono text-[#6f7a74]">
+              {documentSubtitle ? `${documentSubtitle} · ` : ""}
+              {isUs ? "US LETTER · USA" : "A4 · INDIA"}
+            </span>
           </div>
         )}
 
@@ -191,9 +259,9 @@ export function LetterheadSheet({
 
       {/* Authorized Signatory & Official Footer */}
       <footer
-        className={`${
+        className={`relative z-10 ${
           compact ? "px-6 py-4" : "px-8 sm:px-10 py-5"
-        } mt-6 border-t border-black/[0.08] bg-[#faf9f6] space-y-3`}
+        } mt-6 border-t border-black/[0.08] bg-[#faf9f6]/95 space-y-3`}
       >
         {executionSeal && (
           <div className="rounded-lg border border-emerald-700/25 bg-emerald-700/[0.06] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">

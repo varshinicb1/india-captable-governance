@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { CompanyLetterhead, LetterheadStyle } from "@/lib/ops/store";
 import { LetterheadSheet } from "./letterhead-sheet";
+import { CompanySwitcher } from "./company-switcher";
 
 const STYLE_OPTIONS: Array<{ id: LetterheadStyle; name: string; desc: string }> = [
   { id: "executive", name: "Executive Editorial", desc: "Private-banking serif masthead with emerald rule" },
@@ -38,10 +39,17 @@ This sample preview demonstrates how your saved corporate letterhead will automa
 
 Once you finalize and save this letterhead, your HR, Company Secretary, and Legal agents will use this exact brand identity, statutory CIN/GSTIN metadata, and authorized signatory block across the entire workspace.`;
 
-export function LetterheadStudio({ initial }: { initial: CompanyLetterhead }) {
+export function LetterheadStudio({
+  initial,
+  companies,
+}: {
+  initial: CompanyLetterhead;
+  companies: CompanyLetterhead[];
+}) {
   const [form, setForm] = useState<CompanyLetterhead>(initial);
   const [saving, setSaving] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string>(initial.updatedAt);
+  const isUs = form.jurisdiction === "US";
 
   const update = <K extends keyof CompanyLetterhead>(key: K, value: CompanyLetterhead[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -101,6 +109,8 @@ export function LetterheadStudio({ initial }: { initial: CompanyLetterhead }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8 space-y-6">
+      <CompanySwitcher companies={companies} activeCompany={form} />
+
       {/* Page Header */}
       <div className="no-print flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -259,6 +269,55 @@ export function LetterheadStudio({ initial }: { initial: CompanyLetterhead }) {
             </div>
           </div>
 
+          {/* Logo Watermark Controls */}
+          <div className="space-y-3 pt-2 border-t border-black/[0.07] dark:border-white/[0.07]">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                Logo &amp; Brand Watermark
+              </label>
+              <button
+                type="button"
+                onClick={() => update("watermarkEnabled", !form.watermarkEnabled)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                  form.watermarkEnabled
+                    ? "bg-[#047857]/12 text-[#047857] dark:text-[#10b981]"
+                    : "bg-black/[0.06] text-[#6f7a74]"
+                }`}
+              >
+                {form.watermarkEnabled ? "Watermark ON" : "Watermark OFF"}
+              </button>
+            </div>
+            {form.watermarkEnabled && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                    Watermark Label
+                  </label>
+                  <input
+                    type="text"
+                    value={form.watermarkText}
+                    onChange={(e) => update("watermarkText", e.target.value)}
+                    placeholder="CONFIDENTIAL / COMPANY NAME"
+                    className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                    Opacity ({Math.round((form.watermarkOpacity ?? 0.06) * 100)}%)
+                  </label>
+                  <input
+                    type="range"
+                    min={3}
+                    max={16}
+                    value={Math.round((form.watermarkOpacity ?? 0.06) * 100)}
+                    onChange={(e) => update("watermarkOpacity", Number(e.target.value) / 100)}
+                    className="w-full accent-[#047857] mt-1.5 cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Legal Entity Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-black/[0.07] dark:border-white/[0.07]">
             <div className="sm:col-span-2">
@@ -285,7 +344,7 @@ export function LetterheadStudio({ initial }: { initial: CompanyLetterhead }) {
             </div>
             <div>
               <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
-                CIN (Companies Act)
+                {isUs ? "Delaware File #" : "CIN (Companies Act)"}
               </label>
               <input
                 type="text"
@@ -296,7 +355,7 @@ export function LetterheadStudio({ initial }: { initial: CompanyLetterhead }) {
             </div>
             <div>
               <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
-                GSTIN
+                {isUs ? "Federal EIN" : "GSTIN"}
               </label>
               <input
                 type="text"
@@ -375,7 +434,7 @@ export function LetterheadStudio({ initial }: { initial: CompanyLetterhead }) {
 
           <div className="pt-2 flex items-center justify-between">
             <Link
-              href="/studio"
+              href={`/studio?company=${encodeURIComponent(form.id)}`}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] dark:text-[#10b981] hover:underline"
             >
               <span>Use in HR · CS · Legal Studio</span>

@@ -18,12 +18,16 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = (await req.json().catch(() => ({}))) as { payMonth?: string };
+    const body = (await req.json().catch(() => ({}))) as { payMonth?: string; companyId?: string };
+    const companyId = body.companyId?.trim() || undefined;
     const payMonth =
       body.payMonth?.trim() ||
       new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 
-    const [employees, letterhead] = await Promise.all([listHrEmployees(), getLetterhead()]);
+    const [employees, letterhead] = await Promise.all([
+      listHrEmployees(companyId),
+      getLetterhead(companyId),
+    ]);
     const active = employees.filter((e) => e.status !== "exited");
     if (active.length === 0) {
       return NextResponse.json(
@@ -42,10 +46,11 @@ export async function POST(req: Request) {
 
     // 1. Auto-post Payroll Pay-Out into the Finance Ledger
     const tx = await createFinanceTransaction({
+      companyId: letterhead.id,
       txType: "pay_out",
       category: "Payroll",
       partyName: `Monthly Team Payroll (${payMonth})`,
-      description: `${active.length} employees · Net ₹${totalNet.toLocaleString("en-IN")} + Statutory PF/PT/TDS ₹${totalDeductions.toLocaleString("en-IN")}`,
+      description: `${active.length} employees · Net ${letterhead.currency} ${totalNet.toLocaleString("en-US")} + Statutory ${totalDeductions.toLocaleString("en-US")}`,
       amountInr: totalGross,
       txDate: new Date().toISOString().slice(0, 10),
       referenceNo: `PAY-${new Date().toISOString().slice(0, 7)}`,
@@ -74,6 +79,7 @@ TOTAL NET BANK DISBURSAL:         ₹${totalNet.toLocaleString("en-IN")}
 Posted automatically to SutraLedger Finance & Profit Ledger (${tx.id}).`;
 
     const vaultDoc = await createOpsDocument({
+      companyId: letterhead.id,
       category: "hr",
       docType: "hr-payroll-register",
       title: `Monthly Payroll Register — ${payMonth}`,

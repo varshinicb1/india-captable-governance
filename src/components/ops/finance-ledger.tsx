@@ -12,7 +12,9 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import type { FinanceTxRecord } from "@/lib/ops/store";
+import type { CompanyLetterhead, FinanceTxRecord } from "@/lib/ops/store";
+import { fmtMoney } from "@/lib/ops/templates";
+import { CompanySwitcher } from "./company-switcher";
 
 export interface FinanceSummary {
   totalPayIn: number;
@@ -24,11 +26,19 @@ export interface FinanceSummary {
 }
 
 interface FinanceLedgerProps {
+  activeCompany: CompanyLetterhead;
+  companies: CompanyLetterhead[];
   initialTransactions: FinanceTxRecord[];
   initialSummary: FinanceSummary;
 }
 
-export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLedgerProps) {
+export function FinanceLedger({
+  activeCompany,
+  companies,
+  initialTransactions,
+  initialSummary,
+}: FinanceLedgerProps) {
+  const cur = activeCompany.currency;
   const [transactions, setTransactions] = useState<FinanceTxRecord[]>(initialTransactions);
   const [summary, setSummary] = useState<FinanceSummary>(initialSummary);
   const [filter, setFilter] = useState<"all" | "pay_in" | "pay_out" | "commissions">("all");
@@ -87,6 +97,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          companyId: activeCompany.id,
           txType,
           category,
           partyName,
@@ -152,6 +163,8 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8 space-y-6">
+      <CompanySwitcher companies={companies} activeCompany={activeCompany} />
+
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -187,7 +200,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
             <ArrowDownLeft className="h-4 w-4 text-[#047857]" />
           </div>
           <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
-            ₹{summary.totalPayIn.toLocaleString("en-IN")}
+            {fmtMoney(summary.totalPayIn, cur)}
           </p>
           <p className="text-[11px] text-[#047857] dark:text-[#10b981] mt-1">Collected client &amp; capital inflows</p>
         </div>
@@ -198,7 +211,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
             <ArrowUpRight className="h-4 w-4 text-rose-600" />
           </div>
           <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
-            ₹{summary.totalPayOut.toLocaleString("en-IN")}
+            {fmtMoney(summary.totalPayOut, cur)}
           </p>
           <p className="text-[11px] text-[#6f7a74] mt-1">Payroll, commissions &amp; ops spend</p>
         </div>
@@ -209,10 +222,10 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
             <Percent className="h-4 w-4 text-amber-600" />
           </div>
           <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-2">
-            ₹{summary.pendingCommissions.toLocaleString("en-IN")}
+            {fmtMoney(summary.pendingCommissions, cur)}
           </p>
           <p className="text-[11px] text-[#6f7a74] mt-1 font-num">
-            Paid to date: ₹{summary.paidCommissions.toLocaleString("en-IN")}
+            Paid to date: {fmtMoney(summary.paidCommissions, cur)}
           </p>
         </div>
 
@@ -226,7 +239,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
               summary.netProfit >= 0 ? "text-[#047857] dark:text-[#10b981]" : "text-rose-600"
             }`}
           >
-            ₹{summary.netProfit.toLocaleString("en-IN")}
+            {fmtMoney(summary.netProfit, cur)}
           </p>
           <p className="text-[11px] text-[#6f7a74] mt-1 font-num">
             Operating Margin: {summary.profitMarginPct}%
@@ -240,7 +253,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
               <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-                Cashflow by Category (INR)
+                Cashflow by Category ({cur})
               </h2>
               <p className="text-xs text-[#6f7a74]">Pay-In inflows vs. Pay-Out disbursements across categories</p>
             </div>
@@ -273,13 +286,13 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
                         <span className="font-num text-[11px] text-[#47524d] dark:text-[#a1a1aa]">
                           {row.payIn > 0 && (
                             <span className="text-[#047857] dark:text-[#10b981] font-semibold">
-                              +₹{row.payIn.toLocaleString("en-IN")}
+                              +{fmtMoney(row.payIn, cur)}
                             </span>
                           )}
                           {row.payIn > 0 && row.payOut > 0 && "  ·  "}
                           {row.payOut > 0 && (
                             <span className="text-[#0f1b16] dark:text-[#e4e4e7] font-semibold">
-                              −₹{row.payOut.toLocaleString("en-IN")}
+                              −{fmtMoney(row.payOut, cur)}
                             </span>
                           )}
                         </span>
@@ -349,12 +362,12 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
                         {tx.commissionRatePct}% of {tx.partyName} ({tx.referenceNo})
                       </p>
                       <p className="text-sm font-semibold font-num text-amber-800 dark:text-amber-300 mt-1">
-                        ₹{tx.commissionAmountInr.toLocaleString("en-IN")}
+                        {fmtMoney(tx.commissionAmountInr, cur)}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
-                        href={`/studio?template=legal-mou&partner=${encodeURIComponent(tx.commissionAgent || "Partner")}&commissionPct=${encodeURIComponent(String(tx.commissionRatePct))}`}
+                        href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=legal-mou&partner=${encodeURIComponent(tx.commissionAgent || "Partner")}&commissionPct=${encodeURIComponent(String(tx.commissionRatePct))}`}
                         className="rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] px-2.5 py-2 text-[11px] font-medium text-[#0f1b16] dark:text-[#fafafa] transition"
                       >
                         Draft MoU
@@ -415,7 +428,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
                 <th className="py-2.5 px-3 font-semibold">Party &amp; Description</th>
                 <th className="py-2.5 px-3 font-semibold">Category</th>
                 <th className="py-2.5 px-3 font-semibold">Commission</th>
-                <th className="py-2.5 pl-3 text-right font-semibold">Amount (INR)</th>
+                <th className="py-2.5 pl-3 text-right font-semibold">Amount ({cur})</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
@@ -438,7 +451,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
                     {tx.commissionAmountInr > 0 ? (
                       <div>
                         <span className="font-num font-medium text-[#0f1b16] dark:text-[#fafafa]">
-                          ₹{tx.commissionAmountInr.toLocaleString("en-IN")} ({tx.commissionRatePct}%)
+                          {fmtMoney(tx.commissionAmountInr, cur)} ({tx.commissionRatePct}%)
                         </span>
                         <span
                           className={`ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
@@ -459,7 +472,7 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
                       tx.txType === "pay_in" ? "text-[#047857] dark:text-[#10b981]" : "text-rose-600 dark:text-rose-400"
                     }`}
                   >
-                    {tx.txType === "pay_in" ? "+" : "−"}₹{tx.amountInr.toLocaleString("en-IN")}
+                    {tx.txType === "pay_in" ? "+" : "−"}{fmtMoney(tx.amountInr, cur)}
                   </td>
                 </tr>
               ))}

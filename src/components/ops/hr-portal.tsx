@@ -13,8 +13,9 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { HrEmployeeRecord, HrPortalRole } from "@/lib/ops/store";
-import { computeIndianMonthlyPayroll } from "@/lib/ops/templates";
+import type { CompanyLetterhead, HrEmployeeRecord, HrPortalRole } from "@/lib/ops/store";
+import { computeIndianMonthlyPayroll, computeUsMonthlyPayroll, fmtMoney } from "@/lib/ops/templates";
+import { CompanySwitcher } from "./company-switcher";
 
 const ROLES: Array<{ role: HrPortalRole; badge: string; scope: string }> = [
   { role: "Founder / Admin", badge: "Full Access", scope: "All salaries, ESOPs, onboarding & payroll" },
@@ -23,12 +24,25 @@ const ROLES: Array<{ role: HrPortalRole; badge: string; scope: string }> = [
   { role: "Employee", badge: "Self-Service", scope: "Own payslip & ESOP only (peer salaries masked)" },
 ];
 
-export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRecord[] }) {
+export function HrPortal({
+  activeCompany,
+  companies,
+  initialEmployees,
+}: {
+  activeCompany: CompanyLetterhead;
+  companies: CompanyLetterhead[];
+  initialEmployees: HrEmployeeRecord[];
+}) {
   const [employees, setEmployees] = useState<HrEmployeeRecord[]>(initialEmployees);
   const [activeRole, setActiveRole] = useState<HrPortalRole>("Founder / Admin");
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [runningPayroll, setRunningPayroll] = useState(false);
+  const isUs = activeCompany.jurisdiction === "US";
+  const cur = activeCompany.currency;
+
+  const calcPay = (annual: number) =>
+    isUs ? computeUsMonthlyPayroll(annual) : computeIndianMonthlyPayroll(annual);
 
   const handleRunMonthlyPayroll = async () => {
     setRunningPayroll(true);
@@ -36,7 +50,7 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
       const res = await fetch("/api/ops/hr/run-payroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ companyId: activeCompany.id }),
       });
       const data = (await res.json()) as {
         payMonth?: string;
@@ -46,7 +60,7 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
       };
       if (!res.ok) throw new Error(data.error || "Could not run payroll.");
       toast.success(
-        `Posted ${data.payMonth} payroll (₹${(data.totalGross ?? 0).toLocaleString("en-IN")} across ${data.headcount} employees) to Finance Ledger, Document Vault & SHA-256 Audit Chain.`,
+        `Posted ${data.payMonth} payroll (${fmtMoney(data.totalGross ?? 0, cur)} across ${data.headcount} employees) for ${activeCompany.companyName} to Finance Ledger & Vault.`,
       );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to run payroll.");
@@ -75,20 +89,20 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
 
   const totals = useMemo(() => {
     const monthlyGross = visibleEmployees.reduce(
-      (sum, e) => sum + computeIndianMonthlyPayroll(e.annualCtcInr).monthlyGross,
+      (sum, e) => sum + (isUs ? computeUsMonthlyPayroll(e.annualCtcInr) : computeIndianMonthlyPayroll(e.annualCtcInr)).monthlyGross,
       0,
     );
     const monthlyNet = visibleEmployees.reduce(
-      (sum, e) => sum + computeIndianMonthlyPayroll(e.annualCtcInr).netPay,
+      (sum, e) => sum + (isUs ? computeUsMonthlyPayroll(e.annualCtcInr) : computeIndianMonthlyPayroll(e.annualCtcInr)).netPay,
       0,
     );
     const monthlyStatutory = visibleEmployees.reduce(
-      (sum, e) => sum + computeIndianMonthlyPayroll(e.annualCtcInr).totalDeductions,
+      (sum, e) => sum + (isUs ? computeUsMonthlyPayroll(e.annualCtcInr) : computeIndianMonthlyPayroll(e.annualCtcInr)).totalDeductions,
       0,
     );
     const totalEsops = visibleEmployees.reduce((sum, e) => sum + e.esopOptions, 0);
     return { monthlyGross, monthlyNet, monthlyStatutory, totalEsops };
-  }, [visibleEmployees]);
+  }, [visibleEmployees, isUs]);
 
   const handleAddEmployee = async (e: FormEvent) => {
     e.preventDefault();
@@ -98,6 +112,7 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          companyId: activeCompany.id,
           fullName,
           email,
           department,
@@ -125,6 +140,8 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8 space-y-6">
+      <CompanySwitcher companies={companies} activeCompany={activeCompany} />
+
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -228,24 +245,26 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
 
         <div className="surface-card rounded-2xl p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
-            Monthly Gross Payroll
+            Monthly Gross Payroll ({cur})
           </p>
           <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
-            ₹{totals.monthlyGross.toLocaleString("en-IN")}
+            {fmtMoney(totals.monthlyGross, cur)}
           </p>
           <p className="text-[11px] text-[#047857] dark:text-[#10b981] mt-1 font-num">
-            Net Disbursal: ₹{totals.monthlyNet.toLocaleString("en-IN")}
+            Net Disbursal: {fmtMoney(totals.monthlyNet, cur)}
           </p>
         </div>
 
         <div className="surface-card rounded-2xl p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
-            Monthly Statutory (PF + PT + TDS)
+            {isUs ? "Monthly Withholdings (Fed/FICA/401k)" : "Monthly Statutory (PF + PT + TDS)"}
           </p>
           <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
-            ₹{totals.monthlyStatutory.toLocaleString("en-IN")}
+            {fmtMoney(totals.monthlyStatutory, cur)}
           </p>
-          <p className="text-[11px] text-[#6f7a74] mt-1">EPF ₹1,800 cap · Karnataka PT · Est. TDS</p>
+          <p className="text-[11px] text-[#6f7a74] mt-1">
+            {isUs ? "US W-2 Federal · FICA · State · 401(k)" : "EPF ₹1,800 cap · Karnataka PT · Est. TDS"}
+          </p>
         </div>
 
         <div className="surface-card rounded-2xl p-5">
@@ -291,7 +310,10 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
             </thead>
             <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
               {visibleEmployees.map((emp) => {
-                const pay = computeIndianMonthlyPayroll(emp.annualCtcInr);
+                const pay = calcPay(emp.annualCtcInr);
+                const slipTpl = isUs ? "hr-us-paystub" : "hr-payslip";
+                const offerTpl = isUs ? "hr-us-offer-letter" : "hr-offer-letter";
+                const eqTpl = isUs ? "cs-us-83b-election" : "cs-board-esop";
                 return (
                   <tr key={emp.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                     <td className="py-3.5 pr-4">
@@ -307,28 +329,28 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
                       </p>
                     </td>
                     <td className="py-3.5 px-3 text-right font-num font-medium text-[#0f1b16] dark:text-[#fafafa]">
-                      ₹{emp.annualCtcInr.toLocaleString("en-IN")}
+                      {fmtMoney(emp.annualCtcInr, cur)}
                     </td>
                     <td className="py-3.5 px-3 text-right font-num font-semibold text-[#047857] dark:text-[#10b981]">
-                      ₹{pay.netPay.toLocaleString("en-IN")}
+                      {fmtMoney(pay.netPay, cur)}
                     </td>
                     <td className="py-3.5 px-3 text-right font-num text-[#6f7a74]">
-                      ₹{pay.totalDeductions.toLocaleString("en-IN")}
+                      {fmtMoney(pay.totalDeductions, cur)}
                     </td>
                     <td className="py-3.5 px-3 text-right font-num text-[#0f1b16] dark:text-[#fafafa]">
-                      {emp.esopOptions.toLocaleString("en-IN")}
+                      {emp.esopOptions.toLocaleString("en-US")}
                     </td>
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                       <Link
-                        href={`/studio?template=hr-payslip&empId=${encodeURIComponent(emp.id)}`}
+                        href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${slipTpl}&empId=${encodeURIComponent(emp.id)}`}
                         className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
                       >
                         <ReceiptIndianRupee className="h-3 w-3" />
-                        Payslip
+                        {isUs ? "Paystub" : "Payslip"}
                       </Link>
                       {canAddEmployee && (
                         <Link
-                          href={`/studio?template=hr-offer-letter&empId=${encodeURIComponent(emp.id)}`}
+                          href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${offerTpl}&empId=${encodeURIComponent(emp.id)}`}
                           className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
                         >
                           <FileText className="h-3 w-3" />
@@ -337,11 +359,11 @@ export function HrPortal({ initialEmployees }: { initialEmployees: HrEmployeeRec
                       )}
                       {activeRole === "CA / CS" && (
                         <Link
-                          href={`/studio?template=cs-board-esop&empId=${encodeURIComponent(emp.id)}`}
+                          href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${eqTpl}&empId=${encodeURIComponent(emp.id)}`}
                           className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
                         >
                           <FileText className="h-3 w-3" />
-                          ESOP Res.
+                          {isUs ? "83(b)" : "ESOP Res."}
                         </Link>
                       )}
                     </td>

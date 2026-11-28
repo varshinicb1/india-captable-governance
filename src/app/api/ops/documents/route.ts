@@ -17,9 +17,13 @@ export const dynamic = "force-dynamic";
 const VALID_CATEGORIES: OpsDocCategory[] = ["hr", "cs", "legal"];
 const VALID_STATUSES: OpsDocStatus[] = ["draft", "review", "signed"];
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const [documents, letterhead] = await Promise.all([listOpsDocuments(), getLetterhead()]);
+    const companyId = new URL(req.url).searchParams.get("company");
+    const [documents, letterhead] = await Promise.all([
+      listOpsDocuments(companyId),
+      getLetterhead(companyId),
+    ]);
     return NextResponse.json({ documents, letterhead }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
@@ -53,7 +57,9 @@ export async function POST(req: Request) {
       );
     }
 
+    const companyId = typeof body.companyId === "string" ? body.companyId.trim() : undefined;
     const document = await createOpsDocument({
+      companyId,
       category,
       docType,
       title,

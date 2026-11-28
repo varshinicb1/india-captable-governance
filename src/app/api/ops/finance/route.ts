@@ -36,9 +36,10 @@ function computeFinanceSummary(transactions: FinanceTxRecord[]) {
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const transactions = await listFinanceTransactions();
+    const companyId = new URL(req.url).searchParams.get("company");
+    const transactions = await listFinanceTransactions(companyId);
     return NextResponse.json(
       { transactions, summary: computeFinanceSummary(transactions) },
       { headers: BILLING_NO_STORE_HEADERS },
@@ -79,7 +80,9 @@ export async function POST(req: Request) {
       );
     }
 
+    const companyId = typeof body.companyId === "string" ? body.companyId.trim() : undefined;
     const transaction = await createFinanceTransaction({
+      companyId,
       txType,
       category,
       partyName,
@@ -96,8 +99,9 @@ export async function POST(req: Request) {
       action: txType === "pay_in" ? "FINANCE_PAY_IN_RECORDED" : "FINANCE_PAY_OUT_RECORDED",
       resourceType: "finance_transaction",
       resourceId: transaction.id,
-      summary: `${txType === "pay_in" ? "Pay-In" : "Pay-Out"} ₹${transaction.amountInr.toLocaleString("en-IN")} — ${transaction.partyName} (${transaction.category})`,
+      summary: `${txType === "pay_in" ? "Pay-In" : "Pay-Out"} ${transaction.amountInr.toLocaleString("en-IN")} — ${transaction.partyName} (${transaction.category})`,
       metadata: {
+        companyId: transaction.companyId,
         txType,
         category: transaction.category,
         amountInr: transaction.amountInr,
@@ -105,7 +109,7 @@ export async function POST(req: Request) {
       },
     }).catch(() => {});
 
-    const transactions = await listFinanceTransactions();
+    const transactions = await listFinanceTransactions(transaction.companyId);
     return NextResponse.json(
       { transaction, transactions, summary: computeFinanceSummary(transactions) },
       { status: 201, headers: BILLING_NO_STORE_HEADERS },
@@ -151,7 +155,7 @@ export async function PATCH(req: Request) {
       metadata: { sourceTxId: txId, payoutTxId: payout.id, amountInr: payout.amountInr },
     }).catch(() => {});
 
-    const transactions = await listFinanceTransactions();
+    const transactions = await listFinanceTransactions(payout.companyId);
     return NextResponse.json(
       { payout, transactions, summary: computeFinanceSummary(transactions) },
       { headers: BILLING_NO_STORE_HEADERS },

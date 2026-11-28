@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { listFinanceTransactions } from "@/lib/ops/store";
+import { getLetterhead, listCompanies, listFinanceTransactions } from "@/lib/ops/store";
 import { FinanceLedger, type FinanceSummary } from "@/components/ops/finance-ledger";
 
 export const dynamic = "force-dynamic";
@@ -7,11 +8,21 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Pay-In, Pay-Out, Commissions & Profit Ledger — SutraLedger OS",
   description:
-    "Track company Pay-Ins, Pay-Outs, sales/partner commissions with 1-click settlement, and live Net Profit margins.",
+    "Multi-company treasury ledger tracking India (INR) & US (USD) Pay-Ins, Pay-Outs, partner commissions, and real-time Net Profit margins.",
 };
 
-export default async function FinancePage() {
-  const transactions = await listFinanceTransactions();
+export default async function FinancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ company?: string }>;
+}) {
+  const { company } = await searchParams;
+  const [activeCompany, companies, transactions] = await Promise.all([
+    getLetterhead(company),
+    listCompanies(),
+    listFinanceTransactions(company),
+  ]);
+
   const totalPayIn = transactions.filter((t) => t.txType === "pay_in").reduce((s, t) => s + t.amountInr, 0);
   const totalPayOut = transactions.filter((t) => t.txType === "pay_out").reduce((s, t) => s + t.amountInr, 0);
   const pendingCommissions = transactions
@@ -32,5 +43,15 @@ export default async function FinancePage() {
     profitMarginPct,
   };
 
-  return <FinanceLedger initialTransactions={transactions} initialSummary={summary} />;
+  return (
+    <Suspense fallback={<div className="p-8 text-xs text-[#6f7a74]">Loading Finance Ledger…</div>}>
+      <FinanceLedger
+        key={activeCompany.id}
+        activeCompany={activeCompany}
+        companies={companies}
+        initialTransactions={transactions}
+        initialSummary={summary}
+      />
+    </Suspense>
+  );
 }

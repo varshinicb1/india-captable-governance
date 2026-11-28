@@ -6,13 +6,18 @@ export type LetterheadStyle = "executive" | "minimal" | "classic" | "modern";
 export type OpsDocCategory = "hr" | "cs" | "legal";
 export type OpsDocStatus = "draft" | "review" | "signed";
 export type HrPortalRole = "Founder / Admin" | "HR Manager" | "CA / CS" | "Employee";
+export type CompanyJurisdiction = "IN" | "US";
+export type CompanyCurrency = "INR" | "USD";
 
 export interface CompanyLetterhead {
   id: string;
+  domain: string;
+  jurisdiction: CompanyJurisdiction;
+  currency: CompanyCurrency;
   companyName: string;
   tagline: string;
-  cin: string;
-  gstin: string;
+  cin: string; // CIN for India, Delaware File # for US
+  gstin: string; // GSTIN for India, EIN for US
   registeredAddress: string;
   email: string;
   phone: string;
@@ -20,6 +25,9 @@ export interface CompanyLetterhead {
   logoDataUrl: string | null;
   accentColor: string;
   templateStyle: LetterheadStyle;
+  watermarkEnabled: boolean;
+  watermarkText: string;
+  watermarkOpacity: number; // 0.03 to 0.16
   signatoryName: string;
   signatoryTitle: string;
   footerNote: string;
@@ -28,6 +36,7 @@ export interface CompanyLetterhead {
 
 export interface OpsDocumentRecord {
   id: string;
+  companyId: string;
   category: OpsDocCategory;
   docType: string;
   title: string;
@@ -40,13 +49,14 @@ export interface OpsDocumentRecord {
 
 export interface HrEmployeeRecord {
   id: string;
+  companyId: string;
   employeeCode: string;
   fullName: string;
   email: string;
   department: string;
   designation: string;
   portalRole: HrPortalRole;
-  annualCtcInr: number;
+  annualCtcInr: number; // Annual compensation in company currency (INR or USD)
   esopOptions: number;
   joiningDate: string;
   status: "active" | "onboarding" | "exited";
@@ -54,11 +64,12 @@ export interface HrEmployeeRecord {
 
 export interface FinanceTxRecord {
   id: string;
+  companyId: string;
   txType: "pay_in" | "pay_out";
   category: string;
   partyName: string;
   description: string;
-  amountInr: number;
+  amountInr: number; // Amount in company currency (INR or USD)
   commissionRatePct: number;
   commissionAgent: string | null;
   commissionAmountInr: number;
@@ -66,6 +77,17 @@ export interface FinanceTxRecord {
   txDate: string;
   referenceNo: string;
 }
+
+export const DEFAULT_COMPANY_ID = "mldynamic";
+
+// Bespoke crisp inline SVG logos (data URLs) for our two flagship seeded companies
+const MLDYNAMIC_LOGO_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#047857"/><path d="M16 44V20l10 12 10-12v24" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 20h6c4.5 0 8 3.5 8 12s-3.5 12-8 12h-6V20z" fill="none" stroke="#a7f3d0" stroke-width="4" stroke-linejoin="round"/></svg>`,
+)}`;
+
+const VIDYUTHLABS_LOGO_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><path d="M35 12L18 35h13l-2 17 17-23H33l2-17z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/></svg>`,
+)}`;
 
 function rowsOf(res: unknown): Array<Record<string, unknown>> {
   if (Array.isArray(res)) return res as Array<Record<string, unknown>>;
@@ -93,6 +115,9 @@ async function runEnsureOpsTables(): Promise<void> {
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "company_letterheads" (
       "id" text PRIMARY KEY,
+      "domain" text NOT NULL DEFAULT '',
+      "jurisdiction" text NOT NULL DEFAULT 'IN',
+      "currency" text NOT NULL DEFAULT 'INR',
       "company_name" text NOT NULL,
       "tagline" text NOT NULL DEFAULT '',
       "cin" text NOT NULL DEFAULT '',
@@ -104,6 +129,9 @@ async function runEnsureOpsTables(): Promise<void> {
       "logo_data_url" text,
       "accent_color" text NOT NULL DEFAULT '#047857',
       "template_style" text NOT NULL DEFAULT 'executive',
+      "watermark_enabled" boolean NOT NULL DEFAULT true,
+      "watermark_text" text NOT NULL DEFAULT '',
+      "watermark_opacity" real NOT NULL DEFAULT 0.06,
       "signatory_name" text NOT NULL DEFAULT '',
       "signatory_title" text NOT NULL DEFAULT 'Director',
       "footer_note" text NOT NULL DEFAULT '',
@@ -111,9 +139,18 @@ async function runEnsureOpsTables(): Promise<void> {
     )
   `);
 
+  // Safe migrations for existing databases upgraded from single-company schema
+  await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "domain" text NOT NULL DEFAULT ''`);
+  await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "jurisdiction" text NOT NULL DEFAULT 'IN'`);
+  await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "currency" text NOT NULL DEFAULT 'INR'`);
+  await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "watermark_enabled" boolean NOT NULL DEFAULT true`);
+  await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "watermark_text" text NOT NULL DEFAULT ''`);
+  await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "watermark_opacity" real NOT NULL DEFAULT 0.06`);
+
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "ops_documents" (
       "id" text PRIMARY KEY,
+      "company_id" text NOT NULL DEFAULT 'mldynamic',
       "category" text NOT NULL,
       "doc_type" text NOT NULL,
       "title" text NOT NULL,
@@ -124,10 +161,12 @@ async function runEnsureOpsTables(): Promise<void> {
       "created_at" text NOT NULL
     )
   `);
+  await db.execute(sql`ALTER TABLE "ops_documents" ADD COLUMN IF NOT EXISTS "company_id" text NOT NULL DEFAULT 'mldynamic'`);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "hr_employees" (
       "id" text PRIMARY KEY,
+      "company_id" text NOT NULL DEFAULT 'mldynamic',
       "employee_code" text NOT NULL,
       "full_name" text NOT NULL,
       "email" text NOT NULL,
@@ -140,10 +179,12 @@ async function runEnsureOpsTables(): Promise<void> {
       "status" text NOT NULL DEFAULT 'active'
     )
   `);
+  await db.execute(sql`ALTER TABLE "hr_employees" ADD COLUMN IF NOT EXISTS "company_id" text NOT NULL DEFAULT 'mldynamic'`);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "finance_transactions" (
       "id" text PRIMARY KEY,
+      "company_id" text NOT NULL DEFAULT 'mldynamic',
       "tx_type" text NOT NULL,
       "category" text NOT NULL,
       "party_name" text NOT NULL,
@@ -157,83 +198,135 @@ async function runEnsureOpsTables(): Promise<void> {
       "reference_no" text NOT NULL DEFAULT ''
     )
   `);
+  await db.execute(sql`ALTER TABLE "finance_transactions" ADD COLUMN IF NOT EXISTS "company_id" text NOT NULL DEFAULT 'mldynamic'`);
 
-  // Seed default letterhead if empty
-  const lhCheck = rowsOf(await db.execute(sql`SELECT "id" FROM "company_letterheads" LIMIT 1`));
-  if (lhCheck.length === 0) {
+  // Clean up legacy 'primary' row if migrating
+  await db.execute(sql`DELETE FROM "company_letterheads" WHERE "id" = 'primary'`);
+
+  const nowIso = new Date().toISOString();
+
+  // Seed Company 1: ML Dynamic Solutions Private Limited (mldynamic.com — India Pvt Ltd)
+  await db.execute(sql`
+    INSERT INTO "company_letterheads" (
+      "id", "domain", "jurisdiction", "currency", "company_name", "tagline", "cin", "gstin", "registered_address",
+      "email", "phone", "website", "logo_data_url", "accent_color", "template_style",
+      "watermark_enabled", "watermark_text", "watermark_opacity",
+      "signatory_name", "signatory_title", "footer_note", "updated_at"
+    ) VALUES (
+      'mldynamic',
+      'mldynamic.com',
+      'IN',
+      'INR',
+      'ML Dynamic Solutions Private Limited',
+      'Enterprise AI, Governance & Cloud Software Systems',
+      'U62013KA2026PTC198421',
+      '29AABCM1234F1Z5',
+      '14th Main, HSR Layout Sector 2, Bengaluru, Karnataka 560102, India',
+      'legal@mldynamic.com',
+      '+91 80 4123 9800',
+      'https://mldynamic.com',
+      ${MLDYNAMIC_LOGO_SVG},
+      '#047857',
+      'executive',
+      true,
+      'ML DYNAMIC SOLUTIONS',
+      0.06,
+      'Managing Director',
+      'Director & Authorized Signatory',
+      'Incorporated under the Companies Act, 2013 · Bengaluru, Karnataka, India · mldynamic.com',
+      ${nowIso}
+    ) ON CONFLICT ("id") DO NOTHING
+  `);
+
+  // Seed Company 2: Vidyuth Labs, Inc. (vidyuthlabs.com — US Delaware C-Corp)
+  await db.execute(sql`
+    INSERT INTO "company_letterheads" (
+      "id", "domain", "jurisdiction", "currency", "company_name", "tagline", "cin", "gstin", "registered_address",
+      "email", "phone", "website", "logo_data_url", "accent_color", "template_style",
+      "watermark_enabled", "watermark_text", "watermark_opacity",
+      "signatory_name", "signatory_title", "footer_note", "updated_at"
+    ) VALUES (
+      'vidyuthlabs',
+      'vidyuthlabs.com',
+      'US',
+      'USD',
+      'Vidyuth Labs, Inc.',
+      'Applied AI Infrastructure & Energy-Grade Compute Systems',
+      'DE-7429183',
+      '88-4192750',
+      '548 Market St, PMB 41820, San Francisco, CA 94104, United States',
+      'legal@vidyuthlabs.com',
+      '+1 (415) 890-4210',
+      'https://vidyuthlabs.com',
+      ${VIDYUTHLABS_LOGO_SVG},
+      '#1e3a8a',
+      'modern',
+      true,
+      'VIDYUTH LABS, INC.',
+      0.06,
+      'Chief Executive Officer',
+      'Director & President',
+      'Delaware C-Corporation · Registered in San Francisco, CA · vidyuthlabs.com',
+      ${nowIso}
+    ) ON CONFLICT ("id") DO NOTHING
+  `);
+
+  // Seed HR employees for both companies (idempotent)
+  const seedEmps = [
+    // ML Dynamic Solutions (India)
+    ["emp_01", "mldynamic", "MLDS-001", "Aarav Deshmukh", "aarav@mldynamic.com", "Executive", "Co-Founder & Director", "Founder / Admin", 2800000, 120000, "2025-04-01", "active"],
+    ["emp_02", "mldynamic", "MLDS-002", "Priya Nair", "priya@mldynamic.com", "People & HR", "Head of People Operations", "HR Manager", 1800000, 25000, "2025-06-15", "active"],
+    ["emp_03", "mldynamic", "MLDS-003", "Rohan Kulkarni", "rohan@mldynamic.com", "Engineering", "Senior Full-Stack Engineer", "Employee", 2200000, 18000, "2025-08-01", "active"],
+    ["emp_04", "mldynamic", "MLDS-004", "Ananya Iyer", "ananya@mldynamic.com", "Compliance & Legal", "Company Secretary (ACS)", "CA / CS", 1600000, 12000, "2025-09-10", "active"],
+    // Vidyuth Labs, Inc. (USA)
+    ["emp_us_01", "vidyuthlabs", "VL-001", "Aarav Deshmukh", "aarav@vidyuthlabs.com", "Executive", "Founder & CEO (Multi-Entity Director)", "Founder / Admin", 185000, 1500000, "2025-05-01", "active"],
+    ["emp_us_02", "vidyuthlabs", "VL-002", "Elena Vance", "elena@vidyuthlabs.com", "Engineering", "Principal Systems Architect", "Employee", 175000, 125000, "2025-07-15", "active"],
+    ["emp_us_03", "vidyuthlabs", "VL-003", "Marcus Chen", "marcus@vidyuthlabs.com", "Finance & Ops", "Head of US Operations", "HR Manager", 145000, 65000, "2025-09-01", "active"],
+  ] as const;
+
+  for (const e of seedEmps) {
     await db.execute(sql`
-      INSERT INTO "company_letterheads" (
-        "id", "company_name", "tagline", "cin", "gstin", "registered_address",
-        "email", "phone", "website", "accent_color", "template_style",
-        "signatory_name", "signatory_title", "footer_note", "updated_at"
-      ) VALUES (
-        'primary',
-        'ML Dynamic Solutions Private Limited',
-        'Intelligent Software & Enterprise Governance Systems',
-        'U62013KA2026PTC198421',
-        '29AABCM1234F1Z5',
-        '14th Main, HSR Layout Sector 2, Bengaluru, Karnataka 560102, India',
-        'legal@mldynamicsolutions.in',
-        '+91 80 4123 9800',
-        'https://mldynamicsolutions.in',
-        '#047857',
-        'executive',
-        'Managing Director',
-        'Director & Authorized Signatory',
-        'Registered under the Companies Act, 2013 · Bengaluru, Karnataka, India',
-        ${new Date().toISOString()}
-      ) ON CONFLICT ("id") DO NOTHING
+      INSERT INTO "hr_employees" (
+        "id", "company_id", "employee_code", "full_name", "email", "department", "designation",
+        "portal_role", "annual_ctc_inr", "esop_options", "joining_date", "status"
+      ) VALUES (${e[0]}, ${e[1]}, ${e[2]}, ${e[3]}, ${e[4]}, ${e[5]}, ${e[6]}, ${e[7]}, ${e[8]}, ${e[9]}, ${e[10]}, ${e[11]})
+      ON CONFLICT ("id") DO NOTHING
     `);
   }
 
-  // Seed starter HR employees if empty
-  const empCheck = rowsOf(await db.execute(sql`SELECT "id" FROM "hr_employees" LIMIT 1`));
-  if (empCheck.length === 0) {
-    const seedEmps = [
-      ["emp_01", "MLDS-001", "Aarav Deshmukh", "aarav@mldynamicsolutions.in", "Executive", "Co-Founder & CEO", "Founder / Admin", 2800000, 120000, "2025-04-01", "active"],
-      ["emp_02", "MLDS-002", "Priya Nair", "priya@mldynamicsolutions.in", "People & HR", "Head of People Operations", "HR Manager", 1800000, 25000, "2025-06-15", "active"],
-      ["emp_03", "MLDS-003", "Rohan Kulkarni", "rohan@mldynamicsolutions.in", "Engineering", "Senior Full-Stack Engineer", "Employee", 2200000, 18000, "2025-08-01", "active"],
-      ["emp_04", "MLDS-004", "Ananya Iyer", "ananya@mldynamicsolutions.in", "Compliance & Legal", "Company Secretary (ACS)", "CA / CS", 1600000, 12000, "2025-09-10", "active"],
-    ] as const;
-    for (const e of seedEmps) {
-      await db.execute(sql`
-        INSERT INTO "hr_employees" (
-          "id", "employee_code", "full_name", "email", "department", "designation",
-          "portal_role", "annual_ctc_inr", "esop_options", "joining_date", "status"
-        ) VALUES (${e[0]}, ${e[1]}, ${e[2]}, ${e[3]}, ${e[4]}, ${e[5]}, ${e[6]}, ${e[7]}, ${e[8]}, ${e[9]}, ${e[10]})
-        ON CONFLICT ("id") DO NOTHING
-      `);
-    }
-  }
+  // Seed Finance transactions for both companies (idempotent)
+  const seedTx = [
+    // ML Dynamic Solutions (INR)
+    ["tx_01", "mldynamic", "pay_in", "Client Revenue", "Kaveri Agritech Pvt Ltd", "Annual Enterprise SaaS Retainer", 1200000, 10, "Vikram Menon (Channel Partner)", 120000, "pending", "2026-11-05", "INV-2026-101"],
+    ["tx_02", "mldynamic", "pay_in", "Client Revenue", "Dhanu Climate Solutions", "Multi-Entity Governance Suite (Annual)", 1850000, 8, "Meera Joshi (Sales Lead)", 148000, "paid", "2026-11-12", "INV-2026-102"],
+    ["tx_03", "mldynamic", "pay_out", "Payroll", "Monthly Team Payroll (Nov 2026)", "Salaries, PF & TDS remittances", 700000, 0, null, 0, "none", "2026-11-25", "PAY-2026-11"],
+    ["tx_04", "mldynamic", "pay_out", "Commission", "Meera Joshi (Sales Lead)", "8% Partner commission for INV-2026-102", 148000, 0, null, 0, "none", "2026-11-18", "COM-2026-02"],
+    ["tx_05", "mldynamic", "pay_out", "Operations", "Google Cloud & Infrastructure", "Cloud Run, Postgres & Security Hosting", 95000, 0, null, 0, "none", "2026-11-20", "OPS-2026-11"],
+    // Vidyuth Labs, Inc. (USD)
+    ["tx_us_01", "vidyuthlabs", "pay_in", "Client Revenue", "Helios Grid Systems (US)", "Annual Enterprise Compute License", 140000, 10, "Apex Valley Partners LLC", 14000, "pending", "2026-11-08", "US-INV-401"],
+    ["tx_us_02", "vidyuthlabs", "pay_in", "Client Revenue", "Northstar AI Corp", "Q4 Production SLA & Advisory", 85000, 5, "David Park (Enterprise AE)", 4250, "paid", "2026-11-15", "US-INV-402"],
+    ["tx_us_03", "vidyuthlabs", "pay_out", "Payroll", "US Payroll (Nov 2026)", "W-2 Salaries, FICA & 401(k)", 42000, 0, null, 0, "none", "2026-11-26", "US-PAY-11"],
+    ["tx_us_04", "vidyuthlabs", "pay_out", "Commission", "David Park (Enterprise AE)", "5% AE commission on US-INV-402", 4250, 0, null, 0, "none", "2026-11-19", "US-COM-02"],
+    ["tx_us_05", "vidyuthlabs", "pay_out", "Legal & Compliance", "Delaware Franchise & 409A Audit", "Annual DE Registered Agent & 409A", 6500, 0, null, 0, "none", "2026-11-21", "US-LEG-11"],
+  ] as const;
 
-  // Seed starter Finance / Commission entries if empty
-  const finCheck = rowsOf(await db.execute(sql`SELECT "id" FROM "finance_transactions" LIMIT 1`));
-  if (finCheck.length === 0) {
-    const seedTx = [
-      ["tx_01", "pay_in", "Client Revenue", "Kaveri Agritech Pvt Ltd", "Annual Enterprise SaaS Retainer", 1200000, 10, "Vikram Menon (Channel Partner)", 120000, "pending", "2026-11-05", "INV-2026-101"],
-      ["tx_02", "pay_in", "Client Revenue", "Dhanu Climate Solutions", "Multi-Entity Governance Suite (Annual)", 1850000, 8, "Meera Joshi (Sales Lead)", 148000, "paid", "2026-11-12", "INV-2026-102"],
-      ["tx_03", "pay_out", "Payroll", "Monthly Team Payroll (Nov 2026)", "Salaries, PF & TDS remittances", 700000, 0, null, 0, "none", "2026-11-25", "PAY-2026-11"],
-      ["tx_04", "pay_out", "Commission", "Meera Joshi (Sales Lead)", "8% Partner commission for INV-2026-102", 148000, 0, null, 0, "none", "2026-11-18", "COM-2026-02"],
-      ["tx_05", "pay_out", "Operations", "Google Cloud & Infrastructure", "Cloud Run, Postgres & Security Hosting", 95000, 0, null, 0, "none", "2026-11-20", "OPS-2026-11"],
-    ] as const;
-    for (const t of seedTx) {
-      await db.execute(sql`
-        INSERT INTO "finance_transactions" (
-          "id", "tx_type", "category", "party_name", "description", "amount_inr",
-          "commission_rate_pct", "commission_agent", "commission_amount_inr", "commission_status", "tx_date", "reference_no"
-        ) VALUES (${t[0]}, ${t[1]}, ${t[2]}, ${t[3]}, ${t[4]}, ${t[5]}, ${t[6]}, ${t[7]}, ${t[8]}, ${t[9]}, ${t[10]}, ${t[11]})
-        ON CONFLICT ("id") DO NOTHING
-      `);
-    }
+  for (const t of seedTx) {
+    await db.execute(sql`
+      INSERT INTO "finance_transactions" (
+        "id", "company_id", "tx_type", "category", "party_name", "description", "amount_inr",
+        "commission_rate_pct", "commission_agent", "commission_amount_inr", "commission_status", "tx_date", "reference_no"
+      ) VALUES (${t[0]}, ${t[1]}, ${t[2]}, ${t[3]}, ${t[4]}, ${t[5]}, ${t[6]}, ${t[7]}, ${t[8]}, ${t[9]}, ${t[10]}, ${t[11]}, ${t[12]})
+      ON CONFLICT ("id") DO NOTHING
+    `);
   }
 }
 
-export async function getLetterhead(): Promise<CompanyLetterhead> {
-  await ensureOpsTables();
-  const db = await getDb();
-  const row = rowsOf(await db.execute(sql`SELECT * FROM "company_letterheads" WHERE "id" = 'primary' LIMIT 1`))[0]!;
+function mapCompanyRow(row: Record<string, unknown>): CompanyLetterhead {
   return {
     id: String(row.id),
+    domain: String(row.domain ?? ""),
+    jurisdiction: row.jurisdiction === "US" ? "US" : "IN",
+    currency: row.currency === "USD" ? "USD" : "INR",
     companyName: String(row.company_name),
     tagline: String(row.tagline ?? ""),
     cin: String(row.cin ?? ""),
@@ -245,6 +338,9 @@ export async function getLetterhead(): Promise<CompanyLetterhead> {
     logoDataUrl: row.logo_data_url ? String(row.logo_data_url) : null,
     accentColor: String(row.accent_color ?? "#047857"),
     templateStyle: (row.template_style as LetterheadStyle) ?? "executive",
+    watermarkEnabled: row.watermark_enabled === false ? false : true,
+    watermarkText: String(row.watermark_text ?? ""),
+    watermarkOpacity: Number(row.watermark_opacity ?? 0.06),
     signatoryName: String(row.signatory_name ?? ""),
     signatoryTitle: String(row.signatory_title ?? "Director"),
     footerNote: String(row.footer_note ?? ""),
@@ -252,18 +348,111 @@ export async function getLetterhead(): Promise<CompanyLetterhead> {
   };
 }
 
-export async function saveLetterhead(input: Partial<CompanyLetterhead>): Promise<CompanyLetterhead> {
+export async function listCompanies(): Promise<CompanyLetterhead[]> {
   await ensureOpsTables();
-  const current = await getLetterhead();
+  const db = await getDb();
+  const rows = rowsOf(await db.execute(sql`SELECT * FROM "company_letterheads" ORDER BY "id" ASC`));
+  return rows.map(mapCompanyRow);
+}
+
+export async function getLetterhead(companyId?: string | null): Promise<CompanyLetterhead> {
+  await ensureOpsTables();
+  const db = await getDb();
+  const targetId = companyId?.trim() || DEFAULT_COMPANY_ID;
+  const rows = rowsOf(await db.execute(sql`SELECT * FROM "company_letterheads" WHERE "id" = ${targetId} LIMIT 1`));
+  if (rows[0]) return mapCompanyRow(rows[0]);
+  const fallback = rowsOf(await db.execute(sql`SELECT * FROM "company_letterheads" ORDER BY "id" ASC LIMIT 1`));
+  return mapCompanyRow(fallback[0]!);
+}
+
+export async function createCompany(input: {
+  companyName: string;
+  domain: string;
+  jurisdiction: CompanyJurisdiction;
+  cin?: string;
+  gstin?: string;
+  registeredAddress?: string;
+  signatoryName?: string;
+}): Promise<CompanyLetterhead> {
+  await ensureOpsTables();
+  const db = await getDb();
+  const slugBase = input.domain
+    .replace(/^https?:\/\//i, "")
+    .replace(/\.[a-z]+$/i, "")
+    .replace(/[^a-z0-9]+/gi, "-")
+    .toLowerCase()
+    .slice(0, 18);
+  const id = `${slugBase || "co"}-${crypto.randomBytes(2).toString("hex")}`;
+  const currency: CompanyCurrency = input.jurisdiction === "US" ? "USD" : "INR";
+  const nowIso = new Date().toISOString();
+
+  const record: CompanyLetterhead = {
+    id,
+    domain: input.domain.trim().toLowerCase(),
+    jurisdiction: input.jurisdiction,
+    currency,
+    companyName: input.companyName.trim(),
+    tagline: input.jurisdiction === "US" ? "Delaware C-Corporation" : "Private Limited Company",
+    cin: input.cin?.trim().toUpperCase() || (input.jurisdiction === "US" ? "DE-PENDING" : "U62013KA2026PTC000001"),
+    gstin: input.gstin?.trim().toUpperCase() || (input.jurisdiction === "US" ? "88-0000000" : "29AABCC0000F1Z5"),
+    registeredAddress:
+      input.registeredAddress?.trim() ||
+      (input.jurisdiction === "US" ? "San Francisco, CA, United States" : "Bengaluru, Karnataka, India"),
+    email: `legal@${input.domain.trim().toLowerCase() || "company.com"}`,
+    phone: input.jurisdiction === "US" ? "+1 (415) 000-0000" : "+91 80 0000 0000",
+    website: `https://${input.domain.trim().toLowerCase() || "company.com"}`,
+    logoDataUrl: null,
+    accentColor: input.jurisdiction === "US" ? "#1e3a8a" : "#047857",
+    templateStyle: input.jurisdiction === "US" ? "modern" : "executive",
+    watermarkEnabled: true,
+    watermarkText: input.companyName.trim().toUpperCase().slice(0, 28),
+    watermarkOpacity: 0.06,
+    signatoryName: input.signatoryName?.trim() || "Managing Director",
+    signatoryTitle: input.jurisdiction === "US" ? "Director & CEO" : "Director & Authorized Signatory",
+    footerNote:
+      input.jurisdiction === "US"
+        ? `Delaware C-Corporation · ${input.domain.trim().toLowerCase()}`
+        : `Registered under the Companies Act, 2013 · ${input.domain.trim().toLowerCase()}`,
+    updatedAt: nowIso,
+  };
+
+  await db.execute(sql`
+    INSERT INTO "company_letterheads" (
+      "id", "domain", "jurisdiction", "currency", "company_name", "tagline", "cin", "gstin", "registered_address",
+      "email", "phone", "website", "logo_data_url", "accent_color", "template_style",
+      "watermark_enabled", "watermark_text", "watermark_opacity",
+      "signatory_name", "signatory_title", "footer_note", "updated_at"
+    ) VALUES (
+      ${record.id}, ${record.domain}, ${record.jurisdiction}, ${record.currency}, ${record.companyName},
+      ${record.tagline}, ${record.cin}, ${record.gstin}, ${record.registeredAddress}, ${record.email},
+      ${record.phone}, ${record.website}, ${record.logoDataUrl}, ${record.accentColor}, ${record.templateStyle},
+      ${record.watermarkEnabled}, ${record.watermarkText}, ${record.watermarkOpacity},
+      ${record.signatoryName}, ${record.signatoryTitle}, ${record.footerNote}, ${record.updatedAt}
+    )
+  `);
+
+  return record;
+}
+
+export async function saveLetterhead(
+  input: Partial<CompanyLetterhead>,
+  companyId?: string | null,
+): Promise<CompanyLetterhead> {
+  await ensureOpsTables();
+  const targetId = companyId?.trim() || input.id?.trim() || DEFAULT_COMPANY_ID;
+  const current = await getLetterhead(targetId);
   const next: CompanyLetterhead = {
     ...current,
     ...input,
-    id: "primary",
+    id: current.id,
     updatedAt: new Date().toISOString(),
   };
   const db = await getDb();
   await db.execute(sql`
     UPDATE "company_letterheads" SET
+      "domain" = ${next.domain},
+      "jurisdiction" = ${next.jurisdiction},
+      "currency" = ${next.currency},
       "company_name" = ${next.companyName},
       "tagline" = ${next.tagline},
       "cin" = ${next.cin},
@@ -275,21 +464,30 @@ export async function saveLetterhead(input: Partial<CompanyLetterhead>): Promise
       "logo_data_url" = ${next.logoDataUrl},
       "accent_color" = ${next.accentColor},
       "template_style" = ${next.templateStyle},
+      "watermark_enabled" = ${next.watermarkEnabled},
+      "watermark_text" = ${next.watermarkText},
+      "watermark_opacity" = ${next.watermarkOpacity},
       "signatory_name" = ${next.signatoryName},
       "signatory_title" = ${next.signatoryTitle},
       "footer_note" = ${next.footerNote},
       "updated_at" = ${next.updatedAt}
-    WHERE "id" = 'primary'
+    WHERE "id" = ${next.id}
   `);
   return next;
 }
 
-export async function listOpsDocuments(): Promise<OpsDocumentRecord[]> {
+export async function listOpsDocuments(companyId?: string | null): Promise<OpsDocumentRecord[]> {
   await ensureOpsTables();
   const db = await getDb();
-  const rows = rowsOf(await db.execute(sql`SELECT * FROM "ops_documents" ORDER BY "created_at" DESC LIMIT 100`));
+  const targetId = companyId?.trim() || DEFAULT_COMPANY_ID;
+  const rows = rowsOf(
+    await db.execute(
+      sql`SELECT * FROM "ops_documents" WHERE "company_id" = ${targetId} ORDER BY "created_at" DESC LIMIT 100`,
+    ),
+  );
   return rows.map((r) => ({
     id: String(r.id),
+    companyId: String(r.company_id ?? DEFAULT_COMPANY_ID),
     category: r.category as OpsDocCategory,
     docType: String(r.doc_type),
     title: String(r.title),
@@ -302,6 +500,7 @@ export async function listOpsDocuments(): Promise<OpsDocumentRecord[]> {
 }
 
 export async function createOpsDocument(input: {
+  companyId?: string;
   category: OpsDocCategory;
   docType: string;
   title: string;
@@ -313,6 +512,7 @@ export async function createOpsDocument(input: {
   const db = await getDb();
   const doc: OpsDocumentRecord = {
     id: `doc_${crypto.randomBytes(6).toString("hex")}`,
+    companyId: input.companyId?.trim() || DEFAULT_COMPANY_ID,
     category: input.category,
     docType: input.docType,
     title: input.title,
@@ -323,8 +523,8 @@ export async function createOpsDocument(input: {
     createdAt: new Date().toISOString(),
   };
   await db.execute(sql`
-    INSERT INTO "ops_documents" ("id", "category", "doc_type", "title", "counterparty", "status", "body_text", "created_by", "created_at")
-    VALUES (${doc.id}, ${doc.category}, ${doc.docType}, ${doc.title}, ${doc.counterparty}, ${doc.status}, ${doc.bodyText}, ${doc.createdBy}, ${doc.createdAt})
+    INSERT INTO "ops_documents" ("id", "company_id", "category", "doc_type", "title", "counterparty", "status", "body_text", "created_by", "created_at")
+    VALUES (${doc.id}, ${doc.companyId}, ${doc.category}, ${doc.docType}, ${doc.title}, ${doc.counterparty}, ${doc.status}, ${doc.bodyText}, ${doc.createdBy}, ${doc.createdAt})
   `);
   return doc;
 }
@@ -341,12 +541,18 @@ export async function deleteOpsDocument(id: string): Promise<void> {
   await db.execute(sql`DELETE FROM "ops_documents" WHERE "id" = ${id}`);
 }
 
-export async function listHrEmployees(): Promise<HrEmployeeRecord[]> {
+export async function listHrEmployees(companyId?: string | null): Promise<HrEmployeeRecord[]> {
   await ensureOpsTables();
   const db = await getDb();
-  const rows = rowsOf(await db.execute(sql`SELECT * FROM "hr_employees" ORDER BY "employee_code" ASC`));
+  const targetId = companyId?.trim() || DEFAULT_COMPANY_ID;
+  const rows = rowsOf(
+    await db.execute(
+      sql`SELECT * FROM "hr_employees" WHERE "company_id" = ${targetId} ORDER BY "employee_code" ASC`,
+    ),
+  );
   return rows.map((r) => ({
     id: String(r.id),
+    companyId: String(r.company_id ?? DEFAULT_COMPANY_ID),
     employeeCode: String(r.employee_code),
     fullName: String(r.full_name),
     email: String(r.email),
@@ -360,34 +566,53 @@ export async function listHrEmployees(): Promise<HrEmployeeRecord[]> {
   }));
 }
 
-export async function createHrEmployee(input: Omit<HrEmployeeRecord, "id" | "employeeCode">): Promise<HrEmployeeRecord> {
+export async function createHrEmployee(
+  input: Omit<HrEmployeeRecord, "id" | "employeeCode" | "companyId"> & { companyId?: string },
+): Promise<HrEmployeeRecord> {
   await ensureOpsTables();
   const db = await getDb();
-  const existing = await listHrEmployees();
+  const companyId = input.companyId?.trim() || DEFAULT_COMPANY_ID;
+  const existing = await listHrEmployees(companyId);
   const nextNum = String(existing.length + 1).padStart(3, "0");
+  const prefix = companyId === "vidyuthlabs" ? "VL" : companyId.slice(0, 4).toUpperCase();
   const emp: HrEmployeeRecord = {
     id: `emp_${crypto.randomBytes(5).toString("hex")}`,
-    employeeCode: `MLDS-${nextNum}`,
-    ...input,
+    companyId,
+    employeeCode: `${prefix}-${nextNum}`,
+    fullName: input.fullName,
+    email: input.email,
+    department: input.department,
+    designation: input.designation,
+    portalRole: input.portalRole,
+    annualCtcInr: input.annualCtcInr,
+    esopOptions: input.esopOptions,
+    joiningDate: input.joiningDate,
+    status: input.status,
   };
   await db.execute(sql`
     INSERT INTO "hr_employees" (
-      "id", "employee_code", "full_name", "email", "department", "designation",
+      "id", "company_id", "employee_code", "full_name", "email", "department", "designation",
       "portal_role", "annual_ctc_inr", "esop_options", "joining_date", "status"
     ) VALUES (
-      ${emp.id}, ${emp.employeeCode}, ${emp.fullName}, ${emp.email}, ${emp.department},
+      ${emp.id}, ${emp.companyId}, ${emp.employeeCode}, ${emp.fullName}, ${emp.email}, ${emp.department},
       ${emp.designation}, ${emp.portalRole}, ${emp.annualCtcInr}, ${emp.esopOptions}, ${emp.joiningDate}, ${emp.status}
     )
   `);
   return emp;
 }
 
-export async function listFinanceTransactions(): Promise<FinanceTxRecord[]> {
+export async function listFinanceTransactions(companyId?: string | null): Promise<FinanceTxRecord[]> {
   await ensureOpsTables();
   const db = await getDb();
-  const rows = rowsOf(await db.execute(sql`SELECT * FROM "finance_transactions" ORDER BY "tx_date" DESC, "id" DESC`));
+  const targetId = companyId?.trim() || DEFAULT_COMPANY_ID;
+  const rows = rowsOf(
+    await db.execute(
+      sql`SELECT * FROM "finance_transactions" WHERE "company_id" = ${targetId} ORDER BY "tx_date" DESC, "id" DESC`,
+    ),
+  );
   return rows.map((r) => ({
     id: String(r.id),
+    companyId: String(r.company_id ?? DEFAULT_COMPANY_ID),
     txType: (r.tx_type as "pay_in" | "pay_out") ?? "pay_in",
     category: String(r.category),
     partyName: String(r.party_name),
@@ -403,6 +628,7 @@ export async function listFinanceTransactions(): Promise<FinanceTxRecord[]> {
 }
 
 export async function createFinanceTransaction(input: {
+  companyId?: string;
   txType: "pay_in" | "pay_out";
   category: string;
   partyName: string;
@@ -415,11 +641,13 @@ export async function createFinanceTransaction(input: {
 }): Promise<FinanceTxRecord> {
   await ensureOpsTables();
   const db = await getDb();
+  const companyId = input.companyId?.trim() || DEFAULT_COMPANY_ID;
   const rate = input.txType === "pay_in" ? Math.max(0, Math.min(50, Number(input.commissionRatePct ?? 0))) : 0;
   const commAmt = rate > 0 ? Math.round((input.amountInr * rate) / 100) : 0;
   const commStatus: "none" | "pending" = commAmt > 0 ? "pending" : "none";
   const tx: FinanceTxRecord = {
     id: `tx_${crypto.randomBytes(5).toString("hex")}`,
+    companyId,
     txType: input.txType,
     category: input.category,
     partyName: input.partyName,
@@ -434,10 +662,10 @@ export async function createFinanceTransaction(input: {
   };
   await db.execute(sql`
     INSERT INTO "finance_transactions" (
-      "id", "tx_type", "category", "party_name", "description", "amount_inr",
+      "id", "company_id", "tx_type", "category", "party_name", "description", "amount_inr",
       "commission_rate_pct", "commission_agent", "commission_amount_inr", "commission_status", "tx_date", "reference_no"
     ) VALUES (
-      ${tx.id}, ${tx.txType}, ${tx.category}, ${tx.partyName}, ${tx.description}, ${tx.amountInr},
+      ${tx.id}, ${tx.companyId}, ${tx.txType}, ${tx.category}, ${tx.partyName}, ${tx.description}, ${tx.amountInr},
       ${tx.commissionRatePct}, ${tx.commissionAgent}, ${tx.commissionAmountInr}, ${tx.commissionStatus}, ${tx.txDate}, ${tx.referenceNo}
     )
   `);
@@ -453,8 +681,8 @@ export async function markCommissionPaid(txId: string): Promise<FinanceTxRecord 
 
   await db.execute(sql`UPDATE "finance_transactions" SET "commission_status" = 'paid' WHERE "id" = ${txId}`);
 
-  // Automatically record the commission pay-out in the ledger so Net Profit stays 100% accurate
   return createFinanceTransaction({
+    companyId: String(r.company_id ?? DEFAULT_COMPANY_ID),
     txType: "pay_out",
     category: "Commission",
     partyName: String(r.commission_agent ?? "Partner"),

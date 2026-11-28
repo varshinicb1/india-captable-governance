@@ -6,9 +6,10 @@ export const dynamic = "force-dynamic";
 
 const VALID_ROLES: HrPortalRole[] = ["Founder / Admin", "HR Manager", "CA / CS", "Employee"];
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const employees = await listHrEmployees();
+    const companyId = new URL(req.url).searchParams.get("company");
+    const employees = await listHrEmployees(companyId);
     return NextResponse.json({ employees }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
@@ -50,7 +51,9 @@ export async function POST(req: Request) {
       );
     }
 
+    const companyId = typeof body.companyId === "string" ? body.companyId.trim() : undefined;
     const employee = await createHrEmployee({
+      companyId,
       fullName,
       email,
       department,
