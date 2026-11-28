@@ -11,15 +11,6 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import type { FinanceTxRecord } from "@/lib/ops/store";
 
 export interface FinanceSummary {
@@ -245,38 +236,77 @@ export function FinanceLedger({ initialTransactions, initialSummary }: FinanceLe
       {/* Chart + Pending Commissions Queue */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-7 surface-card rounded-2xl p-5 sm:p-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
               <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
                 Cashflow by Category (INR)
               </h2>
               <p className="text-xs text-[#6f7a74]">Pay-In inflows vs. Pay-Out disbursements across categories</p>
             </div>
+            <div className="flex items-center gap-3 text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#047857]" />
+                Pay-In
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#0f1b16] dark:bg-[#e4e4e7]" />
+                Pay-Out
+              </span>
+            </div>
           </div>
-          <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 560, height: 250 }}>
-              <BarChart data={chartData} margin={{ top: 10, right: 12, left: 4, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#6f7a74" }} axisLine={false} tickLine={false} />
-                <YAxis
-                  tick={{ fontSize: 11, fill: "#6f7a74" }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(v: number) => `₹${Math.round(v / 100000)}L`}
-                />
-                <Tooltip
-                  formatter={(value) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, ""]}
-                  contentStyle={{
-                    borderRadius: 12,
-                    border: "1px solid rgba(15,27,22,0.1)",
-                    fontSize: 12,
-                  }}
-                />
-                <Bar dataKey="payIn" name="Pay-In" fill="#047857" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="payOut" name="Pay-Out" fill="#0f1b16" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+
+          {(() => {
+            const maxVal = Math.max(
+              1,
+              ...chartData.map((d) => Math.max(d.payIn, d.payOut)),
+            );
+            return (
+              <div className="space-y-4">
+                {chartData.map((row) => {
+                  const inPct = Math.round((row.payIn / maxVal) * 100);
+                  const outPct = Math.round((row.payOut / maxVal) * 100);
+                  return (
+                    <div key={row.name} className="space-y-1.5">
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="font-medium text-[#0f1b16] dark:text-[#fafafa]">{row.name}</span>
+                        <span className="font-num text-[11px] text-[#47524d] dark:text-[#a1a1aa]">
+                          {row.payIn > 0 && (
+                            <span className="text-[#047857] dark:text-[#10b981] font-semibold">
+                              +₹{row.payIn.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                          {row.payIn > 0 && row.payOut > 0 && "  ·  "}
+                          {row.payOut > 0 && (
+                            <span className="text-[#0f1b16] dark:text-[#e4e4e7] font-semibold">
+                              −₹{row.payOut.toLocaleString("en-IN")}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        {row.payIn > 0 && (
+                          <div className="h-2.5 w-full rounded-full bg-black/[0.05] dark:bg-white/[0.06] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#047857] transition-all duration-300"
+                              style={{ width: `${Math.max(4, inPct)}%` }}
+                            />
+                          </div>
+                        )}
+                        {row.payOut > 0 && (
+                          <div className="h-2.5 w-full rounded-full bg-black/[0.05] dark:bg-white/[0.06] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#0f1b16] dark:bg-[#a1a1aa] transition-all duration-300"
+                              style={{ width: `${Math.max(4, outPct)}%` }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </section>
 
         <section className="lg:col-span-5 surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
