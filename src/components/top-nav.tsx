@@ -379,7 +379,11 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
         <footer className="no-print border-t border-black/[0.06] dark:border-white/[0.07] mt-16 py-6 px-4 sm:px-8 text-[11px] text-[#71717a]">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>
-              <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">SutraLedger · ML Dynamic Solutions Private Limited</span> · © {new Date().getFullYear()} · Illustrative workspace data.
+              <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">SutraLedger · ML Dynamic Solutions Private Limited</span> · © {new Date().getFullYear()} ·{" "}
+              <Link href="/terms" className="hover:underline">Terms</Link> ·{" "}
+              <Link href="/privacy-policy" className="hover:underline">Privacy</Link> ·{" "}
+              <Link href="/refund-policy" className="hover:underline">Refunds</Link> ·{" "}
+              <Link href="/contact" className="hover:underline">Contact</Link>
             </p>
             <p>Secretarial drafts &amp; MCA checklists (PAS-3, MGT-14, SH-7, SH-4) require qualified CA/CS/legal human review — not legal advice or completed filings.</p>
           </div>
