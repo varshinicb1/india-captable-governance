@@ -145,49 +145,29 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
             })}
           </div>
         </div>
-      </div>
-
-      {/* Executive KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
-            Managed Entities
-          </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#111113] dark:text-[#fafafa]">
-            <KineticInt value={clients.length} />
-          </p>
-          <p className="mt-1.5 text-xs text-[#71717a]">KA · TN · MH · TG jurisdictions</p>
-        </Card>
-
-        <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
-            Aggregate Valuation
-          </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#059669] dark:text-[#10b981]">
-            <KineticInrCompact value={totalValuation} />
-          </p>
-          <p className="mt-1.5 text-xs text-[#71717a]">Seed – Series B · {clients.length} active entities</p>
-        </Card>
-
-        <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
-            Drafts Awaiting Review
-          </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#111113] dark:text-[#fafafa]">
-            <KineticInt value={totalPendingDrafts} />
-          </p>
-          <p className="mt-1.5 text-xs text-[#71717a]">Requires qualified CA/CS sign-off</p>
-        </Card>
-
-        <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#71717a]">
-            Active Data-Room Links
-          </p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#111113] dark:text-[#fafafa]">
-            <KineticInt value={totalActiveLinks} />
-          </p>
-          <p className="mt-1.5 text-xs text-[#71717a]">Watermarked &amp; revocable</p>
-        </Card>
+        {/* Tight Inline Practice Metrics (eliminates duplicate Aggregate Valuation card!) */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-[#6f7a74]">Managed Entities</span>
+            <span className="font-num font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+              <KineticInt value={clients.length} />
+            </span>
+          </div>
+          <span className="text-[#d4d4d8] dark:text-[#3f3f46]">·</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[#6f7a74]">Drafts Awaiting Review</span>
+            <span className="font-num font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+              <KineticInt value={totalPendingDrafts} />
+            </span>
+          </div>
+          <span className="text-[#d4d4d8] dark:text-[#3f3f46]">·</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[#6f7a74]">Active Data-Room Links</span>
+            <span className="font-num font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+              <KineticInt value={totalActiveLinks} />
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Unified Company OS Live Operations Strip */}

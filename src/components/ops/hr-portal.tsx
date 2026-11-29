@@ -9,6 +9,7 @@ import {
   Play,
   Plus,
   ReceiptIndianRupee,
+  Search,
   ShieldCheck,
   Users,
   X,
@@ -35,6 +36,7 @@ export function HrPortal({
 }) {
   const [employees, setEmployees] = useState<HrEmployeeRecord[]>(initialEmployees);
   const [activeRole, setActiveRole] = useState<HrPortalRole>("Founder / Admin");
+  const [searchQuery, setSearchQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [runningPayroll, setRunningPayroll] = useState(false);
@@ -83,9 +85,20 @@ export function HrPortal({
   const canViewAllComp = activeRole !== "Employee";
 
   const visibleEmployees = useMemo(() => {
-    if (activeRole !== "Employee") return employees;
-    return employees.filter((e) => e.portalRole === "Employee").slice(0, 1);
-  }, [employees, activeRole]);
+    const base =
+      activeRole !== "Employee"
+        ? employees
+        : employees.filter((e) => e.portalRole === "Employee").slice(0, 1);
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (e) =>
+        e.fullName.toLowerCase().includes(q) ||
+        e.department.toLowerCase().includes(q) ||
+        e.designation.toLowerCase().includes(q) ||
+        e.employeeCode.toLowerCase().includes(q),
+    );
+  }, [employees, activeRole, searchQuery]);
 
   const totals = useMemo(() => {
     const monthlyGross = visibleEmployees.reduce(
@@ -138,96 +151,79 @@ export function HrPortal({
     }
   };
 
+  const activeRoleMeta = ROLES.find((r) => r.role === activeRole) ?? ROLES[0]!;
+
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-5 space-y-5">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      {/* Compact Command Header + Inline RBAC Persona Switcher */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10b981]">
-            Company OS · Role-Based People &amp; Payroll
-          </p>
           <h1
-            className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa] mt-1"
+            className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
             style={{ fontFamily: "var(--font-serif)" }}
           >
             HR, Payroll &amp; ESOP Portal
           </h1>
-          <p className="text-sm text-[#47524d] dark:text-[#a1a1aa] mt-1 max-w-2xl">
-            Role-based employee directory with automated Indian CTC payroll breakdowns (Basic, HRA, EPF, PT, TDS), ESOP allocations, and 1-click letterhead Offer &amp; Payslip generation.
+          <p className="text-xs text-[#6f7a74] mt-0.5 flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#047857] shrink-0" />
+            <span>
+              <strong className="text-[#0f1b16] dark:text-[#fafafa]">{activeRole}:</strong> {activeRoleMeta.scope}
+            </span>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Compact Inline RBAC Segmented Control */}
+          <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-[11.5px]">
+            {ROLES.map((r) => {
+              const active = activeRole === r.role;
+              return (
+                <button
+                  key={r.role}
+                  type="button"
+                  onClick={() => setActiveRole(r.role)}
+                  className={`rounded-lg px-2.5 py-1 font-medium transition cursor-pointer ${
+                    active
+                      ? "bg-white dark:bg-[#1c1c20] text-[#0f1b16] dark:text-white shadow-2xs"
+                      : "text-[#52525b] dark:text-[#a1a1aa] hover:text-[#0f1b16]"
+                  }`}
+                >
+                  {r.role.replace(" / Admin", "")}
+                </button>
+              );
+            })}
+          </div>
+
           {canAddEmployee ? (
             <>
               <button
                 type="button"
                 onClick={handleRunMonthlyPayroll}
                 disabled={runningPayroll}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] text-[#0f1b16] dark:text-[#fafafa] px-3.5 py-2 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] text-[#0f1b16] dark:text-[#fafafa] px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
               >
                 <Play className="h-3.5 w-3.5 text-[#047857]" />
-                <span>{runningPayroll ? "Posting Payroll…" : "Run Payroll → Finance"}</span>
+                <span>{runningPayroll ? "Posting…" : "Run Payroll"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-4 py-2 text-xs font-semibold shadow-2xs transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Employee</span>
               </button>
             </>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-[#18181b] px-3 py-2 text-[11px] font-medium text-[#6f7a74]">
-              <Lock className="h-3.5 w-3.5" />
-              Read-only in {activeRole} view
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-[#18181b] px-3 py-1.5 text-[11px] font-medium text-[#6f7a74]">
+              <Lock className="h-3 w-3" />
+              Read-only
             </span>
           )}
         </div>
       </div>
-
-      {/* RBAC Role Switcher Strip */}
-      <section className="surface-card rounded-2xl p-4">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#047857]" />
-            <span className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-              Active Portal Role (RBAC Access Preview)
-            </span>
-          </div>
-          <span className="text-[11px] text-[#6f7a74] hidden sm:inline">
-            Switch personas to verify permission &amp; salary privacy boundaries
-          </span>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {ROLES.map((r) => {
-            const active = activeRole === r.role;
-            return (
-              <button
-                key={r.role}
-                type="button"
-                onClick={() => setActiveRole(r.role)}
-                className={`text-left rounded-xl p-3 border transition cursor-pointer ${
-                  active
-                    ? "border-[#047857] bg-[#047857]/[0.06] dark:bg-[#10b981]/[0.12]"
-                    : "border-black/[0.07] dark:border-white/[0.08] hover:border-black/20"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">{r.role}</span>
-                  <span className="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/[0.08] text-[#47524d] dark:text-[#a1a1aa]">
-                    {r.badge}
-                  </span>
-                </div>
-                <p className="text-[10.5px] text-[#6f7a74] mt-1 leading-snug">{r.scope}</p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
 
       {/* Executive Payroll & ESOP KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -280,19 +276,33 @@ export function HrPortal({
 
       {/* Employee Directory & Payroll Breakdown Table */}
       <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#047857]" />
             <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-              {activeRole === "Employee" ? "My Employment & Payroll Record" : "Team Directory & Monthly Payroll Breakdown"}
+              {activeRole === "Employee" ? "My Employment & Payroll Record" : "Team Directory & Payroll Breakdown"}
             </h2>
           </div>
-          <Link
-            href="/studio"
-            className="text-xs font-semibold text-[#047857] dark:text-[#10b981] hover:underline"
-          >
-            Open Document Studio →
-          </Link>
+          <div className="flex items-center gap-3">
+            {activeRole !== "Employee" && (
+              <div className="relative">
+                <Search className="h-3.5 w-3.5 text-[#8c8a84] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter name, dept, ID…"
+                  className="rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] pl-8 pr-3 py-1.5 text-xs w-48"
+                />
+              </div>
+            )}
+            <Link
+              href={`/studio?company=${encodeURIComponent(activeCompany.id)}`}
+              className="text-xs font-semibold text-[#047857] dark:text-[#10b981] hover:underline shrink-0"
+            >
+              Document Studio →
+            </Link>
+          </div>
         </div>
 
         <div className="overflow-x-auto">

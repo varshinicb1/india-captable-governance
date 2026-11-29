@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Percent,
   Plus,
+  Search,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -42,6 +43,7 @@ export function FinanceLedger({
   const [transactions, setTransactions] = useState<FinanceTxRecord[]>(initialTransactions);
   const [summary, setSummary] = useState<FinanceSummary>(initialSummary);
   const [filter, setFilter] = useState<"all" | "pay_in" | "pay_out" | "commissions">("all");
+  const [ledgerSearch, setLedgerSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [settlingId, setSettlingId] = useState<string | null>(null);
@@ -62,13 +64,24 @@ export function FinanceLedger({
   );
 
   const filteredTransactions = useMemo(() => {
-    if (filter === "pay_in") return transactions.filter((t) => t.txType === "pay_in");
-    if (filter === "pay_out") return transactions.filter((t) => t.txType === "pay_out");
-    if (filter === "commissions") {
-      return transactions.filter((t) => t.commissionAmountInr > 0 || t.category === "Commission");
-    }
-    return transactions;
-  }, [transactions, filter]);
+    const base =
+      filter === "pay_in"
+        ? transactions.filter((t) => t.txType === "pay_in")
+        : filter === "pay_out"
+          ? transactions.filter((t) => t.txType === "pay_out")
+          : filter === "commissions"
+            ? transactions.filter((t) => t.commissionAmountInr > 0 || t.category === "Commission")
+            : transactions;
+    const q = ledgerSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (t) =>
+        t.partyName.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.referenceNo.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q),
+    );
+  }, [transactions, filter, ledgerSearch]);
 
   const chartData = useMemo(() => {
     const byCategory = new Map<string, { name: string; payIn: number; payOut: number }>();
@@ -162,30 +175,24 @@ export function FinanceLedger({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-5 space-y-5">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      {/* Compact Command Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10b981]">
-            Company OS · Treasury &amp; Partner Payouts
-          </p>
           <h1
-            className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa] mt-1"
+            className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
             style={{ fontFamily: "var(--font-serif)" }}
           >
-            Pay-In, Pay-Out, Commissions &amp; Profit Ledger
+            Treasury, Commissions &amp; Profit Ledger
           </h1>
-          <p className="text-sm text-[#47524d] dark:text-[#a1a1aa] mt-1 max-w-2xl">
-            Track incoming client revenue, outgoing payroll and operations, sales/partner commissions, and real-time Net Profit in one audited ledger.
-          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-4 py-2 text-xs font-semibold shadow-2xs transition shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-3.5 py-2 text-xs font-semibold shadow-2xs transition shrink-0 cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Record Pay-In / Pay-Out</span>
@@ -393,9 +400,20 @@ export function FinanceLedger({
       <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-            Complete Cashflow &amp; Commission Ledger ({filteredTransactions.length})
+            Cashflow &amp; Commission Ledger ({filteredTransactions.length})
           </h2>
-          <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-1 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 text-[#8c8a84] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={ledgerSearch}
+                onChange={(e) => setLedgerSearch(e.target.value)}
+                placeholder="Search party, ref, category…"
+                className="rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] pl-8 pr-3 py-1.5 text-xs w-48"
+              />
+            </div>
+            <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-xs">
             {(
               [
                 ["all", "All"],
@@ -417,6 +435,7 @@ export function FinanceLedger({
                 {label}
               </button>
             ))}
+            </div>
           </div>
         </div>
 

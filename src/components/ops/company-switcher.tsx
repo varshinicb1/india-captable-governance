@@ -46,7 +46,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
       setDomain("");
       setCin("");
       setGstin("");
-      toast.success(`Added ${data.company.companyName} (${data.company.jurisdiction}) to your Director portfolio.`);
+      toast.success(`Added ${data.company.companyName} (${data.company.jurisdiction}) to your portfolio.`);
       switchCompany(data.company.id);
       router.refresh();
     } catch (err) {
@@ -58,55 +58,43 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
 
   return (
     <>
-      <div className="no-print surface-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 rounded-xl bg-[#047857]/10 text-[#047857] dark:text-[#10b981] flex items-center justify-center shrink-0">
-            <Building2 className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6f7a74]">
-              Director Multi-Entity Switcher ({companies.length} Companies)
-            </p>
-            <p className="text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] truncate">
-              Managing <span className="font-semibold">{activeCompany.companyName}</span> ·{" "}
-              <span className="font-mono text-[#047857] dark:text-[#10b981]">{activeCompany.domain || activeCompany.id}</span>
-            </p>
-          </div>
+      <div className="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.07] dark:border-white/[0.08]">
+        <div className="flex items-center gap-2 text-xs text-[#47524d] dark:text-[#a1a1aa]">
+          <Building2 className="h-3.5 w-3.5 text-[#047857] dark:text-[#10b981] shrink-0" />
+          <span className="font-semibold text-[#0f1b16] dark:text-[#fafafa]">Entity</span>
+          <span className="text-[#d4d4d8] dark:text-[#3f3f46]">·</span>
+          <span className="truncate max-w-[260px] sm:max-w-none">{activeCompany.companyName}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {companies.map((co) => {
-            const active = co.id === activeCompany.id;
-            return (
-              <button
-                key={co.id}
-                type="button"
-                onClick={() => switchCompany(co.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium border transition cursor-pointer ${
-                  active
-                    ? "bg-[#0f1b16] text-white border-[#0f1b16] dark:bg-white dark:text-[#0f1b16] dark:border-white shadow-2xs"
-                    : "bg-white dark:bg-[#18181b] text-[#47524d] dark:text-[#a1a1aa] border-black/[0.08] dark:border-white/[0.1] hover:border-[#047857]"
-                }`}
-              >
-                <span className="text-[11px]">{co.jurisdiction === "US" ? "🇺🇸" : "🇮🇳"}</span>
-                <span>{co.domain || co.companyName}</span>
-                <span
-                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                    active ? "bg-white/15 dark:bg-black/15" : "bg-black/[0.05] dark:bg-white/[0.08]"
+          <div className="inline-flex items-center rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07]">
+            {companies.map((co) => {
+              const active = co.id === activeCompany.id;
+              return (
+                <button
+                  key={co.id}
+                  type="button"
+                  onClick={() => switchCompany(co.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-medium transition cursor-pointer ${
+                    active
+                      ? "bg-white dark:bg-[#1c1c20] text-[#0f1b16] dark:text-white shadow-2xs"
+                      : "text-[#52525b] dark:text-[#a1a1aa] hover:text-[#0f1b16] dark:hover:text-white"
                   }`}
                 >
-                  {co.currency}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{co.jurisdiction === "US" ? "🇺🇸" : "🇮🇳"}</span>
+                  <span>{co.domain || co.companyName}</span>
+                  <span className="text-[10px] font-mono text-[#6f7a74]">{co.currency}</span>
+                </button>
+              );
+            })}
+          </div>
 
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-dashed border-black/[0.2] dark:border-white/[0.2] px-2.5 py-1.5 text-xs font-medium text-[#47524d] dark:text-[#a1a1aa] hover:border-[#047857] hover:text-[#047857] transition cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-[11.5px] font-medium text-[#47524d] dark:text-[#a1a1aa] hover:border-[#047857] hover:text-[#047857] transition cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3 w-3" />
             <span>Add Entity</span>
           </button>
         </div>
