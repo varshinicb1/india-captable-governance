@@ -101,18 +101,14 @@ export function HrPortal({
   }, [employees, activeRole, searchQuery]);
 
   const totals = useMemo(() => {
-    const monthlyGross = visibleEmployees.reduce(
-      (sum, e) => sum + (isUs ? computeUsMonthlyPayroll(e.annualCtcInr) : computeIndianMonthlyPayroll(e.annualCtcInr)).monthlyGross,
-      0,
-    );
-    const monthlyNet = visibleEmployees.reduce(
-      (sum, e) => sum + (isUs ? computeUsMonthlyPayroll(e.annualCtcInr) : computeIndianMonthlyPayroll(e.annualCtcInr)).netPay,
-      0,
+    const monthlyGross = Math.round(
+      visibleEmployees.reduce((sum, e) => sum + e.annualCtcInr, 0) / 12,
     );
     const monthlyStatutory = visibleEmployees.reduce(
       (sum, e) => sum + (isUs ? computeUsMonthlyPayroll(e.annualCtcInr) : computeIndianMonthlyPayroll(e.annualCtcInr)).totalDeductions,
       0,
     );
+    const monthlyNet = Math.max(0, monthlyGross - monthlyStatutory);
     const totalEsops = visibleEmployees.reduce((sum, e) => sum + e.esopOptions, 0);
     return { monthlyGross, monthlyNet, monthlyStatutory, totalEsops };
   }, [visibleEmployees, isUs]);
@@ -314,7 +310,7 @@ export function HrPortal({
                 <th className="py-2.5 px-3 text-right font-semibold">Monthly Net</th>
                 <th className="py-2.5 px-3 text-right font-semibold">PF + PT + TDS</th>
                 <th className="py-2.5 px-3 text-right font-semibold">ESOPs</th>
-                <th className="py-2.5 pl-3 text-right font-semibold">1-Click Docs</th>
+                <th className="py-2.5 pl-3 text-right font-semibold">Documents</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">

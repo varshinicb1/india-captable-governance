@@ -5,7 +5,6 @@ import {
   listHrEmployees,
   listOpsDocuments,
 } from "@/lib/ops/store";
-import { computeIndianMonthlyPayroll } from "@/lib/ops/templates";
 import { FirmDashboard, type CompanyOsOverview } from "@/components/firm-dashboard";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +18,8 @@ export default async function HomePage() {
     listFinanceTransactions(),
   ]);
 
-  const monthlyGrossPayroll = employees.reduce(
-    (sum, e) => sum + computeIndianMonthlyPayroll(e.annualCtcInr).monthlyGross,
-    0,
+  const monthlyGrossPayroll = Math.round(
+    employees.reduce((sum, e) => sum + e.annualCtcInr, 0) / 12,
   );
   const totalPayIn = transactions.filter((t) => t.txType === "pay_in").reduce((s, t) => s + t.amountInr, 0);
   const totalPayOut = transactions.filter((t) => t.txType === "pay_out").reduce((s, t) => s + t.amountInr, 0);

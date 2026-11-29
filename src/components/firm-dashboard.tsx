@@ -316,7 +316,12 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#52525b] dark:text-[#a1a1aa] leading-relaxed">{c.startup.summary.replace(/^Synthetic\s+/i, "")}</p>
+                  <p className="text-xs text-[#52525b] dark:text-[#a1a1aa] leading-relaxed">
+                    {(() => {
+                      const cleaned = c.startup.summary.replace(/^Synthetic\s+/i, "");
+                      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+                    })()}
+                  </p>
 
                   {/* Mini Stacked SVG Ownership Bar */}
                   <div className="rounded-xl bg-[#f5f5f7]/80 dark:bg-[#18181b] border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">

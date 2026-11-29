@@ -319,6 +319,55 @@ async function runEnsureOpsTables(): Promise<void> {
       ON CONFLICT ("id") DO NOTHING
     `);
   }
+
+  // Seed executed starter documents for both companies (idempotent)
+  const seedDocs = [
+    [
+      "doc_seed_in_1",
+      "mldynamic",
+      "cs",
+      "cs-board-allotment",
+      "Board Resolution — Share Allotment (PAS-3) — Peak India Seed Fund I",
+      "Peak India Seed Fund I",
+      "signed",
+      "CERTIFIED TRUE COPY OF THE RESOLUTION PASSED AT THE MEETING OF THE BOARD OF DIRECTORS OF ML DYNAMIC SOLUTIONS PRIVATE LIMITED\n\nRESOLVED THAT pursuant to Sections 42 and 62(1)(c) of the Companies Act, 2013, the Board hereby approves the allotment of 10,000 shares at ₹1,250 per share (aggregating to ₹1,25,00,000) to Peak India Seed Fund I, and authorizes filing of e-Form PAS-3 and issuance of Form SH-1 certificates.",
+      "Company Secretary",
+      "2026-11-12T10:30:00.000Z",
+    ],
+    [
+      "doc_seed_in_2",
+      "mldynamic",
+      "hr",
+      "hr-offer-letter",
+      "Employment Offer & Appointment Letter (India) — Rohan Kulkarni",
+      "Rohan Kulkarni",
+      "signed",
+      "OFFER OF EMPLOYMENT & APPOINTMENT — SENIOR FULL-STACK ENGINEER\n\nAnnual CTC: ₹22,00,000 · ESOP Grant: 18,000 options (4-year vesting, 1-year cliff) · Full IP assignment to ML Dynamic Solutions Private Limited.",
+      "Head of People Operations",
+      "2026-11-15T09:00:00.000Z",
+    ],
+    [
+      "doc_seed_us_1",
+      "vidyuthlabs",
+      "cs",
+      "cs-us-board-consent",
+      "Unanimous Written Consent of Board (Delaware DGCL) — 409A & Option Grants",
+      "Vidyuth Labs Board of Directors",
+      "signed",
+      "ACTION BY UNANIMOUS WRITTEN CONSENT OF THE BOARD OF DIRECTORS OF VIDYUTH LABS, INC.\n\nPursuant to DGCL §141(f), the Board adopts the independent IRC Section 409A Fair Market Value ($0.42/share) and approves the grant of 125,000 ISOs to Elena Vance.",
+      "Chief Executive Officer",
+      "2026-11-14T16:00:00.000Z",
+    ],
+  ] as const;
+
+  for (const d of seedDocs) {
+    await db.execute(sql`
+      INSERT INTO "ops_documents" (
+        "id", "company_id", "category", "doc_type", "title", "counterparty", "status", "body_text", "created_by", "created_at"
+      ) VALUES (${d[0]}, ${d[1]}, ${d[2]}, ${d[3]}, ${d[4]}, ${d[5]}, ${d[6]}, ${d[7]}, ${d[8]}, ${d[9]})
+      ON CONFLICT ("id") DO NOTHING
+    `);
+  }
 }
 
 function mapCompanyRow(row: Record<string, unknown>): CompanyLetterhead {

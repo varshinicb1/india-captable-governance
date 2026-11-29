@@ -415,7 +415,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                 </button>
               </div>
               <span className="text-[10.5px] font-mono text-[#6f7a74]">
-                {letterhead.jurisdiction === "US" ? "US US Letter" : "IN A4"}
+                {letterhead.jurisdiction === "US" ? "US Letter" : "A4"}
               </span>
             </div>
 
