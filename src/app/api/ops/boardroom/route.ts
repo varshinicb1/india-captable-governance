@@ -1,0 +1,94 @@
+import { NextResponse } from "next/server";
+import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
+import {
+  createBoardMeeting,
+  listBoardMeetings,
+  updateBoardMeetingStatus,
+  type OpsBoardMeetingRecord,
+} from "@/lib/ops/extended-store";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  try {
+    const companyId = new URL(req.url).searchParams.get("company");
+    const meetings = await listBoardMeetings(companyId);
+    return NextResponse.json({ meetings }, { headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to load board meetings" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function POST(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const meetingTitle = typeof body.meetingTitle === "string" ? body.meetingTitle.trim() : "";
+    if (meetingTitle.length < 3) {
+      return NextResponse.json({ error: "Meeting or resolution title is required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
+    }
+    const meeting = await createBoardMeeting({
+      companyId: typeof body.companyId === "string" ? body.companyId : undefined,
+      meetingTitle,
+      meetingType:
+        body.meetingType === "Written Consent" || body.meetingType === "AGM / Stockholder"
+          ? body.meetingType
+          : "Board Meeting",
+      meetingDate: typeof body.meetingDate === "string" ? body.meetingDate : new Date().toISOString().slice(0, 10),
+      agendaSummary: typeof body.agendaSummary === "string" ? body.agendaSummary : "",
+      quorumStatus: typeof body.quorumStatus === "string" ? body.quorumStatus : "Quorum Confirmed",
+    });
+
+    await appendAuditEntry({
+      actor: "Company Secretary",
+      action: "BOARD_MEETING_CONVENED",
+      resourceType: "ops_board_meeting",
+      resourceId: meeting.id,
+      summary: `Convened ${meeting.meetingType}: ${meeting.meetingTitle}`,
+      metadata: { companyId: meeting.companyId, date: meeting.meetingDate },
+    }).catch(() => {});
+
+    const meetings = await listBoardMeetings(meeting.companyId);
+    return NextResponse.json({ meeting, meetings }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to convene meeting" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}
+
+export async function PATCH(req: Request) {
+  const guard = enforceBillingMutationGuard(req);
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
+  }
+  try {
+    const body = (await req.json()) as { id?: string; status?: OpsBoardMeetingRecord["status"] };
+    if (!body.id || !body.status) {
+      return NextResponse.json({ error: "Valid meeting id and status required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
+    }
+    await updateBoardMeetingStatus(body.id, body.status);
+    await appendAuditEntry({
+      actor: "Company Secretary",
+      action: "BOARD_MINUTES_UPDATED",
+      resourceType: "ops_board_meeting",
+      resourceId: body.id,
+      summary: `Updated board meeting ${body.id} status to ${body.status}`,
+      metadata: { id: body.id, status: body.status },
+    }).catch(() => {});
+    return NextResponse.json({ ok: true, id: body.id, status: body.status }, { headers: BILLING_NO_STORE_HEADERS });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to update meeting" },
+      { status: 500, headers: BILLING_NO_STORE_HEADERS },
+    );
+  }
+}

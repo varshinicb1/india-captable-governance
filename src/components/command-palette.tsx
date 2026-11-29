@@ -76,9 +76,13 @@ export function CommandPalette({
     };
 
     const list: CommandItem[] = [
-      { id: "os-letterhead", group: "Company OS", label: "Official Corporate Letterhead Studio", hint: "Upload logo, CIN/GSTIN & save letterhead for all docs", icon: "letterhead", run: () => go("/letterhead") },
-      { id: "os-studio", group: "Company OS", label: "HR, CS & Legal Document Studio", hint: "Offer Letters, Payslips, PAS-3, NDA, MoU & SHA-256 e-Sign", icon: "studio", run: () => go("/studio") },
-      { id: "os-hr", group: "Company OS", label: "Role-Based HR & Payroll Portal", hint: "RBAC directory, Indian CTC payroll & 1-click Payroll → Finance", icon: "hr", run: () => go("/hr") },
+      { id: "os-letterhead", group: "Company OS", label: "Official Corporate Letterhead & Watermark Studio", hint: "Upload logo, watermark, CIN/GSTIN or DE File #/EIN", icon: "letterhead", run: () => go("/letterhead") },
+      { id: "os-studio", group: "Company OS", label: "HR, CS & Legal Document Studio (22 Templates)", hint: "India & US Offer Letters, PAS-3, DGCL §141(f), IRS 83(b), NDA, MoU", icon: "studio", run: () => go("/studio") },
+      { id: "os-boardroom", group: "Company OS", label: "Boardroom, Resolutions & Minute Book", hint: "Convene Board Meetings, Written Consents & sign minutes", icon: "studio", run: () => go("/boardroom") },
+      { id: "os-calendar", group: "Company OS", label: "India & US Statutory Compliance Calendar", hint: "TDS, GST, EPF, ROC, POSH, IRS 83(b), Delaware Franchise Tax", icon: "compliance", run: () => go("/calendar") },
+      { id: "os-hr", group: "Company OS", label: "Role-Based HR & Payroll Portal", hint: "RBAC directory, India/US payroll & 1-click Payroll → Finance", icon: "hr", run: () => go("/hr") },
+      { id: "os-contractors", group: "Company OS", label: "Contractors, Vendors & IP Compliance", hint: "India 194J/194C & US W-9/1099-NEC + PIIA tracking", icon: "hr", run: () => go("/contractors") },
+      { id: "os-invoices", group: "Company OS", label: "India GST & US Client Invoicing (AR)", hint: "Watermarked invoices with 1-click Mark Paid → Finance", icon: "finance", run: () => go("/invoices") },
       { id: "os-finance", group: "Company OS", label: "Pay-In, Pay-Out, Commissions & Profit Ledger", hint: "Revenue, payroll payouts, partner commissions & Net Profit", icon: "finance", run: () => go("/finance") },
       { id: "os-quick-mou", group: "Quick Actions", label: "Draft Partner Commission MoU on Letterhead", hint: "Opens Legal Agreements Agent pre-selected to MoU", icon: "studio", run: () => go("/studio?template=legal-mou") },
       { id: "os-quick-pas3", group: "Quick Actions", label: "Draft PAS-3 Share Allotment Board Resolution", hint: "Opens Company Secretary Agent on official letterhead", icon: "studio", run: () => go("/studio?template=cs-board-allotment") },

@@ -6,16 +6,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
+  BriefcaseBusiness,
   Building2,
+  CalendarClock,
   Compass,
   CreditCard,
   FileCheck2,
   FileSignature,
+  Landmark,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
   Moon,
+  ReceiptText,
   Search,
   ShieldCheck,
   Stamp,
@@ -104,7 +108,11 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
     if (pathname === "/audit") return { section: "Governance", page: "SHA-256 Audit Ledger" };
     if (pathname === "/letterhead") return { section: "Company OS", page: "Letterhead Studio" };
     if (pathname === "/studio") return { section: "Company OS", page: "HR · CS · Legal Studio" };
+    if (pathname === "/boardroom") return { section: "Company OS", page: "Boardroom & Minute Book" };
+    if (pathname === "/calendar") return { section: "Company OS", page: "Statutory Calendar" };
     if (pathname === "/hr") return { section: "Company OS", page: "HR & Payroll Portal" };
+    if (pathname === "/contractors") return { section: "Company OS", page: "Contractors & Vendors" };
+    if (pathname === "/invoices") return { section: "Company OS", page: "Invoicing & AR" };
     if (pathname === "/finance") return { section: "Company OS", page: "Finance & Commissions" };
     if (pathname === "/auth") return { section: "Account", page: "Sign In" };
     if (pathname.startsWith("/founder/") && activeStartup) {
@@ -220,11 +228,15 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
 
         <div className="space-y-1">
           <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-2">
-            Company OS
+            Company OS (IN · US)
           </p>
           {renderSidebarNavLink("/letterhead", "Letterhead Studio", Stamp, pathname === "/letterhead")}
           {renderSidebarNavLink("/studio", "HR · CS · Legal", FileSignature, pathname === "/studio")}
+          {renderSidebarNavLink("/boardroom", "Boardroom", Landmark, pathname === "/boardroom")}
+          {renderSidebarNavLink("/calendar", "Statutory Calendar", CalendarClock, pathname === "/calendar")}
           {renderSidebarNavLink("/hr", "HR & Payroll", Users, pathname === "/hr")}
+          {renderSidebarNavLink("/contractors", "Contractors", BriefcaseBusiness, pathname === "/contractors")}
+          {renderSidebarNavLink("/invoices", "Invoicing & AR", ReceiptText, pathname === "/invoices")}
           {renderSidebarNavLink("/finance", "Finance & Profit", TrendingUp, pathname === "/finance")}
         </div>
 

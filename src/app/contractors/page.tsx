@@ -1,0 +1,37 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { listContractors } from "@/lib/ops/extended-store";
+import { ContractorsHub } from "@/components/ops/contractors-hub";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Contractors, Vendors & IP Compliance — SutraLedger OS",
+  description:
+    "Manage India 194J/194C & US W-9/1099-NEC contractors, PIIA work-for-hire IP status, and 1-click payouts into Finance.",
+};
+
+export default async function ContractorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ company?: string }>;
+}) {
+  const { company } = await searchParams;
+  const [activeCompany, companies, contractors] = await Promise.all([
+    getLetterhead(company),
+    listCompanies(),
+    listContractors(company),
+  ]);
+
+  return (
+    <Suspense fallback={<div className="p-8 text-xs text-[#6f7a74]">Loading Contractors Hub…</div>}>
+      <ContractorsHub
+        key={activeCompany.id}
+        activeCompany={activeCompany}
+        companies={companies}
+        initialContractors={contractors}
+      />
+    </Suspense>
+  );
+}
