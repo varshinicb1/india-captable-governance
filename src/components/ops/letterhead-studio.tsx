@@ -119,7 +119,6 @@ export function LetterheadStudio({
           </p>
           <h1
             className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa] mt-1"
-            style={{ fontFamily: "var(--font-serif)" }}
           >
             Official Corporate Letterhead Studio
           </h1>
@@ -131,7 +130,7 @@ export function LetterheadStudio({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3.5 py-2 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] dark:hover:bg-white/[0.06] transition cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3.5 py-2 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] dark:hover:bg-white/[0.06] transition cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Test Print / PDF</span>
@@ -140,7 +139,7 @@ export function LetterheadStudio({
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white px-4 py-2 text-xs font-semibold shadow-2xs transition cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 disabled:opacity-60 text-white px-4 py-2 text-xs font-semibold shadow-2xs transition cursor-pointer"
           >
             <Check className="h-3.5 w-3.5" />
             <span>{saving ? "Saving…" : "Finalize & Save Letterhead"}</span>
@@ -151,7 +150,7 @@ export function LetterheadStudio({
       {/* Main Split Workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left Controls */}
-        <section className="no-print xl:col-span-5 surface-card rounded-2xl p-5 sm:p-6 space-y-6">
+        <section className="no-print xl:col-span-5 surface-card rounded-lg p-5 sm:p-6 space-y-6">
           {/* Quick Design Direction Presets */}
           <div>
             <div className="flex items-center justify-between mb-2.5">
@@ -167,21 +166,21 @@ export function LetterheadStudio({
               <button
                 type="button"
                 onClick={() => applyDesignIdea("fintech")}
-                className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#f8f7f4] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-[#0f1b16] dark:text-[#fafafa] hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#f8f7f4] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-[#0f1b16] dark:text-[#fafafa] hover:border-[#047857] transition cursor-pointer"
               >
                 Mercury Editorial
               </button>
               <button
                 type="button"
                 onClick={() => applyDesignIdea("legal")}
-                className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#f8f7f4] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-[#0f1b16] dark:text-[#fafafa] hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#f8f7f4] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-[#0f1b16] dark:text-[#fafafa] hover:border-[#047857] transition cursor-pointer"
               >
                 Boardroom CS
               </button>
               <button
                 type="button"
                 onClick={() => applyDesignIdea("saas")}
-                className="rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-[#f8f7f4] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-[#0f1b16] dark:text-[#fafafa] hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-black/[0.08] dark:border-white/[0.08] bg-[#f8f7f4] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-[#0f1b16] dark:text-[#fafafa] hover:border-[#047857] transition cursor-pointer"
               >
                 Modern Obsidian
               </button>
@@ -194,7 +193,7 @@ export function LetterheadStudio({
               Company Logo (PNG, JPG, or SVG)
             </label>
             <div className="flex items-center gap-3">
-              <label className="flex-1 flex items-center justify-center gap-2 rounded-xl border border-dashed border-black/[0.18] dark:border-white/[0.18] bg-[#f8f7f4] dark:bg-white/[0.02] px-4 py-2.5 text-xs font-medium text-[#47524d] dark:text-[#a1a1aa] hover:border-[#047857] hover:text-[#0f1b16] dark:hover:text-white transition cursor-pointer">
+              <label className="flex-1 flex items-center justify-center gap-2 rounded-md border border-dashed border-black/[0.18] dark:border-white/[0.18] bg-[#f8f7f4] dark:bg-white/[0.02] px-4 py-2.5 text-xs font-medium text-[#47524d] dark:text-[#a1a1aa] hover:border-[#047857] hover:text-[#0f1b16] dark:hover:text-white transition cursor-pointer">
                 <Upload className="h-3.5 w-3.5" />
                 <span>{form.logoDataUrl ? "Replace Logo Image" : "Upload Logo (max 300 KB)"}</span>
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleLogoUpload} className="hidden" />
@@ -204,7 +203,7 @@ export function LetterheadStudio({
                   type="button"
                   onClick={() => update("logoDataUrl", null)}
                   title="Remove logo"
-                  className="rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
+                  className="rounded-md border border-black/[0.08] dark:border-white/[0.1] p-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -225,7 +224,7 @@ export function LetterheadStudio({
                     key={opt.id}
                     type="button"
                     onClick={() => update("templateStyle", opt.id)}
-                    className={`text-left rounded-xl p-3 border transition cursor-pointer ${
+                    className={`text-left rounded-md p-3 border transition cursor-pointer ${
                       active
                         ? "border-[#047857] bg-[#047857]/[0.06] dark:bg-[#10b981]/[0.12]"
                         : "border-black/[0.08] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20"
@@ -298,7 +297,7 @@ export function LetterheadStudio({
                     value={form.watermarkText}
                     onChange={(e) => update("watermarkText", e.target.value)}
                     placeholder="CONFIDENTIAL / COMPANY NAME"
-                    className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs"
+                    className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs"
                   />
                 </div>
                 <div>
@@ -328,7 +327,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.companyName}
                 onChange={(e) => update("companyName", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div className="sm:col-span-2">
@@ -339,7 +338,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.tagline}
                 onChange={(e) => update("tagline", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div>
@@ -350,7 +349,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.cin}
                 onChange={(e) => update("cin", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div>
@@ -361,7 +360,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.gstin}
                 onChange={(e) => update("gstin", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div className="sm:col-span-2">
@@ -372,7 +371,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.registeredAddress}
                 onChange={(e) => update("registeredAddress", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div>
@@ -383,7 +382,7 @@ export function LetterheadStudio({
                 type="email"
                 value={form.email}
                 onChange={(e) => update("email", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div>
@@ -394,7 +393,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.phone}
                 onChange={(e) => update("phone", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div>
@@ -405,7 +404,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.signatoryName}
                 onChange={(e) => update("signatoryName", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div>
@@ -416,7 +415,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.signatoryTitle}
                 onChange={(e) => update("signatoryTitle", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
             <div className="sm:col-span-2">
@@ -427,7 +426,7 @@ export function LetterheadStudio({
                 type="text"
                 value={form.footerNote}
                 onChange={(e) => update("footerNote", e.target.value)}
-                className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
               />
             </div>
           </div>
@@ -444,7 +443,7 @@ export function LetterheadStudio({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="rounded-xl bg-[#0f1b16] dark:bg-white text-white dark:text-[#0f1b16] px-4 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+              className="rounded-md bg-[#0f1b16] dark:bg-white text-white dark:text-[#0f1b16] px-4 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
             >
               {saving ? "Saving…" : "Save Letterhead"}
             </button>

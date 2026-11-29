@@ -54,7 +54,6 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
         <div>
           <h1
             className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
-            style={{ fontFamily: "var(--font-serif)" }}
           >
             {isUs ? "US Federal & Delaware Compliance Calendar" : "India Statutory Compliance Calendar"}
           </h1>
@@ -65,7 +64,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-xs shrink-0">
+        <div className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-xs shrink-0">
           {(
             [
               ["all", `All (${deadlines.length})`],
@@ -91,23 +90,23 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="surface-card rounded-2xl p-4">
+      <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Action Required (Due Soon)</p>
           <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-1.5">{counts.dueSoon}</p>
         </div>
-        <div className="surface-card rounded-2xl p-4">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Upcoming Scheduled</p>
           <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-1.5">{counts.upcoming}</p>
         </div>
-        <div className="surface-card rounded-2xl p-4">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Filed &amp; Audited</p>
           <p className="text-2xl font-semibold font-num text-[#047857] dark:text-[#10b981] mt-1.5">{counts.filed}</p>
         </div>
       </div>
 
       {/* Deadlines Table */}
-      <section className="surface-card rounded-2xl p-5 space-y-3">
+      <section className="surface-card rounded-lg p-5 space-y-3">
         <div className="flex items-center gap-2">
           <CalendarClock className="h-4 w-4 text-[#047857]" />
           <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
@@ -155,9 +154,9 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                       <button
                         type="button"
                         onClick={() => handleMarkFiled(item.id)}
-                        className="rounded-lg bg-[#047857] hover:bg-[#065f46] text-white px-3 py-1 text-[11px] font-semibold cursor-pointer"
+                        className="rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] dark:hover:bg-white/[0.06] text-[#09090b] dark:text-[#fafafa] px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
                       >
-                        Mark Filed
+                        Mark filed
                       </button>
                     )}
                   </td>

@@ -77,41 +77,31 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
-      {/* Private-Banking / Carta Practice Header */}
-      <div className="flex flex-col gap-6 border-b border-black/[0.07] dark:border-white/[0.08] pb-7">
+      {/* Institutional Practice Header */}
+      <div className="flex flex-col gap-5 border-b border-[#e4e4e7] dark:border-white/[0.08] pb-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10b981]">
-              Multi-Client CA / CS Practice · {firm?.city ?? "Bengaluru · Mumbai"}
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#71717a]">
+              Practice Overview · {firm?.city ?? "Bengaluru · San Francisco"}
             </p>
-            <h1
-              className="text-3xl sm:text-[40px] font-medium tracking-[-0.025em] leading-[1.08] text-[#0f1b16] dark:text-[#fafafa]"
-              style={{ fontFamily: "var(--font-serif)" }}
-            >
-              {firm?.name?.replace(" (Synthetic Demo)", "") ?? "Mehta & Kulkarni CA/CS Associates"}
+            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[#09090b] dark:text-[#fafafa]">
+              {firm?.name?.replace(" (Synthetic Demo)", "") ?? "ML Dynamic Solutions"}
             </h1>
-            <p className="text-[13.5px] text-[#47524d] dark:text-[#a1a1aa] max-w-2xl leading-relaxed">
-              Cap-table ledgers, CCPS/CCD/iSAFE dilution modeling, exit waterfalls, Companies Act secretarial drafts, and watermarked diligence rooms.
-            </p>
           </div>
-          <div className="flex items-baseline gap-2 sm:text-right shrink-0">
-            <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
-                Aggregate Valuation
-              </p>
-              <p className="font-num text-3xl sm:text-[34px] font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]">
-                <KineticInrCompact value={totalValuation} />
-              </p>
-            </div>
+          <div className="sm:text-right shrink-0">
+            <p className="text-[11px] font-medium text-[#71717a]">Aggregate Valuation</p>
+            <p className="font-num text-2xl sm:text-[30px] font-semibold tracking-tight text-[#09090b] dark:text-[#fafafa]">
+              <KineticInrCompact value={totalValuation} />
+            </p>
           </div>
         </div>
 
-        {/* Institutional Portfolio Valuation Allocation Bar */}
-        <div className="space-y-2.5">
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.06] gap-[2px]">
+        {/* Portfolio Valuation Allocation Bar */}
+        <div className="space-y-2">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#f4f4f5] dark:bg-white/[0.06] gap-[2px]">
             {clients.map((c, idx) => {
               const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
-              const palette = ["#047857", "#0f1b16", "#b45309", "#0369a1", "#6d7f76"];
+              const palette = ["#18181b", "#047857", "#3f3f46", "#0369a1", "#71717a"];
               const color = palette[idx % palette.length];
               return (
                 <Link
@@ -124,146 +114,135 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11.5px] text-[#47524d] dark:text-[#a1a1aa]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11.5px] text-[#52525b] dark:text-[#a1a1aa]">
             {clients.map((c, idx) => {
               const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
-              const palette = ["#047857", "#0f1b16", "#b45309", "#0369a1", "#6d7f76"];
+              const palette = ["#18181b", "#047857", "#3f3f46", "#0369a1", "#71717a"];
               const color = palette[idx % palette.length];
               const shortName = c.startup.name.replace(/\s+Pvt\s+Ltd$/i, "").replace(/\s+(Solutions|Technologies|Analytics|Systems)$/i, "");
               return (
                 <Link
                   key={c.startup.id}
                   href={`/startups/${c.startup.slug}`}
-                  className="inline-flex items-center gap-1.5 hover:text-[#0f1b16] dark:hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 hover:text-[#09090b] dark:hover:text-white transition-colors"
                 >
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                   <span className="font-medium">{shortName}</span>
-                  <span className="font-num text-[#6f7a74]">{fmtInrCompact(c.startup.latestValuationInr)}</span>
-                  <span className="font-num text-[10.5px] text-[#6f7a74]/80">({pct.toFixed(0)}%)</span>
+                  <span className="font-num text-[#71717a]">{fmtInrCompact(c.startup.latestValuationInr)}</span>
+                  <span className="font-num text-[10.5px] text-[#a1a1aa]">({pct.toFixed(0)}%)</span>
                 </Link>
               );
             })}
           </div>
         </div>
-        {/* Tight Inline Practice Metrics (eliminates duplicate Aggregate Valuation card!) */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-xs">
+
+        {/* Inline Practice Metrics */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 border-t border-[#f4f4f5] dark:border-white/[0.06] text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-[#6f7a74]">Managed Entities</span>
-            <span className="font-num font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+            <span className="text-[#71717a]">Managed Entities</span>
+            <span className="font-num font-semibold text-[#09090b] dark:text-[#fafafa]">
               <KineticInt value={clients.length} />
             </span>
           </div>
-          <span className="text-[#d4d4d8] dark:text-[#3f3f46]">·</span>
+          <span className="text-[#e4e4e7] dark:text-[#3f3f46]">/</span>
           <div className="flex items-center gap-2">
-            <span className="text-[#6f7a74]">Drafts Awaiting Review</span>
-            <span className="font-num font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+            <span className="text-[#71717a]">Pending Drafts</span>
+            <span className="font-num font-semibold text-[#09090b] dark:text-[#fafafa]">
               <KineticInt value={totalPendingDrafts} />
             </span>
           </div>
-          <span className="text-[#d4d4d8] dark:text-[#3f3f46]">·</span>
+          <span className="text-[#e4e4e7] dark:text-[#3f3f46]">/</span>
           <div className="flex items-center gap-2">
-            <span className="text-[#6f7a74]">Active Data-Room Links</span>
-            <span className="font-num font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+            <span className="text-[#71717a]">Data-Room Links</span>
+            <span className="font-num font-semibold text-[#09090b] dark:text-[#fafafa]">
               <KineticInt value={totalActiveLinks} />
             </span>
           </div>
         </div>
       </div>
 
-      {/* Unified Company OS Live Operations Strip */}
+      {/* Unified Company OS Strip */}
       {companyOs && (
-        <section className="space-y-3">
+        <section className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10b981]">
-              Company OS · Unified HR, CS, Legal &amp; Treasury Hub
-            </p>
-            <span className="text-[11px] text-[#6f7a74] hidden sm:inline">
-              Connected to SHA-256 Audit Ledger
-            </span>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#71717a]">
+              Company Operations
+            </h2>
+            <Link href="/audit" className="text-[11.5px] font-medium text-[#52525b] hover:text-[#09090b] transition">
+              Audit Ledger →
+            </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
             <Link
               href="/letterhead"
-              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-                  <Stamp className="h-3.5 w-3.5 text-[#047857]" />
-                  Letterhead Studio
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#71717a]">
+                  <Stamp className="h-3.5 w-3.5" />
+                  Letterhead
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
               </div>
-              <div>
-                <p className="text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] truncate">
-                  {companyOs.companyName}
-                </p>
-                <p className="text-[11px] text-[#6f7a74] capitalize mt-0.5">
-                  {companyOs.letterheadStyle} style · Auto-stamped
-                </p>
-              </div>
+              <p className="text-sm font-semibold text-[#09090b] dark:text-[#fafafa] truncate">
+                {companyOs.companyName}
+              </p>
+              <p className="text-[11px] text-[#71717a] capitalize">
+                {companyOs.letterheadStyle} · Watermarked
+              </p>
             </Link>
 
             <Link
               href="/studio"
-              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-                  <FileSignature className="h-3.5 w-3.5 text-[#047857]" />
-                  HR · CS · Legal Vault
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#71717a]">
+                  <FileSignature className="h-3.5 w-3.5" />
+                  Document Vault
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
               </div>
-              <div>
-                <p className="text-sm font-semibold font-num text-[#0f1b16] dark:text-[#fafafa]">
-                  {companyOs.vaultDocCount} Archived · {companyOs.signedDocCount} Signed
-                </p>
-                <p className="text-[11px] text-[#6f7a74] mt-0.5">
-                  10 templates · SHA-256 e-Sign seal
-                </p>
-              </div>
+              <p className="text-sm font-semibold font-num text-[#09090b] dark:text-[#fafafa]">
+                {companyOs.vaultDocCount} Archived · {companyOs.signedDocCount} Signed
+              </p>
+              <p className="text-[11px] text-[#71717a]">22 IN &amp; US templates</p>
             </Link>
 
             <Link
               href="/hr"
-              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-                  <Users className="h-3.5 w-3.5 text-[#047857]" />
-                  HR &amp; Payroll Portal
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#71717a]">
+                  <Users className="h-3.5 w-3.5" />
+                  Payroll &amp; People
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
               </div>
-              <div>
-                <p className="text-sm font-semibold font-num text-[#0f1b16] dark:text-[#fafafa]">
-                  {companyOs.employeeCount} Active · ₹{companyOs.monthlyGrossPayroll.toLocaleString("en-IN")}/mo
-                </p>
-                <p className="text-[11px] text-[#6f7a74] mt-0.5">
-                  RBAC roles · 1-click Payroll → Finance
-                </p>
-              </div>
+              <p className="text-sm font-semibold font-num text-[#09090b] dark:text-[#fafafa]">
+                ₹{companyOs.monthlyGrossPayroll.toLocaleString("en-IN")}/mo
+              </p>
+              <p className="text-[11px] text-[#71717a]">{companyOs.employeeCount} active employees</p>
             </Link>
 
             <Link
               href="/finance"
-              className="surface-card rounded-2xl p-4 hover:border-[#047857] transition group flex flex-col justify-between gap-2"
+              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
-                  <TrendingUp className="h-3.5 w-3.5 text-[#047857]" />
-                  Finance &amp; Commissions
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#71717a]">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  Net Profit
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#6f7a74] group-hover:text-[#047857] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
               </div>
-              <div>
-                <p className="text-sm font-semibold font-num text-[#047857] dark:text-[#10b981]">
-                  ₹{companyOs.netProfitInr.toLocaleString("en-IN")} Net Profit
-                </p>
-                <p className="text-[11px] text-[#6f7a74] font-num mt-0.5">
-                  Pending Comm: ₹{companyOs.pendingCommissionsInr.toLocaleString("en-IN")}
-                </p>
-              </div>
+              <p className="text-sm font-semibold font-num text-[#047857] dark:text-[#10b981]">
+                ₹{companyOs.netProfitInr.toLocaleString("en-IN")}
+              </p>
+              <p className="text-[11px] text-[#71717a] font-num">
+                ₹{companyOs.pendingCommissionsInr.toLocaleString("en-IN")} pending comm.
+              </p>
             </Link>
           </div>
         </section>
@@ -337,7 +316,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#52525b] dark:text-[#a1a1aa] leading-relaxed">{c.startup.summary}</p>
+                  <p className="text-xs text-[#52525b] dark:text-[#a1a1aa] leading-relaxed">{c.startup.summary.replace(/^Synthetic\s+/i, "")}</p>
 
                   {/* Mini Stacked SVG Ownership Bar */}
                   <div className="rounded-xl bg-[#f5f5f7]/80 dark:bg-[#18181b] border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">

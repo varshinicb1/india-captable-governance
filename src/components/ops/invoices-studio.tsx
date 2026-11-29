@@ -137,7 +137,6 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
         <div>
           <h1
             className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
-            style={{ fontFamily: "var(--font-serif)" }}
           >
             {isUs ? "US Client Invoicing & AR" : "India GST Tax Invoicing & AR"}
           </h1>
@@ -150,7 +149,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs font-medium cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print / PDF</span>
@@ -159,7 +158,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Issue Invoice</span>
@@ -168,20 +167,20 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
       </div>
 
       {/* KPI Strip */}
-      <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="surface-card rounded-2xl p-4">
+      <div className="no-print kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Open Receivables (AR)</p>
           <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-1.5">
             {fmtMoney(kpis.openAr, cur)}
           </p>
         </div>
-        <div className="surface-card rounded-2xl p-4">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Collected Revenue</p>
           <p className="text-2xl font-semibold font-num text-[#047857] dark:text-[#10b981] mt-1.5">
             {fmtMoney(kpis.collected, cur)}
           </p>
         </div>
-        <div className="surface-card rounded-2xl p-4">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
             {isUs ? "Sales Tax Collected" : "GST Output Tax Liability"}
           </p>
@@ -193,7 +192,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
 
       {/* Split Invoice List + Live Watermarked Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <section className="no-print xl:col-span-5 surface-card rounded-2xl p-4 space-y-2.5">
+        <section className="no-print xl:col-span-5 surface-card rounded-lg p-4 space-y-2.5">
           <div className="flex items-center gap-2 px-1 pb-1">
             <ReceiptText className="h-4 w-4 text-[#047857]" />
             <h2 className="text-sm font-semibold text-[#0f1b16] dark:text-[#fafafa]">
@@ -207,7 +206,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
               <div
                 key={inv.id}
                 onClick={() => setSelectedId(inv.id)}
-                className={`rounded-xl p-3.5 border transition cursor-pointer ${
+                className={`rounded-md p-3.5 border transition cursor-pointer ${
                   active
                     ? "border-[#047857] bg-[#047857]/[0.05]"
                     : "border-black/[0.07] dark:border-white/[0.08] hover:border-black/20"
@@ -247,10 +246,10 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
                         e.stopPropagation();
                         void handleMarkPaid(inv.id);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#047857] hover:bg-[#065f46] text-white px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] text-[#09090b] dark:text-[#fafafa] px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
                     >
-                      <CheckCircle2 className="h-3 w-3" />
-                      <span>{settlingId === inv.id ? "Posting…" : "Mark Paid → Finance"}</span>
+                      <CheckCircle2 className="h-3 w-3 text-[#71717a]" />
+                      <span>{settlingId === inv.id ? "Posting…" : "Mark paid"}</span>
                     </button>
                   </div>
                 )}
@@ -275,7 +274,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
       {/* Issue Invoice Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="surface-card w-full max-w-lg rounded-2xl p-6 space-y-4">
+          <div className="surface-card w-full max-w-lg rounded-lg p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
                 Issue {isUs ? "US Invoice (USD)" : "India GST Tax Invoice (INR)"}
@@ -287,39 +286,39 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
             <form onSubmit={handleIssueInvoice} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">Client Legal Name</label>
-                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Acme Enterprise Pvt Ltd" className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Acme Enterprise Pvt Ltd" className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">{isUs ? "Client EIN (Optional)" : "Client GSTIN"}</label>
-                <input value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} placeholder={isUs ? "84-2190441" : "29AAACN4192F1Z2"} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono" />
+                <input value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} placeholder={isUs ? "84-2190441" : "29AAACN4192F1Z2"} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono" />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">Due Date</label>
-                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">Subtotal ({cur})</label>
-                <input required type="number" min={1} value={subtotal} onChange={(e) => setSubtotal(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <input required type="number" min={1} value={subtotal} onChange={(e) => setSubtotal(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">{isUs ? "Sales Tax (%)" : "GST Rate (%)"}</label>
-                <input type="number" min={0} max={28} value={taxRatePct} onChange={(e) => setTaxRatePct(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <input type="number" min={0} max={28} value={taxRatePct} onChange={(e) => setTaxRatePct(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">Line Description</label>
-                <input required value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <input required value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">Partner Commission (%)</label>
-                <input type="number" min={0} max={50} value={commissionRatePct} onChange={(e) => setCommissionRatePct(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <input type="number" min={0} max={50} value={commissionRatePct} onChange={(e) => setCommissionRatePct(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#47524d] mb-1">Partner / Sales Agent</label>
-                <input value={commissionAgent} onChange={(e) => setCommissionAgent(e.target.value)} placeholder="Optional partner name" className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <input value={commissionAgent} onChange={(e) => setCommissionAgent(e.target.value)} placeholder="Optional partner name" className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
               </div>
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting} className="rounded-xl bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+                <button type="submit" disabled={submitting} className="rounded-md bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
                   {submitting ? "Issuing…" : "Issue Invoice"}
                 </button>
               </div>

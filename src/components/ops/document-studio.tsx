@@ -298,13 +298,12 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
         <div className="flex flex-wrap items-center gap-3">
           <h1
             className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
-            style={{ fontFamily: "var(--font-serif)" }}
           >
             Document Studio
           </h1>
 
           {/* Top-Level Draft Studio vs Vault Switcher (Vault is 1-click away!) */}
-          <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-xs">
+          <div className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-xs">
             <button
               type="button"
               onClick={() => {
@@ -350,7 +349,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] transition cursor-pointer"
           >
             <Copy className="h-3.5 w-3.5" />
             <span>Copy</span>
@@ -358,7 +357,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           <button
             type="button"
             onClick={handleDownloadWord}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] transition cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             <span>.doc</span>
@@ -366,7 +365,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1.5 text-xs font-medium text-[#0f1b16] dark:text-[#fafafa] hover:bg-black/[0.03] transition cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>PDF</span>
@@ -375,7 +374,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
             type="button"
             onClick={handleSaveToVault}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] disabled:opacity-60 text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 disabled:opacity-60 text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer"
           >
             <Save className="h-3.5 w-3.5" />
             <span>{saving ? "Saving…" : "Save to Vault"}</span>
@@ -387,7 +386,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
       {workspaceView === "draft" ? (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* Left Panel: Clean 2-Step Tabs (Templates | Fill & Edit) */}
-          <section className="no-print xl:col-span-5 surface-card rounded-2xl overflow-hidden">
+          <section className="no-print xl:col-span-5 surface-card rounded-lg overflow-hidden">
             {/* Step Switcher Header */}
             <div className="flex items-center justify-between border-b border-black/[0.07] dark:border-white/[0.08] px-4 py-2.5 bg-[#faf9f6] dark:bg-[#141418]">
               <div className="inline-flex rounded-lg bg-black/[0.05] dark:bg-white/[0.07] p-0.5 text-xs">
@@ -416,14 +415,14 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                 </button>
               </div>
               <span className="text-[10.5px] font-mono text-[#6f7a74]">
-                {letterhead.jurisdiction === "US" ? "🇺🇸 US Letter" : "🇮🇳 A4"}
+                {letterhead.jurisdiction === "US" ? "US US Letter" : "IN A4"}
               </span>
             </div>
 
             {builderTab === "templates" ? (
               <div className="p-4 space-y-3.5">
                 {/* Compact Agent Segmented Bar */}
-                <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-1">
+                <div className="grid grid-cols-3 gap-1 rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-1">
                   {AGENT_TABS.map((tab) => {
                     const active = activeAgent === tab.id;
                     const cnt = DOC_TEMPLATES.filter((t) => t.category === tab.id).length;
@@ -453,15 +452,15 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                       value={templateSearch}
                       onChange={(e) => setTemplateSearch(e.target.value)}
                       placeholder="Search 83(b), POSH, PAS-3, DGCL, NDA…"
-                      className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] pl-8 pr-3 py-1.5 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                      className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] pl-8 pr-3 py-1.5 text-xs text-[#0f1b16] dark:text-[#fafafa]"
                     />
                   </div>
-                  <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-[11px] shrink-0">
+                  <div className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-[11px] shrink-0">
                     {(
                       [
                         ["ALL", "All"],
-                        ["IN", "🇮🇳"],
-                        ["US", "🇺🇸"],
+                        ["IN", "IN"],
+                        ["US", "US"],
                       ] as const
                     ).map(([code, lbl]) => (
                       <button
@@ -487,7 +486,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                     return (
                       <div
                         key={tpl.id}
-                        className={`rounded-xl px-3.5 py-2.5 border transition ${
+                        className={`rounded-md px-3.5 py-2.5 border transition ${
                           active
                             ? "border-[#047857] bg-[#047857]/[0.05] dark:bg-[#10b981]/[0.1]"
                             : "border-black/[0.07] dark:border-white/[0.08] hover:border-black/20"
@@ -501,7 +500,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">{tpl.name}</p>
                             <span className="text-[10px] shrink-0">
-                              {tpl.jurisdiction === "US" ? "🇺🇸" : tpl.jurisdiction === "IN" ? "🇮🇳" : "🇮🇳🇺🇸"}
+                              {tpl.jurisdiction === "US" ? "US" : tpl.jurisdiction === "IN" ? "IN" : "IN · US"}
                             </span>
                           </div>
                           <p className="text-[10.5px] font-mono text-[#047857] dark:text-[#10b981] mt-0.5">
@@ -557,7 +556,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                     <select
                       value={selectedEmployeeId}
                       onChange={(e) => handleEmployeeAutofill(e.target.value)}
-                      className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                      className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
                     >
                       <option value="">— Manual entry —</option>
                       {employees.map((e) => (
@@ -584,7 +583,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                           setCustomBody(null);
                           setFieldValues((prev) => ({ ...prev, [f.key]: e.target.value }));
                         }}
-                        className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
+                        className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-[#0f1b16] dark:text-[#fafafa]"
                       />
                     </div>
                   ))}
@@ -613,7 +612,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                       setViewingVaultDoc(null);
                       setCustomBody(e.target.value);
                     }}
-                    className="w-full rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-[#faf9f6] dark:bg-[#18181b] p-3 text-xs font-mono leading-relaxed text-[#0f1b16] dark:text-[#fafafa]"
+                    className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-[#faf9f6] dark:bg-[#18181b] p-3 text-xs font-mono leading-relaxed text-[#0f1b16] dark:text-[#fafafa]"
                   />
                 </div>
               </div>
@@ -641,7 +640,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
       ) : (
         /* VIEW 2: DEDICATED DOCUMENT VAULT & SIGNING WORKBENCH */
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-          <section className={`no-print ${viewingVaultDoc ? "xl:col-span-5" : "xl:col-span-12"} surface-card rounded-2xl p-5 space-y-4`}>
+          <section className={`no-print ${viewingVaultDoc ? "xl:col-span-5" : "xl:col-span-12"} surface-card rounded-lg p-5 space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
@@ -654,14 +653,14 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               <button
                 type="button"
                 onClick={() => setWorkspaceView("draft")}
-                className="rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                className="rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 + New Document
               </button>
             </div>
 
             {documents.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-black/[0.12] dark:border-white/[0.12] p-10 text-center">
+              <div className="rounded-md border border-dashed border-black/[0.12] dark:border-white/[0.12] p-10 text-center">
                 <p className="text-sm font-medium text-[#0f1b16] dark:text-[#fafafa]">
                   No documents archived for {letterhead.domain || letterhead.companyName} yet.
                 </p>
@@ -717,7 +716,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                                   setViewingVaultDoc({ ...doc, status: "signed" });
                                   void handleStatusChange(doc.id, "signed");
                                 }}
-                                className="rounded-lg bg-[#047857] hover:bg-[#065f46] text-white px-2.5 py-1 text-[11px] font-semibold mr-1 cursor-pointer"
+                                className="rounded-lg bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-2.5 py-1 text-[11px] font-semibold mr-1 cursor-pointer"
                               >
                                 Sign &amp; Seal
                               </button>

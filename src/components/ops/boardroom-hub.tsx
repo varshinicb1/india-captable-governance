@@ -82,7 +82,6 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
         <div>
           <h1
             className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
-            style={{ fontFamily: "var(--font-serif)" }}
           >
             Boardroom, Resolutions &amp; Minute Book
           </h1>
@@ -95,7 +94,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${isUs ? "cs-us-board-consent" : "cs-board-allotment"}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs font-medium hover:border-[#047857] transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs font-medium hover:border-[#047857] transition"
           >
             <FileSignature className="h-3.5 w-3.5 text-[#047857]" />
             <span>{isUs ? "Draft DGCL Consent" : "Draft PAS-3 Resolution"}</span>
@@ -103,7 +102,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Convene Meeting / Consent</span>
@@ -112,16 +111,16 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="surface-card rounded-2xl p-4">
+      <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Minute Book Entries</p>
           <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-1.5">{meetings.length}</p>
         </div>
-        <div className="surface-card rounded-2xl p-4">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Signed Minutes / Consents</p>
           <p className="text-2xl font-semibold font-num text-[#047857] dark:text-[#10b981] mt-1.5">{signedCount}</p>
         </div>
-        <div className="surface-card rounded-2xl p-4">
+        <div className="p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Governance Standard</p>
           <p className="text-sm font-semibold text-[#0f1b16] dark:text-[#fafafa] mt-2">
             {isUs ? "Delaware DGCL §141(f) · IRS 409A" : "Companies Act, 2013 · SS-1 / SS-2"}
@@ -132,7 +131,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
       {/* Minute Book Cards */}
       <section className="space-y-3">
         {meetings.map((m) => (
-          <div key={m.id} className="surface-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div key={m.id} className="surface-card rounded-lg p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Landmark className="h-4 w-4 text-[#047857] shrink-0" />
@@ -159,7 +158,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${isUs ? "cs-us-board-consent" : "cs-board-esop"}`}
-                className="rounded-xl border border-black/[0.1] dark:border-white/[0.12] px-3 py-1.5 text-xs font-medium hover:border-[#047857] transition"
+                className="rounded-md border border-black/[0.1] dark:border-white/[0.12] px-3 py-1.5 text-xs font-medium hover:border-[#047857] transition"
               >
                 Open Resolution
               </Link>
@@ -167,10 +166,10 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
                 <button
                   type="button"
                   onClick={() => handleSignMinutes(m.id)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#047857] hover:bg-[#065f46] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] text-[#09090b] dark:text-[#fafafa] px-3 py-1.5 text-xs font-medium transition cursor-pointer"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Sign Minutes</span>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#71717a]" />
+                  <span>Sign minutes</span>
                 </button>
               )}
             </div>
@@ -180,7 +179,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="surface-card w-full max-w-md rounded-2xl p-6 space-y-4">
+          <div className="surface-card w-full max-w-md rounded-lg p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Convene Board Meeting / Written Consent</h3>
               <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-[#6f7a74] cursor-pointer"><X className="h-4 w-4" /></button>
@@ -188,12 +187,12 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
             <form onSubmit={handleConvene} className="space-y-3">
               <div>
                 <label className="block text-[11px] font-medium mb-1">Title</label>
-                <input required value={meetingTitle} onChange={(e) => setMeetingTitle(e.target.value)} placeholder={isUs ? "Written Consent — Series Seed SAFE Approval" : "Q1 Board Meeting — ESOP & Bank Mandate"} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <input required value={meetingTitle} onChange={(e) => setMeetingTitle(e.target.value)} placeholder={isUs ? "Written Consent — Series Seed SAFE Approval" : "Q1 Board Meeting — ESOP & Bank Mandate"} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium mb-1">Type</label>
-                  <select value={meetingType} onChange={(e) => setMeetingType(e.target.value as OpsBoardMeetingRecord["meetingType"])} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs">
+                  <select value={meetingType} onChange={(e) => setMeetingType(e.target.value as OpsBoardMeetingRecord["meetingType"])} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs">
                     <option value="Board Meeting">Board Meeting</option>
                     <option value="Written Consent">Written Consent</option>
                     <option value="AGM / Stockholder">AGM / Stockholder</option>
@@ -201,20 +200,20 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium mb-1">Date</label>
-                  <input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                  <input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
                 </div>
               </div>
               <div>
                 <label className="block text-[11px] font-medium mb-1">Quorum / Directors</label>
-                <input value={quorumStatus} onChange={(e) => setQuorumStatus(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <input value={quorumStatus} onChange={(e) => setQuorumStatus(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
               </div>
               <div>
                 <label className="block text-[11px] font-medium mb-1">Agenda / Resolutions Summary</label>
-                <textarea required rows={3} value={agendaSummary} onChange={(e) => setAgendaSummary(e.target.value)} className="w-full rounded-xl border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <textarea required rows={3} value={agendaSummary} onChange={(e) => setAgendaSummary(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-xl border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting} className="rounded-xl bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+                <button type="submit" disabled={submitting} className="rounded-md bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
                   {submitting ? "Saving…" : "Add to Minute Book"}
                 </button>
               </div>
