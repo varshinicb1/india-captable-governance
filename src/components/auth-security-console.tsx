@@ -65,6 +65,7 @@ export function AuthSecurityConsole() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialError = searchParams.get("error");
+  const nextDest = searchParams.get("next") || "/dashboard";
   const initialSandboxOpen = searchParams.get("google") === "sandbox";
 
   const [loading, setLoading] = useState(true);
@@ -144,7 +145,7 @@ export function AuthSecurityConsole() {
       if (!res.ok || !json.user) throw new Error(json.error ?? "Google Sandbox sign-in failed");
       setUser(json.user);
       notifyAuthChanged();
-      router.push("/portal");
+      router.push(nextDest);
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Google Sandbox sign-in failed" });
     } finally {
@@ -172,7 +173,7 @@ export function AuthSecurityConsole() {
       }
       setUser(json.user ?? null);
       notifyAuthChanged();
-      router.push("/portal");
+      router.push(nextDest);
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Demo login failed" });
     } finally {
@@ -197,7 +198,7 @@ export function AuthSecurityConsole() {
       }
       setUser(json.user ?? null);
       notifyAuthChanged();
-      router.push("/portal");
+      router.push(nextDest);
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Sign-in failed" });
     } finally {
@@ -219,7 +220,7 @@ export function AuthSecurityConsole() {
       if (!res.ok) throw new Error(json.error ?? "Registration failed");
       setUser(json.user ?? null);
       notifyAuthChanged();
-      router.push("/portal");
+      router.push(nextDest);
     } catch (err) {
       setFeedback({ tone: "err", msg: err instanceof Error ? err.message : "Registration failed" });
     } finally {
@@ -307,7 +308,7 @@ export function AuthSecurityConsole() {
               </div>
               <div className="flex items-start gap-2.5">
                 <ShieldCheck className="h-4 w-4 text-[#14b8a6] shrink-0 mt-0.5" />
-                <span>Google OAuth 2.0 / OIDC with S256 PKCE + instant Demo Sandbox picker when unconfigured.</span>
+                <span>Sign in with Google OAuth 2.0 (S256 PKCE) or email &amp; password to access your multi-entity workspace.</span>
               </div>
               <div className="flex items-start gap-2.5">
                 <ShieldCheck className="h-4 w-4 text-[#14b8a6] shrink-0 mt-0.5" />
@@ -321,7 +322,7 @@ export function AuthSecurityConsole() {
             <div className="space-y-3">
               {googleConfigured ? (
                 <a
-                  href="/api/auth/google?returnTo=/portal"
+                  href={`/api/auth/google?returnTo=${encodeURIComponent(nextDest)}`}
                   className="w-full flex items-center justify-center gap-3 rounded-xl border border-black/[0.12] dark:border-white/[0.12] bg-white dark:bg-[#171c24] hover:bg-[#f4f2ed] dark:hover:bg-[#1f2630] px-4 py-3 text-sm font-semibold text-[#141413] dark:text-[#f5f4f0] shadow-2xs transition"
                 >
                   <GoogleLogo className="h-5 w-5" />

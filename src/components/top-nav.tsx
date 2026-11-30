@@ -22,6 +22,7 @@ import {
   ReceiptText,
   Search,
   ShieldCheck,
+  Sparkles,
   Stamp,
   Sun,
   TrendingUp,
@@ -81,8 +82,11 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
     };
   }, [pathname]);
 
-  const isShareView = pathname.startsWith("/share");
-  if (isShareView) {
+  const isPublicShell =
+    pathname === "/" ||
+    pathname === "/auth" ||
+    pathname.startsWith("/share");
+  if (isPublicShell) {
     return <main className="min-h-screen">{children}</main>;
   }
 
@@ -97,11 +101,13 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
     setNavUser(null);
     notifyAuthChanged();
     toast.success("Signed out cleanly.");
+    router.push("/");
     router.refresh();
   };
 
   const breadcrumb = (() => {
-    if (pathname === "/") return { section: "Practice", page: "Overview" };
+    if (pathname === "/dashboard" || pathname === "/") return { section: "Workspace", page: "Overview" };
+    if (pathname === "/automations") return { section: "Company OS", page: "Autonomous Engine" };
     if (pathname === "/portal") return { section: "Account", page: "Management Portal" };
     if (pathname === "/pricing") return { section: "Billing", page: "Plans & Pricing" };
     if (pathname === "/compliance") return { section: "Governance", page: "Compliance Center" };
@@ -155,7 +161,7 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
   const sidebarContent = (
     <div className="flex flex-col h-full">
       <div className="h-14 px-5 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] shrink-0">
-        <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 group focus:outline-none">
+        <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 group focus:outline-none">
           <div className="h-7 w-7 rounded-lg overflow-hidden shadow-2xs transition-transform group-hover:scale-[1.03]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/logo.svg" alt="SutraLedger" className="h-7 w-7 object-cover" />
@@ -179,7 +185,8 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
           <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-2">
             Workspace
           </p>
-          {renderSidebarNavLink("/", "Practice Overview", Building2, pathname === "/")}
+          {renderSidebarNavLink("/dashboard", "Overview", Building2, pathname === "/dashboard")}
+          {renderSidebarNavLink("/automations", "Automations", Sparkles, pathname === "/automations")}
           {renderSidebarNavLink(`/founder/${activeSlug}`, "Founder View", UserRound, pathname.startsWith("/founder/"))}
         </div>
 

@@ -10,39 +10,39 @@ import { listStartups } from "@/lib/queries";
 const SUTRA_TOUR_STEPS: TourStep[] = [
   {
     id: "overview",
-    title: "Welcome to SutraLedger",
+    title: "Welcome to SutraLedger OS",
     description:
-      "Manage multi-client Indian startup cap tables, CCPS/iSAFE instruments, and governance workflows from one precision ledger.",
+      "Your unified workspace for India & US entities — manage cap tables, letterheads, HR, legal documents, and treasury under one login.",
     pose: "wave",
-    badge: "1 · Practice",
-    route: "/",
+    badge: "1 · Overview",
+    route: "/dashboard",
   },
   {
-    id: "captable",
-    title: "Live Dilution & Exit Waterfalls",
+    id: "automations",
+    title: "Autonomous Company OS",
     description:
-      "Open any client entity to model pre/post-round dilution, liquidation preferences, and interactive ₹ Cr exit waterfalls.",
+      "Execute zero-touch New-Hire Onboarding, US ↔ India Intercompany IP Transfer Pricing, Month-End Close, and Series A Diligence Auto-Fix in one click.",
     pose: "point",
-    badge: "2 · Cap Table",
-    route: "/startups/kaveri-agritech",
+    badge: "2 · Automations",
+    route: "/automations",
   },
   {
-    id: "founder",
-    title: "Founder View & Watermarked Rooms",
+    id: "studio",
+    title: "Watermarked Document Studio",
     description:
-      "Switch to Founder View for equity clarity, ESOP vesting schedules, and revocable investor diligence rooms.",
+      "22 India & US templates (Offer Letters, PAS-3, DGCL §141(f), IRS §83(b), POSH, NDA, MoU) stamped on your corporate letterhead with SHA-256 signing.",
     pose: "think",
-    badge: "3 · Founder View",
-    route: "/founder/kaveri-agritech",
+    badge: "3 · Studio",
+    route: "/studio",
   },
   {
-    id: "portal",
-    title: "Portal, Compliance & Audit Chain",
+    id: "finance",
+    title: "Treasury, Invoicing & Commissions",
     description:
-      "Sign in with Google or Demo Sandbox in your Portal to manage MCA secretarial checklists and verify SHA-256 audit logs.",
+      "Issue GST & US invoices, settle partner commissions automatically, and track real-time Net Profit across mldynamic.com (INR) and vidyuthlabs.com (USD).",
     pose: "cheer",
-    badge: "4 · Portal",
-    route: "/portal",
+    badge: "4 · Finance",
+    route: "/finance",
   },
 ];
 
@@ -100,7 +100,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <TopNav startups={navItems}>{children}</TopNav>
           <GuidedTour
             appName="SutraLedger"
-            storageKey="sutraledger:tour-seen:v1"
+            storageKey="sutraledger:tour-seen:v2"
             steps={SUTRA_TOUR_STEPS}
           />
         </ThemeProvider>

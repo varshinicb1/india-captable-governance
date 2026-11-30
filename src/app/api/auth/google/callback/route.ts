@@ -91,7 +91,7 @@ export async function GET(req: Request) {
       actor: user.name,
     });
 
-    const dest = new URL(verified.data.returnTo || "/portal", origin);
+    const dest = new URL(verified.data.returnTo || "/dashboard", origin);
     const res = NextResponse.redirect(dest);
     res.headers.append("set-cookie", clearOAuthStateCookieHeader());
     res.headers.append("set-cookie", buildSessionCookie(token));

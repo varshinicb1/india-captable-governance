@@ -76,6 +76,7 @@ export function CommandPalette({
     };
 
     const list: CommandItem[] = [
+      { id: "os-automations", group: "Company OS", label: "Autonomous Company OS & Autopilot Workflows", hint: "New-Hire Autopilot, US-IN Transfer Pricing, Month-End Close, Diligence Auto-Fix", icon: "studio", run: () => go("/automations") },
       { id: "os-letterhead", group: "Company OS", label: "Official Corporate Letterhead & Watermark Studio", hint: "Upload logo, watermark, CIN/GSTIN or DE File #/EIN", icon: "letterhead", run: () => go("/letterhead") },
       { id: "os-studio", group: "Company OS", label: "HR, CS & Legal Document Studio (22 Templates)", hint: "India & US Offer Letters, PAS-3, DGCL §141(f), IRS 83(b), NDA, MoU", icon: "studio", run: () => go("/studio") },
       { id: "os-boardroom", group: "Company OS", label: "Boardroom, Resolutions & Minute Book", hint: "Convene Board Meetings, Written Consents & sign minutes", icon: "studio", run: () => go("/boardroom") },

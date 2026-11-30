@@ -13,6 +13,24 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
 };
 
+const PROTECTED_ROUTES = [
+  "/dashboard",
+  "/automations",
+  "/letterhead",
+  "/studio",
+  "/boardroom",
+  "/calendar",
+  "/hr",
+  "/contractors",
+  "/invoices",
+  "/finance",
+  "/startups",
+  "/founder",
+  "/compliance",
+  "/audit",
+  "/portal",
+];
+
 function getClientIp(req: NextRequest): string {
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]!.trim();
@@ -34,8 +52,21 @@ export function proxy(req: NextRequest) {
     return res;
   };
 
+  // Require an active session cookie before opening any internal workspace portal screen
+  const isProtected = PROTECTED_ROUTES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  if (isProtected) {
+    const sessionCookie = req.cookies.get("sutraledger_session")?.value;
+    if (!sessionCookie) {
+      const loginUrl = req.nextUrl.clone();
+      loginUrl.pathname = "/auth";
+      loginUrl.searchParams.set("next", `${pathname}${req.nextUrl.search}`);
+      return attachCommon(NextResponse.redirect(loginUrl));
+    }
+  }
+
   if (pathname.startsWith("/api/")) {
-    // 1. Strict Same-Origin CSRF enforcement on mutating API calls
     const csrf = verifyCsrfOrigin(req);
     if (!csrf.allowed) {
       metrics.incSecurityBlock("csrf_origin");
@@ -48,7 +79,6 @@ export function proxy(req: NextRequest) {
       );
     }
 
-    // 2. Sliding-window rate limiting (exempt SSE stream & health probes from tight buckets)
     const isProbe = pathname.startsWith("/api/health") || pathname === "/api/metrics" || pathname === "/api/stream";
     if (!isProbe) {
       const ip = getClientIp(req);

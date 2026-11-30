@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowLeft, ArrowRight, Check, Compass, X } from "lucide-react";
 import { OrbitMascot, type OrbitPose } from "./OrbitMascot";
@@ -23,6 +23,7 @@ interface GuidedTourProps {
 
 export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
   const [stepIdx, setStepIdx] = React.useState(0);
 
@@ -32,10 +33,26 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
       setOpen(true);
     };
     window.addEventListener("orbit:open-tour", onOpenTour);
+
+    // Auto-launch once when the user first enters the authenticated workspace (/dashboard)
+    if (pathname === "/dashboard") {
+      try {
+        if (!localStorage.getItem(storageKey)) {
+          const timer = window.setTimeout(() => setOpen(true), 600);
+          return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener("orbit:open-tour", onOpenTour);
+          };
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
     return () => {
       window.removeEventListener("orbit:open-tour", onOpenTour);
     };
-  }, []);
+  }, [pathname, storageKey]);
 
   const finish = React.useCallback(() => {
     setOpen(false);

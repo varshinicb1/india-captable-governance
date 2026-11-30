@@ -1,42 +1,15 @@
-import { getFirmOverview } from "@/lib/queries";
-import {
-  getLetterhead,
-  listFinanceTransactions,
-  listHrEmployees,
-  listOpsDocuments,
-} from "@/lib/ops/store";
-import { FirmDashboard, type CompanyOsOverview } from "@/components/firm-dashboard";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
+import { MarketingWebsite } from "@/components/marketing-website";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ firm, clients }, letterhead, employees, documents, transactions] = await Promise.all([
-    getFirmOverview(),
-    getLetterhead(),
-    listHrEmployees(),
-    listOpsDocuments(),
-    listFinanceTransactions(),
-  ]);
-
-  const monthlyGrossPayroll = Math.round(
-    employees.reduce((sum, e) => sum + e.annualCtcInr, 0) / 12,
-  );
-  const totalPayIn = transactions.filter((t) => t.txType === "pay_in").reduce((s, t) => s + t.amountInr, 0);
-  const totalPayOut = transactions.filter((t) => t.txType === "pay_out").reduce((s, t) => s + t.amountInr, 0);
-  const pendingCommissions = transactions
-    .filter((t) => t.commissionStatus === "pending")
-    .reduce((s, t) => s + t.commissionAmountInr, 0);
-
-  const companyOs: CompanyOsOverview = {
-    companyName: letterhead.companyName,
-    letterheadStyle: letterhead.templateStyle,
-    employeeCount: employees.length,
-    monthlyGrossPayroll,
-    vaultDocCount: documents.length,
-    signedDocCount: documents.filter((d) => d.status === "signed").length,
-    netProfitInr: totalPayIn - totalPayOut,
-    pendingCommissionsInr: pendingCommissions,
-  };
-
-  return <FirmDashboard firm={firm} clients={clients} companyOs={companyOs} />;
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (verifySessionToken(token)) {
+    redirect("/dashboard");
+  }
+  return <MarketingWebsite />;
 }
