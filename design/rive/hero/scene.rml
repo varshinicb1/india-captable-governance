@@ -1,0 +1,227 @@
+<Rive version="1" kind="fragment">
+    <Artboard x="0" y="0" defaultStateMachineId="5:7" styleId="5:5" width="1200" height="720" name="Hero" id="5:2">
+        <LayoutComponentStyle name="Artboard Style" id="5:5"/>
+
+        <StateMachine name="Hero" id="5:7">
+            <StateMachineLayer name="Loop" id="5:8">
+                <AnyState x="0" y="-160"/>
+                <ExitState x="400" y="-160"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="5:9"/></EntryState>
+                <AnimationState x="200" y="0" animationId="5:6" id="5:9"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- Orbit peeking over the corner, waving -->
+        <NestedArtboard artboardId="0:2" x="1002" y="488" scaleX="0.38" scaleY="0.38" name="Orbit" id="5:10">
+            <NestedStateMachine animationId="0:7" name="OrbitSM">
+                <NestedNumber inputId="0:9" nestedValue="1" name="pose"/>
+            </NestedStateMachine>
+        </NestedArtboard>
+
+        <Node name="Dashboard" id="5:20">
+
+            <!-- Signed document, slides in, then gets stamped -->
+            <Node x="930" y="470" rotation="0.05" name="Doc" id="5:60">
+                <Node x="40" y="64" rotation="-0.2" name="Stamp" id="5:61">
+                    <Shape name="StampCheck" id="5:62">
+                        <PointsPath isClosed="false" name="Path">
+                            <StraightVertex x="-11" y="0"/><StraightVertex x="-3" y="8"/><StraightVertex x="12" y="-8"/>
+                        </PointsPath>
+                        <Stroke thickness="5" cap="round" join="round" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                    </Shape>
+                    <Shape name="StampRing" id="5:63">
+                        <Ellipse width="58" height="58" name="Outer"/>
+                        <Stroke thickness="4" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                    </Shape>
+                    <Shape name="StampTint" id="5:64">
+                        <Ellipse width="58" height="58" name="Path"/>
+                        <Fill name="Fill"><SolidColor colorValue="1FD98B1F" name="Color"/></Fill>
+                    </Shape>
+                </Node>
+                <Shape x="-30" y="70" name="Signature" id="5:65">
+                    <PointsPath isClosed="false" name="Path">
+                        <StraightVertex x="-36" y="6"/>
+                        <CubicMirroredVertex x="-18" y="-8" rotation="0" distance="8"/>
+                        <CubicMirroredVertex x="-2" y="6" rotation="0" distance="8"/>
+                        <CubicMirroredVertex x="14" y="-6" rotation="0" distance="8"/>
+                        <StraightVertex x="30" y="2"/>
+                    </PointsPath>
+                    <Stroke thickness="3" cap="round" join="round" name="Stroke">
+                        <SolidColor colorValue="FF3A49C0" name="Color"/>
+                        <TrimPath start="0" end="0" name="Trim" id="5:66"/>
+                    </Stroke>
+                </Shape>
+                <Shape name="DocLines" id="5:67">
+                    <Rectangle x="-6" y="-46" width="112" height="7" cornerRadiusTL="3.5" name="L1"/>
+                    <Rectangle x="-6" y="-30" width="112" height="7" cornerRadiusTL="3.5" name="L2"/>
+                    <Rectangle x="-20" y="-14" width="84" height="7" cornerRadiusTL="3.5" name="L3"/>
+                    <Rectangle x="-6" y="2" width="112" height="7" cornerRadiusTL="3.5" name="L4"/>
+                    <Rectangle x="-26" y="18" width="72" height="7" cornerRadiusTL="3.5" name="L5"/>
+                    <Fill name="Fill"><SolidColor colorValue="598C877E" name="Color"/></Fill>
+                </Shape>
+                <Shape x="-26" y="-72" name="DocTitle" id="5:68">
+                    <Rectangle width="72" height="10" cornerRadiusTL="5" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill>
+                </Shape>
+                <Shape name="DocPaper" id="5:69">
+                    <Rectangle width="160" height="210" cornerRadiusTL="12" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                    <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="598C877E" name="Color"/></Stroke>
+                </Shape>
+                <Shape x="4" y="8" name="DocShadow" id="5:59">
+                    <Rectangle width="160" height="210" cornerRadiusTL="12" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="141D1B17" name="Color"/></Fill>
+                </Shape>
+            </Node>
+
+            <!-- KPI cards -->
+            <Node x="455" y="215" name="Card1" id="5:30">
+                <Shape x="55" y="32" name="Chip" id="5:31"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="2E3A49C0" name="Color"/></Fill></Shape>
+                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:32"><Rectangle width="118" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill></Shape>
+                <Shape x="-45" y="-32" name="Label" id="5:33"><Rectangle width="60" height="8" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill></Shape>
+                <Shape name="Paper" id="5:34"><Rectangle width="190" height="110" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
+            </Node>
+            <Node x="675" y="215" name="Card2" id="5:35">
+                <Shape x="55" y="32" name="Chip" id="5:36"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="2E3A49C0" name="Color"/></Fill></Shape>
+                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:37"><Rectangle width="96" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3D3A34" name="Color"/></Fill></Shape>
+                <Shape x="-45" y="-32" name="Label" id="5:38"><Rectangle width="60" height="8" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill></Shape>
+                <Shape name="Paper" id="5:39"><Rectangle width="190" height="110" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
+            </Node>
+            <Node x="895" y="215" name="Card3" id="5:40">
+                <Shape x="55" y="32" name="Chip" id="5:41"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="33D98B1F" name="Color"/></Fill></Shape>
+                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:42"><Rectangle width="104" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFD98B1F" name="Color"/></Fill></Shape>
+                <Shape x="-45" y="-32" name="Label" id="5:43"><Rectangle width="60" height="8" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill></Shape>
+                <Shape name="Paper" id="5:44"><Rectangle width="190" height="110" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
+            </Node>
+
+            <!-- Cap table donut card -->
+            <Node x="500" y="455" name="CapCard" id="5:45">
+                <Node x="0" y="10" rotation="-1.5707964" name="Donut" id="5:46">
+                    <Shape name="SegFounders" id="5:47"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FF3A49C0" name="Color"/><TrimPath start="0" end="0" name="Trim" id="5:48"/></Stroke></Shape>
+                    <Shape name="SegInvestors" id="5:49"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/><TrimPath start="0.465" end="0.465" name="Trim" id="5:50"/></Stroke></Shape>
+                    <Shape name="SegEsop" id="5:51"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FF9BA6FF" name="Color"/><TrimPath start="0.745" end="0.745" name="Trim" id="5:52"/></Stroke></Shape>
+                    <Shape name="SegOther" id="5:53"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FFB9B3A8" name="Color"/><TrimPath start="0.905" end="0.905" name="Trim" id="5:54"/></Stroke></Shape>
+                    <Shape name="Track" id="5:55"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="1F8C877E" name="Color"/></Stroke></Shape>
+                </Node>
+                <Shape name="CapLabel" id="5:56">
+                    <Rectangle x="-70" y="-128" width="90" height="9" cornerRadiusTL="4.5" name="T"/>
+                    <Rectangle x="0" y="4" width="44" height="10" cornerRadiusTL="5" name="C1"/>
+                    <Rectangle x="0" y="22" width="30" height="7" cornerRadiusTL="3.5" name="C2"/>
+                    <Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill>
+                </Shape>
+                <Shape name="CapPaper" id="5:57"><Rectangle width="280" height="310" cornerRadiusTL="16" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
+            </Node>
+
+            <!-- Bar chart card -->
+            <Node x="745" y="455" name="BarCard" id="5:70">
+                <Shape x="-56" y="110" scaleY="0" name="B1" id="5:71"><Rectangle width="18" height="60" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9BA6FF" name="Color"/></Fill></Shape>
+                <Shape x="-28" y="110" scaleY="0" name="B2" id="5:72"><Rectangle width="18" height="92" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9BA6FF" name="Color"/></Fill></Shape>
+                <Shape x="0" y="110" scaleY="0" name="B3" id="5:73"><Rectangle width="18" height="76" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9BA6FF" name="Color"/></Fill></Shape>
+                <Shape x="28" y="110" scaleY="0" name="B4" id="5:74"><Rectangle width="18" height="124" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill></Shape>
+                <Shape x="56" y="110" scaleY="0" name="B5" id="5:75"><Rectangle width="18" height="164" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFD98B1F" name="Color"/></Fill></Shape>
+                <Shape name="BarLabel" id="5:76">
+                    <Rectangle x="-30" y="-128" width="80" height="9" cornerRadiusTL="4.5" name="T"/>
+                    <Rectangle x="0" y="111" width="140" height="1.5" name="Base"/>
+                    <Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill>
+                </Shape>
+                <Shape name="BarPaper" id="5:77"><Rectangle width="180" height="310" cornerRadiusTL="16" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
+            </Node>
+
+            <!-- App frame -->
+            <Node name="Frame" id="5:80">
+                <Shape name="Nav" id="5:81">
+                    <Rectangle x="260" y="180" width="100" height="12" cornerRadiusTL="6" name="N1"/>
+                    <Rectangle x="252" y="248" width="84" height="12" cornerRadiusTL="6" name="N3"/>
+                    <Rectangle x="256" y="282" width="92" height="12" cornerRadiusTL="6" name="N4"/>
+                    <Rectangle x="248" y="316" width="76" height="12" cornerRadiusTL="6" name="N5"/>
+                    <Fill name="Fill"><SolidColor colorValue="598C877E" name="Color"/></Fill>
+                </Shape>
+                <Shape x="260" y="214" name="NavActive" id="5:82"><Rectangle width="100" height="12" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill></Shape>
+                <Shape x="260" y="390" name="Sidebar" id="5:83"><Rectangle width="140" height="470" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF3F0E8" name="Color"/></Fill></Shape>
+                <Shape name="Dots" id="5:84">
+                    <Ellipse x="190" y="124" width="10" height="10" name="D1"/>
+                    <Ellipse x="208" y="124" width="10" height="10" name="D2"/>
+                    <Ellipse x="226" y="124" width="10" height="10" name="D3"/>
+                    <Fill name="Fill"><SolidColor colorValue="668C877E" name="Color"/></Fill>
+                </Shape>
+                <Shape x="600" y="124" name="Search" id="5:85"><Rectangle width="260" height="20" cornerRadiusTL="10" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF3F0E8" name="Color"/></Fill></Shape>
+                <Shape x="600" y="370" name="Window" id="5:86">
+                    <Rectangle width="880" height="540" cornerRadiusTL="22" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFFBF9F4" name="Color"/></Fill>
+                    <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="4D8C877E" name="Color"/></Stroke>
+                </Shape>
+                <Shape x="606" y="384" name="WindowShadow" id="5:87">
+                    <Rectangle width="880" height="540" cornerRadiusTL="22" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="0F1D1B17" name="Color"/></Fill>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- 6 s seamless loop: assemble, count up, sign, stamp, hold, fade, repeat -->
+        <LinearAnimation loopValue="loop" duration="360" name="Assemble" id="5:6">
+            <KeyedObject objectId="5:20"><KeyedProperty property="opacity">
+                <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="20" value="1" interpolationType="hold"/>
+                <KeyFrameDouble frame="320" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="350" value="0" interpolationType="hold"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:80"><KeyedProperty property="y">
+                <KeyFrameDouble frame="0" value="16" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble>
+                <KeyFrameDouble frame="24" value="0" interpolationType="hold"/>
+            </KeyedProperty></KeyedObject>
+
+            <!-- cards rise in, staggered -->
+            <KeyedObject objectId="5:30">
+                <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="18" value="0" interpolationType="linear"/><KeyFrameDouble frame="36" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="245" interpolationType="hold"/><KeyFrameDouble frame="18" value="245" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="42" value="215" interpolationType="hold"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:35">
+                <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="26" value="0" interpolationType="linear"/><KeyFrameDouble frame="44" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="245" interpolationType="hold"/><KeyFrameDouble frame="26" value="245" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="50" value="215" interpolationType="hold"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:40">
+                <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="34" value="0" interpolationType="linear"/><KeyFrameDouble frame="52" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="245" interpolationType="hold"/><KeyFrameDouble frame="34" value="245" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="58" value="215" interpolationType="hold"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:45">
+                <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="40" value="0" interpolationType="linear"/><KeyFrameDouble frame="60" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="490" interpolationType="hold"/><KeyFrameDouble frame="40" value="490" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="66" value="455" interpolationType="hold"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:70">
+                <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="48" value="0" interpolationType="linear"/><KeyFrameDouble frame="68" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="490" interpolationType="hold"/><KeyFrameDouble frame="48" value="490" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="74" value="455" interpolationType="hold"/></KeyedProperty>
+            </KeyedObject>
+
+            <!-- KPI values count up -->
+            <KeyedObject objectId="5:32"><KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="44" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="110" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:37"><KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="52" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="118" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:42"><KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="60" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="126" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+
+            <!-- Donut segments sweep in -->
+            <KeyedObject objectId="5:48"><KeyedProperty property="end"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="66" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="110" value="0.455" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:50"><KeyedProperty property="end"><KeyFrameDouble frame="0" value="0.465" interpolationType="hold"/><KeyFrameDouble frame="100" value="0.465" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="130" value="0.735" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:52"><KeyedProperty property="end"><KeyFrameDouble frame="0" value="0.745" interpolationType="hold"/><KeyFrameDouble frame="120" value="0.745" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="142" value="0.895" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:54"><KeyedProperty property="end"><KeyFrameDouble frame="0" value="0.905" interpolationType="hold"/><KeyFrameDouble frame="134" value="0.905" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="150" value="0.995" interpolationType="hold"/></KeyedProperty></KeyedObject>
+
+            <!-- Bars grow -->
+            <KeyedObject objectId="5:71"><KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="76" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="106" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:72"><KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="82" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="112" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:73"><KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="88" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="118" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:74"><KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="94" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="124" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:75"><KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="100" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="134" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+
+            <!-- Document slides in, is signed, then stamped -->
+            <KeyedObject objectId="5:60">
+                <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="140" value="0" interpolationType="linear"/><KeyFrameDouble frame="160" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="540" interpolationType="hold"/><KeyFrameDouble frame="140" value="540" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="172" value="470" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="0.14" interpolationType="hold"/><KeyFrameDouble frame="140" value="0.14" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.3" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="172" value="0.05" interpolationType="hold"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:66"><KeyedProperty property="end"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="176" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="206" value="1" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="5:61">
+                <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0" interpolationType="hold"/><KeyFrameDouble frame="214" value="0" interpolationType="linear"/><KeyFrameDouble frame="220" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="2" interpolationType="hold"/><KeyFrameDouble frame="214" value="2" interpolationType="cubic"><CubicEaseInterpolator x1="0.6" y1="0" x2="1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="224" value="0.92" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="232" value="1" interpolationType="hold"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="2" interpolationType="hold"/><KeyFrameDouble frame="214" value="2" interpolationType="cubic"><CubicEaseInterpolator x1="0.6" y1="0" x2="1" y2="1"/></KeyFrameDouble><KeyFrameDouble frame="224" value="0.92" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble><KeyFrameDouble frame="232" value="1" interpolationType="hold"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>
