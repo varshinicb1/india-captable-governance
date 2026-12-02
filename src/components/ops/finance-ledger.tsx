@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -45,6 +46,7 @@ export function FinanceLedger({
   const [filter, setFilter] = useState<"all" | "pay_in" | "pay_out" | "commissions">("all");
   const [ledgerSearch, setLedgerSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  useEscapeToClose(modalOpen, () => setModalOpen(false));
   const [submitting, setSubmitting] = useState(false);
   const [settlingId, setSettlingId] = useState<string | null>(null);
 
@@ -182,7 +184,7 @@ export function FinanceLedger({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1
-            className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
+            className="page-title text-fg"
           >
             Treasury, Commissions &amp; Profit Ledger
           </h1>
@@ -191,7 +193,7 @@ export function FinanceLedger({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3.5 py-2 text-xs font-semibold shadow-2xs transition shrink-0 cursor-pointer"
+          className="btn btn-primary btn-sm shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Record Pay-In / Pay-Out</span>
@@ -202,52 +204,52 @@ export function FinanceLedger({
       <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
         <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Total Pay-In</p>
+            <p className="text-xs font-medium text-fg-muted">Total Pay-In</p>
             <ArrowDownLeft className="h-4 w-4 text-[#047857]" />
           </div>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+          <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(summary.totalPayIn, cur)}
           </p>
-          <p className="text-[11px] text-[#047857] dark:text-[#10b981] mt-1">Collected client &amp; capital inflows</p>
+          <p className="text-[11px] text-accent mt-1">Collected client &amp; capital inflows</p>
         </div>
 
         <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Total Pay-Out</p>
+            <p className="text-xs font-medium text-fg-muted">Total Pay-Out</p>
             <ArrowUpRight className="h-4 w-4 text-rose-600" />
           </div>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+          <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(summary.totalPayOut, cur)}
           </p>
-          <p className="text-[11px] text-[#6f7a74] mt-1">Payroll, commissions &amp; ops spend</p>
+          <p className="text-[11px] text-fg-muted mt-1">Payroll, commissions &amp; ops spend</p>
         </div>
 
         <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Pending Commissions</p>
+            <p className="text-xs font-medium text-fg-muted">Pending Commissions</p>
             <Percent className="h-4 w-4 text-amber-600" />
           </div>
           <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-2">
             {fmtMoney(summary.pendingCommissions, cur)}
           </p>
-          <p className="text-[11px] text-[#6f7a74] mt-1 font-num">
+          <p className="text-[11px] text-fg-muted mt-1 font-num">
             Paid to date: {fmtMoney(summary.paidCommissions, cur)}
           </p>
         </div>
 
         <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Net Profit &amp; Margin</p>
+            <p className="text-xs font-medium text-fg-muted">Net Profit &amp; Margin</p>
             <TrendingUp className="h-4 w-4 text-[#047857]" />
           </div>
           <p
             className={`text-2xl font-semibold font-num mt-2 ${
-              summary.netProfit >= 0 ? "text-[#047857] dark:text-[#10b981]" : "text-rose-600"
+              summary.netProfit >= 0 ? "text-accent" : "text-rose-600"
             }`}
           >
             {fmtMoney(summary.netProfit, cur)}
           </p>
-          <p className="text-[11px] text-[#6f7a74] mt-1 font-num">
+          <p className="text-[11px] text-fg-muted mt-1 font-num">
             Operating Margin: {summary.profitMarginPct}%
           </p>
         </div>
@@ -258,18 +260,18 @@ export function FinanceLedger({
         <section className="lg:col-span-7 surface-card rounded-lg p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
-              <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+              <h2 className="text-base font-semibold text-fg">
                 Cashflow by Category ({cur})
               </h2>
-              <p className="text-xs text-[#6f7a74]">Pay-In inflows vs. Pay-Out disbursements across categories</p>
+              <p className="text-xs text-fg-muted">Pay-In inflows vs. Pay-Out disbursements across categories</p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa]">
+            <div className="flex items-center gap-3 text-[11px] font-medium text-fg-secondary">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-xs bg-[#047857]" />
                 Pay-In
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-[#0f1b16] dark:bg-[#e4e4e7]" />
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#09090b] dark:bg-[#e4e4e7]" />
                 Pay-Out
               </span>
             </div>
@@ -288,16 +290,16 @@ export function FinanceLedger({
                   return (
                     <div key={row.name} className="space-y-1.5">
                       <div className="flex items-baseline justify-between text-xs">
-                        <span className="font-medium text-[#0f1b16] dark:text-[#fafafa]">{row.name}</span>
-                        <span className="font-num text-[11px] text-[#47524d] dark:text-[#a1a1aa]">
+                        <span className="font-medium text-fg">{row.name}</span>
+                        <span className="font-num text-[11px] text-fg-secondary">
                           {row.payIn > 0 && (
-                            <span className="text-[#047857] dark:text-[#10b981] font-semibold">
+                            <span className="text-accent font-semibold">
                               +{fmtMoney(row.payIn, cur)}
                             </span>
                           )}
                           {row.payIn > 0 && row.payOut > 0 && "  ·  "}
                           {row.payOut > 0 && (
-                            <span className="text-[#0f1b16] dark:text-[#e4e4e7] font-semibold">
+                            <span className="text-[#09090b] dark:text-[#e4e4e7] font-semibold">
                               −{fmtMoney(row.payOut, cur)}
                             </span>
                           )}
@@ -307,7 +309,7 @@ export function FinanceLedger({
                         {row.payIn > 0 && (
                           <div className="h-2.5 w-full rounded-full bg-black/[0.05] dark:bg-white/[0.06] overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-[#047857] transition-all duration-300"
+                              className="h-full rounded-full bg-[#047857] transition-[width] duration-300 ease-[var(--ease-out)]"
                               style={{ width: `${Math.max(4, inPct)}%` }}
                             />
                           </div>
@@ -315,7 +317,7 @@ export function FinanceLedger({
                         {row.payOut > 0 && (
                           <div className="h-2.5 w-full rounded-full bg-black/[0.05] dark:bg-white/[0.06] overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-[#0f1b16] dark:bg-[#a1a1aa] transition-all duration-300"
+                              className="h-full rounded-full bg-[#09090b] dark:bg-[#a1a1aa] transition-[width] duration-300 ease-[var(--ease-out)]"
                               style={{ width: `${Math.max(4, outPct)}%` }}
                             />
                           </div>
@@ -332,24 +334,24 @@ export function FinanceLedger({
         <section className="lg:col-span-5 surface-card rounded-lg p-5 sm:p-6 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+              <h2 className="text-base font-semibold text-fg">
                 Pending Partner Commissions ({pendingCommissionTxs.length})
               </h2>
               <span className="text-[11px] font-mono text-amber-700 dark:text-amber-400">
                 Auto-posts payout
               </span>
             </div>
-            <p className="text-xs text-[#6f7a74]">
+            <p className="text-xs text-fg-muted">
               Settling a commission automatically posts the corresponding Pay-Out entry into your ledger so Net Profit stays accurate.
             </p>
 
             {pendingCommissionTxs.length === 0 ? (
               <div className="rounded-md border border-dashed border-black/[0.12] dark:border-white/[0.12] p-6 text-center mt-4">
                 <CheckCircle2 className="h-6 w-6 text-[#047857] mx-auto mb-2" />
-                <p className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                <p className="text-xs font-semibold text-fg">
                   All partner commissions settled
                 </p>
-                <p className="text-[11px] text-[#6f7a74] mt-0.5">
+                <p className="text-[11px] text-fg-muted mt-0.5">
                   Record a Pay-In with a commission % to queue a new payout.
                 </p>
               </div>
@@ -361,10 +363,10 @@ export function FinanceLedger({
                     className="rounded-md border border-amber-500/25 bg-amber-500/[0.05] p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#0f1b16] dark:text-[#fafafa] truncate">
+                      <p className="text-xs font-semibold text-fg truncate">
                         {tx.commissionAgent || "Channel Partner"}
                       </p>
-                      <p className="text-[11px] text-[#6f7a74] truncate">
+                      <p className="text-[11px] text-fg-muted truncate">
                         {tx.commissionRatePct}% of {tx.partyName} ({tx.referenceNo})
                       </p>
                       <p className="text-sm font-semibold font-num text-amber-800 dark:text-amber-300 mt-1">
@@ -374,7 +376,7 @@ export function FinanceLedger({
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
                         href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=legal-mou&partner=${encodeURIComponent(tx.commissionAgent || "Partner")}&commissionPct=${encodeURIComponent(String(tx.commissionRatePct))}`}
-                        className="rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] px-2.5 py-2 text-[11px] font-medium text-[#0f1b16] dark:text-[#fafafa] transition"
+                        className="rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] px-2.5 py-2 text-[11px] font-medium text-fg transition"
                       >
                         Draft MoU
                       </Link>
@@ -398,12 +400,12 @@ export function FinanceLedger({
       {/* Filterable Ledger Table */}
       <section className="surface-card rounded-lg p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+          <h2 className="text-base font-semibold text-fg">
             Cashflow &amp; Commission Ledger ({filteredTransactions.length})
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-[#8c8a84] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="h-3.5 w-3.5 text-fg-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={ledgerSearch}
@@ -427,8 +429,8 @@ export function FinanceLedger({
                 onClick={() => setFilter(key)}
                 className={`rounded-lg px-3 py-1 font-medium transition cursor-pointer ${
                   filter === key
-                    ? "bg-white dark:bg-[#18181b] text-[#0f1b16] dark:text-white shadow-2xs"
-                    : "text-[#6f7a74] hover:text-[#0f1b16]"
+                    ? "bg-white dark:bg-[#18181b] text-[#09090b] dark:text-white shadow-2xs"
+                    : "text-fg-muted hover:text-[#09090b]"
                 }`}
               >
                 {label}
@@ -441,7 +443,7 @@ export function FinanceLedger({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[10.5px] uppercase tracking-[0.08em] text-[#6f7a74]">
+              <tr className="border-b font-medium border-line text-xs text-fg-muted">
                 <th className="py-2.5 pr-4 font-semibold">Date &amp; Ref</th>
                 <th className="py-2.5 px-3 font-semibold">Party &amp; Description</th>
                 <th className="py-2.5 px-3 font-semibold">Category</th>
@@ -453,22 +455,22 @@ export function FinanceLedger({
               {filteredTransactions.map((tx) => (
                 <tr key={tx.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                   <td className="py-3 pr-4 whitespace-nowrap font-num">
-                    <p className="font-medium text-[#0f1b16] dark:text-[#fafafa]">{tx.txDate}</p>
-                    <p className="text-[10.5px] text-[#6f7a74]">{tx.referenceNo}</p>
+                    <p className="font-medium text-fg">{tx.txDate}</p>
+                    <p className="text-[10.5px] text-fg-muted">{tx.referenceNo}</p>
                   </td>
                   <td className="py-3 px-3">
-                    <p className="font-semibold text-[#0f1b16] dark:text-[#fafafa]">{tx.partyName}</p>
-                    {tx.description && <p className="text-[11px] text-[#6f7a74]">{tx.description}</p>}
+                    <p className="font-semibold text-fg">{tx.partyName}</p>
+                    {tx.description && <p className="text-[11px] text-fg-muted">{tx.description}</p>}
                   </td>
                   <td className="py-3 px-3">
-                    <span className="inline-flex rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2 py-0.5 text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa]">
+                    <span className="inline-flex rounded-lg border border-line px-2 py-0.5 text-[11px] font-medium text-fg-secondary">
                       {tx.category}
                     </span>
                   </td>
                   <td className="py-3 px-3">
                     {tx.commissionAmountInr > 0 ? (
                       <div>
-                        <span className="font-num font-medium text-[#0f1b16] dark:text-[#fafafa]">
+                        <span className="font-num font-medium text-fg">
                           {fmtMoney(tx.commissionAmountInr, cur)} ({tx.commissionRatePct}%)
                         </span>
                         <span
@@ -487,7 +489,7 @@ export function FinanceLedger({
                   </td>
                   <td
                     className={`py-3 pl-3 text-right font-num font-semibold whitespace-nowrap ${
-                      tx.txType === "pay_in" ? "text-[#047857] dark:text-[#10b981]" : "text-rose-600 dark:text-rose-400"
+                      tx.txType === "pay_in" ? "text-accent" : "text-rose-600 dark:text-rose-400"
                     }`}
                   >
                     {tx.txType === "pay_in" ? "+" : "−"}{fmtMoney(tx.amountInr, cur)}
@@ -501,21 +503,26 @@ export function FinanceLedger({
 
       {/* Record Transaction Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="surface-card w-full max-w-lg rounded-lg p-6 space-y-5">
+        <div
+            className="overlay-enter fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalOpen(false);
+            }}
+        >
+          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-lg rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                <h3 className="text-base font-semibold text-fg">
                   Record Pay-In or Pay-Out
                 </h3>
-                <p className="text-xs text-[#6f7a74]">
+                <p className="text-xs text-fg-muted">
                   Automatically computes sales/partner commission and updates Net Profit.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#6f7a74] hover:bg-black/5 cursor-pointer"
+                className="rounded-lg p-1.5 text-fg-muted hover:bg-black/5 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -532,7 +539,7 @@ export function FinanceLedger({
                   className={`rounded-md py-2.5 text-xs font-semibold border transition cursor-pointer ${
                     txType === "pay_in"
                       ? "border-[#047857] bg-[#047857]/10 text-[#047857]"
-                      : "border-black/[0.08] text-[#6f7a74]"
+                      : "border-black/[0.08] text-fg-muted"
                   }`}
                 >
                   + Pay-In (Revenue / Inflow)
@@ -546,7 +553,7 @@ export function FinanceLedger({
                   className={`rounded-md py-2.5 text-xs font-semibold border transition cursor-pointer ${
                     txType === "pay_out"
                       ? "border-rose-600 bg-rose-500/10 text-rose-700"
-                      : "border-black/[0.08] text-[#6f7a74]"
+                      : "border-black/[0.08] text-fg-muted"
                   }`}
                 >
                   − Pay-Out (Expense / Payroll)
@@ -555,7 +562,7 @@ export function FinanceLedger({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                     Counterparty / Client / Vendor
                   </label>
                   <input
@@ -567,7 +574,7 @@ export function FinanceLedger({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                     Category
                   </label>
                   <select
@@ -593,7 +600,7 @@ export function FinanceLedger({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                     Amount (INR)
                   </label>
                   <input
@@ -607,7 +614,7 @@ export function FinanceLedger({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                     Transaction Date
                   </label>
                   <input
@@ -618,7 +625,7 @@ export function FinanceLedger({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                     Description / Invoice Note
                   </label>
                   <input
@@ -632,7 +639,7 @@ export function FinanceLedger({
                 {txType === "pay_in" && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                      <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                         Sales / Partner Commission (%)
                       </label>
                       <input
@@ -646,7 +653,7 @@ export function FinanceLedger({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                      <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                         Commission Agent / Partner
                       </label>
                       <input

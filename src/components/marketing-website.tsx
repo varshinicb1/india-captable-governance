@@ -271,7 +271,7 @@ export function MarketingWebsite() {
                 <div className="hidden lg:flex lg:col-span-3 flex-col justify-between border-r border-zinc-200/80 bg-[#fafafa] p-4">
                   <div className="space-y-4">
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-400 mb-2">
+                      <p className="text-xs font-medium text-zinc-400 mb-2">
                         Entities Under Management
                       </p>
                       <div className="space-y-1.5">
@@ -293,7 +293,7 @@ export function MarketingWebsite() {
                     </div>
 
                     <div className="space-y-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-400 mb-1.5">
+                      <p className="text-xs font-medium text-zinc-400 mb-1.5">
                         Modules
                       </p>
                       {[
@@ -332,7 +332,7 @@ export function MarketingWebsite() {
                     <div className="space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
                         <div>
-                          <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                          <p className="text-xs font-medium text-zinc-500">
                             AUTOPILOT EXECUTION · MULTI-MODULE WRITE
                           </p>
                           <h3 className="text-base font-semibold text-[#09090b] mt-0.5">
@@ -394,7 +394,7 @@ export function MarketingWebsite() {
                   {activeTab === "studio" && (
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
                       <div className="md:col-span-5 space-y-2.5">
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                        <p className="text-xs font-medium text-zinc-500">
                           22 STATUTORY &amp; COMMERCIAL TEMPLATES
                         </p>
                         {[
@@ -436,7 +436,7 @@ export function MarketingWebsite() {
                           </span>
                         </div>
                         <div className="py-4 space-y-2.5 text-[11.5px] text-zinc-700 leading-relaxed">
-                          <p className="font-semibold text-[#09090b] uppercase tracking-wide text-[11px]">
+                          <p className="font-medium text-[#09090b] text-xs">
                             CERTIFIED TRUE COPY OF BOARD RESOLUTION — SECTION 62(1)(c) &amp; FORM PAS-3
                           </p>
                           <p>
@@ -455,17 +455,17 @@ export function MarketingWebsite() {
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="rounded-lg border border-zinc-200 p-3.5 bg-[#fafafa]">
-                          <p className="font-mono text-[10px] uppercase text-zinc-500">India Entity (INR)</p>
+                          <p className="text-[11px] text-zinc-500">India Entity (INR)</p>
                           <p className="font-num text-xl font-semibold text-[#09090b] mt-1">₹48,60,000</p>
                           <p className="text-[11px] text-emerald-700 mt-0.5">Net Operating Profit · +34.2% margin</p>
                         </div>
                         <div className="rounded-lg border border-zinc-200 p-3.5 bg-[#fafafa]">
-                          <p className="font-mono text-[10px] uppercase text-zinc-500">US C-Corp (USD)</p>
+                          <p className="text-[11px] text-zinc-500">US C-Corp (USD)</p>
                           <p className="font-num text-xl font-semibold text-[#09090b] mt-1">$184,500</p>
                           <p className="text-[11px] text-zinc-600 mt-0.5"> Mercury / Stripe Operating Ledger</p>
                         </div>
                         <div className="rounded-lg border border-zinc-200 p-3.5 bg-[#fafafa]">
-                          <p className="font-mono text-[10px] uppercase text-zinc-500">Partner Commissions</p>
+                          <p className="text-[11px] text-zinc-500">Partner Commissions</p>
                           <p className="font-num text-xl font-semibold text-[#09090b] mt-1">Auto-Accrued</p>
                           <p className="text-[11px] text-zinc-600 mt-0.5">Linked to paid GST &amp; US AR invoices</p>
                         </div>
@@ -509,7 +509,7 @@ export function MarketingWebsite() {
                   {activeTab === "calendar" && (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between pb-1">
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                        <p className="text-xs font-medium text-zinc-500">
                           UNIFIED STATUTORY DEADLINES · INDIA &amp; DELAWARE
                         </p>
                         <span className="text-xs text-zinc-500">Zero missed ROC, GST, TDS or IRS windows</span>
@@ -569,7 +569,7 @@ export function MarketingWebsite() {
       <section id="autopilot" className="py-20 bg-[#fafafa] border-b border-zinc-200/80">
         <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-12">
           <div className="max-w-2xl space-y-2.5">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+            <p className="text-xs font-medium text-zinc-500">
               AUTONOMOUS WORKFLOWS
             </p>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#09090b]">
@@ -618,7 +618,7 @@ export function MarketingWebsite() {
         <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+              <p className="text-xs font-medium text-zinc-500">
                 STACK CONSOLIDATION
               </p>
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#09090b]">
@@ -638,7 +638,7 @@ export function MarketingWebsite() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#fafafa] border-b border-zinc-200 text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+                  <tr className="bg-[#fafafa] font-medium border-b border-zinc-200 text-xs text-zinc-500">
                     <th className="py-3.5 px-5">Operational Layer</th>
                     <th className="py-3.5 px-5">Fragmented Legacy Setup</th>
                     <th className="py-3.5 px-5 text-[#09090b]">SutraLedger OS</th>
@@ -681,7 +681,7 @@ export function MarketingWebsite() {
       <section id="jurisdictions" className="py-20 bg-[#09090b] text-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-5 space-y-5">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+            <p className="text-xs font-medium text-zinc-400">
               DUAL-JURISDICTION ENGINE
             </p>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-tight">

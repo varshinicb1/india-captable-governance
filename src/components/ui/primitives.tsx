@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { clsx } from "clsx";
@@ -22,16 +23,18 @@ export function Button({
     <button
       {...props}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-xl font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111113] dark:focus-visible:outline-white disabled:pointer-events-none disabled:opacity-45 cursor-pointer",
-        size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm",
+        // Exact properties, strong ease-out, and a subtle press so the UI feels like it heard you.
+        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium select-none whitespace-nowrap cursor-pointer",
+        "transition-[background-color,color,border-color,box-shadow,scale] duration-150 ease-[var(--ease-out)] active:scale-[0.97]",
+        "disabled:pointer-events-none disabled:opacity-45",
+        size === "sm" ? "h-8 px-3 text-xs" : "h-9 px-4 text-[13px]",
         variant === "primary" &&
-          "bg-[#111113] text-white hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 shadow-2xs",
+          "bg-fg text-canvas hover:bg-fg/85 shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.08)]",
         variant === "secondary" &&
-          "bg-white dark:bg-[#18181b] text-[#111113] dark:text-[#fafafa] border border-black/[0.08] dark:border-white/[0.1] hover:bg-[#f4f4f5] dark:hover:bg-[#222226]",
-        variant === "ghost" &&
-          "text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[#111113] dark:hover:text-white",
+          "bg-surface text-fg border border-line hover:bg-surface-subtle hover:border-line-strong shadow-[0_1px_2px_rgba(9,9,11,0.04)]",
+        variant === "ghost" && "text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
         variant === "danger" &&
-          "bg-rose-600/95 text-white hover:bg-rose-700 dark:bg-rose-500/90 dark:hover:bg-rose-400 dark:text-white",
+          "bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400",
         className,
       )}
     />
@@ -52,17 +55,17 @@ export function Badge({
   children: ReactNode;
 }) {
   const styles: Record<string, string> = {
-    neutral: "bg-[#f4f4f5] text-[#52525b] border-black/[0.06] dark:bg-white/[0.06] dark:text-[#a1a1aa] dark:border-white/[0.08]",
-    blue: "bg-emerald-50/90 text-[#059669] border-emerald-200/70 dark:bg-emerald-950/45 dark:text-[#34d399] dark:border-emerald-800/50",
+    neutral: "bg-surface-subtle text-fg-secondary border-line",
+    blue: "bg-sky-50 text-sky-700 border-sky-200/70 dark:bg-sky-950/45 dark:text-sky-300 dark:border-sky-800/50",
     emerald: "bg-emerald-50/90 text-emerald-700 border-emerald-200/70 dark:bg-emerald-950/45 dark:text-emerald-300 dark:border-emerald-800/50",
-    amber: "bg-zinc-100 text-amber-800 border-amber-300/60 dark:bg-amber-950/35 dark:text-amber-300 dark:border-amber-800/50",
+    amber: "bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/35 dark:text-amber-300 dark:border-amber-800/50",
     rose: "bg-rose-50/90 text-rose-700 border-rose-200/70 dark:bg-rose-950/45 dark:text-rose-300 dark:border-rose-800/50",
-    violet: "bg-zinc-100 text-zinc-700 border-zinc-200/80 dark:bg-zinc-800/70 dark:text-zinc-200 dark:border-zinc-700/70",
+    violet: "bg-violet-50 text-violet-700 border-violet-200/70 dark:bg-violet-950/45 dark:text-violet-300 dark:border-violet-800/50",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-tight whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 whitespace-nowrap",
         styles[tone],
         className,
       )}
@@ -86,22 +89,22 @@ export function NoticeBanner({
 }) {
   const styles = {
     amber:
-      "bg-white/90 dark:bg-[#141418] border-black/[0.07] dark:border-white/[0.08] border-l-2 border-l-[#059669] dark:border-l-[#10b981] text-[#27272a] dark:text-[#d4d4d8]",
+      "bg-surface border-line text-fg-secondary",
     blue:
-      "bg-white/90 dark:bg-[#141418] border-black/[0.07] dark:border-white/[0.08] border-l-2 border-l-zinc-500 dark:border-l-zinc-400 text-[#27272a] dark:text-[#d4d4d8]",
+      "bg-surface border-line text-fg-secondary",
     rose:
-      "bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/60 border-l-2 border-l-rose-600 text-rose-950 dark:text-rose-100",
+      "bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/60 text-rose-950 dark:text-rose-100",
   }[tone];
   const Icon = tone === "rose" ? ShieldAlert : tone === "blue" ? Info : ShieldCheck;
   const iconColor =
-    tone === "rose" ? "text-rose-600 dark:text-rose-400" : tone === "blue" ? "text-zinc-500" : "text-[#059669] dark:text-[#10b981]";
+    tone === "rose" ? "text-rose-600 dark:text-rose-400" : tone === "blue" ? "text-fg-muted" : "text-accent";
 
   return (
-    <div className={cn("rounded-xl border px-4 py-3 text-xs leading-relaxed flex gap-3 items-start", styles, className)}>
+    <div className={cn("rounded-xl border px-4 py-3 text-[13px] leading-relaxed flex gap-3 items-start", styles, className)}>
       <Icon className={cn("h-4 w-4 shrink-0 mt-0.5", iconColor)} />
       <div className="space-y-0.5 min-w-0">
-        <p className="font-semibold tracking-tight text-[#111113] dark:text-[#fafafa]">{title}</p>
-        <div className="text-[#52525b] dark:text-[#a1a1aa]">{children}</div>
+        <p className="font-medium text-fg">{title}</p>
+        <div className="text-fg-secondary">{children}</div>
       </div>
     </div>
   );
@@ -112,7 +115,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
     <input
       {...props}
       className={cn(
-        "w-full rounded-xl border border-black/[0.09] dark:border-white/[0.1] bg-white dark:bg-[#121215] px-3.5 py-2.5 text-sm text-[#111113] dark:text-[#fafafa] placeholder:text-[#a1a1aa] dark:placeholder:text-[#52525b] transition focus:border-[#111113] dark:focus:border-white/40 focus:outline-none focus:ring-3 focus:ring-black/[0.06] dark:focus:ring-white/[0.08]",
+        "w-full rounded-lg border border-line bg-surface h-9 px-3 text-[13px] text-fg placeholder:text-fg-faint transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-fg/40 focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-fg/[0.07]",
         className,
       )}
     />
@@ -125,11 +128,11 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
       <select
         {...props}
         className={cn(
-          "w-full appearance-none rounded-xl border border-black/[0.09] dark:border-white/[0.1] bg-white dark:bg-[#121215] pl-3.5 pr-9 py-2.5 text-sm text-[#111113] dark:text-[#fafafa] transition focus:border-[#111113] dark:focus:border-white/40 focus:outline-none focus:ring-3 focus:ring-black/[0.06] dark:focus:ring-white/[0.08] cursor-pointer",
+          "w-full appearance-none rounded-lg border border-line bg-surface h-9 pl-3 pr-9 text-[13px] text-fg transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-fg/40 focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-fg/[0.07] cursor-pointer",
           className,
         )}
       />
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717a]" />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-fg-muted" />
     </div>
   );
 }
@@ -139,7 +142,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
     <textarea
       {...props}
       className={cn(
-        "w-full rounded-xl border border-black/[0.09] dark:border-white/[0.1] bg-white dark:bg-[#121215] px-3.5 py-2.5 text-sm text-[#111113] dark:text-[#fafafa] placeholder:text-[#a1a1aa] dark:placeholder:text-[#52525b] transition focus:border-[#111113] dark:focus:border-white/40 focus:outline-none focus:ring-3 focus:ring-black/[0.06] dark:focus:ring-white/[0.08]",
+        "w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-faint transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-fg/40 focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-fg/[0.07]",
         className,
       )}
     />
@@ -149,9 +152,9 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-xs font-medium text-[#3f3f46] dark:text-[#d4d4d8]">{label}</span>
+      <span className="block text-xs font-medium text-fg-secondary">{label}</span>
       {children}
-      {hint && <span className="block text-[11px] text-[#71717a]">{hint}</span>}
+      {hint && <span className="block text-[11px] text-fg-muted">{hint}</span>}
     </label>
   );
 }
@@ -172,15 +175,15 @@ export function Modal({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs" />
-        <RadixDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white dark:bg-[#121215] border border-black/[0.08] dark:border-white/[0.1] p-6 shadow-2xl focus:outline-none">
+        <RadixDialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
+        <RadixDialog.Content className="dialog-content fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto [transform:translate(-50%,-50%)] rounded-2xl bg-surface border border-line p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] focus:outline-none">
           <div className="flex items-start justify-between gap-4 mb-5">
             <div>
-              <RadixDialog.Title className="font-editorial text-xl text-[#111113] dark:text-[#fafafa]">
+              <RadixDialog.Title className="text-[17px] font-semibold tracking-[-0.015em] text-fg">
                 {title}
               </RadixDialog.Title>
               {description && (
-                <RadixDialog.Description className="text-xs text-[#71717a] mt-1">
+                <RadixDialog.Description className="text-[13px] text-fg-muted mt-1">
                   {description}
                 </RadixDialog.Description>
               )}
@@ -189,7 +192,7 @@ export function Modal({
               <button
                 type="button"
                 aria-label="Close dialog"
-                className="rounded-lg p-1.5 text-[#71717a] hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#111113] dark:hover:text-white cursor-pointer"
+                className="-mr-1.5 -mt-1 rounded-lg p-1.5 text-fg-muted hover:bg-fg/[0.06] hover:text-fg cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -200,4 +203,16 @@ export function Modal({
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
+}
+
+/** Close a hand-rolled overlay on Escape, like every native dialog does. */
+export function useEscapeToClose(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
 }

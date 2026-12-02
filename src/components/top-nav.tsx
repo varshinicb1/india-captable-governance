@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { Drawer } from "vaul";
 import { toast } from "sonner";
 import {
   ArrowRight,
@@ -202,24 +202,20 @@ export function TopNav({
     <Link
       href={href}
       onClick={() => setMobileOpen(false)}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors",
+        // No shared-layout animation here: nav is used dozens of times a day and a
+        // JS-driven pill drops frames while the next route is loading. Instant is better.
+        "relative flex items-center gap-2.5 rounded-md px-2.5 h-8 text-[13px] font-medium transition-colors duration-100",
         active
-          ? "text-[#09090b] dark:text-[#fafafa]"
-          : "text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.035] dark:hover:bg-white/[0.04] hover:text-[#09090b] dark:hover:text-[#fafafa]",
+          ? "bg-fg/[0.06] text-fg"
+          : "text-fg-secondary hover:bg-fg/[0.04] hover:text-fg",
       )}
     >
-      {active && (
-        <motion.span
-          layoutId="sidebar-active-pill"
-          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-          className="absolute inset-0 rounded-lg bg-black/[0.06] dark:bg-white/[0.09]"
-        />
-      )}
       <Icon
         className={cn(
           "relative z-10 h-4 w-4 shrink-0",
-          active ? "text-[#09090b] dark:text-white" : "text-[#71717a]",
+          active ? "text-fg" : "text-fg-muted",
         )}
       />
       <span className="relative z-10 truncate">{label}</span>
@@ -228,20 +224,20 @@ export function TopNav({
 
   const sidebarContent = (
     <div className="flex flex-col h-full">
-      <div className="h-14 px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] shrink-0">
+      <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">
         <Link
           href="/dashboard"
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-2.5 group focus:outline-none"
         >
-          <div className="h-7 w-7 rounded-lg overflow-hidden border border-black/10 dark:border-white/10 transition-transform group-hover:scale-[1.02]">
+          <div className="h-7 w-7 rounded-lg overflow-hidden border border-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/logo.svg" alt="SutraLedger" className="h-7 w-7 object-cover" />
           </div>
-          <span className="text-[15px] font-semibold tracking-[-0.025em] text-[#09090b] dark:text-[#fafafa]">
+          <span className="text-[15px] font-semibold tracking-[-0.025em] text-fg">
             SutraLedger
           </span>
-          <span className="rounded bg-zinc-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-zinc-600 dark:text-zinc-300">
+          <span className="rounded-md bg-fg/[0.06] px-1.5 py-px text-[10px] font-medium text-fg-secondary">
             OS
           </span>
         </Link>
@@ -249,15 +245,15 @@ export function TopNav({
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation menu"
-          className="lg:hidden rounded-lg p-1 text-[#71717a] hover:bg-black/5 dark:hover:bg-white/10"
+          className="lg:hidden rounded-lg p-1 text-fg-muted hover:bg-fg/[0.05]"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         <div className="space-y-0.5">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
+          <p className="px-2.5 text-[11px] font-medium text-fg-muted mb-1">
             Workspace
           </p>
           {renderSidebarNavLink("/dashboard", "Overview", Building2, pathname === "/dashboard")}
@@ -265,7 +261,7 @@ export function TopNav({
         </div>
 
         <div className="space-y-0.5">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
+          <p className="px-2.5 text-[11px] font-medium text-fg-muted mb-1">
             Corporate &amp; Legal
           </p>
           {renderSidebarNavLink("/studio", "Documents & Vault", FileSignature, pathname === "/studio")}
@@ -281,7 +277,7 @@ export function TopNav({
         </div>
 
         <div className="space-y-0.5">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
+          <p className="px-2.5 text-[11px] font-medium text-fg-muted mb-1">
             People &amp; Treasury
           </p>
           {renderSidebarNavLink("/hr", "HR & Payroll", Users, pathname === "/hr")}
@@ -291,7 +287,7 @@ export function TopNav({
         </div>
 
         <div className="space-y-0.5">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
+          <p className="px-2.5 text-[11px] font-medium text-fg-muted mb-1">
             Governance &amp; Account
           </p>
           {renderSidebarNavLink("/compliance", "Compliance Center", FileCheck2, pathname === "/compliance")}
@@ -299,24 +295,24 @@ export function TopNav({
           {renderSidebarNavLink("/pricing", "Plans & Billing", CreditCard, pathname === "/pricing")}
           {renderSidebarNavLink("/portal", "Settings & 2FA", Settings, pathname === "/portal")}
         </div>
-      </div>
+      </nav>
 
       {/* Workspace User & Preferences Footer */}
-      <div className="p-3 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2 shrink-0">
+      <div className="p-3 border-t border-line space-y-2 shrink-0">
         {navUser ? (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#18181b] border border-black/[0.06] dark:border-white/[0.08] p-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-surface border border-line p-2">
             <Link href="/portal" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 min-w-0 flex-1">
               {navUser.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={navUser.avatarUrl} alt={navUser.name} className="h-7 w-7 rounded-lg object-cover shrink-0" />
               ) : (
-                <span className="h-7 w-7 rounded-lg bg-[#09090b] dark:bg-white text-white dark:text-[#09090b] flex items-center justify-center text-[11px] font-semibold shrink-0">
+                <span className="h-7 w-7 rounded-lg bg-fg text-canvas flex items-center justify-center text-[11px] font-semibold shrink-0">
                   {navUser.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
               <div className="min-w-0 leading-tight">
-                <p className="text-xs font-semibold text-[#09090b] dark:text-[#fafafa] truncate">{navUser.name}</p>
-                <p className="text-[10px] text-[#71717a] truncate">{navUser.email}</p>
+                <p className="text-xs font-semibold text-fg truncate">{navUser.name}</p>
+                <p className="text-[11px] text-fg-muted truncate">{navUser.email}</p>
               </div>
             </Link>
             <button
@@ -324,7 +320,7 @@ export function TopNav({
               onClick={quickSignOut}
               aria-label="Sign out"
               title="Sign out"
-              className="rounded-lg p-1.5 text-[#71717a] hover:text-rose-600 hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
+              className="rounded-lg p-1.5 text-fg-muted hover:text-rose-600 hover:bg-fg/[0.05] transition cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -333,7 +329,7 @@ export function TopNav({
           <Link
             href="/auth"
             onClick={() => setMobileOpen(false)}
-            className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#09090b] text-white hover:bg-zinc-800 dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 px-3 py-2 text-xs font-medium transition"
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-fg text-canvas hover:bg-fg/85 px-3 py-2 text-xs font-medium transition"
           >
             <LogIn className="h-3.5 w-3.5" />
             <span>Sign in</span>
@@ -347,16 +343,16 @@ export function TopNav({
               setMobileOpen(false);
               window.dispatchEvent(new Event("orbit:open-tour"));
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-fg-secondary hover:bg-fg/[0.05] hover:text-fg transition cursor-pointer"
           >
-            <Compass className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Compass className="h-3.5 w-3.5" />
             <span>App Tour</span>
           </button>
           <button
             type="button"
             onClick={toggle}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-fg-secondary hover:bg-fg/[0.05] hover:text-fg transition cursor-pointer"
           >
             {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             <span>{theme === "dark" ? "Light" : "Dark"}</span>
@@ -372,14 +368,19 @@ export function TopNav({
         {sidebarContent}
       </aside>
 
-      {mobileOpen && (
-        <div className="no-print lg:hidden fixed inset-0 z-50 flex">
-          <div className="fixed inset-0 bg-black/45 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
-          <aside className="relative w-[260px] max-w-[82vw] h-full sidebar-surface shadow-2xl z-10">
+      {/* Mobile nav: a real drawer (Vaul) - slides from the edge it lives on, swipe or Esc to dismiss */}
+      <Drawer.Root direction="left" open={mobileOpen} onOpenChange={setMobileOpen}>
+        <Drawer.Portal>
+          <Drawer.Overlay className="no-print lg:hidden fixed inset-0 z-50 bg-black/40" />
+          <Drawer.Content
+            aria-describedby={undefined}
+            className="no-print lg:hidden fixed inset-y-0 left-0 z-50 w-[272px] max-w-[84vw] sidebar-surface shadow-2xl outline-none"
+          >
+            <Drawer.Title className="sr-only">Navigation</Drawer.Title>
             {sidebarContent}
-          </aside>
-        </div>
-      )}
+          </Drawer.Content>
+        </Drawer.Portal>
+      </Drawer.Root>
 
       <div className="flex-1 flex flex-col min-w-0 lg:pl-[244px]">
         <header className="no-print glass-topbar sticky top-0 z-20 h-14 px-4 sm:px-8 flex items-center justify-between gap-4">
@@ -388,14 +389,14 @@ export function TopNav({
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden rounded-lg p-1.5 text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/5 dark:hover:bg-white/10"
+              className="lg:hidden -ml-1.5 rounded-lg p-1.5 text-fg-secondary hover:bg-fg/[0.05]"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-2 text-xs min-w-0">
-              <span className="text-[#71717a] hidden sm:inline">{breadcrumb.section}</span>
-              <span className="text-[#d4d4d8] dark:text-[#3f3f46] hidden sm:inline">/</span>
-              <span className="font-semibold text-[#09090b] dark:text-[#fafafa] truncate">{breadcrumb.page}</span>
+              <span className="text-fg-muted hidden sm:inline">{breadcrumb.section}</span>
+              <span className="text-fg-faint hidden sm:inline">/</span>
+              <span className="font-medium text-fg truncate">{breadcrumb.page}</span>
             </div>
           </div>
 
@@ -404,18 +405,18 @@ export function TopNav({
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open Spotlight command palette"
-              className="inline-flex items-center gap-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#141418] px-3 py-1.5 text-xs text-[#71717a] hover:border-black/20 dark:hover:border-white/20 hover:text-[#09090b] dark:hover:text-[#fafafa] transition cursor-pointer"
+              className="inline-flex items-center gap-2.5 rounded-lg border border-line bg-surface h-8 pl-2.5 pr-1.5 text-xs text-fg-muted hover:border-line-strong hover:text-fg transition cursor-pointer sm:w-60"
             >
               <Search className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Jump or run command…</span>
-              <kbd className="rounded bg-[#f4f4f5] dark:bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-mono text-[#52525b] dark:text-[#d4d4d8]">
+              <span className="hidden sm:inline flex-1 text-left">Search or jump to…</span>
+              <kbd className="rounded-md border border-line bg-surface-subtle px-1.5 py-px text-[10px] font-sans font-medium text-fg-muted">
                 ⌘K
               </kbd>
             </button>
 
             <Link
               href="/studio"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-800 dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3 py-1.5 text-xs font-medium transition"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-fg text-canvas hover:bg-fg/85 h-8 px-3 text-xs font-medium transition"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>New Document</span>
@@ -425,10 +426,10 @@ export function TopNav({
 
         <main className="flex-1">{children}</main>
 
-        <footer className="no-print border-t border-black/[0.06] dark:border-white/[0.07] mt-16 py-6 px-4 sm:px-8 text-[11px] text-[#71717a]">
+        <footer className="no-print border-t border-line mt-16 py-6 px-4 sm:px-8 text-[11px] text-fg-muted">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>
-              <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">
+              <span className="font-medium text-fg-secondary">
                 SutraLedger OS · ML Dynamic Solutions Private Limited
               </span>{" "}
               · © {new Date().getFullYear()} ·{" "}

@@ -73,13 +73,13 @@ export function AuditLedgerView({
     <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-7">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0f766e] dark:text-[#14b8a6]">
+          <p className="text-xs font-medium text-fg-muted">
             Cryptographic Corporate Audit Trail
           </p>
-          <h1 className="font-editorial text-4xl sm:text-[46px] leading-[1.05] text-[#141413] dark:text-[#f5f4f0]">
+          <h1 className="page-title text-fg">
             SHA-256 Audit Ledger
           </h1>
-          <p className="text-sm text-[#52514c] dark:text-[#98a1ab] max-w-2xl leading-relaxed">
+          <p className="text-sm text-fg-secondary max-w-2xl leading-relaxed">
             Every cap-table mutation, secretarial draft generation, CA/CS human review sign-off, data-room revocation, and authentication event chains <code className="font-mono text-xs">prevHash → entryHash</code>.
           </p>
         </div>
@@ -91,20 +91,20 @@ export function AuditLedgerView({
       </div>
 
       {verification.valid ? (
-        <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] border-l-2 border-l-[#0f766e] dark:border-l-[#14b8a6] bg-[#f3f1ec]/90 dark:bg-[#141820] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-xl border border-line border-l-2 border-l-accent bg-[#f3f1ec]/90 dark:bg-[#121215] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="h-5 w-5 text-[#0f766e] dark:text-[#14b8a6] shrink-0 mt-0.5" />
+            <CheckCircle2 className="h-5 w-5 text-accent shrink-0 mt-0.5" />
             <div className="space-y-0.5 min-w-0">
-              <p className="text-sm font-semibold text-[#141413] dark:text-[#f5f4f0]">
+              <p className="text-sm font-semibold text-fg">
                 Chain Integrity Verified — 0 Tampered Entries ({verification.totalEntries} linked records)
               </p>
-              <p className="text-[11px] font-num text-[#787670] dark:text-[#8c96a2] break-all">
+              <p className="text-[11px] font-num text-fg-muted break-all">
                 Head Hash (#{verification.latestSeq}): {verification.headHash}
               </p>
             </div>
           </div>
           {lastVerifiedAt && (
-            <span className="text-[11px] font-num text-[#0f766e] dark:text-[#2dd4bf] shrink-0">
+            <span className="text-[11px] font-num text-accent shrink-0">
               Verified {new Date(lastVerifiedAt).toLocaleTimeString("en-IN")}
             </span>
           )}
@@ -119,7 +119,7 @@ export function AuditLedgerView({
       )}
 
       <div className="relative max-w-md">
-        <Search className="h-4 w-4 text-[#8c8a84] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="h-4 w-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -131,7 +131,7 @@ export function AuditLedgerView({
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f8f7f4] dark:bg-[#0e1116] text-[11px] uppercase tracking-[0.08em] text-[#787670]">
+            <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
               <tr>
                 <th className="px-5 py-3.5 font-medium">Seq</th>
                 <th className="px-4 py-3.5 font-medium">Action &amp; Actor</th>
@@ -143,7 +143,7 @@ export function AuditLedgerView({
             <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {filtered.map((e) => (
                 <tr key={e.id} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025] align-top">
-                  <td className="px-5 py-3.5 font-num font-semibold text-[#787670]">#{e.seq}</td>
+                  <td className="px-5 py-3.5 font-num font-semibold text-fg-muted">#{e.seq}</td>
                   <td className="px-4 py-3.5 space-y-1">
                     <Badge
                       tone={
@@ -158,29 +158,29 @@ export function AuditLedgerView({
                     >
                       {e.action}
                     </Badge>
-                    <p className="text-[11px] text-[#787670]">{e.actor}</p>
+                    <p className="text-[11px] text-fg-muted">{e.actor}</p>
                   </td>
                   <td className="px-4 py-3.5 max-w-md">
-                    <p className="font-medium text-[#141413] dark:text-[#f5f4f0]">{e.summary}</p>
+                    <p className="font-medium text-fg">{e.summary}</p>
                     {e.startupSlug && e.startupName && (
                       <Link
                         href={`/startups/${e.startupSlug}`}
-                        className="text-[11px] text-[#0f766e] dark:text-[#2dd4bf] hover:underline"
+                        className="text-[11px] text-accent hover:underline"
                       >
                         {e.startupName}
                       </Link>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 font-num text-[10px] text-[#787670] space-y-0.5">
+                  <td className="px-4 py-3.5 font-num text-[10px] text-fg-muted space-y-0.5">
                     <div className="flex items-center gap-1">
-                      <Link2 className="h-3 w-3 text-[#8c8a84] shrink-0" />
+                      <Link2 className="h-3 w-3 text-fg-muted shrink-0" />
                       <span>prev: {e.prevHash.slice(0, 14)}…</span>
                     </div>
-                    <div className="text-[#141413] dark:text-[#f5f4f0] font-semibold">
+                    <div className="text-fg font-semibold">
                       hash: {e.entryHash.slice(0, 14)}…
                     </div>
                   </td>
-                  <td className="px-5 py-3.5 text-right font-num text-[#787670] whitespace-nowrap">
+                  <td className="px-5 py-3.5 text-right font-num text-fg-muted whitespace-nowrap">
                     {new Date(e.createdAt).toLocaleString("en-IN")}
                   </td>
                 </tr>

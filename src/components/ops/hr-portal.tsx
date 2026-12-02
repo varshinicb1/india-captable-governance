@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -38,6 +39,7 @@ export function HrPortal({
   const [activeRole, setActiveRole] = useState<HrPortalRole>("Founder / Admin");
   const [searchQuery, setSearchQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  useEscapeToClose(modalOpen, () => setModalOpen(false));
   const [submitting, setSubmitting] = useState(false);
   const [runningPayroll, setRunningPayroll] = useState(false);
   const isUs = activeCompany.jurisdiction === "US";
@@ -157,14 +159,14 @@ export function HrPortal({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h1
-            className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
+            className="page-title text-fg"
           >
             HR, Payroll &amp; ESOP Portal
           </h1>
-          <p className="text-xs text-[#6f7a74] mt-0.5 flex items-center gap-1.5">
+          <p className="text-xs text-fg-muted mt-0.5 flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-[#047857] shrink-0" />
             <span>
-              <strong className="text-[#0f1b16] dark:text-[#fafafa]">{activeRole}:</strong> {activeRoleMeta.scope}
+              <strong className="text-fg">{activeRole}:</strong> {activeRoleMeta.scope}
             </span>
           </p>
         </div>
@@ -181,8 +183,8 @@ export function HrPortal({
                   onClick={() => setActiveRole(r.role)}
                   className={`rounded-lg px-2.5 py-1 font-medium transition cursor-pointer ${
                     active
-                      ? "bg-white dark:bg-[#1c1c20] text-[#0f1b16] dark:text-white shadow-2xs"
-                      : "text-[#52525b] dark:text-[#a1a1aa] hover:text-[#0f1b16]"
+                      ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
+                      : "text-fg-secondary hover:text-[#09090b]"
                   }`}
                 >
                   {r.role.replace(" / Admin", "")}
@@ -197,7 +199,7 @@ export function HrPortal({
                 type="button"
                 onClick={handleRunMonthlyPayroll}
                 disabled={runningPayroll}
-                className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:border-[#047857] text-[#0f1b16] dark:text-[#fafafa] px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+                className="btn btn-secondary btn-sm disabled:opacity-60"
               >
                 <Play className="h-3.5 w-3.5 text-[#047857]" />
                 <span>{runningPayroll ? "Posting…" : "Run Payroll"}</span>
@@ -205,14 +207,14 @@ export function HrPortal({
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs transition cursor-pointer"
+                className="btn btn-primary btn-sm"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Employee</span>
               </button>
             </>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-[#18181b] px-3 py-1.5 text-[11px] font-medium text-[#6f7a74]">
+            <span className="btn btn-secondary btn-sm">
               <Lock className="h-3 w-3" />
               Read-only
             </span>
@@ -223,49 +225,49 @@ export function HrPortal({
       {/* Executive Payroll & ESOP KPI Strip */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
         <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+          <p className="text-xs font-medium text-fg-muted">
             {canViewAllComp ? "Active Headcount" : "My Profile"}
           </p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+          <p className="text-2xl font-semibold font-num text-fg mt-2">
             {visibleEmployees.length}
           </p>
-          <p className="text-[11px] text-[#6f7a74] mt-1">
+          <p className="text-[11px] text-fg-muted mt-1">
             {canViewAllComp ? "Full-time Indian payroll roster" : "Self-service employee view"}
           </p>
         </div>
 
         <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+          <p className="text-xs font-medium text-fg-muted">
             Monthly Gross Payroll ({cur})
           </p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+          <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(totals.monthlyGross, cur)}
           </p>
-          <p className="text-[11px] text-[#047857] dark:text-[#10b981] mt-1 font-num">
+          <p className="text-[11px] text-accent mt-1 font-num">
             Net Disbursal: {fmtMoney(totals.monthlyNet, cur)}
           </p>
         </div>
 
         <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+          <p className="text-xs font-medium text-fg-muted">
             {isUs ? "Monthly Withholdings (Fed/FICA/401k)" : "Monthly Statutory (PF + PT + TDS)"}
           </p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+          <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(totals.monthlyStatutory, cur)}
           </p>
-          <p className="text-[11px] text-[#6f7a74] mt-1">
+          <p className="text-[11px] text-fg-muted mt-1">
             {isUs ? "US W-2 Federal · FICA · State · 401(k)" : "EPF ₹1,800 cap · Karnataka PT · Est. TDS"}
           </p>
         </div>
 
         <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">
+          <p className="text-xs font-medium text-fg-muted">
             Allocated ESOP Options
           </p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-2">
+          <p className="text-2xl font-semibold font-num text-fg mt-2">
             {totals.totalEsops.toLocaleString("en-IN")}
           </p>
-          <p className="text-[11px] text-[#6f7a74] mt-1">Synced with Form SH-6 grant resolutions</p>
+          <p className="text-[11px] text-fg-muted mt-1">Synced with Form SH-6 grant resolutions</p>
         </div>
       </div>
 
@@ -274,14 +276,14 @@ export function HrPortal({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#047857]" />
-            <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+            <h2 className="text-base font-semibold text-fg">
               {activeRole === "Employee" ? "My Employment & Payroll Record" : "Team Directory & Payroll Breakdown"}
             </h2>
           </div>
           <div className="flex items-center gap-3">
             {activeRole !== "Employee" && (
               <div className="relative">
-                <Search className="h-3.5 w-3.5 text-[#8c8a84] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="h-3.5 w-3.5 text-fg-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -293,7 +295,7 @@ export function HrPortal({
             )}
             <Link
               href={`/studio?company=${encodeURIComponent(activeCompany.id)}`}
-              className="text-xs font-semibold text-[#047857] dark:text-[#10b981] hover:underline shrink-0"
+              className="text-xs font-semibold text-accent hover:underline shrink-0"
             >
               Document Studio →
             </Link>
@@ -303,7 +305,7 @@ export function HrPortal({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[10.5px] uppercase tracking-[0.08em] text-[#6f7a74]">
+              <tr className="border-b font-medium border-line text-xs text-fg-muted">
                 <th className="py-2.5 pr-4 font-semibold">Employee</th>
                 <th className="py-2.5 px-3 font-semibold">Role &amp; Dept</th>
                 <th className="py-2.5 px-3 text-right font-semibold">Annual CTC</th>
@@ -322,33 +324,33 @@ export function HrPortal({
                 return (
                   <tr key={emp.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                     <td className="py-3.5 pr-4">
-                      <p className="font-semibold text-[#0f1b16] dark:text-[#fafafa]">{emp.fullName}</p>
-                      <p className="text-[10.5px] text-[#6f7a74] font-mono">
+                      <p className="font-semibold text-fg">{emp.fullName}</p>
+                      <p className="text-[10.5px] text-fg-muted font-mono">
                         {emp.employeeCode} · {emp.email}
                       </p>
                     </td>
                     <td className="py-3.5 px-3">
-                      <p className="font-medium text-[#0f1b16] dark:text-[#fafafa]">{emp.designation}</p>
-                      <p className="text-[10.5px] text-[#6f7a74]">
-                        {emp.department} · <span className="text-[#047857] dark:text-[#10b981]">{emp.portalRole}</span>
+                      <p className="font-medium text-fg">{emp.designation}</p>
+                      <p className="text-[10.5px] text-fg-muted">
+                        {emp.department} · <span className="text-accent">{emp.portalRole}</span>
                       </p>
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num font-medium text-[#0f1b16] dark:text-[#fafafa]">
+                    <td className="py-3.5 px-3 text-right font-num font-medium text-fg">
                       {fmtMoney(emp.annualCtcInr, cur)}
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num font-semibold text-[#047857] dark:text-[#10b981]">
+                    <td className="py-3.5 px-3 text-right font-num font-semibold text-accent">
                       {fmtMoney(pay.netPay, cur)}
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num text-[#6f7a74]">
+                    <td className="py-3.5 px-3 text-right font-num text-fg-muted">
                       {fmtMoney(pay.totalDeductions, cur)}
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num text-[#0f1b16] dark:text-[#fafafa]">
+                    <td className="py-3.5 px-3 text-right font-num text-fg">
                       {emp.esopOptions.toLocaleString("en-US")}
                     </td>
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                       <Link
                         href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${slipTpl}&empId=${encodeURIComponent(emp.id)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
                       >
                         <ReceiptIndianRupee className="h-3 w-3" />
                         {isUs ? "Paystub" : "Payslip"}
@@ -356,7 +358,7 @@ export function HrPortal({
                       {canAddEmployee && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${offerTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
                         >
                           <FileText className="h-3 w-3" />
                           Offer
@@ -365,7 +367,7 @@ export function HrPortal({
                       {activeRole === "CA / CS" && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${eqTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
                         >
                           <FileText className="h-3 w-3" />
                           {isUs ? "83(b)" : "ESOP Res."}
@@ -382,21 +384,26 @@ export function HrPortal({
 
       {/* Add Employee Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="surface-card w-full max-w-lg rounded-lg p-6 space-y-5">
+        <div
+            className="overlay-enter fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalOpen(false);
+            }}
+        >
+          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-lg rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                <h3 className="text-base font-semibold text-fg">
                   Onboard New Employee
                 </h3>
-                <p className="text-xs text-[#6f7a74]">
+                <p className="text-xs text-fg-muted">
                   Auto-assigns employee code and enables 1-click letterhead offers &amp; payslips.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#6f7a74] hover:bg-black/5 cursor-pointer"
+                className="rounded-lg p-1.5 text-fg-muted hover:bg-black/5 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -404,7 +411,7 @@ export function HrPortal({
 
             <form onSubmit={handleAddEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Full Name
                 </label>
                 <input
@@ -416,7 +423,7 @@ export function HrPortal({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Work Email
                 </label>
                 <input
@@ -429,7 +436,7 @@ export function HrPortal({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Portal Access Role
                 </label>
                 <select
@@ -444,7 +451,7 @@ export function HrPortal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Department
                 </label>
                 <input
@@ -455,7 +462,7 @@ export function HrPortal({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Designation
                 </label>
                 <input
@@ -467,7 +474,7 @@ export function HrPortal({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Annual CTC (INR)
                 </label>
                 <input
@@ -480,7 +487,7 @@ export function HrPortal({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   ESOP Options
                 </label>
                 <input
@@ -492,7 +499,7 @@ export function HrPortal({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-[#47524d] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Joining Date
                 </label>
                 <input

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
 import { toast } from "sonner";
 import { BriefcaseBusiness, CheckCircle2, FileText, Plus, Send, ShieldAlert, X } from "lucide-react";
@@ -18,6 +19,7 @@ interface ContractorsHubProps {
 export function ContractorsHub({ activeCompany, companies, initialContractors }: ContractorsHubProps) {
   const [contractors, setContractors] = useState<OpsContractorRecord[]>(initialContractors);
   const [modalOpen, setModalOpen] = useState(false);
+  useEscapeToClose(modalOpen, () => setModalOpen(false));
   const [submitting, setSubmitting] = useState(false);
   const [payingId, setPayingId] = useState<string | null>(null);
 
@@ -97,11 +99,11 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1
-            className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
+            className="page-title text-fg"
           >
             Contractors, Vendors &amp; IP Compliance
           </h1>
-          <p className="text-xs text-[#6f7a74] mt-0.5">
+          <p className="text-xs text-fg-muted mt-0.5">
             {isUs
               ? "US Form W-9 / 1099-NEC tracking, PIIA work-for-hire IP verification & 1-click vendor payouts."
               : "India Section 194J / 194C TDS tracking, IP assignment verification & 1-click payouts."}
@@ -110,7 +112,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3.5 py-2 text-xs font-semibold shadow-2xs shrink-0 cursor-pointer"
+          className="btn btn-primary btn-sm shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add Contractor</span>
@@ -120,18 +122,18 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       {/* KPI Strip */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Active Contractors</p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-1.5">{contractors.length}</p>
+          <p className="text-xs font-medium text-fg-muted">Active Contractors</p>
+          <p className="text-2xl font-semibold font-num text-fg mt-1.5">{contractors.length}</p>
         </div>
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Monthly Retainer Run-Rate</p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-1.5">
+          <p className="text-xs font-medium text-fg-muted">Monthly Retainer Run-Rate</p>
+          <p className="text-2xl font-semibold font-num text-fg mt-1.5">
             {fmtMoney(stats.monthlySpend, cur)}
           </p>
         </div>
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">IP Assignment / PIIA Coverage</p>
-          <p className="text-2xl font-semibold font-num text-[#047857] dark:text-[#10b981] mt-1.5">
+          <p className="text-xs font-medium text-fg-muted">IP Assignment / PIIA Coverage</p>
+          <p className="text-2xl font-semibold font-num text-accent mt-1.5">
             {stats.ipSigned} / {contractors.length} Signed
           </p>
         </div>
@@ -141,7 +143,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       <section className="surface-card rounded-lg p-5 space-y-4">
         <div className="flex items-center gap-2">
           <BriefcaseBusiness className="h-4 w-4 text-[#047857]" />
-          <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+          <h2 className="text-base font-semibold text-fg">
             Contractor &amp; Vendor Roster ({contractors.length})
           </h2>
         </div>
@@ -149,7 +151,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[10.5px] uppercase tracking-[0.08em] text-[#6f7a74]">
+              <tr className="border-b font-medium border-line text-xs text-fg-muted">
                 <th className="py-2.5 pr-4 font-semibold">Contractor / Vendor</th>
                 <th className="py-2.5 px-3 font-semibold">Tax Regime &amp; ID</th>
                 <th className="py-2.5 px-3 font-semibold">IP / PIIA</th>
@@ -161,12 +163,12 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
               {contractors.map((c) => (
                 <tr key={c.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                   <td className="py-3.5 pr-4">
-                    <p className="font-semibold text-[#0f1b16] dark:text-[#fafafa]">{c.fullName}</p>
-                    <p className="text-[11px] text-[#6f7a74]">{c.roleScope} · {c.email}</p>
+                    <p className="font-semibold text-fg">{c.fullName}</p>
+                    <p className="text-[11px] text-fg-muted">{c.roleScope} · {c.email}</p>
                   </td>
                   <td className="py-3.5 px-3">
-                    <p className="font-medium text-[#0f1b16] dark:text-[#fafafa]">{c.taxRegime}</p>
-                    <p className="text-[10.5px] font-mono text-[#6f7a74]">{c.taxId || "Pending"}</p>
+                    <p className="font-medium text-fg">{c.taxRegime}</p>
+                    <p className="text-[10.5px] font-mono text-fg-muted">{c.taxId || "Pending"}</p>
                   </td>
                   <td className="py-3.5 px-3">
                     {c.ipAssigned ? (
@@ -181,7 +183,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                       </span>
                     )}
                   </td>
-                  <td className="py-3.5 px-3 text-right font-num font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                  <td className="py-3.5 px-3 text-right font-num font-semibold text-fg">
                     {fmtMoney(c.monthlyRate, cur)}
                   </td>
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
@@ -196,9 +198,9 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                       type="button"
                       disabled={payingId === c.id}
                       onClick={() => handlePay(c)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] dark:hover:bg-white/[0.06] text-[#09090b] dark:text-[#fafafa] px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
+                      className="btn btn-secondary btn-sm"
                     >
-                      <Send className="h-3 w-3 text-[#71717a]" />
+                      <Send className="h-3 w-3 text-fg-muted" />
                       {payingId === c.id ? "Posting…" : "Pay"}
                     </button>
                   </td>
@@ -210,11 +212,16 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       </section>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="surface-card w-full max-w-md rounded-lg p-6 space-y-4">
+        <div
+            className="overlay-enter fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalOpen(false);
+            }}
+        >
+          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-md rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Add Contractor / Vendor</h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-[#6f7a74] cursor-pointer"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-fg-muted cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleAdd} className="space-y-3">
               <div>

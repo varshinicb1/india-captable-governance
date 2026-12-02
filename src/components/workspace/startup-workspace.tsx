@@ -79,17 +79,17 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
             <Badge tone="neutral">{data.startup.sector}</Badge>
             {syncing && <Badge tone="amber">Syncing…</Badge>}
           </div>
-          <h1 className="font-editorial text-4xl sm:text-[44px] leading-[1.05] text-[#141413] dark:text-[#f5f4f0]">
+          <h1 className="page-title text-fg">
             {data.startup.name}
           </h1>
-          <p className="text-xs text-[#787670] dark:text-[#8c96a2] flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-xs text-fg-muted flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-num">{data.startup.cin}</span>
             <span>·</span>
             <span>
               {data.startup.city}, {data.startup.state} (Inc. {data.startup.incorporationYear})
             </span>
             <span>·</span>
-            <span className="font-num font-medium text-[#141413] dark:text-[#f5f4f0]">
+            <span className="font-num font-medium text-fg">
               Valuation {fmtInrCompact(data.startup.latestValuationInr)}
             </span>
           </p>
@@ -97,7 +97,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
 
         <Link
           href={`/founder/${data.startup.slug}`}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#141820] px-4 py-2 text-xs font-medium text-[#141413] dark:text-[#f5f4f0] hover:bg-[#f2f0eb] dark:hover:bg-white/[0.06] transition shrink-0"
+          className="btn btn-secondary btn-sm justify-center shrink-0"
         >
           <UserRound className="h-3.5 w-3.5" />
           Open Founder View
@@ -107,7 +107,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
       <RadixTabs.Root value={activeTab} onValueChange={setActiveTab} className="space-y-7">
         <RadixTabs.List
           aria-label="Startup governance modules"
-          className="no-print flex items-center gap-1 overflow-x-auto border-b border-black/[0.08] dark:border-white/[0.08]"
+          className="no-print flex items-center gap-1 overflow-x-auto border-b border-line"
         >
           {[
             { id: "captable", label: "Cap Table", icon: PieChart, badge: String(data.instruments.length) },
@@ -122,12 +122,12 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
               <RadixTabs.Trigger
                 key={tab.id}
                 value={tab.id}
-                className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-[#787670] dark:text-[#8c96a2] transition-colors cursor-pointer hover:text-[#141413] dark:hover:text-[#f5f4f0] data-[state=active]:text-[#0f766e] dark:data-[state=active]:text-[#2dd4bf] focus-visible:outline-none"
+                className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted transition-colors cursor-pointer hover:text-fg data-[state=active]:text-[#0f766e] dark:data-[state=active]:text-[#2dd4bf] focus-visible:outline-none"
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
                 {tab.badge && (
-                  <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.07] px-2 py-0.5 text-[10px] font-num text-[#52514c] dark:text-[#a8b0ba]">
+                  <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.07] px-2 py-0.5 text-[10px] font-num text-fg-secondary">
                     {tab.badge}
                   </span>
                 )}
@@ -135,7 +135,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
                   <motion.span
                     layoutId="workspace-tab-underline"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute bottom-0 inset-x-2 h-[2px] rounded-full bg-[#0f766e] dark:bg-[#14b8a6]"
+                    className="absolute bottom-0 inset-x-2 h-[2px] rounded-full bg-accent"
                   />
                 )}
               </RadixTabs.Trigger>

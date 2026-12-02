@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useEscapeToClose } from "@/components/ui/primitives";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
@@ -16,6 +17,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [modalOpen, setModalOpen] = useState(false);
+  useEscapeToClose(modalOpen, () => setModalOpen(false));
   const [submitting, setSubmitting] = useState(false);
 
   const [companyName, setCompanyName] = useState("");
@@ -60,14 +62,14 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
     <>
       <div className="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#e4e4e7] dark:border-white/[0.08]">
         <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center justify-center rounded border border-[#e4e4e7] dark:border-white/[0.12] bg-[#fafafa] dark:bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[#52525b] dark:text-[#a1a1aa]">
+          <span className="inline-flex items-center justify-center rounded border border-[#e4e4e7] dark:border-white/[0.12] bg-[#fafafa] dark:bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-fg-secondary">
             {activeCompany.jurisdiction}
           </span>
-          <span className="font-medium text-[#09090b] dark:text-[#fafafa] truncate max-w-[260px] sm:max-w-none">
+          <span className="font-medium text-fg truncate max-w-[260px] sm:max-w-none">
             {activeCompany.companyName}
           </span>
           <span className="text-[#d4d4d8] dark:text-[#3f3f46]">/</span>
-          <span className="font-mono text-[11px] text-[#71717a]">{activeCompany.currency}</span>
+          <span className="font-mono text-[11px] text-fg-muted">{activeCompany.currency}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -82,7 +84,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                   className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11.5px] font-medium transition cursor-pointer ${
                     active
                       ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
-                      : "text-[#71717a] hover:text-[#09090b] dark:hover:text-white"
+                      : "text-fg-muted hover:text-[#09090b] dark:hover:text-white"
                   }`}
                 >
                   <span className="font-mono text-[10px] opacity-65">{co.jurisdiction}</span>
@@ -95,7 +97,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1 rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-2.5 py-1 text-[11.5px] font-medium text-[#52525b] dark:text-[#a1a1aa] hover:border-[#a1a1aa] hover:text-[#09090b] transition cursor-pointer"
+            className="btn btn-secondary btn-sm"
           >
             <Plus className="h-3 w-3" />
             <span>New entity</span>
@@ -104,16 +106,21 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-          <div className="surface-card w-full max-w-md rounded-lg p-6 space-y-5 shadow-xl">
+        <div
+            className="overlay-enter fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalOpen(false);
+            }}
+        >
+          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-md rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#09090b] dark:text-[#fafafa]">
+              <h3 className="text-sm font-semibold text-fg">
                 Add Legal Entity
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded p-1 text-[#71717a] hover:bg-black/5 cursor-pointer"
+                className="rounded p-1 text-fg-muted hover:bg-black/5 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -121,7 +128,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
 
             <form onSubmit={handleCreateCompany} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Jurisdiction
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -151,7 +158,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Registered Legal Name
                 </label>
                 <input
@@ -164,7 +171,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] mb-1">
+                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                   Domain
                 </label>
                 <input
@@ -178,7 +185,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] mb-1">
+                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                     {jurisdiction === "US" ? "Delaware File #" : "CIN"}
                   </label>
                   <input
@@ -189,7 +196,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] mb-1">
+                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
                     {jurisdiction === "US" ? "Federal EIN" : "GSTIN"}
                   </label>
                   <input

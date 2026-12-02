@@ -103,7 +103,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                   {visibleDocs.map((doc) => (
                     <div key={doc.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-zinc-950/60">
                       <div className="flex items-start gap-3">
-                        <FileText className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff] shrink-0 mt-0.5" />
+                        <FileText className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                         <div>
                           <p className="text-xs font-semibold">{doc.name}</p>
                           <p className="text-[11px] text-zinc-500 mt-0.5">{doc.description}</p>

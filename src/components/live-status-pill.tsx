@@ -39,7 +39,7 @@ export function LiveStatusPill() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         title={connected ? "Live SSE governance stream connected" : "Connecting to live stream…"}
-        className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-[11px] font-medium text-[#52514c] dark:text-[#98a1ab] hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition cursor-pointer"
+        className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-[11px] font-medium text-fg-secondary hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition cursor-pointer"
       >
         <span className="relative flex h-2 w-2">
           {connected && (
@@ -53,8 +53,8 @@ export function LiveStatusPill() {
       {open && (
         <div className="absolute bottom-9 left-0 w-64 rounded-xl surface-card p-3.5 shadow-xl z-50 text-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-semibold flex items-center gap-1.5 text-[#141413] dark:text-[#f5f4f0]">
-              <Radio className="h-3.5 w-3.5 text-[#0f766e] dark:text-[#14b8a6]" />
+            <span className="font-semibold flex items-center gap-1.5 text-fg">
+              <Radio className="h-3.5 w-3.5 text-accent" />
               SSE Event Stream
             </span>
             <span className={`text-[10px] font-medium ${connected ? "text-emerald-600 dark:text-emerald-400" : "text-amber-500"}`}>
@@ -62,14 +62,14 @@ export function LiveStatusPill() {
             </span>
           </div>
           {lastEvent ? (
-            <div className="rounded-lg bg-[#f4f2ed] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.07] p-2.5 space-y-1">
-              <p className="font-medium text-[#141413] dark:text-[#f5f4f0]">{lastEvent.summary}</p>
-              <p className="text-[10px] text-[#787670] font-num">
+            <div className="rounded-lg bg-[#f4f4f5] dark:bg-white/[0.04] border border-line p-2.5 space-y-1">
+              <p className="font-medium text-fg">{lastEvent.summary}</p>
+              <p className="text-[10px] text-fg-muted font-num">
                 {lastEvent.type} · {new Date(lastEvent.ts).toLocaleTimeString("en-IN")}
               </p>
             </div>
           ) : (
-            <p className="text-[11px] text-[#787670] leading-relaxed">
+            <p className="text-[11px] text-fg-muted leading-relaxed">
               Listening for live cap-table edits, draft sign-offs, and data-room revocations.
             </p>
           )}

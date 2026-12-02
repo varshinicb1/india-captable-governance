@@ -105,8 +105,8 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
             >
               {/* Top Bar */}
               <div className="flex items-center justify-between border-b border-black/6 px-5 py-3.5 dark:border-white/10">
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">
-                  <Compass className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#2997ff]" />
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
+                  <Compass className="h-3.5 w-3.5 text-accent" />
                   <span>
                     {appName} Tour · Step {stepIdx + 1} of {steps.length}
                   </span>
@@ -115,7 +115,7 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
                   type="button"
                   onClick={finish}
                   aria-label="Close tour"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#6e6e73] transition hover:bg-black/5 hover:text-[#1d1d1f] dark:text-[#98989d] dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-muted transition hover:bg-black/5 hover:text-[#09090b] dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -128,15 +128,15 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
                 </div>
 
                 {current.badge && (
-                  <span className="mb-2 inline-block rounded-full bg-[#0071e3]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0071e3] dark:bg-[#2997ff]/15 dark:text-[#2997ff]">
+                  <span className="mb-2 inline-block rounded-full bg-[#0071e3]/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent dark:bg-[#2997ff]/15">
                     {current.badge}
                   </span>
                 )}
 
-                <h3 className="text-[20px] font-semibold tracking-[-0.025em] text-[#1d1d1f] dark:text-[#f5f5f7]">
+                <h3 className="text-[20px] font-semibold tracking-[-0.025em] text-fg">
                   {current.title}
                 </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
+                <p className="mt-2 text-[14px] leading-relaxed text-fg-muted dark:text-[#a1a1a6]">
                   {current.description}
                 </p>
 
@@ -147,7 +147,7 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
                       router.push(current.route!);
                       finish();
                     }}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#f5f5f7] px-3.5 py-1.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-black/5 dark:border-white/15 dark:bg-white/10 dark:text-[#f5f5f7] dark:hover:bg-white/15 cursor-pointer"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#f4f4f5] px-3.5 py-1.5 text-xs font-medium text-fg transition hover:bg-black/5 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15 cursor-pointer"
                   >
                     <span>Open {current.route}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -164,9 +164,9 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
                       type="button"
                       aria-label={`Go to step ${idx + 1}`}
                       onClick={() => setStepIdx(idx)}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ease-[var(--ease-out)] cursor-pointer ${
                         idx === stepIdx
-                          ? "w-5 bg-[#1d1d1f] dark:bg-white"
+                          ? "w-5 bg-[#09090b] dark:bg-white"
                           : "w-1.5 bg-black/20 dark:bg-white/25"
                       }`}
                     />
@@ -178,7 +178,7 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
                     <button
                       type="button"
                       onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                      className="inline-flex h-9 items-center gap-1 rounded-full border border-black/10 bg-white px-3.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-black/5 dark:border-white/15 dark:bg-white/10 dark:text-[#f5f5f7] cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1 rounded-full border border-black/10 bg-white px-3.5 text-xs font-medium text-fg transition hover:bg-black/5 dark:border-white/15 dark:bg-white/10 cursor-pointer"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Back</span>
@@ -189,7 +189,7 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
                     <button
                       type="button"
                       onClick={finish}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 text-xs font-medium text-white transition hover:opacity-90 dark:bg-white dark:text-[#1d1d1f] cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090b] px-4 text-xs font-medium text-white transition hover:opacity-90 dark:bg-white dark:text-[#1d1d1f] cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>Done</span>
@@ -198,7 +198,7 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
                     <button
                       type="button"
                       onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 text-xs font-medium text-white transition hover:opacity-90 dark:bg-white dark:text-[#1d1d1f] cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090b] px-4 text-xs font-medium text-white transition hover:opacity-90 dark:bg-white dark:text-[#1d1d1f] cursor-pointer"
                     >
                       <span>Next</span>
                       <ArrowRight className="h-3.5 w-3.5" />

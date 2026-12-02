@@ -115,11 +115,11 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <Card className="lg:col-span-5 p-6 space-y-4">
           <div>
-            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
-              <Link2 className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-accent" />
               Issue Share Link
             </h2>
-            <p className="text-xs text-[#787670] mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               Assign a role, expiry window, and watermark overlay to test live recipient gates.
             </p>
           </div>
@@ -179,9 +179,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
         </Card>
 
         <Card className="lg:col-span-7 overflow-hidden">
-          <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between">
+          <div className="px-6 py-4 border-b border-line flex items-center justify-between">
             <h4 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <FolderLock className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              <FolderLock className="h-4 w-4 text-accent" />
               Diligence Data-Room Index
             </h4>
             <Badge tone="neutral">{documents.length} items</Badge>
@@ -190,12 +190,12 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
             {documents.map((doc) => (
               <div key={doc.id} className="px-6 py-4 flex items-start justify-between gap-4 hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#141413] dark:text-[#f5f4f0]">{doc.name}</p>
-                  <p className="text-[11px] text-[#787670] mt-0.5">{doc.description}</p>
+                  <p className="text-xs font-semibold text-fg">{doc.name}</p>
+                  <p className="text-[11px] text-fg-muted mt-0.5">{doc.description}</p>
                 </div>
                 <div className="text-right shrink-0 space-y-1">
                   <Badge tone="neutral">{doc.category}</Badge>
-                  <p className="text-[10px] font-num text-[#8c8a84]">{doc.sizeLabel}</p>
+                  <p className="text-[10px] font-num text-fg-muted">{doc.sizeLabel}</p>
                 </div>
               </div>
             ))}
@@ -204,13 +204,13 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
       </div>
 
       <Card className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <Shield className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              <Shield className="h-4 w-4 text-accent" />
               Share Links, Watermarks &amp; Revocation Control
             </h4>
-            <p className="text-xs text-[#787670]">Preview any link to test the watermarked viewer and expired/revoked gates.</p>
+            <p className="text-xs text-fg-muted">Preview any link to test the watermarked viewer and expired/revoked gates.</p>
           </div>
           <div className="flex gap-1.5">
             {(["all", "active", "expired", "revoked"] as const).map((st) => (
@@ -220,8 +220,8 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                 onClick={() => setFilterState(st)}
                 className={`rounded-lg px-3 py-1 text-[11px] font-medium capitalize transition cursor-pointer ${
                   filterState === st
-                    ? "bg-[#141413] text-white dark:bg-[#f5f4f0] dark:text-[#0a0c0f]"
-                    : "bg-[#f2f0eb] text-[#52514c] hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#a8b0ba]"
+                    ? "bg-fg text-white dark:text-[#09090b]"
+                    : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
                 }`}
               >
                 {st}
@@ -232,7 +232,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
 
         <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
           {visibleLinks.length === 0 ? (
-            <div className="px-6 py-10 text-center text-xs text-[#787670]">No share links match this status filter.</div>
+            <div className="px-6 py-10 text-center text-xs text-fg-muted">No share links match this status filter.</div>
           ) : (
             visibleLinks.map((l) => {
               const roleMeta = ROLE_META[l.role as DataRoomRole] ?? ROLE_META.investor;
@@ -241,17 +241,17 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                 <div key={l.id} className="px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[#141413] dark:text-[#f5f4f0]">{l.recipientLabel}</span>
+                      <span className="text-sm font-semibold text-fg">{l.recipientLabel}</span>
                       <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                       <Badge tone={STATE_TONE[l.state]}>{l.state.toUpperCase()}</Badge>
                     </div>
-                    <p className="text-xs text-[#787670]">
-                      Scope: <strong className="text-[#3b3a36] dark:text-[#c7cdd6]">{docName}</strong> ·{" "}
+                    <p className="text-xs text-fg-muted">
+                      Scope: <strong className="text-[#52525b] dark:text-[#d4d4d8]">{docName}</strong> ·{" "}
                       {l.revokedAt
                         ? `Revoked ${new Date(l.revokedAt).toLocaleDateString("en-IN")}`
                         : `Expires ${new Date(l.expiresAt).toLocaleDateString("en-IN")}`}
                     </p>
-                    <p className="text-[11px] font-num text-[#787670] bg-[#f4f2ed] dark:bg-white/[0.04] inline-block px-2.5 py-0.5 rounded-md max-w-full truncate">
+                    <p className="text-[11px] font-num text-fg-muted bg-[#f4f4f5] dark:bg-white/[0.04] inline-block px-2.5 py-0.5 rounded-md max-w-full truncate">
                       Watermark: {l.watermark}
                     </p>
                   </div>
@@ -259,7 +259,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <Link
                       href={`/share/${l.token}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] bg-white dark:bg-[#171c24] px-3 py-1.5 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.06] transition"
+                      className="btn btn-secondary btn-sm"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       Preview
@@ -280,7 +280,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                       </Button>
                     )}
                     <Button variant="ghost" size="sm" disabled={busyId === l.id} onClick={() => deleteLink(l.id)} aria-label="Delete link">
-                      <Trash2 className="h-3.5 w-3.5 text-[#8c8a84] hover:text-rose-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-fg-muted hover:text-rose-500" />
                     </Button>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
 import { toast } from "sonner";
 import { CheckCircle2, FileSignature, Landmark, Plus, X } from "lucide-react";
@@ -17,6 +18,7 @@ interface BoardroomHubProps {
 export function BoardroomHub({ activeCompany, companies, initialMeetings }: BoardroomHubProps) {
   const [meetings, setMeetings] = useState<OpsBoardMeetingRecord[]>(initialMeetings);
   const [modalOpen, setModalOpen] = useState(false);
+  useEscapeToClose(modalOpen, () => setModalOpen(false));
   const [submitting, setSubmitting] = useState(false);
 
   const isUs = activeCompany.jurisdiction === "US";
@@ -81,11 +83,11 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1
-            className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
+            className="page-title text-fg"
           >
             Boardroom, Resolutions &amp; Minute Book
           </h1>
-          <p className="text-xs text-[#6f7a74] mt-0.5">
+          <p className="text-xs text-fg-muted mt-0.5">
             {isUs
               ? "Delaware DGCL §141(f) Written Consents, 409A equity approvals & stockholder actions."
               : "Companies Act 2013 Board Meetings, PAS-3 / SH-6 / DIR-12 resolutions & statutory minute book."}
@@ -94,7 +96,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${isUs ? "cs-us-board-consent" : "cs-board-allotment"}`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs font-medium hover:border-[#047857] transition"
+            className="btn btn-secondary btn-sm"
           >
             <FileSignature className="h-3.5 w-3.5 text-[#047857]" />
             <span>{isUs ? "Draft DGCL Consent" : "Draft PAS-3 Resolution"}</span>
@@ -102,7 +104,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3.5 py-1.5 text-xs font-semibold shadow-2xs cursor-pointer"
+            className="btn btn-primary btn-sm"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Convene Meeting / Consent</span>
@@ -113,16 +115,16 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
       {/* KPI Strip */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Minute Book Entries</p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-1.5">{meetings.length}</p>
+          <p className="text-xs font-medium text-fg-muted">Minute Book Entries</p>
+          <p className="text-2xl font-semibold font-num text-fg mt-1.5">{meetings.length}</p>
         </div>
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Signed Minutes / Consents</p>
-          <p className="text-2xl font-semibold font-num text-[#047857] dark:text-[#10b981] mt-1.5">{signedCount}</p>
+          <p className="text-xs font-medium text-fg-muted">Signed Minutes / Consents</p>
+          <p className="text-2xl font-semibold font-num text-accent mt-1.5">{signedCount}</p>
         </div>
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Governance Standard</p>
-          <p className="text-sm font-semibold text-[#0f1b16] dark:text-[#fafafa] mt-2">
+          <p className="text-xs font-medium text-fg-muted">Governance Standard</p>
+          <p className="text-sm font-semibold text-fg mt-2">
             {isUs ? "Delaware DGCL §141(f) · IRS 409A" : "Companies Act, 2013 · SS-1 / SS-2"}
           </p>
         </div>
@@ -135,8 +137,8 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Landmark className="h-4 w-4 text-[#047857] shrink-0" />
-                <h2 className="text-sm font-semibold text-[#0f1b16] dark:text-[#fafafa]">{m.meetingTitle}</h2>
-                <span className="rounded-md bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[10.5px] font-medium text-[#47524d] dark:text-[#a1a1aa]">
+                <h2 className="text-sm font-semibold text-fg">{m.meetingTitle}</h2>
+                <span className="rounded-md bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[10.5px] font-medium text-fg-secondary">
                   {m.meetingType}
                 </span>
                 <span
@@ -149,8 +151,8 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
                   {m.status === "minutes_signed" ? "Minutes Signed" : m.status}
                 </span>
               </div>
-              <p className="text-xs text-[#47524d] dark:text-[#a1a1aa] leading-relaxed">{m.agendaSummary}</p>
-              <p className="text-[11px] font-mono text-[#6f7a74]">
+              <p className="text-xs text-fg-secondary leading-relaxed">{m.agendaSummary}</p>
+              <p className="text-[11px] font-mono text-fg-muted">
                 Date: {m.meetingDate} · Quorum: {m.quorumStatus}
               </p>
             </div>
@@ -166,9 +168,9 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
                 <button
                   type="button"
                   onClick={() => handleSignMinutes(m.id)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] text-[#09090b] dark:text-[#fafafa] px-3 py-1.5 text-xs font-medium transition cursor-pointer"
+                  className="btn btn-secondary btn-sm"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#71717a]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-fg-muted" />
                   <span>Sign minutes</span>
                 </button>
               )}
@@ -178,11 +180,16 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
       </section>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="surface-card w-full max-w-md rounded-lg p-6 space-y-4">
+        <div
+            className="overlay-enter fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalOpen(false);
+            }}
+        >
+          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-md rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Convene Board Meeting / Written Consent</h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-[#6f7a74] cursor-pointer"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-fg-muted cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleConvene} className="space-y-3">
               <div>

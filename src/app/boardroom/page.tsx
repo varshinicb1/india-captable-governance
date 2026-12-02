@@ -25,7 +25,7 @@ export default async function BoardroomPage({
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#6f7a74]">Loading Boardroom…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Boardroom…</div>}>
       <BoardroomHub
         key={activeCompany.id}
         activeCompany={activeCompany}

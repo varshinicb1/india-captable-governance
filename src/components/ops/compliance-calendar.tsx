@@ -53,11 +53,11 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1
-            className="text-2xl font-semibold tracking-tight text-[#0f1b16] dark:text-[#fafafa]"
+            className="page-title text-fg"
           >
             {isUs ? "US Federal & Delaware Compliance Calendar" : "India Statutory Compliance Calendar"}
           </h1>
-          <p className="text-xs text-[#6f7a74] mt-0.5">
+          <p className="text-xs text-fg-muted mt-0.5">
             {isUs
               ? "Tracks IRS §83(b) 30-day windows, Delaware Franchise Tax, Form 1120, W-2/1099-NEC, Form 941 & 409A refreshes."
               : "Tracks monthly TDS (7th), GSTR-1 (11th), EPF (15th), GSTR-3B & PT (20th), ROC AOC-4/MGT-7 & POSH annual filings."}
@@ -79,8 +79,8 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
               onClick={() => setFilter(key)}
               className={`rounded-lg px-2.5 py-1 font-medium transition cursor-pointer ${
                 filter === key
-                  ? "bg-white dark:bg-[#1c1c20] text-[#0f1b16] dark:text-white shadow-2xs"
-                  : "text-[#6f7a74]"
+                  ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
+                  : "text-fg-muted"
               }`}
             >
               {label}
@@ -92,16 +92,16 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       {/* KPI Strip */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Action Required (Due Soon)</p>
+          <p className="text-xs font-medium text-fg-muted">Action Required (Due Soon)</p>
           <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-1.5">{counts.dueSoon}</p>
         </div>
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Upcoming Scheduled</p>
-          <p className="text-2xl font-semibold font-num text-[#0f1b16] dark:text-[#fafafa] mt-1.5">{counts.upcoming}</p>
+          <p className="text-xs font-medium text-fg-muted">Upcoming Scheduled</p>
+          <p className="text-2xl font-semibold font-num text-fg mt-1.5">{counts.upcoming}</p>
         </div>
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6f7a74]">Filed &amp; Audited</p>
-          <p className="text-2xl font-semibold font-num text-[#047857] dark:text-[#10b981] mt-1.5">{counts.filed}</p>
+          <p className="text-xs font-medium text-fg-muted">Filed &amp; Audited</p>
+          <p className="text-2xl font-semibold font-num text-accent mt-1.5">{counts.filed}</p>
         </div>
       </div>
 
@@ -109,7 +109,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       <section className="surface-card rounded-lg p-5 space-y-3">
         <div className="flex items-center gap-2">
           <CalendarClock className="h-4 w-4 text-[#047857]" />
-          <h2 className="text-base font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+          <h2 className="text-base font-semibold text-fg">
             Statutory Filing Schedule — {activeCompany.companyName}
           </h2>
         </div>
@@ -117,7 +117,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-black/[0.08] dark:border-white/[0.08] text-[10.5px] uppercase tracking-[0.08em] text-[#6f7a74]">
+              <tr className="border-b font-medium border-line text-xs text-fg-muted">
                 <th className="py-2.5 pr-4 font-semibold">Filing / Obligation</th>
                 <th className="py-2.5 px-3 font-semibold">Authority &amp; Cadence</th>
                 <th className="py-2.5 px-3 font-semibold">Due Date</th>
@@ -128,17 +128,17 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
             <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
               {filtered.map((item) => (
                 <tr key={item.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                  <td className="py-3.5 pr-4 font-semibold text-[#0f1b16] dark:text-[#fafafa]">
+                  <td className="py-3.5 pr-4 font-semibold text-fg">
                     {item.title}
                   </td>
                   <td className="py-3.5 px-3">
-                    <p className="font-medium text-[#0f1b16] dark:text-[#fafafa]">{item.authority}</p>
-                    <p className="text-[10.5px] text-[#6f7a74]">{item.frequency}</p>
+                    <p className="font-medium text-fg">{item.authority}</p>
+                    <p className="text-[10.5px] text-fg-muted">{item.frequency}</p>
                   </td>
-                  <td className="py-3.5 px-3 font-num font-medium whitespace-nowrap text-[#0f1b16] dark:text-[#fafafa]">
+                  <td className="py-3.5 px-3 font-num font-medium whitespace-nowrap text-fg">
                     {item.dueDate}
                   </td>
-                  <td className="py-3.5 px-3 text-[#6f7a74] max-w-xs">
+                  <td className="py-3.5 px-3 text-fg-muted max-w-xs">
                     <span className="inline-flex items-start gap-1">
                       <AlertTriangle className="h-3 w-3 text-amber-600 shrink-0 mt-0.5" />
                       <span>{item.penaltyRisk}</span>
@@ -154,7 +154,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                       <button
                         type="button"
                         onClick={() => handleMarkFiled(item.id)}
-                        className="rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] dark:hover:bg-white/[0.06] text-[#09090b] dark:text-[#fafafa] px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
+                        className="rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] dark:hover:bg-white/[0.06] text-fg px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
                       >
                         Mark filed
                       </button>

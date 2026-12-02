@@ -24,7 +24,7 @@ export default async function HrPage({
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#6f7a74]">Loading HR Portal…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading HR Portal…</div>}>
       <HrPortal
         key={activeCompany.id}
         activeCompany={activeCompany}
