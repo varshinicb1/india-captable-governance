@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { SiteHeader } from "@/components/marketing/site-header";
+import { SiteFooter } from "@/components/marketing/site-footer";
 import { usePathname, useRouter } from "next/navigation";
 import { Drawer } from "vaul";
 import { ThemeToggleArt } from "@/components/brand/RiveAsset";
@@ -105,61 +107,10 @@ export function TopNav({
   // Public visitors viewing Pricing / Legal / Contact get clean public SaaS chrome instead of an internal sidebar
   if (!isAuthed && PUBLIC_INFO_ROUTES.has(pathname)) {
     return (
-      <div className="min-h-screen bg-[#f6f4ef] text-[#1d1b17] flex flex-col">
-        <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-stone-200/80">
-          <div className="mx-auto max-w-6xl px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="h-7 w-7 rounded-lg overflow-hidden border border-black/10">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/logo.svg" alt="SutraLedger" className="h-7 w-7 object-cover" />
-              </div>
-              <span className="text-[15px] font-semibold tracking-[-0.025em] text-[#1d1b17]">SutraLedger</span>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/"
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-stone-600 hover:text-[#1d1b17] hover:bg-stone-100 transition"
-              >
-                Overview
-              </Link>
-              <Link
-                href="/pricing"
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-stone-600 hover:text-[#1d1b17] hover:bg-stone-100 transition"
-              >
-                Pricing
-              </Link>
-              <Link
-                href="/auth"
-                className="rounded-lg px-3.5 py-2 text-[13px] font-medium text-stone-700 hover:text-[#1d1b17] hover:bg-stone-100 transition"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/auth?mode=register"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d1b17] hover:bg-stone-800 text-white px-4 py-2 text-[13px] font-medium transition"
-              >
-                <span>Create workspace</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </header>
+      <div className="flex min-h-screen flex-col bg-canvas text-fg">
+        <SiteHeader />
         <main className="flex-1">{children}</main>
-        <footer className="bg-white border-t border-stone-200 py-8 px-4 sm:px-8 text-xs text-stone-500 mt-12">
-          <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p>
-              <strong className="text-[#1d1b17] font-semibold">SutraLedger OS</strong> · ML Dynamic Solutions Private Limited · © {new Date().getFullYear()}
-            </p>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link href="/" className="hover:text-[#1d1b17]">Home</Link>
-              <Link href="/pricing" className="hover:text-[#1d1b17]">Pricing</Link>
-              <Link href="/terms" className="hover:text-[#1d1b17]">Terms</Link>
-              <Link href="/privacy-policy" className="hover:text-[#1d1b17]">Privacy</Link>
-              <Link href="/refund-policy" className="hover:text-[#1d1b17]">Refunds</Link>
-              <Link href="/contact" className="hover:text-[#1d1b17]">Contact</Link>
-            </div>
-          </div>
-        </footer>
+        <SiteFooter />
       </div>
     );
   }

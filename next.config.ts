@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: {
-    "/**": ["./drizzle/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
+    "/**": ["./drizzle/**/*", "./assets/og/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
   },
   outputFileTracingExcludes: {
     "/**": ["./.data/**/*"],

@@ -435,3 +435,102 @@
     transform: scale(0.97);
   }
 }
+
+/* ---------- Marketing site ---------- */
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/*
+ * Ledger paper: faint ruled lines with a marigold margin rule, the site's signature texture.
+ * Fades out towards the bottom so content below never sits on lines.
+ */
+.ledger-paper {
+  position: relative;
+  isolation: isolate;
+}
+.ledger-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 581px), color-mix(in srgb, var(--marigold) 32%, transparent) calc(50% - 581px), color-mix(in srgb, var(--marigold) 32%, transparent) calc(50% - 580px), transparent calc(50% - 580px)),
+    repeating-linear-gradient(to bottom, transparent 0 31px, var(--border-hairline) 31px 32px);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+@media (max-width: 1200px) {
+  .ledger-paper::before {
+    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--border-hairline) 31px 32px);
+  }
+}
+
+/* Forms ribbon: slow, endless, pauses on hover; static for reduced motion */
+.marquee {
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.marquee-track {
+  animation: marquee 48s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(calc(-50% - 0.25rem));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+  }
+  .marquee-track > [aria-hidden] {
+    display: none;
+  }
+}
+
+/* Entrance on load for the hero, on scroll for everything else (where scroll timelines exist) */
+.reveal {
+  animation: reveal-up 700ms var(--ease-out) both;
+}
+@supports (animation-timeline: view()) {
+  main section:not(:first-child) .reveal {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  main section:not(:first-child) .reveal {
+    animation: overlay-in 400ms var(--ease-out) both;
+    animation-timeline: auto;
+  }
+}
+
+.mobile-nav-item {
+  animation: reveal-up 360ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav-item {
+    animation: overlay-in 200ms var(--ease-out) both;
+  }
+}
+.ledger-paper-soft::before {
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, transparent 30%, #000 100%);
+}
