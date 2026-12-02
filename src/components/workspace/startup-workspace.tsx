@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
-import { Calculator, FileText, FolderLock, Layers, PieChart, UserRound } from "lucide-react";
+import { BookOpenCheck, Calculator, FileText, FolderLock, Layers, PieChart, UserRound } from "lucide-react";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
 import { fmtInrCompact } from "@/lib/format";
@@ -14,6 +14,8 @@ import { RoundModelerTab } from "./round-modeler-tab";
 import { WaterfallTab } from "./waterfall-tab";
 import { DraftsTab } from "./drafts-tab";
 import { DataRoomTab, type ShareLinkWithState } from "./dataroom-tab";
+import { RegistersTab, type StakeholderRecord } from "./registers-tab";
+import type { LedgerEvent } from "@/lib/registers/registers";
 
 export interface WorkspaceInitialData {
   startup: StartupRow;
@@ -22,6 +24,8 @@ export interface WorkspaceInitialData {
   documents: DocumentRow[];
   shareLinks: ShareLinkWithState[];
   aiProvider: string | null;
+  events: LedgerEvent[];
+  stakeholders: StakeholderRecord[];
 }
 
 export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial: WorkspaceInitialData; defaultTab?: string }) {
@@ -111,6 +115,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
         >
           {[
             { id: "captable", label: "Cap Table", icon: PieChart, badge: String(data.instruments.length) },
+            { id: "registers", label: "Registers", icon: BookOpenCheck },
             { id: "round", label: "Round Modeler", icon: Calculator },
             { id: "waterfall", label: "Exit Waterfall", icon: Layers },
             { id: "drafts", label: "Secretarial Drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
@@ -145,6 +150,16 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
 
         <RadixTabs.Content value="captable" className="focus:outline-none">
           <CapTableTab startup={data.startup} instruments={data.instruments} onRefresh={refresh} />
+        </RadixTabs.Content>
+
+        <RadixTabs.Content value="registers" className="focus:outline-none">
+          <RegistersTab
+            startup={data.startup}
+            instruments={data.instruments}
+            events={data.events}
+            stakeholders={data.stakeholders}
+            onRefresh={refresh}
+          />
         </RadixTabs.Content>
 
         <RadixTabs.Content value="round" className="focus:outline-none">

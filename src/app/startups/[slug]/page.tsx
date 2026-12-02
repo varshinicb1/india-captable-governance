@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { getDocuments, getDrafts, getInstruments, getLinks, getStartupBySlug, linkState } from "@/lib/queries";
+import { getDocuments, getDrafts, getInstruments, getLedgerData, getLinks, getStartupBySlug, linkState } from "@/lib/queries";
 import { activeProvider } from "@/lib/ai";
 import { StartupWorkspace } from "@/components/workspace/startup-workspace";
 
 export const dynamic = "force-dynamic";
 
-const VALID_TABS = new Set(["captable", "round", "waterfall", "drafts", "dataroom"]);
+const VALID_TABS = new Set(["captable", "registers", "filings", "round", "waterfall", "drafts", "dataroom"]);
 
 export default async function StartupPage({
   params,
@@ -19,6 +19,8 @@ export default async function StartupPage({
   const startup = await getStartupBySlug(slug);
   if (!startup) notFound();
 
+  // Ledger first: it backfills opening balances that the instrument read should see alongside.
+  const ledger = await getLedgerData(startup);
   const [instruments, drafts, documents, links] = await Promise.all([
     getInstruments(startup.id),
     getDrafts(startup.id),
@@ -39,6 +41,8 @@ export default async function StartupPage({
         documents,
         shareLinks: links.map((l) => ({ ...l, state: linkState(l, now) })),
         aiProvider: activeProvider(),
+        events: ledger.events,
+        stakeholders: ledger.stakeholders,
       }}
     />
   );

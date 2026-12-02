@@ -123,3 +123,37 @@ export const createStartupSchema = z.object({
   authorisedShares: z.coerce.number().int().min(1, "Authorised shares must be at least 1").max(1e12),
   founderName: z.string().trim().max(160).default(""),
 });
+
+export const stakeholderProfileSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  holderType: z.enum(["founder", "investor", "employee", "advisor", "pool"]).optional(),
+  category: z.enum(["individual", "body_corporate"]).optional(),
+  email: optionalText(200),
+  pan: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(20)
+    .nullable()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => !v || /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v), "PAN should look like ABCDE1234F"),
+  address: optionalText(500),
+  nationality: optionalText(80),
+  residentStatus: z.enum(["resident", "non_resident", "unknown"]).optional(),
+  fatherOrSpouseName: optionalText(160),
+  occupation: optionalText(120),
+  folio: optionalText(40),
+});
+
+export const transferSchema = z.object({
+  fromInstrumentId: z.string().uuid(),
+  toHolder: z.string().trim().min(1, "Transferee name is required").max(160),
+  toHolderType: z.enum(["founder", "investor", "employee", "advisor"]).default("investor"),
+  quantity: z.coerce.number().int("Transfer whole shares").positive("Quantity must be more than zero"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-01"),
+  pricePerShare: z.coerce.number().finite().min(0).default(0),
+  toResidentStatus: z.enum(["resident", "non_resident", "unknown"]).default("unknown"),
+  toPan: optionalText(20),
+  toAddress: optionalText(500),
+});

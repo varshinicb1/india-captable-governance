@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { schema, type Db } from "@/db";
+import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
 
 /**
  * The securities ledger: one row per allotment, grant, transfer or cancellation. The cap table (`instruments`)
@@ -42,7 +43,7 @@ function unitPrice(i: Pick<InstrumentRow, "kind" | "shares" | "investedInr" | "s
 /** The event that brings a new instrument into existence (allotment, grant or pool creation). */
 export function creationEvent(
   i: InstrumentRow,
-  source: "manual" | "import" | "backfill" | "transfer",
+  source: "manual" | "import" | "backfill" | "transfer" | "seed",
   opts: { batchId?: string | null; fallbackDate?: string } = {},
 ): LedgerInsert {
   return {
@@ -158,8 +159,8 @@ export async function upsertStakeholders(db: Db, startupId: string, profiles: St
     holderType: p.holderType ?? "investor",
     category: p.category ?? "individual",
     email: p.email || null,
-    pan: p.pan || null,
-    address: p.address || null,
+    pan: sealPii(p.pan, startupId, p.name, "pan"),
+    address: sealPii(p.address, startupId, p.name, "address"),
     nationality: p.nationality || null,
     residentStatus: p.residentStatus && p.residentStatus !== "unknown" ? p.residentStatus : "unknown",
     fatherOrSpouseName: p.fatherOrSpouseName || null,
@@ -201,8 +202,22 @@ export async function loadLedger(db: Db, startupId: string) {
   return db.select().from(schema.securitiesEvents).where(eq(schema.securitiesEvents.startupId, startupId));
 }
 
+/** PAN and address are personal data (DPDP Act); they are sealed per company with AES-256-GCM like other notes. */
+export function sealPii(value: string | null | undefined, startupId: string, name: string, field: "pan" | "address") {
+  return encryptOptionalField(value || null, startupId, `stakeholder:${name}:${field}`);
+}
+
+export function openStakeholder(row: StakeholderRow): StakeholderRow {
+  return {
+    ...row,
+    pan: decryptOptionalField(row.pan, row.startupId, `stakeholder:${row.name}:pan`),
+    address: decryptOptionalField(row.address, row.startupId, `stakeholder:${row.name}:address`),
+  };
+}
+
 export async function loadStakeholders(db: Db, startupId: string) {
-  return db.select().from(schema.stakeholders).where(eq(schema.stakeholders.startupId, startupId));
+  const rows = await db.select().from(schema.stakeholders).where(eq(schema.stakeholders.startupId, startupId));
+  return rows.map(openStakeholder);
 }
 
 export async function deleteLedgerFor(db: Db, startupId: string, instrumentIds?: string[]) {
