@@ -16,20 +16,61 @@ export function LiveStatusPill() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const es = new EventSource("/api/stream");
-    es.onopen = () => setConnected(true);
-    es.onerror = () => setConnected(false);
-    es.addEventListener("governance", (e) => {
-      try {
-        const parsed = JSON.parse((e as MessageEvent).data) as LiveEvent;
-        setConnected(true);
-        if (parsed.type !== "connected") setLastEvent(parsed);
-      } catch {
-        // Ignore malformed frame
-      }
-    });
+    // The live stream holds a connection open, and an open connection keeps the
+    // server awake (and billed). Only stream while the tab is visible and
+    // someone has used it in the last 15 minutes; reconnect when they return.
+    const IDLE_MS = 15 * 60 * 1000;
+    let es: EventSource | null = null;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const disconnect = () => {
+      es?.close();
+      es = null;
+      setConnected(false);
+    };
+
+    const connect = () => {
+      if (es || document.visibilityState !== "visible") return;
+      es = new EventSource("/api/stream");
+      es.onopen = () => setConnected(true);
+      es.onerror = () => setConnected(false);
+      es.addEventListener("governance", (e) => {
+        try {
+          const parsed = JSON.parse((e as MessageEvent).data) as LiveEvent;
+          setConnected(true);
+          if (parsed.type !== "connected") setLastEvent(parsed);
+        } catch {
+          // Ignore malformed frame
+        }
+      });
+    };
+
+    const resetIdle = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(disconnect, IDLE_MS);
+    };
+
+    const onActivity = () => {
+      resetIdle();
+      connect();
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") onActivity();
+      else disconnect();
+    };
+
+    const activityEvents = ["pointerdown", "keydown", "scroll"] as const;
+    for (const ev of activityEvents) window.addEventListener(ev, onActivity, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+    onActivity();
+
     return () => {
-      es.close();
+      for (const ev of activityEvents) window.removeEventListener(ev, onActivity);
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (idleTimer) clearTimeout(idleTimer);
+      es?.close();
+      es = null;
     };
   }, []);
 

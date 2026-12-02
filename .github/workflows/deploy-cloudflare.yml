@@ -1,0 +1,54 @@
+name: Deploy — Cloudflare
+
+# Deploys main to Cloudflare Workers (free plan) via OpenNext.
+# Skips itself until the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# repository secrets are set. With a DATABASE_URL secret it also runs
+# database migrations first. See docs/CLOUDFLARE.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      HAS_DB: ${{ secrets.DATABASE_URL != '' }}
+    steps:
+      - name: Skip when Cloudflare secrets are not configured
+        if: env.HAS_CF_TOKEN != 'true'
+        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set; skipping deploy."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_CF_TOKEN == 'true'
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_CF_TOKEN == 'true'
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        if: env.HAS_CF_TOKEN == 'true'
+        run: npm ci
+
+      - name: Run database migrations
+        if: env.HAS_CF_TOKEN == 'true' && env.HAS_DB == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run cf:migrate
+
+      - name: Build and deploy to Cloudflare
+        if: env.HAS_CF_TOKEN == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run cf:deploy
