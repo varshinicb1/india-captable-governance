@@ -1,5 +1,3 @@
-import net from "node:net";
-
 /**
  * Malware scanning.
  *
@@ -9,7 +7,8 @@ import net from "node:net";
  * next to the app) using the INSTREAM protocol, and anything it flags is rejected.
  *
  * If ClamAV is configured but unreachable, uploads fail closed unless
- * CLAMAV_FAIL_OPEN=true.
+ * CLAMAV_FAIL_OPEN=true. ClamAV needs a long-running daemon, so this applies to
+ * self-hosted Node deployments; on Cloudflare Workers leave CLAMAV_HOST unset.
  */
 export type ScanResult =
   | { status: "clean"; engine: "clamav" | "rules"; detail: string }
@@ -29,6 +28,7 @@ export async function scanBytes(bytes: Uint8Array): Promise<ScanResult> {
   const timeoutMs = Number(process.env.CLAMAV_TIMEOUT_MS ?? 15_000);
 
   try {
+    const net = await import("node:net");
     const reply = await new Promise<string>((resolve, reject) => {
       const socket = net.createConnection({ host, port });
       const chunks: Buffer[] = [];

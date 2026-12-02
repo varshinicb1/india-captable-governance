@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, like, lt, or } from "drizzle-orm";
 import { getDb, type Db } from "@/db";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { logger } from "@/lib/logger";
+import { getEncryptionPosture } from "@/lib/security/crypto";
 import { decryptFileBytes, encryptFileBytes, sha256Hex } from "./envelope";
 import {
   CATEGORY_LABELS,
@@ -15,7 +16,7 @@ import {
 } from "./policy";
 import { scanBytes, scanFailOpen } from "./scan";
 import { ensureFileTables, fileVersions, storedFiles, type FileVersionRow, type StoredFileRow } from "./schema";
-import { getObjectStore } from "./storage";
+import { getObjectStore, StorageNotConfiguredError } from "./storage";
 
 export class VaultError extends Error {
   constructor(
@@ -142,6 +143,16 @@ export function publicVersion(v: FileVersionRow) {
   };
 }
 
+/**
+ * Files must never be encrypted under the public development key. In production,
+ * uploads are refused until ENCRYPTION_MASTER_KEY is configured.
+ */
+function assertEncryptionConfigured() {
+  if (process.env.NODE_ENV === "production" && getEncryptionPosture().source !== "env-configured") {
+    throw new VaultError("File storage is not set up yet: the encryption key is missing. Ask your administrator to set ENCRYPTION_MASTER_KEY.", 503);
+  }
+}
+
 export async function uploadFile(input: {
   startup: StartupRef;
   filename: string;
@@ -152,6 +163,7 @@ export async function uploadFile(input: {
   fileId?: string | null;
   by: Actor;
 }) {
+  assertEncryptionConfigured();
   const name = sanitizeFilename(input.filename);
   const check = inspectUpload(name, input.bytes);
   if (!check.ok) throw new VaultError(check.reason, 422);
@@ -189,7 +201,13 @@ export async function uploadFile(input: {
   const storageKey = `v1/${input.startup.id}/${fileId}/${versionId}`;
   const sha256 = sha256Hex(input.bytes);
   const now = new Date();
-  const store = getObjectStore();
+  let store;
+  try {
+    store = getObjectStore();
+  } catch (err) {
+    if (err instanceof StorageNotConfiguredError) throw new VaultError(err.message, 503);
+    throw err;
+  }
 
   await store.put(storageKey, encryptFileBytes(input.bytes, input.startup.id, versionId));
 
@@ -456,4 +474,30 @@ export async function eraseCompanyFiles(startupId: string, by: Actor): Promise<{
     erased++;
   }
   return { erased, retained };
+}
+
+/**
+ * DPDP Act erasure for a person: files belong to the company, so they are kept, but the
+ * person's name and email are removed from upload and deletion records.
+ */
+export async function eraseUserFiles(userId: string, email?: string): Promise<{ files: number; versions: number }> {
+  const d = await db();
+  const label = "Former user";
+  const files = await d
+    .update(storedFiles)
+    .set({ createdBy: label })
+    .where(eq(storedFiles.createdById, userId))
+    .returning({ id: storedFiles.id });
+  const versions = await d
+    .update(fileVersions)
+    .set({ uploadedBy: label })
+    .where(eq(fileVersions.uploadedById, userId))
+    .returning({ id: fileVersions.id });
+  if (email) {
+    await d
+      .update(storedFiles)
+      .set({ deletedBy: label })
+      .where(like(storedFiles.deletedBy, `%<${email.replace(/[%_\\]/g, "\\$&")}>%`));
+  }
+  return { files: files.length, versions: versions.length };
 }

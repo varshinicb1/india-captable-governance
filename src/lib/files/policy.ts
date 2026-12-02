@@ -6,10 +6,20 @@
  */
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
+/** Lower default on Cloudflare Workers, where encryption and parsing count against a small CPU budget per request. */
+export const WORKERS_DEFAULT_MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function onWorkers(): boolean {
+  return (
+    (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] !== undefined ||
+    (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers")
+  );
+}
 
 export function maxUploadBytes(): number {
   const raw = Number(process.env.FILE_MAX_UPLOAD_BYTES);
-  return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 100 * 1024 * 1024) : DEFAULT_MAX_UPLOAD_BYTES;
+  if (Number.isFinite(raw) && raw > 0) return Math.min(raw, 100 * 1024 * 1024);
+  return onWorkers() ? WORKERS_DEFAULT_MAX_UPLOAD_BYTES : DEFAULT_MAX_UPLOAD_BYTES;
 }
 
 export type FileKind = "pdf" | "png" | "jpeg" | "webp" | "docx" | "xlsx" | "pptx" | "csv" | "txt";

@@ -17,8 +17,22 @@ export interface SignedFileClaim {
   exp: number;
 }
 
+const g = globalThis as unknown as { __fileUrlEphemeralSecret?: string };
+
+/**
+ * SESSION_SECRET, else ENCRYPTION_MASTER_KEY. In production with neither set, a random
+ * per-process secret is used: links stop working on restart but can never be forged
+ * with a publicly known value.
+ */
+function signingSecret(): string {
+  const configured = process.env.SESSION_SECRET?.trim() || process.env.ENCRYPTION_MASTER_KEY?.trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV !== "production") return "sutraledger-local-dev-session-secret-replace-in-prod";
+  return (g.__fileUrlEphemeralSecret ??= crypto.randomBytes(32).toString("hex"));
+}
+
 function signingKey(): Buffer {
-  const raw = process.env.SESSION_SECRET?.trim() || "sutraledger-local-dev-session-secret-replace-in-prod";
+  const raw = signingSecret();
   return Buffer.from(crypto.hkdfSync("sha256", Buffer.from(raw, "utf8"), Buffer.alloc(0), Buffer.from("sutraledger:file-url:v1"), 32));
 }
 
