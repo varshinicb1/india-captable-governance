@@ -100,7 +100,7 @@ export function TopNav({
   }, [pathname]);
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
-  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/share")) {
+  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share")) {
     return <main className="min-h-screen">{children}</main>;
   }
 
@@ -200,7 +200,8 @@ export function TopNav({
     if (pathname === "/compliance") return { section: "Governance", page: "Compliance Center" };
     if (pathname === "/audit") return { section: "Governance", page: "SHA-256 Audit Ledger" };
     if (pathname === "/pricing") return { section: "Billing", page: "Plans & Billing" };
-    if (pathname === "/portal") return { section: "Account", page: "Settings & 2FA" };
+    if (pathname === "/account") return { section: "Account", page: "Your account" };
+    if (pathname === "/settings/team") return { section: "Account", page: "Team & roles" };
     return { section: "SutraLedger", page: "Workspace" };
   })();
 
@@ -302,7 +303,8 @@ export function TopNav({
           {renderSidebarNavLink("/compliance", "Compliance Center", FileCheck2, pathname === "/compliance")}
           {renderSidebarNavLink("/audit", "Audit Ledger", ShieldCheck, pathname === "/audit")}
           {renderSidebarNavLink("/pricing", "Plans & Billing", CreditCard, pathname === "/pricing")}
-          {renderSidebarNavLink("/portal", "Settings & 2FA", Settings, pathname === "/portal")}
+          {renderSidebarNavLink("/settings/team", "Team & roles", Users, pathname === "/settings/team")}
+          {renderSidebarNavLink("/account", "Account & security", Settings, pathname === "/account")}
         </div>
       </nav>
 
@@ -310,7 +312,7 @@ export function TopNav({
       <div className="p-3 border-t border-line space-y-2 shrink-0">
         {navUser ? (
           <div className="flex items-center justify-between gap-2 rounded-lg bg-surface border border-line p-2">
-            <Link href="/portal" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 min-w-0 flex-1">
+            <Link href="/account" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 min-w-0 flex-1">
               {navUser.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={navUser.avatarUrl} alt={navUser.name} className="h-7 w-7 rounded-lg object-cover shrink-0" />
