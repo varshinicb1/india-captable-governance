@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
+  ArrowRight,
   BriefcaseBusiness,
   Building2,
   CalendarClock,
@@ -14,19 +15,20 @@ import {
   FileCheck2,
   FileSignature,
   Landmark,
-  LayoutDashboard,
+  Layers,
   LogIn,
   LogOut,
   Menu,
   Moon,
+  Plus,
   ReceiptText,
   Search,
+  Settings,
   ShieldCheck,
   Sparkles,
   Stamp,
   Sun,
   TrendingUp,
-  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -48,21 +50,30 @@ interface NavUser {
   avatarUrl?: string | null;
 }
 
-/** Crisp, never-truncating sidebar entity name (e.g. "Dhanu Climate Solutions Pvt Ltd" -> "Dhanu Climate"). */
-function shortEntityName(name: string): string {
-  return name
-    .replace(/\s+Pvt\s+Ltd$/i, "")
-    .replace(/\s+(Solutions|Technologies|Analytics|Systems)$/i, "")
-    .trim();
-}
+const PUBLIC_INFO_ROUTES = new Set([
+  "/pricing",
+  "/terms",
+  "/privacy-policy",
+  "/refund-policy",
+  "/contact",
+]);
 
-export function TopNav({ startups, children }: { startups: NavStartupItem[]; children?: ReactNode }) {
+export function TopNav({
+  startups,
+  initialAuthenticated = false,
+  children,
+}: {
+  startups: NavStartupItem[];
+  initialAuthenticated?: boolean;
+  children?: ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggle } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navUser, setNavUser] = useState<NavUser | null>(null);
+  const [isAuthed, setIsAuthed] = useState<boolean>(initialAuthenticated);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +81,9 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
       fetch("/api/auth/me", { cache: "no-store" })
         .then((r) => (r.ok ? (r.json() as Promise<{ authenticated: boolean; user: NavUser | null }>) : null))
         .then((j) => {
-          if (active) setNavUser(j?.authenticated ? j.user : null);
+          if (!active || !j) return;
+          setIsAuthed(Boolean(j.authenticated));
+          setNavUser(j.authenticated ? j.user : null);
         })
         .catch(() => {});
     };
@@ -82,51 +95,106 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
     };
   }, [pathname]);
 
-  const isPublicShell =
-    pathname === "/" ||
-    pathname === "/auth" ||
-    pathname.startsWith("/share");
-  if (isPublicShell) {
+  // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
+  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/share")) {
     return <main className="min-h-screen">{children}</main>;
   }
 
-  const isFounderView = pathname.startsWith("/founder");
+  // Public visitors viewing Pricing / Legal / Contact get clean public SaaS chrome instead of an internal sidebar
+  if (!isAuthed && PUBLIC_INFO_ROUTES.has(pathname)) {
+    return (
+      <div className="min-h-screen bg-[#fafafa] text-[#09090b] flex flex-col">
+        <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-zinc-200/80">
+          <div className="mx-auto max-w-6xl px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+            <Link href="/" className="flex items-center gap-2.5">
+              <div className="h-7 w-7 rounded-lg overflow-hidden border border-black/10">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/logo.svg" alt="SutraLedger" className="h-7 w-7 object-cover" />
+              </div>
+              <span className="text-[15px] font-semibold tracking-[-0.025em] text-[#09090b]">SutraLedger</span>
+            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/"
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-zinc-600 hover:text-[#09090b] hover:bg-zinc-100 transition"
+              >
+                Overview
+              </Link>
+              <Link
+                href="/pricing"
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-zinc-600 hover:text-[#09090b] hover:bg-zinc-100 transition"
+              >
+                Pricing
+              </Link>
+              <Link
+                href="/auth"
+                className="rounded-lg px-3.5 py-2 text-[13px] font-medium text-zinc-700 hover:text-[#09090b] hover:bg-zinc-100 transition"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/auth?mode=register"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-800 text-white px-4 py-2 text-[13px] font-medium transition"
+              >
+                <span>Create workspace</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </header>
+        <main className="flex-1">{children}</main>
+        <footer className="bg-white border-t border-zinc-200 py-8 px-4 sm:px-8 text-xs text-zinc-500 mt-12">
+          <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p>
+              <strong className="text-[#09090b] font-semibold">SutraLedger OS</strong> · ML Dynamic Solutions Private Limited · © {new Date().getFullYear()}
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href="/" className="hover:text-[#09090b]">Home</Link>
+              <Link href="/pricing" className="hover:text-[#09090b]">Pricing</Link>
+              <Link href="/terms" className="hover:text-[#09090b]">Terms</Link>
+              <Link href="/privacy-policy" className="hover:text-[#09090b]">Privacy</Link>
+              <Link href="/refund-policy" className="hover:text-[#09090b]">Refunds</Link>
+              <Link href="/contact" className="hover:text-[#09090b]">Contact</Link>
+            </div>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
   const activeStartup =
     startups.find((s) => pathname.includes(`/startups/${s.slug}`) || pathname.includes(`/founder/${s.slug}`)) ??
     startups[0];
-  const activeSlug = activeStartup?.slug ?? "kaveri-agritech";
+  const activeSlug = activeStartup?.slug ?? "dhanu-climate";
 
   const quickSignOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setNavUser(null);
+    setIsAuthed(false);
     notifyAuthChanged();
-    toast.success("Signed out cleanly.");
+    toast.success("Signed out.");
     router.push("/");
     router.refresh();
   };
 
   const breadcrumb = (() => {
-    if (pathname === "/dashboard" || pathname === "/") return { section: "Workspace", page: "Overview" };
-    if (pathname === "/automations") return { section: "Company OS", page: "Autonomous Engine" };
-    if (pathname === "/portal") return { section: "Account", page: "Management Portal" };
-    if (pathname === "/pricing") return { section: "Billing", page: "Plans & Pricing" };
+    if (pathname === "/dashboard") return { section: "Workspace", page: "Executive Overview" };
+    if (pathname === "/automations") return { section: "Workspace", page: "Autonomous Workflows" };
+    if (pathname === "/studio") return { section: "Corporate & Legal", page: "Documents & Vault" };
+    if (pathname === "/letterhead") return { section: "Corporate & Legal", page: "Letterhead & Brand" };
+    if (pathname === "/boardroom") return { section: "Corporate & Legal", page: "Boardroom & Minutes" };
+    if (pathname === "/calendar") return { section: "Corporate & Legal", page: "Statutory Calendar" };
+    if (pathname.startsWith("/startups/") || pathname.startsWith("/founder/")) {
+      return { section: "Corporate & Legal", page: "Equity & Cap Table" };
+    }
+    if (pathname === "/hr") return { section: "People & Treasury", page: "HR & Payroll" };
+    if (pathname === "/contractors") return { section: "People & Treasury", page: "Contractors & PIIA" };
+    if (pathname === "/invoices") return { section: "People & Treasury", page: "Invoicing & AR" };
+    if (pathname === "/finance") return { section: "People & Treasury", page: "Treasury & Profit" };
     if (pathname === "/compliance") return { section: "Governance", page: "Compliance Center" };
     if (pathname === "/audit") return { section: "Governance", page: "SHA-256 Audit Ledger" };
-    if (pathname === "/letterhead") return { section: "Company OS", page: "Letterhead Studio" };
-    if (pathname === "/studio") return { section: "Company OS", page: "HR · CS · Legal Studio" };
-    if (pathname === "/boardroom") return { section: "Company OS", page: "Boardroom & Minute Book" };
-    if (pathname === "/calendar") return { section: "Company OS", page: "Statutory Calendar" };
-    if (pathname === "/hr") return { section: "Company OS", page: "HR & Payroll Portal" };
-    if (pathname === "/contractors") return { section: "Company OS", page: "Contractors & Vendors" };
-    if (pathname === "/invoices") return { section: "Company OS", page: "Invoicing & AR" };
-    if (pathname === "/finance") return { section: "Company OS", page: "Finance & Commissions" };
-    if (pathname === "/auth") return { section: "Account", page: "Sign In" };
-    if (pathname.startsWith("/founder/") && activeStartup) {
-      return { section: "Founder View", page: shortEntityName(activeStartup.name) };
-    }
-    if (pathname.startsWith("/startups/") && activeStartup) {
-      return { section: "Client Entity", page: shortEntityName(activeStartup.name) };
-    }
+    if (pathname === "/pricing") return { section: "Billing", page: "Plans & Billing" };
+    if (pathname === "/portal") return { section: "Account", page: "Settings & 2FA" };
     return { section: "SutraLedger", page: "Workspace" };
   })();
 
@@ -135,39 +203,46 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
       href={href}
       onClick={() => setMobileOpen(false)}
       className={cn(
-        "relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors",
+        "relative flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors",
         active
-          ? "text-[#111113] dark:text-[#fafafa]"
-          : "text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.035] dark:hover:bg-white/[0.04] hover:text-[#111113] dark:hover:text-[#fafafa]",
+          ? "text-[#09090b] dark:text-[#fafafa]"
+          : "text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.035] dark:hover:bg-white/[0.04] hover:text-[#09090b] dark:hover:text-[#fafafa]",
       )}
     >
       {active && (
         <motion.span
           layoutId="sidebar-active-pill"
           transition={{ type: "spring", stiffness: 420, damping: 32 }}
-          className="absolute inset-0 rounded-xl bg-black/[0.055] dark:bg-white/[0.08]"
+          className="absolute inset-0 rounded-lg bg-black/[0.06] dark:bg-white/[0.09]"
         />
       )}
       <Icon
         className={cn(
           "relative z-10 h-4 w-4 shrink-0",
-          active ? "text-[#111113] dark:text-white" : "text-[#71717a]",
+          active ? "text-[#09090b] dark:text-white" : "text-[#71717a]",
         )}
       />
-      <span className="relative z-10">{label}</span>
+      <span className="relative z-10 truncate">{label}</span>
     </Link>
   );
 
   const sidebarContent = (
     <div className="flex flex-col h-full">
-      <div className="h-14 px-5 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] shrink-0">
-        <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 group focus:outline-none">
-          <div className="h-7 w-7 rounded-lg overflow-hidden shadow-2xs transition-transform group-hover:scale-[1.03]">
+      <div className="h-14 px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] shrink-0">
+        <Link
+          href="/dashboard"
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-2.5 group focus:outline-none"
+        >
+          <div className="h-7 w-7 rounded-lg overflow-hidden border border-black/10 dark:border-white/10 transition-transform group-hover:scale-[1.02]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/logo.svg" alt="SutraLedger" className="h-7 w-7 object-cover" />
           </div>
-          <span className="text-[15px] font-semibold tracking-[-0.025em] text-[#111113] dark:text-[#fafafa]">
+          <span className="text-[15px] font-semibold tracking-[-0.025em] text-[#09090b] dark:text-[#fafafa]">
             SutraLedger
+          </span>
+          <span className="rounded bg-zinc-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-zinc-600 dark:text-zinc-300">
+            OS
           </span>
         </Link>
         <button
@@ -180,100 +255,68 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
-        <div className="space-y-1">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-2">
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <div className="space-y-0.5">
+          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
             Workspace
           </p>
           {renderSidebarNavLink("/dashboard", "Overview", Building2, pathname === "/dashboard")}
-          {renderSidebarNavLink("/automations", "Automations", Sparkles, pathname === "/automations")}
-          {renderSidebarNavLink(`/founder/${activeSlug}`, "Founder View", UserRound, pathname.startsWith("/founder/"))}
+          {renderSidebarNavLink("/automations", "Autopilot Workflows", Sparkles, pathname === "/automations")}
         </div>
 
-        <div className="space-y-1">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-2">
-            Client Entities ({startups.length})
+        <div className="space-y-0.5">
+          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
+            Corporate &amp; Legal
           </p>
-          {startups.map((st) => {
-            const href = isFounderView ? `/founder/${st.slug}` : `/startups/${st.slug}`;
-            const isCurrent = pathname.includes(`/${st.slug}`);
-            return (
-              <Link
-                key={st.slug}
-                href={href}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "relative flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[12.5px] transition-colors",
-                  isCurrent
-                    ? "text-[#111113] dark:text-[#fafafa] font-semibold"
-                    : "text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.035] dark:hover:bg-white/[0.04] hover:text-[#111113] dark:hover:text-[#fafafa]",
-                )}
-              >
-                {isCurrent && (
-                  <motion.span
-                    layoutId="sidebar-entity-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs border border-black/[0.06] dark:border-white/[0.08]"
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-2 min-w-0">
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full shrink-0",
-                      isCurrent ? "bg-[#059669] dark:bg-[#10b981]" : "bg-black/20 dark:bg-white/20",
-                    )}
-                  />
-                  <span className="leading-snug">{shortEntityName(st.name)}</span>
-                </span>
-                <span className="relative z-10 text-[10px] text-[#71717a] shrink-0 font-num">
-                  {st.stage.replace("Seed → ", "")}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="space-y-1">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-2">
-            Company OS (IN · US)
-          </p>
-          {renderSidebarNavLink("/letterhead", "Letterhead Studio", Stamp, pathname === "/letterhead")}
-          {renderSidebarNavLink("/studio", "HR · CS · Legal", FileSignature, pathname === "/studio")}
-          {renderSidebarNavLink("/boardroom", "Boardroom", Landmark, pathname === "/boardroom")}
+          {renderSidebarNavLink("/studio", "Documents & Vault", FileSignature, pathname === "/studio")}
+          {renderSidebarNavLink("/letterhead", "Letterhead & Brand", Stamp, pathname === "/letterhead")}
+          {renderSidebarNavLink("/boardroom", "Boardroom & Minutes", Landmark, pathname === "/boardroom")}
           {renderSidebarNavLink("/calendar", "Statutory Calendar", CalendarClock, pathname === "/calendar")}
+          {renderSidebarNavLink(
+            `/startups/${activeSlug}`,
+            "Equity & Cap Table",
+            Layers,
+            pathname.startsWith("/startups/") || pathname.startsWith("/founder/"),
+          )}
+        </div>
+
+        <div className="space-y-0.5">
+          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
+            People &amp; Treasury
+          </p>
           {renderSidebarNavLink("/hr", "HR & Payroll", Users, pathname === "/hr")}
           {renderSidebarNavLink("/contractors", "Contractors", BriefcaseBusiness, pathname === "/contractors")}
           {renderSidebarNavLink("/invoices", "Invoicing & AR", ReceiptText, pathname === "/invoices")}
-          {renderSidebarNavLink("/finance", "Finance & Profit", TrendingUp, pathname === "/finance")}
+          {renderSidebarNavLink("/finance", "Treasury & Profit", TrendingUp, pathname === "/finance")}
         </div>
 
-        <div className="space-y-1">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-2">
-            Account &amp; Governance
+        <div className="space-y-0.5">
+          <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.11em] text-[#a1a1aa] dark:text-[#52525b] mb-1.5">
+            Governance &amp; Account
           </p>
-          {renderSidebarNavLink("/portal", "My Portal", LayoutDashboard, pathname === "/portal")}
-          {renderSidebarNavLink("/pricing", "Plans & Billing", CreditCard, pathname === "/pricing")}
-          {renderSidebarNavLink("/compliance", "Compliance", FileCheck2, pathname === "/compliance")}
+          {renderSidebarNavLink("/compliance", "Compliance Center", FileCheck2, pathname === "/compliance")}
           {renderSidebarNavLink("/audit", "Audit Ledger", ShieldCheck, pathname === "/audit")}
+          {renderSidebarNavLink("/pricing", "Plans & Billing", CreditCard, pathname === "/pricing")}
+          {renderSidebarNavLink("/portal", "Settings & 2FA", Settings, pathname === "/portal")}
         </div>
       </div>
 
-      {/* Sleek Apple/Mercury Sidebar Footer — no broken Syncing dot */}
+      {/* Workspace User & Preferences Footer */}
       <div className="p-3 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2 shrink-0">
         {navUser ? (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#18181b] border border-black/[0.06] dark:border-white/[0.08] p-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#18181b] border border-black/[0.06] dark:border-white/[0.08] p-2">
             <Link href="/portal" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 min-w-0 flex-1">
               {navUser.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={navUser.avatarUrl} alt={navUser.name} className="h-7 w-7 rounded-lg object-cover shrink-0" />
               ) : (
-                <span className="h-7 w-7 rounded-lg bg-[#111113] dark:bg-white text-white dark:text-[#09090b] flex items-center justify-center text-[11px] font-semibold shrink-0">
+                <span className="h-7 w-7 rounded-lg bg-[#09090b] dark:bg-white text-white dark:text-[#09090b] flex items-center justify-center text-[11px] font-semibold shrink-0">
                   {navUser.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
               <div className="min-w-0 leading-tight">
-                <p className="text-xs font-semibold text-[#111113] dark:text-[#fafafa] truncate">{navUser.name}</p>
-                <p className="text-[10px] text-[#71717a] uppercase tracking-wide">{navUser.role}</p>
+                <p className="text-xs font-semibold text-[#09090b] dark:text-[#fafafa] truncate">{navUser.name}</p>
+                <p className="text-[10px] text-[#71717a] truncate">{navUser.email}</p>
               </div>
             </Link>
             <button
@@ -290,14 +333,14 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
           <Link
             href="/auth"
             onClick={() => setMobileOpen(false)}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#111113] text-white hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 px-3 py-2 text-xs font-medium shadow-2xs transition"
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#09090b] text-white hover:bg-zinc-800 dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 px-3 py-2 text-xs font-medium transition"
           >
             <LogIn className="h-3.5 w-3.5" />
-            <span>Sign In</span>
+            <span>Sign in</span>
           </Link>
         )}
 
-        <div className="flex items-center justify-between px-1.5 pt-0.5">
+        <div className="flex items-center justify-between px-1 pt-0.5">
           <button
             type="button"
             onClick={() => {
@@ -306,8 +349,8 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
             }}
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa] hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition cursor-pointer"
           >
-            <Compass className="h-3.5 w-3.5 text-[#059669] dark:text-[#10b981]" />
-            <span>Tour</span>
+            <Compass className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>App Tour</span>
           </button>
           <button
             type="button"
@@ -325,20 +368,20 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
 
   return (
     <div className="min-h-screen flex">
-      <aside className="no-print hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 lg:left-0 sidebar-surface z-30">
+      <aside className="no-print hidden lg:flex lg:flex-col lg:w-[244px] lg:fixed lg:inset-y-0 lg:left-0 sidebar-surface z-30">
         {sidebarContent}
       </aside>
 
       {mobileOpen && (
         <div className="no-print lg:hidden fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-black/45 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
-          <aside className="relative w-[264px] max-w-[82vw] h-full sidebar-surface shadow-2xl z-10">
+          <aside className="relative w-[260px] max-w-[82vw] h-full sidebar-surface shadow-2xl z-10">
             {sidebarContent}
           </aside>
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-[248px]">
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-[244px]">
         <header className="no-print glass-topbar sticky top-0 z-20 h-14 px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -352,62 +395,31 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
             <div className="flex items-center gap-2 text-xs min-w-0">
               <span className="text-[#71717a] hidden sm:inline">{breadcrumb.section}</span>
               <span className="text-[#d4d4d8] dark:text-[#3f3f46] hidden sm:inline">/</span>
-              <span className="font-semibold text-[#111113] dark:text-[#fafafa] truncate">{breadcrumb.page}</span>
+              <span className="font-semibold text-[#09090b] dark:text-[#fafafa] truncate">{breadcrumb.page}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open Spotlight command palette"
-              className="inline-flex items-center gap-2.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/90 dark:bg-[#141418] px-3 py-1.5 text-xs text-[#71717a] hover:border-black/20 dark:hover:border-white/20 hover:text-[#111113] dark:hover:text-[#fafafa] transition cursor-pointer"
+              className="inline-flex items-center gap-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#141418] px-3 py-1.5 text-xs text-[#71717a] hover:border-black/20 dark:hover:border-white/20 hover:text-[#09090b] dark:hover:text-[#fafafa] transition cursor-pointer"
             >
               <Search className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Search clients, tools…</span>
-              <kbd className="rounded-md bg-[#f4f4f5] dark:bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-mono text-[#52525b] dark:text-[#d4d4d8]">
+              <span className="hidden sm:inline">Jump or run command…</span>
+              <kbd className="rounded bg-[#f4f4f5] dark:bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-mono text-[#52525b] dark:text-[#d4d4d8]">
                 ⌘K
               </kbd>
             </button>
 
-            {/* Spring-Animated CA/CS | Founder Switcher */}
-            <nav
-              aria-label="Workspace mode"
-              className="inline-flex items-center rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07]"
+            <Link
+              href="/studio"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-800 dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-3 py-1.5 text-xs font-medium transition"
             >
-              <Link
-                href={pathname.startsWith("/founder/") ? `/startups/${activeSlug}` : "/"}
-                className={cn(
-                  "relative rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
-                  !isFounderView ? "text-[#111113] dark:text-[#fafafa]" : "text-[#71717a]",
-                )}
-              >
-                {!isFounderView && (
-                  <motion.span
-                    layoutId="mode-switch-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#222226] shadow-2xs"
-                  />
-                )}
-                <span className="relative z-10">CA/CS</span>
-              </Link>
-              <Link
-                href={`/founder/${activeSlug}`}
-                className={cn(
-                  "relative rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
-                  isFounderView ? "text-[#111113] dark:text-[#fafafa]" : "text-[#71717a]",
-                )}
-              >
-                {isFounderView && (
-                  <motion.span
-                    layoutId="mode-switch-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#222226] shadow-2xs"
-                  />
-                )}
-                <span className="relative z-10">Founder</span>
-              </Link>
-            </nav>
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Document</span>
+            </Link>
           </div>
         </header>
 
@@ -416,13 +428,18 @@ export function TopNav({ startups, children }: { startups: NavStartupItem[]; chi
         <footer className="no-print border-t border-black/[0.06] dark:border-white/[0.07] mt-16 py-6 px-4 sm:px-8 text-[11px] text-[#71717a]">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2">
             <p>
-              <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">SutraLedger · ML Dynamic Solutions Private Limited</span> · © {new Date().getFullYear()} ·{" "}
+              <span className="font-medium text-[#52525b] dark:text-[#a1a1aa]">
+                SutraLedger OS · ML Dynamic Solutions Private Limited
+              </span>{" "}
+              · © {new Date().getFullYear()} ·{" "}
               <Link href="/terms" className="hover:underline">Terms</Link> ·{" "}
               <Link href="/privacy-policy" className="hover:underline">Privacy</Link> ·{" "}
               <Link href="/refund-policy" className="hover:underline">Refunds</Link> ·{" "}
               <Link href="/contact" className="hover:underline">Contact</Link>
             </p>
-            <p>Secretarial drafts &amp; MCA checklists (PAS-3, MGT-14, SH-7, SH-4) require qualified CA/CS/legal human review — not legal advice or completed filings.</p>
+            <p>
+              Statutory &amp; secretarial drafts require review by qualified CA, CS, CPA, or legal counsel prior to filing.
+            </p>
           </div>
         </footer>
       </div>

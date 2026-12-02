@@ -10,33 +10,33 @@
 
 @layer base {
   :root {
-    --bg-canvas: #f8fafc;
+    --bg-canvas: #fafafa;
     --bg-sidebar: #ffffff;
     --bg-surface: #ffffff;
-    --bg-surface-subtle: #f1f5f9;
-    --border-hairline: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --accent: #4f46e5;
-    --accent-hover: #4338ca;
-    --accent-soft: rgba(79, 70, 229, 0.08);
+    --bg-surface-subtle: #f4f4f5;
+    --border-hairline: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --text-primary: #09090b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+    --accent: #09090b;
+    --accent-hover: #27272a;
+    --accent-soft: rgba(9, 9, 11, 0.06);
   }
 
   .dark {
-    --bg-canvas: #090d16;
-    --bg-sidebar: #0d1320;
-    --bg-surface: #111827;
-    --bg-surface-subtle: #1e293b;
-    --border-hairline: rgba(148, 163, 184, 0.14);
-    --border-strong: rgba(148, 163, 184, 0.25);
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --accent: #6366f1;
-    --accent-hover: #818cf8;
-    --accent-soft: rgba(99, 102, 241, 0.15);
+    --bg-canvas: #09090b;
+    --bg-sidebar: #0c0c0f;
+    --bg-surface: #121215;
+    --bg-surface-subtle: #18181b;
+    --border-hairline: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --accent: #fafafa;
+    --accent-hover: #e4e4e7;
+    --accent-soft: rgba(255, 255, 255, 0.08);
   }
 
   html {
@@ -79,18 +79,18 @@
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.025);
 }
 
 .glass-topbar {
-  background-color: rgba(248, 250, 252, 0.88);
+  background-color: rgba(250, 250, 250, 0.88);
   backdrop-filter: saturate(180%) blur(12px);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
   border-bottom: 1px solid var(--border-hairline);
 }
 
 .dark .glass-topbar {
-  background-color: rgba(9, 13, 22, 0.88);
+  background-color: rgba(9, 9, 11, 0.88);
 }
 
 .sidebar-surface {
@@ -101,9 +101,9 @@
 .kpi-strip {
   display: grid;
   border: 1px solid var(--border-hairline);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background-color: var(--bg-surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.025);
   overflow: hidden;
 }
 

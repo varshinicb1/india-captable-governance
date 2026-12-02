@@ -507,7 +507,7 @@ export function PricingView({
                 <h3 className="text-base font-semibold">Invoices · ML Dynamic Solutions Pvt Ltd</h3>
               </div>
               <span className="text-[11px] font-mono text-zinc-500">
-                {status.stripeLive || status.razorpayLive ? "Live Gateway" : "Sandbox Mode"}
+                {status.stripeLive || status.razorpayLive ? "Automated Billing" : "GST & USD Invoice Billing"}
               </span>
             </div>
 
@@ -732,7 +732,7 @@ export function PricingView({
                     ? "Processing…"
                     : status?.stripeLive || status?.razorpayLive
                       ? `Continue to ${currency === "INR" ? "Razorpay" : "Stripe"} Checkout`
-                      : "Complete Instant Sandbox Upgrade"}
+                      : "Activate Plan & Generate Invoice"}
                 </span>
               </button>
               <p className="text-[10.5px] text-center text-zinc-500 leading-relaxed">

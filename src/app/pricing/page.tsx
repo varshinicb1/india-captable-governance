@@ -12,10 +12,10 @@ export default function PricingPage() {
   return (
     <PricingView
       productName="SutraLedger"
-      headline="Institutional equity & secretarial governance, priced transparently."
-      subheadline="Free for early-stage founders. Built to scale across multi-client Indian CA/CS practices with 18% GST Input Tax Credit invoices."
+      headline="Institutional multi-entity governance, priced transparently."
+      subheadline="Start free for early-stage founders. Scale across India Private Limited and US Delaware C-Corp entities with 18% GST Input Tax Credit & USD invoices."
       defaultCurrency="INR"
-      accentHex="#047857"
+      accentHex="#09090b"
       plans={SUTRA_PLANS}
     />
   );

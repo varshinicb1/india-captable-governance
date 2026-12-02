@@ -125,7 +125,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           <Field label="Target Unallocated ESOP (%)" hint="0% = no top-up">
             <Input type="number" min={0} max={45} step={0.5} value={targetPoolPct} onChange={(e) => setTargetPoolPct(Number(e.target.value) || 0)} />
           </Field>
-          <Field label="Lead Investor (Synthetic)">
+          <Field label="Lead Investor">
             <Input value={investorName} onChange={(e) => setInvestorName(e.target.value)} />
           </Field>
         </div>

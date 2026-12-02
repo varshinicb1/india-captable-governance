@@ -173,7 +173,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
             </Field>
 
             <Button type="submit" disabled={creating} className="w-full">
-              {creating ? "Creating Mock Link…" : "Create Watermarked Link"}
+              {creating ? "Creating Link…" : "Create Watermarked Link"}
             </Button>
           </form>
         </Card>
@@ -182,7 +182,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between">
             <h4 className="text-sm font-semibold tracking-tight flex items-center gap-2">
               <FolderLock className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
-              Synthetic Data-Room Index
+              Diligence Data-Room Index
             </h4>
             <Badge tone="neutral">{documents.length} items</Badge>
           </div>

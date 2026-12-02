@@ -406,7 +406,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                     <Input
                       value={reviewerName}
                       onChange={(e) => setReviewerName(e.target.value)}
-                      placeholder="e.g. CS Ananya Kulkarni, ACS (synthetic)"
+                      placeholder="e.g. Practicing Company Secretary (ACS / FCS)"
                     />
                   </Field>
                   <Field label="Confidential Review Notes">

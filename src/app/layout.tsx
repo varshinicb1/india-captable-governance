@@ -1,29 +1,31 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
 import { GuidedTour, type TourStep } from "@/components/brand/GuidedTour";
 import { listStartups } from "@/lib/queries";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
 
 const SUTRA_TOUR_STEPS: TourStep[] = [
   {
     id: "overview",
     title: "Welcome to SutraLedger OS",
     description:
-      "Your unified workspace for India & US entities — manage cap tables, letterheads, HR, legal documents, and treasury under one login.",
+      "Your unified operating system for India & US entities — manage equity, corporate letterheads, HR, legal documents, and treasury under one login.",
     pose: "wave",
     badge: "1 · Overview",
     route: "/dashboard",
   },
   {
     id: "automations",
-    title: "Autonomous Company OS",
+    title: "Autonomous Workflows",
     description:
-      "Execute zero-touch New-Hire Onboarding, US ↔ India Intercompany IP Transfer Pricing, Month-End Close, and Series A Diligence Auto-Fix in one click.",
+      "Execute zero-touch New-Hire Onboarding, US ↔ India Intercompany IP Transfer Pricing, Month-End Close, and Series A Diligence Remediation in one click.",
     pose: "point",
-    badge: "2 · Automations",
+    badge: "2 · Autopilot",
     route: "/automations",
   },
   {
@@ -39,9 +41,9 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
     id: "finance",
     title: "Treasury, Invoicing & Commissions",
     description:
-      "Issue GST & US invoices, settle partner commissions automatically, and track real-time Net Profit across mldynamic.com (INR) and vidyuthlabs.com (USD).",
+      "Issue GST & US invoices, settle partner commissions automatically, and track real-time Net Profit across your India (INR) and US (USD) entities.",
     pose: "cheer",
-    badge: "4 · Finance",
+    badge: "4 · Treasury",
     route: "/finance",
   },
 ];
@@ -68,16 +70,16 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "SutraLedger — India Cap-Table & Secretarial Governance | ML Dynamic Solutions",
+  title: "SutraLedger OS — Autonomous Multi-Entity Governance, Legal, HR & Treasury",
   description:
-    "Precision cap-table, dilution/waterfall modeling, and secretarial governance platform for Indian startups and CA/CS practices by ML Dynamic Solutions Private Limited.",
+    "Run your India Private Limited and US Delaware C-Corp from one audited ledger: cap tables, watermarked legal templates, payroll, GST/US invoicing, and cross-border transfer pricing.",
   icons: {
     icon: "/brand/logo.svg",
   },
   openGraph: {
-    title: "SutraLedger — India Cap-Table & Secretarial Governance",
+    title: "SutraLedger OS — India & US Company Operating System",
     description:
-      "Multi-client cap-table ledgers, CCPS/iSAFE waterfalls, and Companies Act secretarial drafts by ML Dynamic Solutions Private Limited.",
+      "Cap tables, watermarked corporate letterheads, 22 IN & US compliance templates, HR payroll, and autonomous workflows by ML Dynamic Solutions Private Limited.",
     type: "website",
     siteName: "SutraLedger · ML Dynamic Solutions Private Limited",
   },
@@ -86,8 +88,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const startups = await listStartups();
+  const [startups, cookieStore] = await Promise.all([listStartups(), cookies()]);
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
+  const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const initialAuthenticated = Boolean(verifySessionToken(sessionToken));
 
   return (
     <html
@@ -97,7 +101,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <body className="min-h-screen antialiased">
         <ThemeProvider>
-          <TopNav startups={navItems}>{children}</TopNav>
+          <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
+            {children}
+          </TopNav>
           <GuidedTour
             appName="SutraLedger"
             storageKey="sutraledger:tour-seen:v2"

@@ -221,8 +221,8 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold tracking-tight">5-Startup Secretarial &amp; Privacy Readiness Matrix</h3>
-            <p className="text-xs text-[#787670]">Live database telemetry across synthetic entities.</p>
+            <h3 className="text-sm font-semibold tracking-tight">Entity Secretarial &amp; Privacy Readiness Matrix</h3>
+            <p className="text-xs text-[#787670]">Live database telemetry across managed entities.</p>
           </div>
           <Badge tone="neutral">Live DB</Badge>
         </div>
@@ -230,7 +230,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           <table className="w-full text-left text-xs">
             <thead className="bg-[#f8f7f4] dark:bg-[#0e1116] text-[11px] uppercase tracking-[0.08em] text-[#787670]">
               <tr>
-                <th className="px-6 py-3.5 font-medium">Startup &amp; Synthetic CIN</th>
+                <th className="px-6 py-3.5 font-medium">Entity &amp; CIN</th>
                 <th className="px-3 py-3.5 font-medium text-right">Auth. Cap Used</th>
                 <th className="px-3 py-3.5 font-medium text-right">Human-Reviewed Drafts</th>
                 <th className="px-3 py-3.5 font-medium">FEMA / FC-GPR</th>
@@ -277,13 +277,13 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           <div>
             <h3 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
               <Eraser className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
-              DPDP Act 2023 / GDPR Right-to-Erasure Simulator
+              DPDP Act 2023 / GDPR Right-to-Erasure Workflow
             </h3>
             <p className="text-xs text-[#787670] mt-0.5">
-              Anonymizes matching synthetic recipient labels, revokes their links, preserves numeric cap-table integrity, and appends a SHA-256 audit entry.
+              Anonymizes matching recipient labels, revokes external links, preserves statutory cap-table integrity, and appends a SHA-256 audit entry.
             </p>
           </div>
-          <Badge tone="neutral">Simulator Drill</Badge>
+          <Badge tone="neutral">DPDP Workflow</Badge>
         </div>
 
         {resultMsg && (
@@ -300,7 +300,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         )}
 
         <form onSubmit={runErasure} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-          <Field label="Target Synthetic Startup">
+          <Field label="Target Entity">
             <Select value={erasureStartup} onChange={(e) => setErasureStartup(e.target.value)}>
               {snap.startups.map((s) => (
                 <option key={s.slug} value={s.slug}>
