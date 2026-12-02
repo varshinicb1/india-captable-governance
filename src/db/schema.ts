@@ -1,4 +1,4 @@
-import { boolean, doublePrecision, integer, pgTable, text, timestamp, uuid, jsonb } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const firms = pgTable("firms", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -118,4 +118,70 @@ export const workspaceUsers = pgTable("workspace_users", {
   sessionVersion: integer("session_version").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Per-company stakeholder profile: the details statutory registers and filing forms need
+ * (PAN, address, residency) that the cap table itself does not hold.
+ */
+export const stakeholders = pgTable(
+  "stakeholders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    startupId: uuid("startup_id").notNull().references(() => startups.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    holderType: text("holder_type").notNull().default("investor"),
+    category: text("category").notNull().default("individual"),
+    email: text("email"),
+    pan: text("pan"),
+    address: text("address"),
+    nationality: text("nationality"),
+    residentStatus: text("resident_status").notNull().default("unknown"),
+    fatherOrSpouseName: text("father_or_spouse_name"),
+    occupation: text("occupation"),
+    folio: text("folio"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("stakeholders_startup_name_idx").on(t.startupId, t.name)],
+);
+
+/**
+ * Append-only ledger of securities events (allotments, transfers, grants, cancellations).
+ * Statutory registers and filing packs are derived from it, so it is the company's history,
+ * while `instruments` stays the current-state cap table.
+ */
+export const securitiesEvents = pgTable(
+  "securities_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    startupId: uuid("startup_id").notNull().references(() => startups.id, { onDelete: "cascade" }),
+    instrumentId: uuid("instrument_id").references(() => instruments.id, { onDelete: "set null" }),
+    eventType: text("event_type").notNull(),
+    eventDate: text("event_date").notNull(),
+    kind: text("kind").notNull(),
+    series: text("series").notNull(),
+    holder: text("holder").notNull(),
+    counterparty: text("counterparty"),
+    quantity: doublePrecision("quantity").notNull().default(0),
+    pricePerUnit: doublePrecision("price_per_unit").notNull().default(0),
+    amountInr: doublePrecision("amount_inr").notNull().default(0),
+    source: text("source").notNull().default("manual"),
+    batchId: uuid("batch_id"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("securities_events_startup_idx").on(t.startupId, t.eventDate)],
+);
+
+export const importBatches = pgTable("import_batches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  startupId: uuid("startup_id").notNull().references(() => startups.id, { onDelete: "cascade" }),
+  fileName: text("file_name").notNull(),
+  format: text("format").notNull(),
+  mode: text("mode").notNull(),
+  rowsImported: integer("rows_imported").notNull().default(0),
+  actor: text("actor").notNull(),
+  summary: jsonb("summary").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

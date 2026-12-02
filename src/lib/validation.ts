@@ -65,3 +65,61 @@ export const patchLinkSchema = z.object({
   action: z.enum(["revoke", "extend"]),
   extendDays: z.coerce.number().finite().min(1).max(365).optional().default(7),
 });
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((v) => (v ? v : null));
+
+export const importRowSchema = z.object({
+  holder: z.string().trim().min(1).max(160),
+  holderType: z.enum(["founder", "investor", "employee", "advisor", "pool"]),
+  kind: z.enum(["equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share"]),
+  series: z.string().trim().min(1).max(80),
+  shares: z.coerce.number().finite().min(0).default(0),
+  vestedShares: z.coerce.number().finite().min(0).default(0),
+  investedInr: z.coerce.number().finite().min(0).default(0),
+  strikeInr: z.coerce.number().finite().min(0).default(0),
+  conversionRatio: z.coerce.number().finite().min(0).default(1),
+  capInr: z.coerce.number().finite().min(0).default(0),
+  discountPct: z.coerce.number().finite().min(0).max(99).default(0),
+  interestPct: z.coerce.number().finite().min(0).max(100).default(0),
+  issueDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  email: optionalText(200),
+  pan: optionalText(20),
+  address: optionalText(500),
+  nationality: optionalText(80),
+  residentStatus: z.enum(["resident", "non_resident", "unknown"]).default("unknown"),
+  category: z.enum(["individual", "body_corporate"]).default("individual"),
+  folio: optionalText(40),
+  notes: optionalText(500),
+});
+
+export const importCommitSchema = z.object({
+  fileName: z.string().trim().min(1).max(200),
+  format: z.enum(["csv", "xlsx", "json"]),
+  mode: z.enum(["append", "replace"]),
+  rows: z.array(importRowSchema).min(1, "Nothing to import").max(5000, "Imports are limited to 5,000 rows at a time"),
+});
+
+export const createStartupSchema = z.object({
+  name: z.string().trim().min(2, "Company name is required").max(200),
+  cin: z.string().trim().max(40).default(""),
+  sector: z.string().trim().max(80).default("Unspecified"),
+  city: z.string().trim().max(80).default(""),
+  state: z.string().trim().max(80).default(""),
+  stage: z.string().trim().max(80).default("Private company"),
+  incorporationYear: z.coerce.number().int().min(1900).max(2100).default(new Date().getFullYear()),
+  faceValueInr: z.coerce.number().finite().positive().max(100_000).default(10),
+  authorisedShares: z.coerce.number().int().min(1, "Authorised shares must be at least 1").max(1e12),
+  founderName: z.string().trim().max(160).default(""),
+});

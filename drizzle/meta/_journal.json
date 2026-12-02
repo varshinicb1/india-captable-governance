@@ -15,6 +15,13 @@
       "when": 1795737424276,
       "tag": "0001_tan_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796245916757,
+      "tag": "0002_cap_table_import",
+      "breakpoints": true
     }
   ]
 }
