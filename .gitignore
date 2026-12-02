@@ -12,3 +12,4 @@ data/
 next-env.d.ts
 coverage
 AGENTS.md
+public/rive/rive.wasm

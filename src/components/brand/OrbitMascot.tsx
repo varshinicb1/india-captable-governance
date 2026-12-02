@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRive } from "@rive-app/react-canvas";
+import "./rive-runtime";
 
 export type OrbitPose = "idle" | "wave" | "point" | "think" | "cheer" | "sleep";
 
