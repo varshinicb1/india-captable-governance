@@ -51,3 +51,21 @@ export async function gateFeature(firmId: string, feature: FeatureKey): Promise<
   const block = checkFeature(await getEntitlementsReadOnly(firmId), feature);
   return block ? planBlockedResponse(block) : null;
 }
+
+/** For bulk imports: blocks when the resulting number of distinct stakeholders would exceed the plan. */
+export async function gateStakeholderTotal(startup: StartupRef, incoming: string[], replace: boolean): Promise<NextResponse | null> {
+  const names = new Set(incoming);
+  if (!replace) {
+    const db = await getDb();
+    const rows = await db
+      .selectDistinct({ holder: schema.instruments.holder })
+      .from(schema.instruments)
+      .where(eq(schema.instruments.startupId, startup.id));
+    for (const r of rows) names.add(r.holder);
+  }
+  const ent = await getEntitlementsReadOnly(startup.firmId);
+  const limit = ent.limits.stakeholdersPerCompany;
+  if (limit === null || names.size <= limit) return null;
+  const block = checkLimit(ent, "stakeholdersPerCompany", names.size);
+  return block ? planBlockedResponse({ ...block, error: `This import has ${names.size} stakeholders. ${block.error}` }) : null;
+}

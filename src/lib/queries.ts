@@ -1,5 +1,6 @@
 import { asc, desc, eq } from "drizzle-orm";
-import { schema, withReadFailover } from "@/db";
+import { getDb, schema, withReadFailover } from "@/db";
+import { ensureLedger, loadLedger, loadStakeholders } from "@/lib/registers/ledger";
 import type { Instrument } from "@/lib/domain/types";
 import { buildCapTable } from "@/lib/domain/captable";
 import { linkState, ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
@@ -356,4 +357,15 @@ export async function getPortalHubData() {
       },
     };
   });
+}
+
+/**
+ * Securities ledger and stakeholder profiles for one company. Reads the primary (not the replica) because it
+ * first gives any pre-ledger instruments their opening balances.
+ */
+export async function getLedgerData(startup: StartupRow) {
+  const db = await getDb();
+  await ensureLedger(db, startup);
+  const [events, stakeholders] = await Promise.all([loadLedger(db, startup.id), loadStakeholders(db, startup.id)]);
+  return { events, stakeholders };
 }

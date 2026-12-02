@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
+import { gateNewCompany } from "@/lib/billing/gates";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
 import { getFirmOverview } from "@/lib/queries";
+import { createStartupSchema } from "@/lib/validation";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function GET() {
   try {
@@ -10,5 +17,81 @@ export async function GET() {
       { error: err instanceof Error ? err.message : "Failed to load startups" },
       { status: 500 },
     );
+  }
+}
+
+function slugify(name: string) {
+  return (
+    name
+      .toLowerCase()
+      .replace(/\b(private|pvt|limited|ltd|llp)\b\.?/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48) || "company"
+  );
+}
+
+/** Adds a client company so a CA/CS firm can onboard it straight from an imported cap table. */
+export async function POST(req: Request) {
+  try {
+    const parsed = createStartupSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return NextResponse.json({ error: first?.message ?? "Validation failed" }, { status: 400 });
+    }
+    const d = parsed.data;
+    const db = await getDb();
+    const [firm] = await db.select().from(schema.firms).limit(1);
+    if (!firm) return NextResponse.json({ error: "No firm workspace exists yet" }, { status: 409 });
+    const blocked = await gateNewCompany(firm.id);
+    if (blocked) return blocked;
+
+    const base = slugify(d.name);
+    let slug = base;
+    for (let n = 2; ; n++) {
+      const [clash] = await db.select({ id: schema.startups.id }).from(schema.startups).where(eq(schema.startups.slug, slug)).limit(1);
+      if (!clash) break;
+      slug = `${base}-${n}`;
+    }
+
+    const [created] = await db
+      .insert(schema.startups)
+      .values({
+        firmId: firm.id,
+        slug,
+        name: d.name,
+        cin: d.cin || "CIN pending",
+        sector: d.sector || "Unspecified",
+        city: d.city || "—",
+        state: d.state || "—",
+        stage: d.stage || "Private company",
+        incorporationYear: d.incorporationYear,
+        faceValueInr: d.faceValueInr,
+        authorisedShares: d.authorisedShares,
+        latestValuationInr: 0,
+        founderName: d.founderName || "—",
+        summary: "Onboarded from an imported cap table.",
+        nextAction: "Review imported registers and the filing queue",
+      })
+      .returning();
+
+    const session = await getActiveSessionFromRequest(req);
+    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    await appendAuditEntry({
+      startupId: created!.id,
+      startupSlug: created!.slug,
+      actor,
+      action: "startup.created",
+      resourceType: "startup",
+      resourceId: created!.id,
+      summary: `Added client company ${created!.name}`,
+      metadata: { slug, cin: created!.cin },
+      silentRealtime: true,
+    });
+    publishGovernanceEvent({ type: "startup.created", startupSlug: slug, summary: `Added ${created!.name}`, actor });
+
+    return NextResponse.json({ startup: created }, { status: 201 });
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to add company" }, { status: 500 });
   }
 }

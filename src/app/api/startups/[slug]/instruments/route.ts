@@ -8,6 +8,7 @@ import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { gateNewStakeholder } from "@/lib/billing/gates";
+import { creationEvent, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -63,6 +64,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         notes: encryptOptionalField(d.notes ?? null, startup.id, id),
       })
       .returning();
+
+    // Every cap table change lands in the securities ledger, which is what the registers are built from.
+    await recordEvents(db, [creationEvent(created!, "manual", { fallbackDate: `${startup.incorporationYear}-04-01` })]);
+    if (d.kind !== "esop_pool") await upsertStakeholders(db, startup.id, [{ name: d.holder, holderType: d.holderType }]);
 
     const session = await getActiveSessionFromRequest(req);
     const actor = session ? `${session.name} (${session.role})` : "demo-workspace";

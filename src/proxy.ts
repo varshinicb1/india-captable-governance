@@ -26,6 +26,8 @@ const PROTECTED_ROUTES = [
   "/invoices",
   "/finance",
   "/startups",
+  "/import",
+  "/filings",
   "/founder",
   "/compliance",
   "/audit",

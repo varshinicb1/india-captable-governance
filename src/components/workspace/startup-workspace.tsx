@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
-import { Calculator, FileText, FolderLock, Layers, PieChart, UserRound } from "lucide-react";
+import { BookOpenCheck, Calculator, FileStack, FileText, FolderLock, Layers, PieChart, UserRound } from "lucide-react";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
 import { fmtInrCompact } from "@/lib/format";
@@ -14,6 +14,10 @@ import { RoundModelerTab } from "./round-modeler-tab";
 import { WaterfallTab } from "./waterfall-tab";
 import { DraftsTab } from "./drafts-tab";
 import { DataRoomTab, type ShareLinkWithState } from "./dataroom-tab";
+import { RegistersTab, type StakeholderRecord } from "./registers-tab";
+import type { LedgerEvent } from "@/lib/registers/registers";
+import type { FilingPack } from "@/lib/filings/packs";
+import { FilingsTab } from "./filings-tab";
 
 export interface WorkspaceInitialData {
   startup: StartupRow;
@@ -22,6 +26,9 @@ export interface WorkspaceInitialData {
   documents: DocumentRow[];
   shareLinks: ShareLinkWithState[];
   aiProvider: string | null;
+  events: LedgerEvent[];
+  stakeholders: StakeholderRecord[];
+  filings: FilingPack[];
 }
 
 export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial: WorkspaceInitialData; defaultTab?: string }) {
@@ -67,6 +74,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
     [data.instruments],
   );
 
+  const openFilings = data.filings.filter((p) => p.status !== "filed").length;
   const pendingDrafts = data.drafts.filter((d) => d.status !== "reviewed_by_human").length;
   const activeLinks = data.shareLinks.filter((l) => l.state === "active").length;
 
@@ -111,6 +119,13 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
         >
           {[
             { id: "captable", label: "Cap Table", icon: PieChart, badge: String(data.instruments.length) },
+            { id: "registers", label: "Registers", icon: BookOpenCheck },
+            {
+              id: "filings",
+              label: "Filings",
+              icon: FileStack,
+              badge: openFilings > 0 ? `${openFilings} open` : undefined,
+            },
             { id: "round", label: "Round Modeler", icon: Calculator },
             { id: "waterfall", label: "Exit Waterfall", icon: Layers },
             { id: "drafts", label: "Secretarial Drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
@@ -145,6 +160,20 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
 
         <RadixTabs.Content value="captable" className="focus:outline-none">
           <CapTableTab startup={data.startup} instruments={data.instruments} onRefresh={refresh} />
+        </RadixTabs.Content>
+
+        <RadixTabs.Content value="registers" className="focus:outline-none">
+          <RegistersTab
+            startup={data.startup}
+            instruments={data.instruments}
+            events={data.events}
+            stakeholders={data.stakeholders}
+            onRefresh={refresh}
+          />
+        </RadixTabs.Content>
+
+        <RadixTabs.Content value="filings" className="focus:outline-none">
+          <FilingsTab startup={data.startup} packs={data.filings} onRefresh={refresh} />
         </RadixTabs.Content>
 
         <RadixTabs.Content value="round" className="focus:outline-none">
