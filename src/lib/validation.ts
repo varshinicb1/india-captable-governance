@@ -157,3 +157,16 @@ export const transferSchema = z.object({
   toPan: optionalText(20),
   toAddress: optionalText(500),
 });
+
+export const filingStatusSchema = z.object({
+  packKey: z.string().trim().min(3).max(120),
+  form: z.enum(["PAS-3", "MGT-14", "FC-GPR", "FC-TRS", "SH-7", "FLA"]),
+  status: z.enum(["to_prepare", "prepared", "filed"]),
+  srn: optionalText(40),
+  filedOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+});

@@ -17,6 +17,7 @@ import {
   FileCheck2,
   FileSignature,
   FileUp,
+  FileStack,
   Landmark,
   Layers,
   LogIn,
@@ -280,6 +281,7 @@ export function TopNav({
             Layers,
             pathname.startsWith("/startups/") || pathname.startsWith("/founder/"),
           )}
+          {renderSidebarNavLink("/filings", "Filing Queue", FileStack, pathname === "/filings")}
           {renderSidebarNavLink("/import", "Import Cap Table", FileUp, pathname === "/import")}
         </div>
 

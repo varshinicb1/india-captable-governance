@@ -185,3 +185,21 @@ export const importBatches = pgTable("import_batches", {
   summary: jsonb("summary").$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Review status of a generated filing pack (packs themselves are derived from the ledger on every read). */
+export const filingStatuses = pgTable(
+  "filing_statuses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    startupId: uuid("startup_id").notNull().references(() => startups.id, { onDelete: "cascade" }),
+    packKey: text("pack_key").notNull(),
+    form: text("form").notNull(),
+    status: text("status").notNull().default("to_prepare"),
+    srn: text("srn"),
+    filedOn: text("filed_on"),
+    reviewer: text("reviewer"),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("filing_statuses_pack_idx").on(t.startupId, t.packKey)],
+);
