@@ -105,8 +105,8 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
           </h1>
           <p className="text-xs text-fg-muted mt-0.5">
             {isUs
-              ? "US Form W-9 / 1099-NEC tracking, PIIA work-for-hire IP verification & 1-click vendor payouts."
-              : "India Section 194J / 194C TDS tracking, IP assignment verification & 1-click payouts."}
+              ? "Track US Form W-9 and 1099-NEC, confirm PIIA IP assignment, and pay vendors."
+              : "Track TDS under sections 194J and 194C, confirm IP assignment, and pay contractors."}
           </p>
         </div>
         <button

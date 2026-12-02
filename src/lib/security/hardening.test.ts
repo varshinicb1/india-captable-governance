@@ -285,7 +285,7 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     expect(mdReport.status).toBe(200);
     const mdText = await mdReport.text();
     expect(mdText).toContain("DPDP Readiness Pack");
-    expect(mdText).toContain("NOT LEGAL");
+    expect(mdText).toContain("not legal");
 
     const erasure = await complianceErasurePost(
       new Request("http://localhost/api/compliance/erasure", {

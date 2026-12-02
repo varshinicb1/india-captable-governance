@@ -105,7 +105,7 @@ export function ExecutiveDashboard({
             className="btn btn-primary btn-sm"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Run autopilot</span>
+            <span>Run a workflow</span>
           </Link>
         </div>
       </div>

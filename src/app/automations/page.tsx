@@ -11,9 +11,9 @@ import { AutomationsHub } from "@/components/ops/automations-hub";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Autonomous Company OS & Autopilot Workflows — SutraLedger",
+  title: "Automations · SutraLedger",
   description:
-    "Execute zero-touch global onboarding, US-India transfer pricing & IP shield, autonomous month-end financial close, and live Series A diligence remediation.",
+    "Run new-hire onboarding, US–India transfer pricing, month-end close and diligence fixes in a few clicks.",
 };
 
 export default async function AutomationsPage({

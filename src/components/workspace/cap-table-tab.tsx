@@ -309,14 +309,14 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       `"${(i.notes ?? "").replaceAll('"', '""')}"`,
     ]);
     const csv = [
-      `"# SYNTHETIC DEMO EXPORT — ${startup.name} (${startup.cin}) — NOT A STATUTORY REGISTER"`,
+      `"# Cap table export: ${startup.name} (${startup.cin}). Not a statutory register."`,
       header.join(","),
       ...rows.map((r) => r.join(",")),
     ].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${startup.slug}-captable-synthetic.csv`;
+    a.download = `${startup.slug}-cap-table.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
     toast.success(`Exported ${instruments.length} instruments to CSV.`);
@@ -912,7 +912,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 required
                 value={form.holder}
                 onChange={(e) => setForm({ ...form, holder: e.target.value })}
-                placeholder="e.g. Sahyadri Seed Fund (synthetic)"
+                placeholder="e.g. Sahyadri Seed Fund"
               />
             </Field>
             <Field label="Stakeholder Type">
@@ -1041,7 +1041,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
               <Input type="date" value={form.issueDate} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} />
             </Field>
             <Field label="Confidential Notes (AES-256-GCM encrypted)">
-              <Textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional synthetic terms or register notes" />
+              <Textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional terms or register notes" />
             </Field>
           </div>
 

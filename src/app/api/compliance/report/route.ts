@@ -33,8 +33,8 @@ export async function GET(req: Request) {
       `## Framework Technical Readiness Summary`,
       ...snap.frameworks.map((f) => `- **${f.name}** (${f.scope}): ${f.summary}`),
       ``,
-      `## Client-by-Client Synthetic Governance Snapshot`,
-      `| Startup | Synthetic CIN | Stage | Auth Cap Used | Drafts Reviewed | Active Links | FEMA Awareness |`,
+      `## Company-by-company snapshot`,
+      `| Company | CIN | Stage | Auth Cap Used | Drafts Reviewed | Active Links | FEMA Awareness |`,
       `| --- | --- | --- | ---: | ---: | ---: | --- |`,
       ...snap.startups.map(
         (s) =>
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
       ),
       ``,
       `---`,
-      `_All client data in this demo workspace is synthetic. Qualified CA/CS/legal human review is mandatory prior to any statutory action or MCA/RBI filing._`,
+      `_This report is a technical readiness summary, not legal advice. A qualified CA, CS or lawyer must review any statutory action or MCA/RBI filing._`,
     ];
 
     return new Response(`${lines.join("\n")}\n`, {

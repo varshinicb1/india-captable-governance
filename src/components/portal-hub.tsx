@@ -678,7 +678,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                       <FolderLock className="h-4 w-4 text-fg-secondary" />
                       External Watermarked Data-Room Links ({links.length})
                     </h3>
-                    <Badge tone="emerald">1-Click Revoke</Badge>
+                    <Badge tone="emerald">Revocable</Badge>
                   </div>
                   {links.length === 0 ? (
                     <EmptyState compact kind="search" title="No active share links" />

@@ -35,9 +35,9 @@ const SAMPLE_BODY = `Date: ${new Date().toLocaleDateString("en-IN", { day: "2-di
 
 TO WHOMSOEVER IT MAY CONCERN
 
-This sample preview demonstrates how your saved corporate letterhead will automatically wrap every Offer Letter, Monthly Salary Slip, Board Resolution (PAS-3 / ESOP / Bank), Mutual NDA, MoU, and Legal Agreement generated inside SutraLedger OS.
+This preview shows how your letterhead will appear on offer letters, salary slips, board resolutions (PAS-3, ESOP, bank), NDAs, MoUs and other agreements created in SutraLedger.
 
-Once you finalize and save this letterhead, your HR, Company Secretary, and Legal agents will use this exact brand identity, statutory CIN/GSTIN metadata, and authorized signatory block across the entire workspace.`;
+Once saved, every document uses the same logo, CIN and GSTIN details, and authorised signatory block.`;
 
 export function LetterheadStudio({
   initial,
@@ -66,7 +66,7 @@ export function LetterheadStudio({
     reader.onload = () => {
       if (typeof reader.result === "string") {
         update("logoDataUrl", reader.result);
-        toast.success("Logo loaded into live letterhead preview.");
+        toast.success("Logo added to the preview.");
       }
     };
     reader.readAsDataURL(file);
@@ -99,7 +99,7 @@ export function LetterheadStudio({
       }
       setForm(data.letterhead);
       setLastSavedAt(data.letterhead.updatedAt);
-      toast.success("Official company letterhead finalized & synced across HR, CS & Legal Studio.");
+      toast.success("Letterhead saved. New documents will use it.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save letterhead.");
     } finally {
@@ -115,15 +115,15 @@ export function LetterheadStudio({
       <div className="no-print flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-fg-muted">
-            Company OS · Brand Identity Agent
+            Company settings · Letterhead
           </p>
           <h1
             className="page-title text-fg mt-1"
           >
-            Official Corporate Letterhead Studio
+            Company letterhead
           </h1>
           <p className="text-sm text-fg-secondary mt-1 max-w-2xl">
-            No designer needed. Drop your logo, statutory CIN/GSTIN, and design direction — SutraLedger saves your finalized letterhead and stamps it onto every HR, Company Secretary, and Legal document automatically.
+            Add your logo, CIN, GSTIN and signatory once. SutraLedger applies the letterhead to every HR, secretarial and legal document you create.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -214,7 +214,7 @@ export function LetterheadStudio({
           {/* Template Style */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-fg">
-              Letterhead Architecture
+              Layout
             </label>
             <div className="grid grid-cols-2 gap-2">
               {STYLE_OPTIONS.map((opt) => {
@@ -398,7 +398,7 @@ export function LetterheadStudio({
             </div>
             <div>
               <label className="block text-xs font-medium text-fg-secondary mb-1">
-                Authorized Signatory
+                Authorised signatory
               </label>
               <input
                 type="text"

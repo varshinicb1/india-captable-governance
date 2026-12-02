@@ -227,7 +227,7 @@ export async function getComplianceSnapshot() {
     return {
       generatedAt: now.toISOString(),
       disclaimer:
-        "TECHNICAL READINESS & DRAFT GOVERNANCE STATUS ONLY — NOT LEGAL, SECRETARIAL, TAX, OR REGULATORY COMPLIANCE ADVICE. No MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA (FC-GPR) filings are performed by this system. Qualified CS/CA/legal human review is mandatory.",
+        "This is a summary of technical readiness and draft status. It is not legal, secretarial, tax or regulatory advice. SutraLedger does not file MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA (FC-GPR) forms for you; a qualified CS, CA or lawyer must review every filing.",
       encryption: {
         ...encryption,
         encryptedReviewNotes,
@@ -262,7 +262,7 @@ export async function getComplianceSnapshot() {
         {
           id: "dpdp-gdpr",
           name: "India DPDP Act, 2023 & GDPR Data-Privacy Controls",
-          scope: "Encryption at rest, minimization, watermarked expiry & erasure simulation",
+          scope: "Encryption at rest, data minimisation, expiring watermarked links and erasure requests",
           status: chain.valid ? "controls_active" : "tamper_alert",
           summary: `Per-startup HKDF-SHA256 + AES-256-GCM AAD encryption active (${encryptedReviewNotes}/${totalReviewNotes} review notes, ${encryptedInstrumentNotes}/${totalInstrumentNotes} confidential notes encrypted); ${allLinks.filter((l) => linkState(l, now) === "active").length} active watermarked links with instant revocation.`,
         },

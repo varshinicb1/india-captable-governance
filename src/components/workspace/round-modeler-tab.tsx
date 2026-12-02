@@ -23,7 +23,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
   const [targetPoolPct, setTargetPoolPct] = useState<number>(10);
   const [poolTiming, setPoolTiming] = useState<PoolTiming>("pre_money");
   const [convertNotes, setConvertNotes] = useState<boolean>(true);
-  const [investorName, setInvestorName] = useState<string>("Deccan Growth Ventures (synthetic)");
+  const [investorName, setInvestorName] = useState<string>("Lead investor");
   const [seriesLabel, setSeriesLabel] = useState<string>("Series A CCPS");
 
   const { result, altResult, error } = useMemo(() => {
@@ -173,7 +173,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
       </Card>
 
       {error && (
-        <NoticeBanner tone="rose" title="Invalid Model Parameters">
+        <NoticeBanner tone="rose" title="Check the inputs">
           {error}
         </NoticeBanner>
       )}
@@ -181,7 +181,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
       {result && (
         <>
           {exceedsAuthorised && (
-            <NoticeBanner tone="amber" title="Authorised Share Capital Headroom Exceeded — Review Form SH-7">
+            <NoticeBanner tone="amber" title="Authorised capital exceeded: review Form SH-7">
               Post-round fully diluted shares ({fmtNum(result.postFd)}) exceed authorised capital ({fmtNum(startup.authorisedShares)}). A shareholders&rsquo; resolution and MCA Form SH-7 filing are typically required prior to allotment — verify with a qualified CS.
             </NoticeBanner>
           )}
@@ -237,10 +237,10 @@ export function RoundModelerTab({ startup, instruments }: Props) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold tracking-[-0.015em] text-fg">
-                  Pre-Round vs. Post-Round Ownership Dilution
+                  Ownership before and after the round
                 </h3>
                 <p className="text-xs text-fg-muted mt-0.5">
-                  Hover any stakeholder bar to inspect exact pre-money vs. post-money ownership shifts and ESOP shuffle impact.
+                  Hover a bar to see each holder&rsquo;s ownership before and after the round, including the ESOP top-up.
                 </p>
               </div>
               <div className="flex items-center gap-4 text-xs">
@@ -309,7 +309,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
 
           <Card className="overflow-hidden">
             <div className="px-6 py-4 border-b border-line flex items-center justify-between">
-              <h4 className="text-sm font-semibold tracking-tight">Before vs. After Dilution Schedule</h4>
+              <h4 className="text-sm font-semibold tracking-tight">Dilution schedule</h4>
               <span className="text-xs font-num text-fg-muted">Post-FD: {fmtNum(result.postFd)} shares</span>
             </div>
             <div className="overflow-x-auto">

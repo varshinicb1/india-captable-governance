@@ -87,7 +87,7 @@ export const metrics = {
       lines.push(`sutraledger_audit_chain_length ${extra.auditChainLength}`);
     }
     if (extra.startupsCount !== undefined) {
-      lines.push("# HELP sutraledger_managed_startups Managed synthetic startup entities");
+      lines.push("# HELP sutraledger_managed_startups Companies under management");
       lines.push("# TYPE sutraledger_managed_startups gauge");
       lines.push(`sutraledger_managed_startups ${extra.startupsCount}`);
     }

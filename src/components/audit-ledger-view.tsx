@@ -110,7 +110,7 @@ export function AuditLedgerView({
           )}
         </div>
       ) : (
-        <NoticeBanner tone="rose" title={`TAMPERING DETECTED AT SEQUENCE #${verification.brokenAtSeq}`}>
+        <NoticeBanner tone="rose" title={`Tampering detected at entry #${verification.brokenAtSeq}`}>
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0" />
             <span>{verification.reason}</span>
