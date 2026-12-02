@@ -7,16 +7,13 @@ import { AuthShell, FormError, FormSuccess, postJson } from "./auth-shell";
 
 /** Confirms the emailed token once, on mount (tokens are single-use, so no automatic retries). */
 export function VerifyEmailPanel({ token, kind }: { token: string; kind: "verify" | "email_change" }) {
-  const [state, setState] = useState<{ ok: boolean; message: string } | null>(null);
+  const [fetched, setState] = useState<{ ok: boolean; message: string } | null>(null);
+  const state = token ? fetched : { ok: false, message: "This link is incomplete." };
   const started = useRef(false);
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || !token) return;
     started.current = true;
-    if (!token) {
-      setState({ ok: false, message: "This link is incomplete." });
-      return;
-    }
     void postJson<{ message?: string }>("/api/auth/verify-email", { token, kind }).then((r) =>
       setState({ ok: r.ok, message: r.ok ? (r.json.message ?? "Email confirmed.") : (r.json.error ?? "This link is invalid or has expired.") }),
     );

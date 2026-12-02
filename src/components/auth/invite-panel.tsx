@@ -39,7 +39,7 @@ export function InvitePanel({ token, preview, signedInAs }: { token: string; pre
           <p className="text-[13px] text-fg-secondary">
             This invitation was sent to <span className="font-medium text-fg">{preview.email}</span>.
             {signedInAs ? (
-              <> You're signed in as <span className="font-medium text-fg">{signedInAs}</span>.</>
+              <> You&apos;re signed in as <span className="font-medium text-fg">{signedInAs}</span>.</>
             ) : null}
           </p>
           {signedInAs ? (

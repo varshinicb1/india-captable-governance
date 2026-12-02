@@ -323,7 +323,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
         {recoveryCodes ? (
           <div className="space-y-4">
             <p className="text-[13px] text-fg">
-              Save these recovery codes. Each one works once if you lose your phone. They won't be shown again.
+              Save these recovery codes. Each one works once if you lose your phone. They won&apos;t be shown again.
             </p>
             <div className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface-subtle p-4 font-mono text-[13px] text-fg">
               {recoveryCodes.map((c) => (
@@ -334,7 +334,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
               <Button variant="secondary" onClick={downloadCodes}>
                 <Download className="h-3.5 w-3.5" /> Download
               </Button>
-              <Button onClick={() => setRecoveryCodes(null)}>I've saved them</Button>
+              <Button onClick={() => setRecoveryCodes(null)}>I&apos;ve saved them</Button>
             </div>
           </div>
         ) : user.mfaEnabled ? (
@@ -412,7 +412,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
 
       <Section title="Organisations" description="Where you have access, and your role in each.">
         {organisations.length === 0 ? (
-          <p className="text-[13px] text-fg-muted">You're not part of any organisation yet.</p>
+          <p className="text-[13px] text-fg-muted">You&apos;re not part of any organisation yet.</p>
         ) : (
           <ul className="divide-y divide-line">
             {organisations.map((o) => (
