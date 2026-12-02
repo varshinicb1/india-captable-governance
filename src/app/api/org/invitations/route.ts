@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { createInvitation } from "@/lib/access/invitations";
 import { canAssignCompanyRole, canAssignOrgRole, COMPANY_ROLES, ORG_ROLES } from "@/lib/access/rbac";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       : canAssignOrgRole(g.ctx.orgRole, d.role as (typeof ORG_ROLES)[number]);
     if (!allowed) return NextResponse.json({ error: "Your role can't invite people with that role." }, { status: 403 });
 
-    if (!checkRateLimit(`invite:${g.ctx.userId}`, { limit: 30, windowMs: 60 * 60_000 }).allowed) {
+    if (!(await consumeRateLimit(`invite:${g.ctx.userId}`, 30, 60 * 60_000)).allowed) {
       return NextResponse.json({ error: "You've sent a lot of invitations. Try again in an hour." }, { status: 429 });
     }
 

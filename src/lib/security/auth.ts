@@ -3,7 +3,8 @@ import { and, eq, isNull, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { logger } from "@/lib/logger";
 import { decryptSecret, encryptSecret } from "./crypto";
-import { checkLockout, clearLockout, normalizeLockoutKey, recordFailedAttempt } from "./lockout";
+import { normalizeLockoutKey } from "./lockout";
+import { checkLockoutShared as checkLockout, clearLockoutShared as clearLockout, pruneThrottle, recordFailureShared as recordFailedAttempt } from "./throttle";
 import { verifyTotpCode } from "./totp";
 
 export const SESSION_COOKIE_NAME = "sutraledger_session";
@@ -21,11 +22,16 @@ const SCRYPT_KEYLEN = 64;
 const AUTH_AAD_SCOPE = "workspace-auth";
 
 const DUMMY_SALT = Buffer.from("0123456789abcdef0123456789abcdef", "hex");
-const DUMMY_HASH = crypto.scryptSync("constant-time-dummy-password-for-anti-enumeration", DUMMY_SALT, SCRYPT_KEYLEN, {
-  N: SCRYPT_N,
-  r: SCRYPT_R,
-  p: SCRYPT_P,
-});
+// Computed on first use rather than at module load, so cold starts don't pay for a hash nobody needs.
+let dummyHash: Buffer | null = null;
+function getDummyHash(): Buffer {
+  dummyHash ??= crypto.scryptSync("constant-time-dummy-password-for-anti-enumeration", DUMMY_SALT, SCRYPT_KEYLEN, {
+    N: SCRYPT_N,
+    r: SCRYPT_R,
+    p: SCRYPT_P,
+  });
+  return dummyHash;
+}
 
 const DEV_SESSION_SECRET = "sutraledger-local-dev-session-secret-replace-in-prod";
 const g = globalThis as unknown as { __ephemeralSessionSecret?: string; __warnedSessionSecret?: boolean };
@@ -85,7 +91,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 /** Performs constant-work scrypt against a dummy hash so unknown emails take the same time as known emails. */
 export function runDummyPasswordWork(password: string): void {
   const actual = crypto.scryptSync(password, DUMMY_SALT, SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
-  crypto.timingSafeEqual(actual, DUMMY_HASH);
+  crypto.timingSafeEqual(actual, getDummyHash());
 }
 
 /** SHA-256 of a high-entropy random token. Used for every emailed token so the DB never holds usable secrets. */
@@ -357,7 +363,7 @@ export async function authenticateUser(params: {
 }): Promise<AuthenticateResult> {
   const normalizedEmail = params.email.trim().toLowerCase();
   const lockKey = normalizeLockoutKey(normalizedEmail, params.ip ?? "local");
-  const lock = checkLockout(lockKey);
+  const lock = await checkLockout(lockKey);
   if (lock.locked) {
     return {
       ok: false,
@@ -373,7 +379,7 @@ export async function authenticateUser(params: {
   const demoBlocked = user?.authProvider === "demo-seed" && !isDemoSignInEnabled();
   if (!user || user.deletedAt || demoBlocked) {
     runDummyPasswordWork(params.password);
-    const updated = recordFailedAttempt(lockKey);
+    const updated = await recordFailedAttempt(lockKey);
     return {
       ok: false,
       status: updated.locked ? 429 : 401,
@@ -383,7 +389,7 @@ export async function authenticateUser(params: {
   }
 
   if (!verifyPassword(params.password, user.passwordHash)) {
-    const updated = recordFailedAttempt(lockKey);
+    const updated = await recordFailedAttempt(lockKey);
     return {
       ok: false,
       status: updated.locked ? 429 : 401,
@@ -400,7 +406,7 @@ export async function authenticateUser(params: {
     }
     const factor = await verifySecondFactor(user, params.totpCode);
     if (!factor) {
-      const updated = recordFailedAttempt(lockKey);
+      const updated = await recordFailedAttempt(lockKey);
       return {
         ok: false,
         status: updated.locked ? 429 : 401,
@@ -411,7 +417,8 @@ export async function authenticateUser(params: {
     }
   }
 
-  clearLockout(lockKey);
+  await clearLockout(lockKey);
+  if (Math.random() < 0.02) void pruneThrottle().catch(() => undefined);
   return { ok: true, user };
 }
 

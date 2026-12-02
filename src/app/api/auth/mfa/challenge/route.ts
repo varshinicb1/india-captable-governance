@@ -10,7 +10,7 @@ import {
   verifyMfaPendingToken,
   verifySecondFactor,
 } from "@/lib/security/auth";
-import { checkLockout, clearLockout, recordFailedAttempt } from "@/lib/security/lockout";
+import { checkLockoutShared as checkLockout, clearLockoutShared as clearLockout, recordFailureShared as recordFailedAttempt } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const schemaBody = z.object({ code: z.string().trim().min(6).max(16) });
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     if (!parsed.ok) return parsed.response;
 
     const lockKey = `mfa|${pending.userId}`;
-    const lock = checkLockout(lockKey);
+    const lock = await checkLockout(lockKey);
     if (lock.locked) {
       return NextResponse.json({ error: `Too many attempts. Try again in ${lock.retryAfterSec} seconds.` }, { status: 429 });
     }
@@ -37,10 +37,10 @@ export async function POST(req: Request) {
 
     const factor = user.mfaEnabled ? await verifySecondFactor(user, parsed.data.code) : "totp";
     if (!factor) {
-      recordFailedAttempt(lockKey);
+      await recordFailedAttempt(lockKey);
       return NextResponse.json({ error: "That code didn't work. Check your authenticator app and try again." }, { status: 401 });
     }
-    clearLockout(lockKey);
+    await clearLockout(lockKey);
 
     await appendAuditEntry({
       actor: user.name,

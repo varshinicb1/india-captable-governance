@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { sendVerificationEmail } from "@/lib/access/tokens";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { consumeRateLimit } from "@/lib/security/throttle";
 
 export async function POST(req: Request) {
   try {
@@ -10,7 +10,7 @@ export async function POST(req: Request) {
     if (!g.ok) return g.response;
     const { user } = g.ctx;
     if (user.emailVerifiedAt) return NextResponse.json({ ok: true, alreadyVerified: true });
-    const rl = checkRateLimit(`verify-resend:${user.id}`, { limit: 3, windowMs: 15 * 60_000 });
+    const rl = await consumeRateLimit(`verify-resend:${user.id}`, 3, 15 * 60_000);
     if (!rl.allowed) return NextResponse.json({ error: "We've sent a few already. Please check your inbox or try again in 15 minutes." }, { status: 429 });
     const { delivered } = await sendVerificationEmail(req, user);
     return NextResponse.json({ ok: true, delivered });

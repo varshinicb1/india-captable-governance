@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { parseJson, serverError } from "@/lib/access/http";
 import { sendPasswordResetEmail } from "@/lib/access/tokens";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { consumeRateLimit } from "@/lib/security/throttle";
 import { clientIpFromRequest } from "@/lib/security/auth";
 
 const bodySchema = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160) });
@@ -22,8 +22,8 @@ export async function POST(req: Request) {
     const email = parsed.data.email;
 
     // Per-address throttle on top of the per-IP auth limit, so nobody can flood someone's inbox.
-    const perEmail = checkRateLimit(`pwreset:${email}`, { limit: 3, windowMs: 15 * 60_000 });
-    const perIp = checkRateLimit(`pwreset-ip:${clientIpFromRequest(req)}`, { limit: 10, windowMs: 15 * 60_000 });
+    const perEmail = await consumeRateLimit(`pwreset:${email}`, 3, 15 * 60_000);
+    const perIp = await consumeRateLimit(`pwreset-ip:${clientIpFromRequest(req)}`, 10, 15 * 60_000);
     if (!perEmail.allowed || !perIp.allowed) return NextResponse.json(GENERIC);
 
     const db = await getDb();

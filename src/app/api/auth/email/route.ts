@@ -6,7 +6,7 @@ import { requireSession } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { sendEmailChangeConfirmation } from "@/lib/access/tokens";
 import { verifyPassword } from "@/lib/security/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { consumeRateLimit } from "@/lib/security/throttle";
 
 const bodySchema = z.object({
   newEmail: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Your password is incorrect." }, { status: 403 });
     }
     if (parsed.data.newEmail === user.email) return NextResponse.json({ error: "That's already your email." }, { status: 400 });
-    const rl = checkRateLimit(`email-change:${user.id}`, { limit: 3, windowMs: 60 * 60_000 });
+    const rl = await consumeRateLimit(`email-change:${user.id}`, 3, 60 * 60_000);
     if (!rl.allowed) return NextResponse.json({ error: "Too many requests. Try again later." }, { status: 429 });
     const db = await getDb();
     const [taken] = await db

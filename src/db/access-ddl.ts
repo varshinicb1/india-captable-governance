@@ -9,6 +9,15 @@ import type { Db } from "./index";
 export async function ensureAccessTables(db: Db): Promise<void> {
   const stmts = [
     sql`ALTER TABLE "firms" ADD COLUMN IF NOT EXISTS "kind" text NOT NULL DEFAULT 'practice'`,
+    // Shared counters for sign-in lockouts and rate limits. Keys are SHA-256 hashes, never raw emails or IPs.
+    sql`CREATE TABLE IF NOT EXISTS "auth_throttle" (
+      "key" text PRIMARY KEY,
+      "count" integer NOT NULL DEFAULT 0,
+      "window_start" timestamptz NOT NULL DEFAULT now(),
+      "locked_until" timestamptz,
+      "updated_at" timestamptz NOT NULL DEFAULT now()
+    )`,
+    sql`CREATE INDEX IF NOT EXISTS "auth_throttle_updated_idx" ON "auth_throttle" ("updated_at")`,
     sql`ALTER TABLE "firms" ADD COLUMN IF NOT EXISTS "created_at" timestamptz NOT NULL DEFAULT now()`,
     sql`ALTER TABLE "firms" ADD COLUMN IF NOT EXISTS "deleted_at" timestamptz`,
 

@@ -6,7 +6,8 @@ import { createOrganisation, retireSandboxAccount } from "@/lib/access/accounts"
 import { parseJson, respondWithNewSession, serverError } from "@/lib/access/http";
 import { acceptInvitation, findPendingInvitation } from "@/lib/access/invitations";
 import { sendVerificationEmail } from "@/lib/access/tokens";
-import { hashPassword, passwordPolicyErrors, runDummyPasswordWork } from "@/lib/security/auth";
+import { clientIpFromRequest, hashPassword, passwordPolicyErrors, runDummyPasswordWork } from "@/lib/security/auth";
+import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const registerSchema = z.object({
@@ -24,6 +25,14 @@ export async function POST(req: Request) {
     const parsed = await parseJson(req, registerSchema);
     if (!parsed.ok) return parsed.response;
     const d = parsed.data;
+
+    const rl = await consumeRateLimit(`register-ip:${clientIpFromRequest(req)}`, 10, 60 * 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many sign-ups from this network. Try again later." },
+        { status: 429, headers: { "retry-after": String(rl.retryAfterSec) } },
+      );
+    }
 
     const policy = passwordPolicyErrors(d.password, { email: d.email, name: d.name });
     if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });

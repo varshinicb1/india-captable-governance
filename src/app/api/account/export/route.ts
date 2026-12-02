@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireSession } from "@/lib/access/guard";
 import { publicUser, serverError } from "@/lib/access/http";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { consumeRateLimit } from "@/lib/security/throttle";
 
 /** Downloads the personal data held about the signed-in user (DPDP Act 2023 right of access). */
 export async function GET(req: Request) {
@@ -11,7 +11,7 @@ export async function GET(req: Request) {
     const g = await requireSession(req);
     if (!g.ok) return g.response;
     const { user, memberships } = g.ctx;
-    if (!checkRateLimit(`export:${user.id}`, { limit: 5, windowMs: 60 * 60_000 }).allowed) {
+    if (!(await consumeRateLimit(`export:${user.id}`, 5, 60 * 60_000)).allowed) {
       return NextResponse.json({ error: "Too many exports. Try again later." }, { status: 429 });
     }
     const db = await getDb();
