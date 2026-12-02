@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -21,6 +22,7 @@ import {
   ChevronRight,
   Download,
   Edit3,
+  FileUp,
   Lock,
   Plus,
   Search,
@@ -476,6 +478,10 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
               <Download className="h-3.5 w-3.5" />
               Export CSV
             </Button>
+            <Link href={`/import?company=${startup.slug}`} className="btn btn-secondary btn-sm">
+              <FileUp className="h-3.5 w-3.5" />
+              Import
+            </Link>
             <Button size="sm" onClick={openCreate}>
               <Plus className="h-3.5 w-3.5" />
               Add Instrument
