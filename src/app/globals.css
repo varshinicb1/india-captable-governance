@@ -3,45 +3,87 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-serif: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
   --font-mono: var(--font-jetbrains), "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Semantic colour tokens: one neutral ramp + one accent, flipped by .dark */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-subtle: var(--bg-surface-subtle);
+  --color-line: var(--border-hairline);
+  --color-line-strong: var(--border-strong);
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-faint: var(--text-faint);
+  --color-accent: var(--brand);
+  --color-accent-hover: var(--brand-hover);
+  --color-accent-soft: var(--brand-soft);
+  --color-on-accent: var(--brand-fg);
+  --color-marigold: var(--marigold);
+
+  /* Readability: nothing in the app renders below ~12px */
+  --text-xs: 0.78125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.55;
+
+  /* Motion: strong custom curves; the built-in CSS easings are too weak */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
   :root {
-    --bg-canvas: #fafafa;
-    --bg-sidebar: #ffffff;
-    --bg-surface: #ffffff;
-    --bg-surface-subtle: #f4f4f5;
-    --border-hairline: #e4e4e7;
-    --border-strong: #d4d4d8;
-    --text-primary: #09090b;
-    --text-secondary: #52525b;
-    --text-muted: #71717a;
-    --accent: #09090b;
-    --accent-hover: #27272a;
-    --accent-soft: rgba(9, 9, 11, 0.06);
+    /* "Neel & paper": warm ivory paper, ink text, one indigo (neel) accent */
+    --bg-canvas: #f6f4ef;
+    --bg-sidebar: #efece5;
+    --bg-surface: #fffefb;
+    --bg-surface-subtle: #f1eee7;
+    --border-hairline: rgba(46, 38, 24, 0.1);
+    --border-strong: rgba(46, 38, 24, 0.2);
+    --text-primary: #1d1b17;
+    --text-secondary: #4f4a42;
+    --text-muted: #7a7469;
+    --text-faint: #aaa396;
+    --brand: #3a49c0;
+    --brand-hover: #2d3a9e;
+    --brand-soft: rgba(58, 73, 192, 0.08);
+    --brand-fg: #ffffff;
+    --marigold: #d98b1f;
+    --accent: #1d1b17;
+    --accent-hover: #35322c;
+    --accent-soft: rgba(29, 27, 23, 0.06);
   }
 
   .dark {
-    --bg-canvas: #09090b;
-    --bg-sidebar: #0c0c0f;
-    --bg-surface: #121215;
-    --bg-surface-subtle: #18181b;
-    --border-hairline: rgba(255, 255, 255, 0.09);
-    --border-strong: rgba(255, 255, 255, 0.18);
-    --text-primary: #fafafa;
-    --text-secondary: #a1a1aa;
-    --text-muted: #71717a;
-    --accent: #fafafa;
-    --accent-hover: #e4e4e7;
-    --accent-soft: rgba(255, 255, 255, 0.08);
+    --bg-canvas: #13120f;
+    --bg-sidebar: #181713;
+    --bg-surface: #1c1b17;
+    --bg-surface-subtle: #25231e;
+    --border-hairline: rgba(246, 241, 231, 0.08);
+    --border-strong: rgba(246, 241, 231, 0.16);
+    --text-primary: #f3efe7;
+    --text-secondary: #bdb6a9;
+    --text-muted: #8f887c;
+    --text-faint: #5f594f;
+    --brand: #9ba6ff;
+    --brand-hover: #b6bdff;
+    --brand-soft: rgba(155, 166, 255, 0.12);
+    --brand-fg: #14162c;
+    --marigold: #f0b35a;
+    --accent: #f3efe7;
+    --accent-hover: #ffffff;
+    --accent-soft: rgba(243, 239, 231, 0.08);
   }
 
   html {
     color-scheme: light;
-    scroll-behavior: smooth;
   }
 
   html.dark {
@@ -54,20 +96,61 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    letter-spacing: -0.011em;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    letter-spacing: -0.005em;
     overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--brand-soft);
+  }
+
+  /*
+   * Press feedback: every pressable element scales down slightly while held,
+   * so the interface feels like it heard the click. Uses the standalone
+   * `scale` property so it never fights Tailwind translate/rotate utilities.
+   */
+  :where(button, [role="button"], [role="tab"], summary, a.inline-flex) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  :where(button, [role="button"], [role="tab"], summary, a.inline-flex):active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.97;
+  }
+
+  /* Wide, list-row style pressables get a gentler press so they don't visibly shrink */
+  :where(button.w-full, a.w-full, button.flex.w-full):active:not(:disabled) {
+    scale: 0.99;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 }
 
 .font-editorial {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  letter-spacing: -0.028em;
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 
 .font-num {
   font-family: var(--font-sans);
+  font-feature-settings: "tnum", "cv01";
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -79,19 +162,21 @@
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.025);
+  box-shadow: 0 1px 2px rgba(46, 38, 24, 0.04);
+}
+
+.dark .surface-card {
+  box-shadow: none;
 }
 
 .glass-topbar {
-  background-color: rgba(250, 250, 250, 0.88);
+  background-color: color-mix(in srgb, var(--bg-canvas) 86%, transparent);
   backdrop-filter: saturate(180%) blur(12px);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
   border-bottom: 1px solid var(--border-hairline);
 }
 
-.dark .glass-topbar {
-  background-color: rgba(9, 9, 11, 0.88);
-}
+
 
 .sidebar-surface {
   background-color: var(--bg-sidebar);
@@ -103,18 +188,81 @@
   border: 1px solid var(--border-hairline);
   border-radius: 0.75rem;
   background-color: var(--bg-surface);
-  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.025);
+  box-shadow: 0 1px 2px rgba(46, 38, 24, 0.04);
   overflow: hidden;
 }
 
+/* ---------- Enter / exit motion ---------- */
+
+/* Radix dialogs (centred modals keep transform-origin: center) */
+.dialog-overlay[data-state="open"] {
+  animation: overlay-in 200ms var(--ease-out);
+}
+.dialog-overlay[data-state="closed"] {
+  animation: overlay-out 150ms var(--ease-out);
+}
+.dialog-content[data-state="open"] {
+  animation: dialog-in 220ms var(--ease-out);
+}
+.dialog-content[data-state="closed"] {
+  animation: dialog-out 150ms var(--ease-out);
+}
+
+/* Conditionally-rendered overlays without Radix: enter-only via @starting-style */
+.overlay-enter {
+  transition: opacity 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.dialog-enter {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+}
+@keyframes overlay-out {
+  to { opacity: 0; }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+}
+
+/*
+ * Reduced motion means gentler, not zero: keep opacity fades that aid
+ * comprehension, drop movement and scaling.
+ */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  :where(button, [role="button"], [role="tab"], summary, a.inline-flex):active {
+    scale: 1 !important;
+  }
+  .dialog-content[data-state="open"],
+  .dialog-content[data-state="closed"] {
+    animation-name: overlay-in;
+  }
+  .dialog-content[data-state="closed"] {
+    animation-name: overlay-out;
+  }
+  .dialog-enter {
+    @starting-style {
+      transform: none;
+    }
   }
 }
 
@@ -132,5 +280,158 @@
     padding: 0 !important;
     white-space: pre-wrap !important;
     font-size: 11pt !important;
+  }
+}
+
+/* One page-title style across every workspace screen */
+.page-title {
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 640px) {
+  .page-title {
+    font-size: 2.125rem;
+  }
+}
+
+/* Page frame: generous, consistent breathing room on every workspace screen */
+.page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1180px;
+  padding: 2.5rem 1.25rem 4rem;
+}
+@media (min-width: 640px) {
+  .page {
+    padding: 3rem 2.5rem 5rem;
+  }
+}
+
+/* ---------- Buttons: one recipe for every call-to-action ---------- */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 2.375rem;
+    padding-inline: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition-property: background-color, color, border-color, box-shadow, scale;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+  .btn:active:not(:disabled) {
+    scale: 0.97;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .btn svg {
+    flex-shrink: 0;
+  }
+  .btn-sm {
+    height: 2.125rem;
+    padding-inline: 0.875rem;
+    font-size: 0.8125rem;
+  }
+  .btn-primary {
+    background-color: var(--brand);
+    color: var(--brand-fg);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .btn-secondary {
+    background-color: var(--bg-surface);
+    border-color: var(--border-hairline);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background-color: var(--brand-hover);
+    }
+    .btn-secondary:hover {
+      background-color: var(--bg-surface-subtle);
+      border-color: var(--border-strong);
+    }
+  }
+}
+
+/* Popovers scale from their trigger (origin set per element), 160ms ease-out */
+.popover-enter {
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover-enter {
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
+/* Orbit idle float: slow, small, compositor-only. Decorative, so it stops for reduced motion. */
+.orbit-float {
+  animation: orbit-float 4.8s var(--ease-in-out) infinite;
+}
+@keyframes orbit-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-float {
+    animation: none;
+  }
+}
+
+/* Fallback success check: pops from 0.6 (never 0) with a strong ease-out */
+.success-pop {
+  animation: success-pop 360ms var(--ease-out);
+}
+@keyframes success-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .success-pop {
+    animation: overlay-in 200ms var(--ease-out);
+  }
+}
+
+/* Orbit pose change: the new pose resolves in through a little blur */
+.orbit-pose {
+  animation: orbit-pose 220ms var(--ease-out);
+}
+@keyframes orbit-pose {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: scale(0.97);
   }
 }

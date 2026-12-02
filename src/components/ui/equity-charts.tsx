@@ -70,12 +70,12 @@ export function OwnershipSvgBar({
       </svg>
 
       {showLegend && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#52525b] dark:text-[#a1a1aa]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-fg-secondary">
           {segments.map((seg) => (
             <span key={seg.label} className="inline-flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-              <span className="font-medium text-[#111113] dark:text-[#fafafa]">{seg.label}</span>
-              <span className="font-num text-[11px] text-[#71717a]">{fmtPct(seg.pct, 1)}</span>
+              <span className="font-medium text-fg">{seg.label}</span>
+              <span className="font-num text-xs text-fg-muted">{fmtPct(seg.pct, 1)}</span>
             </span>
           ))}
         </div>
@@ -129,20 +129,20 @@ export function EquityDonutChart({
 
         {/* Crisp Live Center Readout */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#71717a] truncate max-w-[110px]">
+          <span className="text-xs font-medium text-fg-muted truncate max-w-[110px]">
             {focused ? focused.label : "Fully Diluted"}
           </span>
-          <span className="font-num text-xl font-semibold text-[#111113] dark:text-[#fafafa] mt-0.5">
+          <span className="font-num text-xl font-semibold text-fg mt-0.5">
             {focused ? fmtPct(focused.pct, 1) : "100%"}
           </span>
-          <span className="font-num text-[10px] text-[#71717a]">
+          <span className="font-num text-xs text-fg-muted">
             {focused && focused.shares !== undefined ? `${fmtNum(focused.shares)} sh` : `${fmtNum(totalShares)} sh`}
           </span>
         </div>
       </div>
 
       {/* Interactive Legend Cards */}
-      <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
         {data.map((seg, idx) => {
           const isHot = activeIndex === idx;
           return (
@@ -155,21 +155,21 @@ export function EquityDonutChart({
               onBlur={() => setActiveIndex(null)}
               className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
                 isHot
-                  ? "border-[#059669] dark:border-[#10b981] bg-[#059669]/6 dark:bg-[#10b981]/10"
-                  : "border-black/[0.06] dark:border-white/[0.07] bg-[#f5f5f7]/70 dark:bg-[#18181b]"
+                  ? "border-accent bg-[#059669]/6 dark:bg-[#10b981]/10"
+                  : "border-line bg-[#f5f5f7]/70 dark:bg-[#18181b]"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-xs font-medium text-[#111113] dark:text-[#fafafa]">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-fg">
                   <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
                   {seg.label}
                 </span>
-                <span className="font-num text-sm font-semibold text-[#111113] dark:text-[#fafafa]">
+                <span className="font-num text-sm font-semibold text-fg">
                   {fmtPct(seg.pct, 2)}
                 </span>
               </div>
               {seg.shares !== undefined && (
-                <p className="mt-1 font-num text-[11px] text-[#71717a] pl-4.5">
+                <p className="mt-1 font-num text-xs text-fg-muted pl-4.5">
                   {fmtNum(seg.shares)} shares
                 </p>
               )}
@@ -223,18 +223,18 @@ export function DilutionBarChart({
               const d = payload[0]?.payload as (typeof data)[number];
               return (
                 <div className="rounded-xl surface-card px-3.5 py-2.5 shadow-xl text-xs space-y-1">
-                  <p className="font-semibold text-[#111113] dark:text-[#fafafa]">{d.fullName}</p>
+                  <p className="font-semibold text-fg">{d.fullName}</p>
                   <div className="flex items-center justify-between gap-4 font-num">
-                    <span className="text-[#71717a]">Pre-Round:</span>
+                    <span className="text-fg-muted">Pre-Round:</span>
                     <span>{d.before.toFixed(2)}%</span>
                   </div>
                   <div className="flex items-center justify-between gap-4 font-num">
-                    <span className="text-[#059669] dark:text-[#34d399]">Post-Round:</span>
+                    <span className="text-accent">Post-Round:</span>
                     <span className="font-semibold">{d.after.toFixed(2)}%</span>
                   </div>
-                  <div className="flex items-center justify-between gap-4 font-num pt-1 border-t border-black/[0.06] dark:border-white/[0.07]">
-                    <span className="text-[#71717a]">Delta:</span>
-                    <span className={d.delta >= 0 ? "text-[#059669] dark:text-[#34d399]" : "text-rose-600 dark:text-rose-400"}>
+                  <div className="flex items-center justify-between gap-4 font-num pt-1 border-t border-line">
+                    <span className="text-fg-muted">Delta:</span>
+                    <span className={d.delta >= 0 ? "text-accent" : "text-rose-600 dark:text-rose-400"}>
                       {d.delta > 0 ? "+" : ""}
                       {d.delta.toFixed(2)} pts
                     </span>
@@ -244,7 +244,7 @@ export function DilutionBarChart({
             }}
           />
           <Bar dataKey="before" name="Pre-Round %" fill="#a1a1aa" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
-          <Bar dataKey="after" name="Post-Round %" fill="#059669" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+          <Bar dataKey="after" name="Post-Round %" fill="#047857" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -287,8 +287,8 @@ export function ExitWaterfallAreaChart({
         >
           <defs>
             <linearGradient id="wfFounders" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#059669" stopOpacity={0.48} />
-              <stop offset="95%" stopColor="#059669" stopOpacity={0.04} />
+              <stop offset="5%" stopColor="#047857" stopOpacity={0.48} />
+              <stop offset="95%" stopColor="#047857" stopOpacity={0.04} />
             </linearGradient>
             <linearGradient id="wfInvestors" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#27272a" stopOpacity={0.45} />
@@ -326,23 +326,23 @@ export function ExitWaterfallAreaChart({
               const p = payload[0]?.payload as WaterfallCurvePoint;
               return (
                 <div className="rounded-xl surface-card px-4 py-3 shadow-2xl text-xs space-y-1.5 min-w-52 backdrop-blur-md">
-                  <div className="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-1.5">
-                    <span className="font-semibold text-[#111113] dark:text-[#fafafa]">
+                  <div className="flex items-center justify-between border-b border-line pb-1.5">
+                    <span className="font-semibold text-fg">
                       Exit {fmtInrCompact(p.exitCr * 1e7)}
                     </span>
                     {totalInvestedInr > 0 && (
-                      <span className="font-num text-[11px] font-semibold text-[#059669] dark:text-[#34d399]">
+                      <span className="font-num text-xs font-semibold text-accent">
                         {p.investorMoic.toFixed(2)}x Inv. MOIC
                       </span>
                     )}
                   </div>
                   <div className="space-y-1 font-num">
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#059669] dark:text-[#34d399]">Founders / Common</span>
+                      <span className="text-accent">Founders / Common</span>
                       <span className="font-semibold">₹{p.foundersCr.toFixed(2)} Cr</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-zinc-600 dark:text-zinc-300">CCPS Investors</span>
+                      <span className="text-fg-secondary">CCPS Investors</span>
                       <span className="font-semibold">₹{p.investorsCr.toFixed(2)} Cr</span>
                     </div>
                     <div className="flex justify-between gap-4">
@@ -362,17 +362,17 @@ export function ExitWaterfallAreaChart({
           />
           <Area type="monotone" dataKey="obligationsCr" stackId="1" stroke="#e11d48" strokeWidth={1.5} fill="url(#wfOblig)" name="RBF Obligations" isAnimationActive={false} />
           <Area type="monotone" dataKey="investorsCr" stackId="1" stroke="#27272a" strokeWidth={2} fill="url(#wfInvestors)" name="CCPS Investors" isAnimationActive={false} />
-          <Area type="monotone" dataKey="foundersCr" stackId="1" stroke="#059669" strokeWidth={2} fill="url(#wfFounders)" name="Founders / Common" isAnimationActive={false} />
+          <Area type="monotone" dataKey="foundersCr" stackId="1" stroke="#047857" strokeWidth={2} fill="url(#wfFounders)" name="Founders / Common" isAnimationActive={false} />
           <Area type="monotone" dataKey="esopCr" stackId="1" stroke="#d97706" strokeWidth={1.5} fill="url(#wfEsop)" name="ESOP / Phantom" isAnimationActive={false} />
           <ReferenceLine
             x={selectedExitCr}
-            stroke="#059669"
+            stroke="#047857"
             strokeDasharray="4 4"
             strokeWidth={2}
             label={{
               value: `Selected ₹${selectedExitCr} Cr`,
               position: "insideTopRight",
-              fill: "#059669",
+              fill: "#047857",
               fontSize: 11,
               fontWeight: 600,
             }}

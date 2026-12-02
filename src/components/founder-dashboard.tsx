@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -109,24 +110,24 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
+    <div className="page space-y-10">
       {/* Editorial Founder Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0f766e] dark:text-[#14b8a6]">
+          <p className="text-xs font-medium text-fg-muted">
             Founder View · {startup.founderName}
           </p>
-          <h1 className="font-editorial text-4xl sm:text-[46px] leading-[1.05] text-[#141413] dark:text-[#f5f4f0]">
+          <h1 className="page-title text-fg">
             {startup.name}
           </h1>
-          <p className="text-xs text-[#787670] dark:text-[#8c96a2]">
+          <p className="text-xs text-fg-muted">
             <span className="font-num">{startup.cin}</span> · {startup.stage} · {startup.city}, {startup.state}
           </p>
         </div>
 
         <Link
           href={`/startups/${startup.slug}`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] dark:bg-[#14b8a6] text-white dark:text-[#071312] px-4 py-2.5 text-xs font-semibold hover:bg-[#115e59] dark:hover:bg-[#2dd4bf] transition shrink-0"
+          className="btn btn-primary shrink-0"
         >
           Open Full Governance Ledger
           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -134,38 +135,38 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       </div>
 
       {/* Executive Kinetic Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Founders FD Stake</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
+          <p className="text-xs font-medium text-fg-muted">Founders FD Stake</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-accent">
             <KineticPct value={founderTotalPct} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670]">{founderHoldings.length} founding holders</p>
+          <p className="mt-1.5 text-xs text-fg-muted">{founderHoldings.length} founding holders</p>
         </Card>
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Investors FD Stake</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="text-xs font-medium text-fg-muted">Investors FD Stake</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-fg">
             <KineticPct value={investorTotalPct} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670] font-num">
+          <p className="mt-1.5 text-xs text-fg-muted font-num">
             {cap.unconvertedNotes.length > 0 ? `+ ${fmtInrCompact(cap.unconvertedNotesInr)} open notes` : "No unconverted notes"}
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">ESOP Pool Health</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="text-xs font-medium text-fg-muted">ESOP Pool Health</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-fg">
             <KineticPct value={cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0} decimals={1} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670] font-num">
+          <p className="mt-1.5 text-xs text-fg-muted font-num">
             {fmtNum(cap.vestedOptions)} vested · {fmtNum(cap.unallocatedPool)} unalloc.
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Implied Founder Value</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="text-xs font-medium text-fg-muted">Implied Founder Value</p>
+          <p className="mt-2 font-num text-3xl font-semibold text-fg">
             <KineticInrCompact value={(startup.latestValuationInr * founderTotalPct) / 100} />
           </p>
-          <p className="mt-1.5 text-xs text-[#787670] font-num">
+          <p className="mt-1.5 text-xs text-fg-muted font-num">
             At {fmtInrCompact(startup.latestValuationInr)} valuation
           </p>
         </Card>
@@ -175,15 +176,15 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       <Card className="p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Company Ownership Overview</h2>
-            <p className="text-xs text-[#787670] mt-0.5">Hover any slice or card to focus exact share counts</p>
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Company Ownership Overview</h2>
+            <p className="text-xs text-fg-muted mt-0.5">Hover any slice or card to focus exact share counts</p>
           </div>
-          <span className="text-xs font-num text-[#787670]">{fmtNum(cap.totalFd)} fully diluted shares</span>
+          <span className="text-xs font-num text-fg-muted">{fmtNum(cap.totalFd)} fully diluted shares</span>
         </div>
         <EquityDonutChart
           totalShares={cap.totalFd}
           segments={[
-            { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "#0f766e" },
+            { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "#047857" },
             { label: "Investors", pct: investorTotalPct, shares: investorTotalShares, color: "#334155" },
             { label: "Employee Grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "#c27803" },
             { label: "Unallocated ESOP", pct: esopPoolPct, shares: esopPoolShares, color: "#94a3b8" },
@@ -196,15 +197,15 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         <Card className="lg:col-span-7 p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
+                <Calculator className="h-4 w-4 text-accent" />
                 Next-Round Dilution Preview
               </h2>
-              <p className="text-xs text-[#787670] mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 Interactive preview assuming a 10% post-money unallocated ESOP pool and note conversion.
               </p>
             </div>
-            <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-[11px]">
+            <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-xs">
               {(
                 [
                   { id: "pre_money", label: "Pre-Money Pool" },
@@ -218,14 +219,14 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                     type="button"
                     onClick={() => setPoolTiming(opt.id)}
                     className={`relative rounded-lg px-2.5 py-1 font-medium cursor-pointer transition-colors ${
-                      active ? "text-[#141413] dark:text-[#f5f4f0]" : "text-[#787670]"
+                      active ? "text-fg" : "text-fg-muted"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="founder-pool-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-white dark:bg-[#1a2029] shadow-2xs"
+                        className="absolute inset-0 rounded-lg bg-surface shadow-2xs"
                       />
                     )}
                     <span className="relative z-10">{opt.label}</span>
@@ -238,7 +239,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-[#787670]">Pre-Money Valuation</span>
+                <span className="text-fg-muted">Pre-Money Valuation</span>
                 <span className="font-num font-semibold">
                   <KineticInrCompact value={quickPreCr * 1e7} />
                 </span>
@@ -251,12 +252,12 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 step={5}
                 value={Math.min(350, quickPreCr)}
                 onChange={(e) => setQuickPreCr(Number(e.target.value))}
-                className="w-full accent-[#0f766e] dark:accent-[#14b8a6] cursor-pointer"
+                className="w-full accent-accent cursor-pointer"
               />
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-[#787670]">New Capital Raised</span>
+                <span className="text-fg-muted">New Capital Raised</span>
                 <span className="font-num font-semibold">
                   <KineticInrCompact value={quickRaiseCr * 1e7} />
                 </span>
@@ -269,37 +270,37 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 step={1}
                 value={Math.min(120, quickRaiseCr)}
                 onChange={(e) => setQuickRaiseCr(Number(e.target.value))}
-                className="w-full accent-[#0f766e] dark:accent-[#14b8a6] cursor-pointer"
+                className="w-full accent-accent cursor-pointer"
               />
             </div>
           </div>
 
           {quickModel && (
-            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#f8f7f4] dark:bg-[#0e1116] border border-black/[0.06] dark:border-white/[0.07] p-4 font-num">
+            <div className="grid grid-cols-3 gap-4 rounded-xl bg-surface-subtle border border-line p-4 font-num">
               <div>
-                <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">Founders Post</p>
-                <p className="text-xl font-semibold mt-1 text-[#0f766e] dark:text-[#2dd4bf]">
+                <p className="text-xs font-medium text-fg-muted">Founders Post</p>
+                <p className="text-xl font-semibold mt-1 text-accent">
                   <KineticPct value={founderPostPct} />
                 </p>
-                <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                <p className="text-xs text-rose-600 dark:text-rose-400">
                   <KineticPct value={founderPostPct - founderTotalPct} sign />
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">New Investor</p>
+                <p className="text-xs font-medium text-fg-muted">New Investor</p>
                 <p className="text-xl font-semibold mt-1">
                   <KineticPct value={quickModel.investorPct} />
                 </p>
-                <p className="text-[11px] text-[#787670]">
+                <p className="text-xs text-fg-muted">
                   <KineticPrice value={quickModel.pricePerShareInr} /> / sh
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-sans uppercase tracking-wider text-[#787670]">Post-Money</p>
+                <p className="text-xs font-medium text-fg-muted">Post-Money</p>
                 <p className="text-xl font-semibold mt-1">
                   <KineticInrCompact value={quickModel.postMoneyInr} />
                 </p>
-                <p className="text-[11px] text-[#787670]">
+                <p className="text-xs text-fg-muted">
                   +<KineticInt value={quickModel.poolTopUpShares} /> ESOP
                 </p>
               </div>
@@ -309,21 +310,21 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/startups/${startup.slug}?tab=round`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#141413] dark:bg-[#f5f4f0] text-white dark:text-[#0a0c0f] px-3.5 py-2 text-xs font-medium hover:opacity-90 transition"
+              className="btn btn-primary btn-sm"
             >
               <Calculator className="h-3.5 w-3.5" />
               Full Round Modeler
             </Link>
             <Link
               href={`/startups/${startup.slug}?tab=waterfall`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-3.5 py-2 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05] transition"
+              className="btn btn-secondary btn-sm"
             >
               <Layers className="h-3.5 w-3.5" />
               Exit Payouts
             </Link>
             <Link
               href={`/startups/${startup.slug}?tab=captable`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] dark:border-white/[0.1] px-3.5 py-2 text-xs font-medium hover:bg-[#f2f0eb] dark:hover:bg-white/[0.05] transition"
+              className="btn btn-secondary btn-sm"
             >
               <PieChart className="h-3.5 w-3.5" />
               Edit Cap Table
@@ -334,16 +335,16 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         {/* Founders & ESOP Vesting */}
         <Card className="lg:col-span-5 p-6 space-y-5">
           <div>
-            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0]">Founders &amp; ESOP Vesting</h2>
-            <p className="text-xs text-[#787670] mt-0.5">Current fully diluted breakdown</p>
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Founders &amp; ESOP Vesting</h2>
+            <p className="text-xs text-fg-muted mt-0.5">Current fully diluted breakdown</p>
           </div>
 
           <div className="space-y-2.5">
             {founderHoldings.map((f) => (
               <div key={f.holder} className="flex items-center justify-between text-xs py-2 border-b border-black/[0.05] dark:border-white/[0.06]">
-                <span className="font-medium text-[#141413] dark:text-[#f5f4f0]">{f.holder}</span>
-                <span className="font-num text-[#52514c] dark:text-[#a8b0ba]">
-                  {fmtNum(f.fdShares)} · <strong className="text-[#0f766e] dark:text-[#2dd4bf]">{fmtPct(f.fdPct)}</strong>
+                <span className="font-medium text-fg">{f.holder}</span>
+                <span className="font-num text-fg-secondary">
+                  {fmtNum(f.fdShares)} · <strong className="text-accent">{fmtPct(f.fdPct)}</strong>
                 </span>
               </div>
             ))}
@@ -355,7 +356,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               height={10}
               ariaLabel="ESOP pool vesting split"
               segments={[
-                { label: "Vested", pct: cap.totalEsopPool > 0 ? (cap.vestedOptions / cap.totalEsopPool) * 100 : 0, color: "#0f766e" },
+                { label: "Vested", pct: cap.totalEsopPool > 0 ? (cap.vestedOptions / cap.totalEsopPool) * 100 : 0, color: "#047857" },
                 { label: "Unvested", pct: cap.totalEsopPool > 0 ? (cap.unvestedOptions / cap.totalEsopPool) * 100 : 0, color: "#c27803" },
                 { label: "Unallocated", pct: cap.totalEsopPool > 0 ? (cap.unallocatedPool / cap.totalEsopPool) * 100 : 0, color: "#b8b4ab" },
               ]}
@@ -369,15 +370,15 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         <Card className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              <FileText className="h-4 w-4 text-accent" />
               Secretarial Drafts from CA/CS Team
             </h3>
-            <Link href={`/startups/${startup.slug}?tab=drafts`} className="text-xs font-medium text-[#0f766e] dark:text-[#2dd4bf] hover:underline">
+            <Link href={`/startups/${startup.slug}?tab=drafts`} className="text-xs font-medium text-accent hover:underline">
               Open Drafts →
             </Link>
           </div>
           {drafts.length === 0 ? (
-            <p className="text-xs text-[#787670] py-4">No drafts yet.</p>
+            <EmptyState compact kind="documents" title="No drafts yet">Board notices and resolutions you generate show up here.</EmptyState>
           ) : (
             <div className="space-y-2.5">
               {drafts.map((d) => {
@@ -385,11 +386,11 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 return (
                   <div
                     key={d.id}
-                    className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-line p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold truncate">{d.title}</p>
-                      <p className="text-[11px] text-[#787670] truncate">
+                      <p className="text-xs text-fg-muted truncate">
                         {d.reviewer ? `Reviewer: ${d.reviewer}` : "Awaiting CA/CS/legal review"}
                       </p>
                     </div>
@@ -404,15 +405,15 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         <Card className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <FolderLock className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+              <FolderLock className="h-4 w-4 text-accent" />
               Active Investor &amp; Auditor Links
             </h3>
-            <Link href={`/startups/${startup.slug}?tab=dataroom`} className="text-xs font-medium text-[#0f766e] dark:text-[#2dd4bf] hover:underline">
+            <Link href={`/startups/${startup.slug}?tab=dataroom`} className="text-xs font-medium text-accent hover:underline">
               Manage Room →
             </Link>
           </div>
           {activeLinks.length === 0 ? (
-            <p className="text-xs text-[#787670] py-4">No active external share links right now.</p>
+            <EmptyState compact kind="search" title="No active share links">Create a data-room link when an investor asks for diligence.</EmptyState>
           ) : (
             <div className="space-y-2.5">
               {activeLinks.map((l) => {
@@ -420,21 +421,21 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 return (
                   <div
                     key={l.id}
-                    className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-line p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
                         <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                       </div>
-                      <p className="text-[11px] text-[#787670]">
+                      <p className="text-xs text-fg-muted">
                         Expires {new Date(l.expiresAt).toLocaleDateString("en-IN")}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
                         href={`/share/${l.token}`}
-                        className="rounded-lg border border-black/[0.1] dark:border-white/[0.1] p-1.5 text-[#52514c] dark:text-[#a8b0ba] hover:bg-[#f2f0eb] dark:hover:bg-white/[0.06]"
+                        className="rounded-lg border border-line p-1.5 text-fg-secondary hover:bg-surface-subtle"
                         aria-label="Preview link"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />

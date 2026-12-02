@@ -72,11 +72,11 @@ export function WaterfallTab({ startup, instruments }: Props) {
       <Card className="p-6 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="font-editorial text-2xl text-[#141413] dark:text-[#f5f4f0] flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
+              <Layers className="h-4 w-4 text-accent" />
               Exit Waterfall &amp; Liquidation Preference Simulator
             </h2>
-            <p className="text-xs text-[#787670] dark:text-[#8c96a2] mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               Continuous payout curves modeling senior &amp; pari-passu CCPS preferences, participating caps, rational conversion breakpoints, ESOPs, phantom rights, and RBF obligations.
             </p>
           </div>
@@ -88,8 +88,8 @@ export function WaterfallTab({ startup, instruments }: Props) {
                 onClick={() => setExitCr(cr)}
                 className={`rounded-lg px-3 py-1 text-xs font-num font-medium transition cursor-pointer ${
                   exitCr === cr
-                    ? "bg-[#141413] text-white dark:bg-[#f5f4f0] dark:text-[#0a0c0f]"
-                    : "bg-[#f2f0eb] text-[#52514c] hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#a8b0ba]"
+                    ? "bg-surface text-fg shadow-[0_1px_2px_rgba(46,38,24,0.12)]"
+                    : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
                 }`}
               >
                 ₹{cr} Cr
@@ -101,8 +101,8 @@ export function WaterfallTab({ startup, instruments }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-end">
           <div className="md:col-span-2 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#52514c] dark:text-[#a8b0ba]">Net Exit Equity Proceeds</span>
-              <span className="font-num text-lg font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
+              <span className="font-medium text-fg-secondary">Net Exit Equity Proceeds</span>
+              <span className="font-num text-lg font-semibold text-accent">
                 <KineticInrCompact value={exitCr * 1e7} />
               </span>
             </div>
@@ -114,9 +114,9 @@ export function WaterfallTab({ startup, instruments }: Props) {
               step={5}
               value={Math.min(1500, Math.max(10, exitCr))}
               onChange={(e) => setExitCr(Number(e.target.value))}
-              className="w-full accent-[#0f766e] dark:accent-[#14b8a6] cursor-pointer"
+              className="w-full accent-accent cursor-pointer"
             />
-            <div className="flex justify-between text-[11px] font-num text-[#8c8a84]">
+            <div className="flex justify-between text-xs font-num text-fg-muted">
               <span>₹10 Cr</span>
               <span>₹250 Cr</span>
               <span>₹750 Cr</span>
@@ -135,19 +135,19 @@ export function WaterfallTab({ startup, instruments }: Props) {
         </div>
 
         {/* Continuous Recharts AreaChart Exit Waterfall Payout Curve */}
-        <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.07] bg-[#f8f7f4]/60 dark:bg-[#0e1116] p-4 sm:p-5 space-y-3">
+        <div className="rounded-2xl border border-line bg-[#f8f7f4]/60 dark:bg-[#121215] p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#141413] dark:text-[#f5f4f0]">
+              <p className="text-xs font-semibold text-fg">
                 Continuous Exit Payout Curve (₹10 Cr → ₹1,500 Cr)
               </p>
-              <p className="text-[11px] text-[#787670] dark:text-[#8c96a2]">
+              <p className="text-xs text-fg-muted">
                 Hover for exact ₹ Cr proceeds &amp; Investor MOIC · Click any valuation on the curve to jump the slider
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#52514c] dark:text-[#a8b0ba]">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-fg-secondary">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#0f766e]" /> Founders
+                <span className="h-2.5 w-2.5 rounded-full bg-[#047857]" /> Founders
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#334155]" /> CCPS Investors
@@ -173,22 +173,22 @@ export function WaterfallTab({ startup, instruments }: Props) {
       </Card>
 
       {/* Kinetic Financial Odometers */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Founders Payout</p>
-          <p className="mt-2 font-num text-2xl font-semibold text-[#0f766e] dark:text-[#2dd4bf]">
+          <p className="text-xs font-medium text-fg-muted">Founders Payout</p>
+          <p className="mt-2 font-num text-2xl font-semibold text-accent">
             <KineticInrCompact value={groupTotals.founder} />
           </p>
-          <p className="mt-1.5 text-xs font-num text-[#787670]">
+          <p className="mt-1.5 text-xs font-num text-fg-muted">
             {fmtPct(result.exitEquityValueInr > 0 ? (groupTotals.founder / result.exitEquityValueInr) * 100 : 0, 1)} of proceeds
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">CCPS Investors Payout</p>
-          <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="text-xs font-medium text-fg-muted">CCPS Investors Payout</p>
+          <p className="mt-2 font-num text-2xl font-semibold text-fg">
             <KineticInrCompact value={groupTotals.investor} />
           </p>
-          <p className="mt-1.5 text-xs font-num text-[#0f766e] dark:text-[#2dd4bf]">
+          <p className="mt-1.5 text-xs font-num text-accent">
             {totalInvestedInr > 0 ? (
               <>
                 <KineticMultiple value={investorMoic} /> blended MOIC
@@ -199,31 +199,31 @@ export function WaterfallTab({ startup, instruments }: Props) {
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Implied Common Share</p>
-          <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="text-xs font-medium text-fg-muted">Implied Common Share</p>
+          <p className="mt-2 font-num text-2xl font-semibold text-fg">
             <KineticPrice value={result.pricePerCommonShareInr} decimals={4} />
           </p>
-          <p className="mt-1.5 text-xs font-num text-[#787670]">
+          <p className="mt-1.5 text-xs font-num text-fg-muted">
             ESOP / Phantom: <KineticInrCompact value={groupTotals.employee} />
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670]">Total Distributed</p>
-          <p className="mt-2 font-num text-2xl font-semibold text-[#141413] dark:text-[#f5f4f0]">
+          <p className="text-xs font-medium text-fg-muted">Total Distributed</p>
+          <p className="mt-2 font-num text-2xl font-semibold text-fg">
             <KineticInrCompact value={result.distributedInr} />
           </p>
-          <p className="mt-1.5 text-xs font-num text-[#787670]">
+          <p className="mt-1.5 text-xs font-num text-fg-muted">
             Residual: {fmtInr2(result.roundingResidualInr)}
           </p>
         </Card>
       </div>
 
       {result.warnings.length > 0 && (
-        <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] bg-[#f3f1ec]/80 dark:bg-[#141820] p-4 space-y-1">
+        <div className="rounded-xl border border-line bg-[#f3f1ec]/80 dark:bg-[#121215] p-4 space-y-1">
           <p className="text-xs font-semibold flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 text-[#0f766e] dark:text-[#14b8a6]" /> Waterfall Notes
+            <AlertCircle className="h-3.5 w-3.5 text-accent" /> Waterfall Notes
           </p>
-          <ul className="list-disc pl-5 text-xs text-[#52514c] dark:text-[#98a1ab] space-y-0.5">
+          <ul className="list-disc pl-5 text-xs text-fg-secondary space-y-0.5">
             {result.warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}
@@ -232,13 +232,13 @@ export function WaterfallTab({ startup, instruments }: Props) {
       )}
 
       <Card className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <h4 className="text-sm font-semibold tracking-tight">Payout Breakdown at {fmtInrCompact(result.exitEquityValueInr)}</h4>
-          <span className="text-xs text-[#787670]">Rounded to INR paise</span>
+          <span className="text-xs text-fg-muted">Rounded to INR paise</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#f8f7f4] dark:bg-[#0e1116] text-[11px] uppercase tracking-[0.08em] text-[#787670]">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3.5 font-medium">Stakeholder</th>
                 <th className="px-3 py-3.5 font-medium">Series / Class</th>
@@ -251,7 +251,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
               {result.payouts.map((p, idx) => (
                 <tr key={`${p.holder}-${p.series}-${idx}`} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
                   <td className="px-6 py-3.5 font-medium">{p.holder}</td>
-                  <td className="px-3 py-3.5 text-xs text-[#787670]">
+                  <td className="px-3 py-3.5 text-xs text-fg-muted">
                     {p.series} · {KIND_LABEL[p.kind] ?? p.kind}
                   </td>
                   <td className="px-3 py-3.5">
@@ -272,7 +272,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                     </Badge>
                   </td>
                   <td className="px-3 py-3.5 text-right font-num text-xs font-semibold">{fmtInrCompact(p.amountInr)}</td>
-                  <td className="px-6 py-3.5 text-right font-num text-xs text-[#52514c] dark:text-[#98a1ab]">
+                  <td className="px-6 py-3.5 text-right font-num text-xs text-fg-secondary">
                     {fmtPct(p.pctOfProceeds)}
                   </td>
                 </tr>
@@ -283,13 +283,13 @@ export function WaterfallTab({ startup, instruments }: Props) {
       </Card>
 
       <Card className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.07]">
+        <div className="px-6 py-4 border-b border-line">
           <h4 className="text-sm font-semibold tracking-tight">Exit Scenarios Comparison Matrix</h4>
-          <p className="text-xs text-[#787670]">Select any scenario row to inspect its instrument-level breakdown above.</p>
+          <p className="text-xs text-fg-muted">Select any scenario row to inspect its instrument-level breakdown above.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f8f7f4] dark:bg-[#0e1116] text-[11px] uppercase tracking-[0.08em] text-[#787670]">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3 font-medium">Exit Value</th>
                 <th className="px-3 py-3 font-medium text-right">Common / Sh</th>
@@ -314,11 +314,11 @@ export function WaterfallTab({ startup, instruments }: Props) {
                     }`}
                   >
                     <td className="px-6 py-3 font-semibold">{fmtInrCompact(s.exitValueInr)}</td>
-                    <td className="px-3 py-3 text-right text-[#787670]">₹{s.pricePerCommonShareInr.toFixed(2)}</td>
-                    <td className="px-3 py-3 text-right font-medium text-[#0f766e] dark:text-[#2dd4bf]">
+                    <td className="px-3 py-3 text-right text-fg-muted">₹{s.pricePerCommonShareInr.toFixed(2)}</td>
+                    <td className="px-3 py-3 text-right font-medium text-accent">
                       {fmtInrCompact(s.founderPayoutInr)}
                     </td>
-                    <td className="px-3 py-3 text-right font-medium text-slate-700 dark:text-slate-300">
+                    <td className="px-3 py-3 text-right font-medium text-fg-secondary">
                       {fmtInrCompact(s.investorPayoutInr)}
                     </td>
                     <td className="px-3 py-3 text-right text-amber-700 dark:text-amber-400">
@@ -332,7 +332,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                         segments={[
                           { label: "RBF", pct: (s.obligationsPaidInr / denom) * 100, color: "#be123c" },
                           { label: "Investors", pct: (s.investorPayoutInr / denom) * 100, color: "#334155" },
-                          { label: "Founders", pct: (s.founderPayoutInr / denom) * 100, color: "#0f766e" },
+                          { label: "Founders", pct: (s.founderPayoutInr / denom) * 100, color: "#047857" },
                           { label: "Employees", pct: (s.employeeAdvisorPayoutInr / denom) * 100, color: "#c27803" },
                         ]}
                       />
@@ -346,11 +346,11 @@ export function WaterfallTab({ startup, instruments }: Props) {
       </Card>
 
       <Card className="p-6">
-        <h4 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#787670] flex items-center gap-1.5 mb-2.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-[#0f766e] dark:text-[#14b8a6]" />
+        <h4 className="text-xs font-medium text-fg-muted flex items-center gap-1.5 mb-2.5">
+          <CheckCircle2 className="h-3.5 w-3.5 text-accent" />
           Waterfall Calculation Assumptions &amp; Limitations
         </h4>
-        <ul className="space-y-1.5 text-xs text-[#52514c] dark:text-[#98a1ab] list-disc pl-5 leading-relaxed">
+        <ul className="space-y-1.5 text-xs text-fg-secondary list-disc pl-5 leading-relaxed">
           {result.assumptions.map((a) => (
             <li key={a}>{a}</li>
           ))}

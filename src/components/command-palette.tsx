@@ -148,33 +148,33 @@ export function CommandPalette({
   const renderIcon = (kind: CommandItem["icon"]) => {
     switch (kind) {
       case "firm":
-        return <Building2 className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
+        return <Building2 className="h-4 w-4 text-accent" />;
       case "founder":
-        return <UserRound className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
+        return <UserRound className="h-4 w-4 text-fg-secondary" />;
       case "round":
-        return <Calculator className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
+        return <Calculator className="h-4 w-4 text-accent" />;
       case "waterfall":
-        return <Layers className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
+        return <Layers className="h-4 w-4 text-fg-secondary" />;
       case "drafts":
         return <FileText className="h-4 w-4 text-amber-700 dark:text-amber-400" />;
       case "dataroom":
         return <FolderLock className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
       case "compliance":
-        return <FileCheck2 className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
+        return <FileCheck2 className="h-4 w-4 text-accent" />;
       case "audit":
-        return <ShieldCheck className="h-4 w-4 text-[#0f766e] dark:text-[#14b8a6]" />;
+        return <ShieldCheck className="h-4 w-4 text-accent" />;
       case "auth":
-        return <LockKeyhole className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
+        return <LockKeyhole className="h-4 w-4 text-fg-secondary" />;
       case "letterhead":
-        return <Stamp className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
+        return <Stamp className="h-4 w-4 text-accent" />;
       case "studio":
-        return <FileSignature className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
+        return <FileSignature className="h-4 w-4 text-accent" />;
       case "hr":
-        return <Users className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
+        return <Users className="h-4 w-4 text-accent" />;
       case "finance":
-        return <TrendingUp className="h-4 w-4 text-[#047857] dark:text-[#10b981]" />;
+        return <TrendingUp className="h-4 w-4 text-accent" />;
       case "theme":
-        return theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-500" />;
+        return theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-fg-muted" />;
     }
   };
 
@@ -183,15 +183,16 @@ export function CommandPalette({
       role="dialog"
       aria-modal="true"
       aria-label="Spotlight command palette"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/45 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/30"
       onClick={() => onOpenChange(false)}
     >
+      {/* Deliberately no open/close animation: a palette is opened hundreds of times a day. */}
       <div
-        className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#12161c] border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-2xl bg-surface border border-line shadow-[0_24px_64px_-12px_rgba(0,0,0,0.3)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-black/[0.07] dark:border-white/[0.08]">
-          <Search className="h-4 w-4 text-[#8c8a84] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line">
+          <Search className="h-4 w-4 text-fg-muted shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -212,16 +213,21 @@ export function CommandPalette({
               }
             }}
             placeholder="Jump to client entity, Round Modeler, Compliance, Audit, or Portal…"
-            className="w-full bg-transparent text-sm text-[#141413] dark:text-[#f5f4f0] placeholder:text-[#8c8a84] focus:outline-none"
+            className="w-full bg-transparent text-sm text-fg placeholder:text-fg-muted focus:outline-none"
           />
-          <kbd className="rounded-md border border-black/10 dark:border-white/10 px-1.5 py-0.5 text-[10px] font-mono text-[#787670]">
+          <kbd className="rounded-md border border-line bg-surface-subtle px-1.5 py-px text-xs font-medium text-fg-muted">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
           {filtered.length === 0 ? (
-            <p className="py-10 text-center text-xs text-[#787670]">No matching commands or client entities.</p>
+            <div className="flex flex-col items-center gap-2 py-8 text-center">
+              {/* Static image on purpose: the palette must stay instant */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/mascot/orbit-think.webp" alt="" width={64} height={64} />
+              <p className="text-sm text-fg-muted">Nothing matches “{query}”. Try a company name or a screen.</p>
+            </div>
           ) : (
             filtered.map((item, idx) => (
               <button
@@ -229,26 +235,26 @@ export function CommandPalette({
                 type="button"
                 onMouseEnter={() => setSelectedIndex(idx)}
                 onClick={item.run}
-                className={`w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-none cursor-pointer active:scale-100 ${
                   idx === clampedIndex
-                    ? "bg-[#0f766e]/10 dark:bg-[#14b8a6]/15 text-[#141413] dark:text-white"
-                    : "text-[#52514c] dark:text-[#a8b0ba] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                    ? "bg-fg/[0.06] text-fg"
+                    : "text-fg-secondary"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {renderIcon(item.icon)}
                   <div className="min-w-0">
-                    <p className="text-xs font-medium truncate">{item.label}</p>
-                    <p className="text-[11px] text-[#787670] dark:text-[#8c96a2] truncate">{item.hint}</p>
+                    <p className="text-[13px] font-medium truncate">{item.label}</p>
+                    <p className="text-xs text-fg-muted truncate">{item.hint}</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-medium text-[#8c8a84] shrink-0">{item.group}</span>
+                <span className="text-xs font-medium text-fg-muted shrink-0">{item.group}</span>
               </button>
             ))
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] text-[#8c8a84]">
+        <div className="px-4 py-2 border-t border-line flex items-center justify-between text-xs text-fg-muted">
           <span>↑↓ Navigate · ↵ Open</span>
           <span>SutraLedger · ⌘K</span>
         </div>

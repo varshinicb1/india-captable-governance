@@ -25,7 +25,7 @@ export default async function ContractorsPage({
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#6f7a74]">Loading Contractors Hub…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Contractors Hub…</div>}>
       <ContractorsHub
         key={activeCompany.id}
         activeCompany={activeCompany}

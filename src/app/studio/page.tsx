@@ -25,7 +25,7 @@ export default async function StudioPage({
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#6f7a74]">Loading Document Studio…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Document Studio…</div>}>
       <DocumentStudio
         key={letterhead.id}
         letterhead={letterhead}

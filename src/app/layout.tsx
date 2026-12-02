@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { cookies } from "next/headers";
-import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Hanken_Grotesk, JetBrains_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
@@ -11,47 +13,82 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
 
 const SUTRA_TOUR_STEPS: TourStep[] = [
   {
-    id: "overview",
-    title: "Welcome to SutraLedger OS",
+    id: "welcome",
+    title: "Hi, I'm Orbit",
     description:
-      "Your unified operating system for India & US entities — manage equity, corporate letterheads, HR, legal documents, and treasury under one login.",
+      "I'll show you around SutraLedger in under a minute: where your companies, people, money and paperwork live. You can replay this any time from App Tour in the sidebar.",
     pose: "wave",
-    badge: "1 · Overview",
+    badge: "Welcome",
     route: "/dashboard",
   },
   {
-    id: "automations",
-    title: "Autonomous Workflows",
-    description:
-      "Execute zero-touch New-Hire Onboarding, US ↔ India Intercompany IP Transfer Pricing, Month-End Close, and Series A Diligence Remediation in one click.",
+    id: "overview",
+    title: "Your morning view",
+    description: "Profit, receivables, payroll and the next filings due, for whichever entity you pick at the top of the page.",
     pose: "point",
-    badge: "2 · Autopilot",
-    route: "/automations",
+    route: "/dashboard",
+    target: '[data-tour="nav:/dashboard"]',
   },
   {
     id: "studio",
-    title: "Watermarked Document Studio",
-    description:
-      "22 India & US templates (Offer Letters, PAS-3, DGCL §141(f), IRS §83(b), POSH, NDA, MoU) stamped on your corporate letterhead with SHA-256 signing.",
+    title: "Documents, on your letterhead",
+    description: "Offer letters, board resolutions, NDAs and 20-odd India and US templates. Fill a few fields, sign, and it lands in the vault.",
     pose: "think",
-    badge: "3 · Studio",
     route: "/studio",
+    target: '[data-tour="nav:/studio"]',
   },
   {
-    id: "finance",
-    title: "Treasury, Invoicing & Commissions",
-    description:
-      "Issue GST & US invoices, settle partner commissions automatically, and track real-time Net Profit across your India (INR) and US (USD) entities.",
-    pose: "cheer",
-    badge: "4 · Treasury",
+    id: "equity",
+    title: "Cap table and rounds",
+    description: "Who owns what, how a new round dilutes everyone, and what each holder gets at exit.",
+    pose: "point",
+    target: '[data-tour="nav:equity"]',
+  },
+  {
+    id: "people",
+    title: "People and payroll",
+    description: "Add a hire, run payroll with PF, PT and TDS worked out, and issue payslips in one click.",
+    pose: "wave",
+    route: "/hr",
+    target: '[data-tour="nav:/hr"]',
+  },
+  {
+    id: "money",
+    title: "Money in, money out",
+    description: "Every pay-in and pay-out across your India and US entities, with commissions settled automatically.",
+    pose: "point",
     route: "/finance",
+    target: '[data-tour="nav:/finance"]',
+  },
+  {
+    id: "compliance",
+    title: "Stay on the right side of the law",
+    description: "Deadlines, controls and an audit trail nobody can quietly edit. Drafts are always for a CA or CS to review.",
+    pose: "think",
+    route: "/compliance",
+    target: '[data-tour="nav:/compliance"]',
+  },
+  {
+    id: "search",
+    title: "Lost? Press ⌘K",
+    description: "Jump to any screen, company or action from the keyboard. It's the fastest way around.",
+    pose: "point",
+    target: '[data-tour="search"]',
+  },
+  {
+    id: "done",
+    title: "You're all set",
+    description: "That's the tour. I'll pop up when there's something worth knowing.",
+    pose: "cheer",
+    badge: "Done",
+    route: "/dashboard",
   },
 ];
 
-const inter = Inter({
+const body = Hanken_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
+  variable: "--font-body",
   display: "swap",
 });
 
@@ -65,6 +102,7 @@ const jetBrainsMono = JetBrains_Mono({
 const newsreader = Newsreader({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   variable: "--font-newsreader",
   display: "swap",
 });
@@ -87,6 +125,23 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+// Rive files are optional: each UI element upgrades from its static fallback as soon as its
+// .riv is added to /public. Listed on <body data-rive> so the client never requests a missing file.
+// Off unless RIVE_ENABLED=1: the current exports come from a free Rive workspace, which plays a
+// branded splash before each artboard. Flip the switch once they are re-exported from a paid plan.
+const RIVE_FILES: Record<string, string> = {
+  orbit: "mascot/orbit.riv",
+  loader: "rive/loader.riv",
+  success: "rive/success.riv",
+  empty: "rive/empty.riv",
+  "theme-toggle": "rive/theme-toggle.riv",
+  hero: "rive/hero.riv",
+};
+const AVAILABLE_RIVE = (process.env.RIVE_ENABLED === "1" ? Object.entries(RIVE_FILES) : [])
+  .filter(([, file]) => existsSync(path.join(process.cwd(), "public", file)))
+  .map(([name]) => name)
+  .join(" ");
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [startups, cookieStore] = await Promise.all([listStartups(), cookies()]);
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
@@ -97,16 +152,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${jetBrainsMono.variable} ${newsreader.variable}`}
+      className={`${body.variable} ${jetBrainsMono.variable} ${newsreader.variable}`}
     >
-      <body className="min-h-screen antialiased">
+      <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>
           <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
             {children}
           </TopNav>
           <GuidedTour
             appName="SutraLedger"
-            storageKey="sutraledger:tour-seen:v2"
+            storageKey="sutraledger:tour-seen:v3"
             steps={SUTRA_TOUR_STEPS}
           />
         </ThemeProvider>
