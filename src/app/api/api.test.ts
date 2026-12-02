@@ -40,7 +40,7 @@ describe("API routes end-to-end", () => {
     const sRes = await startupsGet();
     expect(sRes.status).toBe(200);
     const sJson = (await sRes.json()) as { firm: { name: string }; clients: { startup: { slug: string } }[] };
-    expect(sJson.firm.name).toContain("Synthetic");
+    expect(sJson.firm.name).toContain("Sample");
     expect(sJson.clients).toHaveLength(5);
   });
 

@@ -261,3 +261,16 @@ describe("file vault API", () => {
     expect(audit).toHaveLength(1);
   });
 });
+
+describe("sample share links", () => {
+  it("never resolve predictable sample tokens in production", async () => {
+    const { isGuessableShareToken } = await import("@/lib/queries");
+    const env = process.env as Record<string, string | undefined>;
+    const prev = env.NODE_ENV;
+    env.NODE_ENV = "production";
+    expect(isGuessableShareToken("demo-kaveri-agritech-investor")).toBe(true);
+    expect(isGuessableShareToken("Xk3n9QpZ0cJvR2mT8yL5wA7bF1dE4gH6")).toBe(false);
+    env.NODE_ENV = prev;
+    expect(isGuessableShareToken("demo-kaveri-agritech-investor")).toBe(false);
+  });
+});

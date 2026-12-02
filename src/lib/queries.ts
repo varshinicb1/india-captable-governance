@@ -152,7 +152,13 @@ export async function getLinks(startupId: string) {
   );
 }
 
+/** Sample-data links use predictable tokens; they must never open anything in production. */
+export function isGuessableShareToken(token: string): boolean {
+  return /^demo-/.test(token) && process.env.NODE_ENV === "production";
+}
+
 export async function getLinkByToken(token: string) {
+  if (!token || token.length > 128 || isGuessableShareToken(token)) return null;
   return withReadFailover(async (db) => {
     const [l] = await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.token, token)).limit(1);
     if (!l) return null;

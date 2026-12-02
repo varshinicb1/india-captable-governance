@@ -84,7 +84,7 @@ export interface PortalHubInitialData {
 }
 
 function cleanOrgName(raw?: string | null): string {
-  if (!raw || raw.includes("Synthetic") || raw.includes("Mehta & Kulkarni")) {
+  if (!raw || raw.includes("Synthetic") || raw.includes("(Sample)") || raw.includes("Mehta & Kulkarni")) {
     return "ML Dynamic Solutions Private Limited";
   }
   return raw;

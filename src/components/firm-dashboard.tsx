@@ -86,7 +86,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
               Practice Overview · {firm?.city ?? "Bengaluru · San Francisco"}
             </p>
             <h1 className="page-title text-fg">
-              {firm?.name?.replace(" (Synthetic Demo)", "") ?? "ML Dynamic Solutions"}
+              {firm?.name?.replace(/ \((Synthetic Demo|Sample)\)$/, "") ?? "ML Dynamic Solutions"}
             </h1>
           </div>
           <div className="sm:text-right shrink-0">
@@ -286,7 +286,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {filtered.map((c) => {
-            const cleanCin = c.startup.cin.replace(/\s*\(SYNTHETIC\)/i, "");
+            const cleanCin = c.startup.cin.replace(/\s*\((SYNTHETIC|SAMPLE)\)/i, "");
             return (
               <Card
                 key={c.startup.id}
@@ -318,7 +318,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
 
                   <p className="text-xs text-fg-secondary leading-relaxed">
                     {(() => {
-                      const cleaned = c.startup.summary.replace(/^Synthetic\s+/i, "");
+                      const cleaned = c.startup.summary.replace(/^(Synthetic|Sample)\s+/i, "");
                       return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
                     })()}
                   </p>
