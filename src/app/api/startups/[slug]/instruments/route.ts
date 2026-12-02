@@ -1,19 +1,20 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { getDb, schema } from "@/db";
-import { getStartupBySlug } from "@/lib/queries";
 import { instrumentInputSchema } from "@/lib/validation";
 import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { creationEvent, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const startup = await getStartupBySlug(slug);
-    if (!startup) return NextResponse.json({ error: "Startup not found" }, { status: 404 });
+    const g = await requirePermission(req, "captable:write", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
 
     const body = await req.json();
     const parsed = instrumentInputSchema.safeParse(body);
@@ -66,8 +67,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     await recordEvents(db, [creationEvent(created!, "manual", { fallbackDate: `${startup.incorporationYear}-04-01` })]);
     if (d.kind !== "esop_pool") await upsertStakeholders(db, startup.id, [{ name: d.holder, holderType: d.holderType }]);
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
 
     await appendAuditEntry({
       startupId: startup.id,
@@ -92,9 +92,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       { status: 201 },
     );
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to create instrument" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to create instrument");
   }
 }

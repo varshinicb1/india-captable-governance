@@ -1,13 +1,16 @@
-import { listAuditEntries, verifyAuditChain } from "@/lib/security/audit-chain";
+import { verifyAuditChain } from "@/lib/security/audit-chain";
+import { listVisibleAuditEntries } from "@/lib/access/audit-scope";
+import { requirePageSession } from "@/lib/access/server";
 import { listStartups } from "@/lib/queries";
 import { AuditLedgerView } from "@/components/audit-ledger-view";
 
 export const dynamic = "force-dynamic";
 
 export default async function AuditPage() {
+  const ctx = await requirePageSession("/audit");
   const [verification, entries, startups] = await Promise.all([
     verifyAuditChain(),
-    listAuditEntries(120),
+    listVisibleAuditEntries(ctx.user, ctx.memberships, 120),
     listStartups(),
   ]);
   const byId = new Map(startups.map((s) => [s.id, { name: s.name, slug: s.slug }]));

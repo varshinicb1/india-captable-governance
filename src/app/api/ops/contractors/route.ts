@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import { createContractor, listContractors, payContractorMilestone } from "@/lib/ops/extended-store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
@@ -7,12 +9,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const companyId = new URL(req.url).searchParams.get("company");
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const contractors = await listContractors(companyId);
     return NextResponse.json({ contractors }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load contractors" },
+      { error: (logger.error("Failed to load contractors", { error: err instanceof Error ? err.message : String(err) }), "Failed to load contractors") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -25,13 +29,15 @@ export async function POST(req: Request) {
   }
   try {
     const body = (await req.json()) as Record<string, unknown>;
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    if (!g.ok) return g.response;
     const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim() : "";
     if (fullName.length < 2 || !email.includes("@")) {
       return NextResponse.json({ error: "Contractor name and valid email required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
     const contractor = await createContractor({
-      companyId: typeof body.companyId === "string" ? body.companyId : undefined,
+      companyId: g.ctx.companyId,
       fullName,
       email,
       roleScope: typeof body.roleScope === "string" ? body.roleScope : "Independent Consultant",
@@ -44,7 +50,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ contractor, contractors }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to add contractor" },
+      { error: (logger.error("Failed to add contractor", { error: err instanceof Error ? err.message : String(err) }), "Failed to add contractor") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -61,12 +67,14 @@ export async function PATCH(req: Request) {
     if (!contractorId) {
       return NextResponse.json({ error: "Missing contractorId." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
+    const g = await requireOpsRecordAccess(req, "write", "ops_contractors", contractorId);
+    if (!g.ok) return g.response;
     const financeTx = await payContractorMilestone(contractorId);
     if (!financeTx) {
       return NextResponse.json({ error: "Contractor not found." }, { status: 404, headers: BILLING_NO_STORE_HEADERS });
     }
     await appendAuditEntry({
-      actor: "Vendor Payout Operator",
+      actor: g.ctx.actor,
       action: "CONTRACTOR_PAYOUT_POSTED",
       resourceType: "ops_contractor",
       resourceId: contractorId,
@@ -77,7 +85,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true, financeTx }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to pay contractor" },
+      { error: (logger.error("Failed to pay contractor", { error: err instanceof Error ? err.message : String(err) }), "Failed to pay contractor") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

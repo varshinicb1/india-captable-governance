@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies, listHrEmployees, listOpsDocuments } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead, listHrEmployees, listOpsDocuments } from "@/lib/ops/store";
 import { DocumentStudio } from "@/components/ops/document-studio";
 
 export const dynamic = "force-dynamic";
@@ -17,11 +18,13 @@ export default async function StudioPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/studio");
+  const companyId = access.companyId;
   const [letterhead, companies, documents, employees] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listOpsDocuments(company),
-    listHrEmployees(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listOpsDocuments(companyId),
+    listHrEmployees(companyId),
   ]);
 
   return (

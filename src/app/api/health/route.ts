@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { count } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { activeProvider } from "@/lib/ai";
@@ -15,7 +16,7 @@ export async function GET() {
     });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Database unavailable" },
+      { ok: false, error: (logger.error("Database unavailable", { error: err instanceof Error ? err.message : String(err) }), "Database unavailable") },
       { status: 500 },
     );
   }

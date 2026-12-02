@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { cookies } from "next/headers";
 import { Hanken_Grotesk, JetBrains_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
 import { GuidedTour, type TourStep } from "@/components/brand/GuidedTour";
 import { listStartups } from "@/lib/queries";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
+import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
 
 const SUTRA_TOUR_STEPS: TourStep[] = [
   {
@@ -143,10 +142,12 @@ const AVAILABLE_RIVE = (process.env.RIVE_ENABLED === "1" ? Object.entries(RIVE_F
   .join(" ");
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [startups, cookieStore] = await Promise.all([listStartups(), cookies()]);
+  // Navigation only lists companies the signed-in user can open; signed-out visitors see none.
+  const access = await getPageSession().catch(() => null);
+  const visibleIds = access ? await listAccessibleStartupIds(access.user.id) : new Set<string>();
+  const startups = access ? (await listStartups()).filter((s) => visibleIds.has(s.id)) : [];
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
-  const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const initialAuthenticated = Boolean(verifySessionToken(sessionToken));
+  const initialAuthenticated = Boolean(access);
 
   return (
     <html

@@ -1,10 +1,7 @@
+import { requirePageOpsAccess } from "@/lib/access/server";
 import { Suspense } from "react";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
 import {
   getLetterhead,
-  listCompanies,
   listFinanceTransactions,
   listHrEmployees,
   listOpsDocuments,
@@ -24,13 +21,9 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ company?: string }>;
 }) {
-  const cookieStore = await cookies();
-  const session = verifySessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
-    redirect("/auth?next=/dashboard");
-  }
-
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/dashboard");
+  const companyId = access.companyId;
   const [
     activeCompany,
     companies,
@@ -42,15 +35,15 @@ export default async function DashboardPage({
     meetings,
     deadlines,
   ] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listHrEmployees(company),
-    listOpsDocuments(company),
-    listFinanceTransactions(company),
-    listInvoices(company),
-    listContractors(company),
-    listBoardMeetings(company),
-    listComplianceDeadlines(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listHrEmployees(companyId),
+    listOpsDocuments(companyId),
+    listFinanceTransactions(companyId),
+    listInvoices(companyId),
+    listContractors(companyId),
+    listBoardMeetings(companyId),
+    listComplianceDeadlines(companyId),
   ]);
 
   const monthlyPayroll = Math.round(employees.reduce((s, e) => s + e.annualCtcInr, 0) / 12);
@@ -73,7 +66,7 @@ export default async function DashboardPage({
     <Suspense fallback={<div className="p-8 text-xs text-zinc-500">Loading workspace…</div>}>
       <ExecutiveDashboard
         key={activeCompany.id}
-        userName={session.name}
+        userName={access.ctx.name}
         activeCompany={activeCompany}
         companies={companies}
         netProfit={netProfit}

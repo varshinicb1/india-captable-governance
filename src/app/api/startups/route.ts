@@ -4,18 +4,20 @@ import { getDb, schema } from "@/db";
 import { getFirmOverview } from "@/lib/queries";
 import { createStartupSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { listAccessibleStartupIds, pickActiveFirmId } from "@/lib/access/accounts";
+import { requirePermission, requireSession } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const data = await getFirmOverview();
+    const g = await requireSession(req);
+    if (!g.ok) return g.response;
+    const startupIds = await listAccessibleStartupIds(g.ctx.user.id);
+    const data = await getFirmOverview({ startupIds, firmId: pickActiveFirmId(g.ctx.user, g.ctx.memberships) });
     return NextResponse.json(data);
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load startups" },
-      { status: 500 },
-    );
+    return serverError(err, "Load companies");
   }
 }
 
@@ -33,6 +35,8 @@ function slugify(name: string) {
 /** Adds a client company so a CA/CS firm can onboard it straight from an imported cap table. */
 export async function POST(req: Request) {
   try {
+    const g = await requirePermission(req, "company:create");
+    if (!g.ok) return g.response;
     const parsed = createStartupSchema.safeParse(await req.json());
     if (!parsed.success) {
       const first = parsed.error.issues[0];
@@ -40,8 +44,8 @@ export async function POST(req: Request) {
     }
     const d = parsed.data;
     const db = await getDb();
-    const [firm] = await db.select().from(schema.firms).limit(1);
-    if (!firm) return NextResponse.json({ error: "No firm workspace exists yet" }, { status: 409 });
+    const [firm] = await db.select().from(schema.firms).where(eq(schema.firms.id, g.ctx.firmId!)).limit(1);
+    if (!firm) return NextResponse.json({ error: "No organisation selected." }, { status: 409 });
 
     const base = slugify(d.name);
     let slug = base;
@@ -72,8 +76,7 @@ export async function POST(req: Request) {
       })
       .returning();
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
     await appendAuditEntry({
       startupId: created!.id,
       startupSlug: created!.slug,
@@ -89,6 +92,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ startup: created }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to add company" }, { status: 500 });
+    return serverError(err, "Add company");
   }
 }

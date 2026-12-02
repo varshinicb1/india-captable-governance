@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
-import { getStartupBySlug } from "@/lib/queries";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 const erasureSchema = z.object({
@@ -26,8 +26,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid erasure request", details: parsed.error.flatten().fieldErrors }, { status: 400 });
     }
 
-    const startup = await getStartupBySlug(parsed.data.startupSlug);
-    if (!startup) return NextResponse.json({ error: "Startup not found" }, { status: 404 });
+    const g = await requirePermission(req, "compliance:manage", { startupSlug: parsed.data.startupSlug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
 
     const db = await getDb();
     const links = await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.startupId, startup.id));
@@ -46,8 +47,7 @@ export async function POST(req: Request) {
         .where(and(eq(schema.shareLinks.id, link.id), eq(schema.shareLinks.startupId, startup.id)));
     }
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-compliance-officer";
+    const actor = g.ctx.actor;
 
     const audit = await appendAuditEntry({
       startupId: startup.id,
@@ -82,9 +82,6 @@ export async function POST(req: Request) {
       note: "Synthetic demo simulation only. Statutory share registers under Companies Act 2013 carry separate retention duties — consult qualified CS/legal counsel.",
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Erasure simulation failed" },
-      { status: 500 },
-    );
+    return serverError(err, "Erasure");
   }
 }

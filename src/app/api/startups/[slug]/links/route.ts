@@ -1,17 +1,19 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { getDb, schema } from "@/db";
-import { getStartupBySlug, linkState, ROLE_META } from "@/lib/queries";
+import { linkState, ROLE_META } from "@/lib/queries";
 import { createLinkSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const startup = await getStartupBySlug(slug);
-    if (!startup) return NextResponse.json({ error: "Startup not found" }, { status: 404 });
+    const g = await requirePermission(req, "links:manage", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
 
     const body = await req.json();
     const parsed = createLinkSchema.safeParse(body);
@@ -44,8 +46,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       })
       .returning();
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
 
     await appendAuditEntry({
       startupId: startup.id,
@@ -68,9 +69,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
 
     return NextResponse.json({ link: { ...created!, state: linkState(created!) } }, { status: 201 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to create share link" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to create share link");
   }
 }

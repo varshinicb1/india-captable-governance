@@ -39,9 +39,11 @@ export async function getCompanyFilings(startup: StartupRow, today?: string): Pr
 }
 
 /** The firm-wide queue: every client's packs, most urgent first. */
-export async function getFirmFilingQueue(today?: string): Promise<CompanyFilings[]> {
+export async function getFirmFilingQueue(today?: string, startupIds?: Set<string>): Promise<CompanyFilings[]> {
   const db = await getDb();
-  const startups = await db.select().from(schema.startups).orderBy(asc(schema.startups.name));
+  const startups = (await db.select().from(schema.startups).orderBy(asc(schema.startups.name))).filter(
+    (s) => !startupIds || startupIds.has(s.id),
+  );
   const out: CompanyFilings[] = [];
   for (const s of startups) out.push(await getCompanyFilings(s, today));
   return out;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { checkDbHealth } from "@/db";
 import { activeProvider } from "@/lib/ai";
 import { getEncryptionPosture } from "@/lib/security/crypto";
@@ -30,7 +31,7 @@ export async function GET() {
       {
         ok: false,
         status: "not_ready",
-        error: err instanceof Error ? err.message : "Readiness check failed",
+        error: (logger.error("Readiness check failed", { error: err instanceof Error ? err.message : String(err) }), "Readiness check failed"),
         circuits: listCircuitSnapshots(),
       },
       { status: 503 },

@@ -226,3 +226,20 @@ export async function retireSandboxAccount(email: string): Promise<void> {
     })
     .where(eq(schema.workspaceUsers.id, u.id));
 }
+
+/** Data scope for portfolio-wide views: companies the user can read and the members of their organisations. */
+export async function getDataScope(userId: string, perm: Permission = "company:read") {
+  const startupIds = await listAccessibleStartupIds(userId, perm);
+  const memberships = await getUserMemberships(userId);
+  const firmIds = memberships.orgs.map((o) => o.firmId);
+  const userIds = new Set<string>([userId]);
+  if (firmIds.length > 0) {
+    const db = await getDb();
+    const rows = await db
+      .select({ userId: schema.orgMemberships.userId })
+      .from(schema.orgMemberships)
+      .where(inArray(schema.orgMemberships.firmId, firmIds));
+    for (const r of rows) userIds.add(r.userId);
+  }
+  return { startupIds, userIds, firmIds };
+}

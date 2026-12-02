@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { getLinkByToken, linkState, ROLE_META, type DataRoomRole } from "@/lib/queries";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ token: string }> }) {
@@ -25,7 +26,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load share link" },
+      { error: (logger.error("Failed to load share link", { error: err instanceof Error ? err.message : String(err) }), "Failed to load share link") },
       { status: 500 },
     );
   }

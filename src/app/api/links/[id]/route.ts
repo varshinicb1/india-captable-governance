@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { linkState } from "@/lib/queries";
 import { patchLinkSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -23,8 +24,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const [existing] = await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.id, id)).limit(1);
     if (!existing) return NextResponse.json({ error: "Share link not found" }, { status: 404 });
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const g = await requirePermission(req, "links:manage", { startupId: existing.startupId });
+    if (!g.ok) return g.response;
+
+    const actor = g.ctx.actor;
 
     if (parsed.data.action === "revoke") {
       const [updated] = await db
@@ -77,10 +80,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
     return NextResponse.json({ link: { ...updated!, state: linkState(updated!) } });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to update share link" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to update share link");
   }
 }
 
@@ -88,11 +88,14 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   try {
     const { id } = await ctx.params;
     const db = await getDb();
+    const [target] = await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.id, id)).limit(1);
+    if (!target) return NextResponse.json({ error: "Share link not found" }, { status: 404 });
+    const g = await requirePermission(req, "links:manage", { startupId: target.startupId });
+    if (!g.ok) return g.response;
     const [deleted] = await db.delete(schema.shareLinks).where(eq(schema.shareLinks.id, id)).returning();
     if (!deleted) return NextResponse.json({ error: "Share link not found" }, { status: 404 });
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
     await appendAuditEntry({
       startupId: deleted.startupId,
       actor,
@@ -107,9 +110,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
 
     return NextResponse.json({ deletedId: deleted.id });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to delete share link" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to delete share link");
   }
 }

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   createFinanceTransaction,
@@ -31,7 +33,14 @@ export async function POST(req: Request) {
       payload?: Record<string, string>;
     };
     const workflow = body.workflow?.trim();
-    const company = await getLetterhead(body.companyId);
+    const g = await requireOpsAccess(req, "write", body.companyId ?? null);
+    if (!g.ok) return g.response;
+    if (workflow === "intercompany_ip_shield") {
+      // This workflow also books an invoice on the India subsidiary, so the caller needs access to it too.
+      const sub = await requireOpsAccess(req, "write", "mldynamic");
+      if (!sub.ok) return sub.response;
+    }
+    const company = await getLetterhead(g.ctx.companyId);
     const isUs = company.jurisdiction === "US";
     const steps: Array<{ label: string; detail: string; href?: string }> = [];
 
@@ -133,7 +142,7 @@ export async function POST(req: Request) {
       }
 
       await appendAuditEntry({
-        actor: "New-Hire Autopilot",
+        actor: `${g.ctx.actor} via New-Hire Autopilot`,
         action: "AUTOMATION_NEW_HIRE_EXECUTED",
         resourceType: "automation",
         resourceId: emp.id,
@@ -187,7 +196,7 @@ export async function POST(req: Request) {
       });
 
       await appendAuditEntry({
-        actor: "Transfer Pricing Autopilot",
+        actor: g.ctx.actor,
         action: "AUTOMATION_INTERCOMPANY_EXECUTED",
         resourceType: "automation",
         resourceId: inv.id,
@@ -273,7 +282,7 @@ Generated & hash-chained by SutraLedger Autonomous Close Engine.`,
       });
 
       await appendAuditEntry({
-        actor: "Month-End Close Engine",
+        actor: `${g.ctx.actor} via Month-End Close Engine`,
         action: "AUTOMATION_MONTH_END_CLOSE",
         resourceType: "automation",
         resourceId: cfoDoc.id,
@@ -329,7 +338,7 @@ Generated & hash-chained by SutraLedger Autonomous Close Engine.`,
       });
 
       await appendAuditEntry({
-        actor: "Diligence Auto-Fixer",
+        actor: `${g.ctx.actor} via Diligence Auto-Fixer`,
         action: "AUTOMATION_DILIGENCE_AUTOFIX",
         resourceType: "automation",
         resourceId: policyDoc.id,
@@ -346,7 +355,7 @@ Generated & hash-chained by SutraLedger Autonomous Close Engine.`,
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Automation execution failed." },
+      { error: (logger.error("Automation execution failed.", { error: err instanceof Error ? err.message : String(err) }), "Automation execution failed.") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

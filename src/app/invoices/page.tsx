@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead} from "@/lib/ops/store";
 import { listInvoices } from "@/lib/ops/extended-store";
 import { InvoicesStudio } from "@/components/ops/invoices-studio";
 
@@ -18,10 +19,12 @@ export default async function InvoicesPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/invoices");
+  const companyId = access.companyId;
   const [activeCompany, companies, invoices] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listInvoices(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listInvoices(companyId),
   ]);
 
   return (

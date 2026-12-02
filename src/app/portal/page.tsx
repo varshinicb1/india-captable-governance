@@ -1,9 +1,8 @@
-import { getPortalHubData } from "@/lib/queries";
-import { PortalHub } from "@/components/portal-hub";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalPage() {
-  const data = await getPortalHubData();
-  return <PortalHub initial={data} />;
+/** The old portal page is now Account settings. */
+export default function PortalPage() {
+  redirect("/account");
 }

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies, listFinanceTransactions } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead, listFinanceTransactions } from "@/lib/ops/store";
 import { FinanceLedger, type FinanceSummary } from "@/components/ops/finance-ledger";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +18,12 @@ export default async function FinancePage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/finance");
+  const companyId = access.companyId;
   const [activeCompany, companies, transactions] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listFinanceTransactions(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listFinanceTransactions(companyId),
   ]);
 
   const totalPayIn = transactions.filter((t) => t.txType === "pay_in").reduce((s, t) => s + t.amountInr, 0);
