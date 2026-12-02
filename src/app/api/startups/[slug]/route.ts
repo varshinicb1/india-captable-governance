@@ -3,6 +3,7 @@ import {
   getDocuments,
   getDrafts,
   getInstruments,
+  getLedgerData,
   getLinks,
   getStartupBySlug,
   linkState,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/queries";
 import { buildCapTable } from "@/lib/domain/captable";
 import { activeProvider } from "@/lib/ai";
+import { getCompanyFilings } from "@/lib/filings/queue";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -17,6 +19,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     const startup = await getStartupBySlug(slug);
     if (!startup) return NextResponse.json({ error: "Startup not found" }, { status: 404 });
 
+    const ledger = await getLedgerData(startup);
+    const filings = await getCompanyFilings(startup);
     const [instrumentRows, draftRows, documentRows, linkRows] = await Promise.all([
       getInstruments(startup.id),
       getDrafts(startup.id),
@@ -35,6 +39,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
       documents: documentRows,
       shareLinks: linkRows.map((l) => ({ ...l, state: linkState(l, now) })),
       aiProvider: activeProvider(),
+      events: ledger.events,
+      stakeholders: ledger.stakeholders,
+      filings: filings.packs,
     });
   } catch (err) {
     return NextResponse.json(
