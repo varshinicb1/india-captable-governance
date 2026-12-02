@@ -4,7 +4,9 @@ import * as React from "react";
 import { useRive } from "@rive-app/react-canvas";
 import "./rive-runtime";
 import { Check, Moon, Sun } from "lucide-react";
+import type { AnimationItem } from "lottie-web";
 import { OrbitMascot, type OrbitPose } from "./OrbitMascot";
+import { LottieArt } from "./LottieArt";
 
 /** Rive files the UI knows about. Each is optional; see RIVE_FILES in layout.tsx. */
 export type RiveName = "orbit" | "loader" | "success" | "empty" | "theme-toggle" | "hero";
@@ -33,10 +35,12 @@ interface RiveAssetProps {
   name: RiveName;
   artboard: string;
   stateMachine: string;
-  width: number;
-  height: number;
+  width: number | string;
+  height: number | string;
   /** Rendered until (or instead of) the Rive file. Should match the size to avoid layout shift. */
   fallback: React.ReactNode;
+  /** The free Lottie version, used when Rive is off (the default). Falls back to `fallback`. */
+  lottie?: React.ReactNode;
   boolInput?: { name: string; value: boolean };
   numberInput?: { name: string; value: number };
   /** Change this value to fire the named trigger. */
@@ -55,7 +59,7 @@ function RiveCanvas({
   numberInput,
   trigger,
   onError,
-}: Omit<RiveAssetProps, "fallback" | "className" | "ariaLabel"> & { onError: () => void }) {
+}: Omit<RiveAssetProps, "fallback" | "lottie" | "className" | "ariaLabel"> & { onError: () => void }) {
   const { rive, RiveComponent } = useRive({
     src: RIVE_SRC[name],
     artboard,
@@ -87,13 +91,14 @@ function RiveCanvas({
 }
 
 /**
- * A Rive animation with a static fallback of the same size. The fallback shows while the
- * file is missing, loading fails, or the runtime is unavailable, so nothing shifts or breaks.
+ * An animated UI element. Rive plays only when RIVE_ENABLED=1 (the free Rive plan adds a splash);
+ * otherwise the Lottie version plays, and the static fallback covers loading and failures, so
+ * nothing shifts or breaks.
  */
 export function RiveAsset(props: RiveAssetProps) {
   const available = useRiveAvailable(props.name);
   const [failed, setFailed] = React.useState(false);
-  const { fallback, className = "", ariaLabel, width, height } = props;
+  const { fallback, lottie, className = "", ariaLabel, width, height } = props;
   return (
     <div
       className={`inline-flex items-center justify-center shrink-0 ${className}`}
@@ -102,7 +107,7 @@ export function RiveAsset(props: RiveAssetProps) {
       aria-label={ariaLabel}
       aria-hidden={ariaLabel ? undefined : true}
     >
-      {available && !failed ? <RiveCanvas {...props} onError={() => setFailed(true)} /> : fallback}
+      {available && !failed ? <RiveCanvas {...props} onError={() => setFailed(true)} /> : (lottie ?? fallback)}
     </div>
   );
 }
@@ -116,6 +121,12 @@ const EMPTY_ARTBOARD: Record<EmptyKind, string> = {
   ledger: "EmptyLedger",
   search: "EmptySearch",
 };
+const EMPTY_LOTTIE = {
+  documents: "empty-documents",
+  people: "empty-people",
+  ledger: "empty-ledger",
+  search: "empty-search",
+} as const;
 const EMPTY_POSE: Record<EmptyKind, OrbitPose> = {
   documents: "think",
   people: "wave",
@@ -148,6 +159,7 @@ export function EmptyState({
         width={w}
         height={h}
         fallback={<OrbitMascot pose={EMPTY_POSE[kind]} size={compact ? 84 : 112} />}
+        lottie={<LottieArt name={EMPTY_LOTTIE[kind]} width={w} height={h} />}
       />
       <div className="space-y-1 max-w-sm px-4">
         <p className="text-[15px] font-medium text-fg">{title}</p>
@@ -169,6 +181,7 @@ export function PageLoader({ label = "Loading your workspace…" }: { label?: st
         width={120}
         height={120}
         fallback={<OrbitMascot pose="think" size={104} />}
+        lottie={<LottieArt name="loader" width={120} height={120} stillFrame={84} />}
       />
       <p className="text-sm text-fg-muted">{label}</p>
     </div>
@@ -178,6 +191,14 @@ export function PageLoader({ label = "Loading your workspace…" }: { label?: st
 /** Success mark used as the toast icon: Rive check burst, or a drawn CSS check. */
 export function SuccessMark({ size = 20 }: { size?: number }) {
   const [key] = React.useState(() => Date.now());
+  const check = (
+    <span
+      className="success-pop inline-flex items-center justify-center rounded-full bg-accent text-on-accent"
+      style={{ width: size, height: size }}
+    >
+      <Check className="h-[60%] w-[60%]" strokeWidth={3} />
+    </span>
+  );
   return (
     <RiveAsset
       name="success"
@@ -186,20 +207,47 @@ export function SuccessMark({ size = 20 }: { size?: number }) {
       width={size}
       height={size}
       trigger={{ name: "fire", key }}
-      fallback={
-        <span
-          className="success-pop inline-flex items-center justify-center rounded-full bg-accent text-on-accent"
-          style={{ width: size, height: size }}
-        >
-          <Check className="h-[60%] w-[60%]" strokeWidth={3} />
+      fallback={check}
+      lottie={
+        // The artboard pads the 76px disc to 160px; draw it larger so the disc fills the slot.
+        <span className="inline-flex items-center justify-center" style={{ width: size, height: size }}>
+          <LottieArt name="success" width={size * 2.1} height={size * 2.1} loop={false} stillFrame={41} fallback={check} />
         </span>
       }
     />
   );
 }
 
-/** Light/dark switch: Rive sun-to-moon morph, or icon swap. */
+/** Lottie icon: frame 0 is the moon (shown in light mode), frame 15 the sun (dark mode). */
+function LottieThemeIcon({ dark, fallback }: { dark: boolean; fallback: React.ReactNode }) {
+  const anim = React.useRef<AnimationItem | null>(null);
+  const shown = React.useRef(dark);
+  React.useEffect(() => {
+    const a = anim.current;
+    if (!a || shown.current === dark) return;
+    shown.current = dark;
+    a.playSegments(dark ? [0, 15] : [15, 0], true);
+  }, [dark]);
+  return (
+    <LottieArt
+      name="theme-toggle"
+      width={16}
+      height={16}
+      loop={false}
+      autoplay={false}
+      fallback={fallback}
+      onReady={(a) => {
+        anim.current = a;
+        shown.current = dark;
+        a.goToAndStop(dark ? 15 : 0, true);
+      }}
+    />
+  );
+}
+
+/** Light/dark switch: sun-to-moon morph, or icon swap. */
 export function ThemeToggleArt({ dark }: { dark: boolean }) {
+  const icon = dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />;
   return (
     <RiveAsset
       name="theme-toggle"
@@ -208,7 +256,8 @@ export function ThemeToggleArt({ dark }: { dark: boolean }) {
       width={16}
       height={16}
       boolInput={{ name: "dark", value: dark }}
-      fallback={dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      fallback={icon}
+      lottie={<LottieThemeIcon dark={dark} fallback={icon} />}
     />
   );
 }

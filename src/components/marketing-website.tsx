@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { RiveAsset } from "@/components/brand/RiveAsset";
+import { LottieArt } from "@/components/brand/LottieArt";
 import { OrbitMascot } from "@/components/brand/OrbitMascot";
 import Link from "next/link";
 import {
@@ -167,7 +168,7 @@ export function MarketingWebsite() {
       {/* Architectural Hero + Interactive Live Product Workbench */}
       <section className="bg-[#f6f4ef] border-b border-stone-200/80">
         <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-14 pb-20 sm:pt-20 sm:pb-24">
-          <div className="grid items-center gap-10 lg:grid-cols-[1fr_380px]">
+          <div className="grid items-center gap-10 lg:grid-cols-[1fr_460px]">
           <div className="max-w-3xl space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-medium text-stone-700">
               <span className="h-1.5 w-1.5 rounded-full bg-[#3a49c0]" />
@@ -221,16 +222,26 @@ export function MarketingWebsite() {
             </div>
           </div>
 
-          {/* Orbit greets visitors; upgrades to the Rive hero scene when public/rive/hero.riv ships */}
-          <div className="hidden lg:flex justify-center">
+          {/* Animated product scene: the dashboard assembles, a document is signed and stamped, Orbit waves.
+              Fills the column on desktop and sits under the call to action on phones. */}
+          <div className="mx-auto aspect-[5/3] w-full max-w-[460px]">
             <RiveAsset
               name="hero"
               artboard="Hero"
               stateMachine="Hero"
-              width={380}
-              height={380}
-              fallback={<OrbitMascot pose="wave" size={320} />}
-              ariaLabel="Orbit, the SutraLedger guide, waving hello"
+              width="100%"
+              height="100%"
+              fallback={<OrbitMascot pose="wave" size={160} />}
+              lottie={
+                <LottieArt
+                  name="hero"
+                  width="100%"
+                  height="100%"
+                  stillFrame={300}
+                  fallback={<OrbitMascot pose="wave" size={160} />}
+                />
+              }
+              ariaLabel="SutraLedger dashboard assembling while Orbit, the guide, waves hello"
             />
           </div>
           </div>
