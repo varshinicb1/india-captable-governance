@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { Ban, Check, Copy, ExternalLink, FolderLock, Link2, RefreshCw, Shield, Trash2 } from "lucide-react";
 import { ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import type { DocumentRow, ShareLinkRow, StartupRow } from "@/lib/queries";
-import { Badge, Button, Card, Field, Input, NoticeBanner, Select } from "@/components/ui/primitives";
+import { Badge, Button, Card, Field, Input, Select } from "@/components/ui/primitives";
+import { FileVault } from "./file-vault";
 
 export type ShareLinkWithState = ShareLinkRow & { state: LinkState };
 
@@ -53,13 +54,13 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
         }),
       });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Failed to create link");
+      if (!res.ok) throw new Error(json.error ?? "Could not create the link.");
       setRecipientLabel("");
       setWatermark("");
       await onRefresh();
-      toast.success("Watermarked data-room link created and recorded in SHA-256 audit chain.");
+      toast.success("Share link created and added to the audit log.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create link");
+      toast.error(err instanceof Error ? err.message : "Could not create the link.");
     } finally {
       setCreating(false);
     }
@@ -73,9 +74,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action, extendDays: 7 }),
       });
-      if (!res.ok) throw new Error("Failed to update link");
+      if (!res.ok) throw new Error("Could not update the link.");
       await onRefresh();
-      toast.success(action === "revoke" ? "Link revoked immediately." : "Link re-enabled for +7 days.");
+      toast.success(action === "revoke" ? "Link revoked." : "Link extended by 7 days.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
     } finally {
@@ -87,7 +88,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
     setBusyId(id);
     try {
       const res = await fetch(`/api/links/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete link");
+      if (!res.ok) throw new Error("Could not delete the link.");
       await onRefresh();
       toast.success("Share link deleted.");
     } catch (err) {
@@ -101,7 +102,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
     const url = `${window.location.origin}/share/${token}`;
     await navigator.clipboard.writeText(url);
     setCopiedToken(token);
-    toast.success("Watermarked share URL copied to clipboard.");
+    toast.success("Share link copied.");
     setTimeout(() => setCopiedToken(null), 1800);
   };
 
@@ -109,45 +110,43 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
 
   return (
     <div className="space-y-6">
-      <NoticeBanner tone="blue" title="Data-Room Sharing Simulator — Mock Expiring Links & Watermarks">
-        Simulates role-based diligence access (Founder, CA/CS, Investor, Auditor), expiring links, instant revocation, and dynamic recipient watermarks using synthetic metadata. No external binary files are hosted.
-      </NoticeBanner>
+      <FileVault slug={startup.slug} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <Card className="lg:col-span-5 p-6 space-y-4">
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
               <Link2 className="h-4 w-4 text-accent" />
-              Issue Share Link
+              Share the data room
             </h2>
             <p className="text-xs text-fg-muted mt-0.5">
-              Assign a role, expiry window, and watermark overlay to test live recipient gates.
+              Choose who it is for, what they can see, and when access ends. Every page they open carries a watermark with their name.
             </p>
           </div>
 
           <form onSubmit={handleCreate} className="space-y-3.5">
-            <Field label="Recipient Label">
+            <Field label="Recipient">
               <Input
                 required
                 value={recipientLabel}
                 onChange={(e) => setRecipientLabel(e.target.value)}
-                placeholder="e.g. Series A Legal Diligence Counsel (synthetic)"
+                placeholder="e.g. Series A legal counsel"
               />
             </Field>
 
-            <Field label="Role-Based Access Level" hint={ROLE_META[role].permissions}>
+            <Field label="Access level" hint={ROLE_META[role].permissions}>
               <Select value={role} onChange={(e) => setRole(e.target.value as DataRoomRole)}>
-                <option value="founder">Founder — Full room &amp; link controls</option>
-                <option value="ca_cs">CA / CS — Secretarial registers &amp; compliance pack</option>
-                <option value="investor">Investor — Watermarked read-only diligence</option>
-                <option value="auditor">Auditor — Read-only statutory audit view</option>
+                <option value="founder">Founder: full data room</option>
+                <option value="ca_cs">CA / CS: registers and compliance pack</option>
+                <option value="investor">Investor: read-only diligence</option>
+                <option value="auditor">Auditor: read-only audit view</option>
               </Select>
             </Field>
 
             <div className="grid grid-cols-2 gap-4">
               <Field label="Scope">
                 <Select value={documentId} onChange={(e) => setDocumentId(e.target.value)}>
-                  <option value="all">Entire Data Room ({documents.length} items)</option>
+                  <option value="all">Entire data room</option>
                   {documents.map((doc) => (
                     <option key={doc.id} value={doc.id}>
                       {doc.name}
@@ -155,17 +154,17 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                   ))}
                 </Select>
               </Field>
-              <Field label="Expires In">
+              <Field label="Expires in">
                 <Select value={expiresInDays} onChange={(e) => setExpiresInDays(e.target.value)}>
-                  <option value="1">24 Hours</option>
-                  <option value="7">7 Days</option>
-                  <option value="14">14 Days</option>
-                  <option value="30">30 Days</option>
+                  <option value="1">24 hours</option>
+                  <option value="7">7 days</option>
+                  <option value="14">14 days</option>
+                  <option value="30">30 days</option>
                 </Select>
               </Field>
             </div>
 
-            <Field label="Watermark Text (Optional)">
+            <Field label="Watermark text (optional)">
               <Input
                 value={watermark}
                 onChange={(e) => setWatermark(e.target.value)}
@@ -174,7 +173,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
             </Field>
 
             <Button type="submit" disabled={creating} className="w-full">
-              {creating ? "Creating Link…" : "Create Watermarked Link"}
+              {creating ? "Creating link…" : "Create share link"}
             </Button>
           </form>
         </Card>
@@ -183,7 +182,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           <div className="px-6 py-4 border-b border-line flex items-center justify-between">
             <h4 className="text-sm font-semibold tracking-tight flex items-center gap-2">
               <FolderLock className="h-4 w-4 text-accent" />
-              Diligence Data-Room Index
+              Data room index
             </h4>
             <Badge tone="neutral">{documents.length} items</Badge>
           </div>
@@ -209,9 +208,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           <div>
             <h4 className="text-sm font-semibold tracking-tight flex items-center gap-2">
               <Shield className="h-4 w-4 text-accent" />
-              Share Links, Watermarks &amp; Revocation Control
+              Share links
             </h4>
-            <p className="text-xs text-fg-muted">Preview any link to test the watermarked viewer and expired/revoked gates.</p>
+            <p className="text-xs text-fg-muted">Preview what a recipient sees, extend access, or revoke it at any time.</p>
           </div>
           <div className="flex gap-1.5">
             {(["all", "active", "expired", "revoked"] as const).map((st) => (
@@ -237,7 +236,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           ) : (
             visibleLinks.map((l) => {
               const roleMeta = ROLE_META[l.role as DataRoomRole] ?? ROLE_META.investor;
-              const docName = l.documentId ? docsById.get(l.documentId)?.name ?? "Single document" : "Full Data Room";
+              const docName = l.documentId ? docsById.get(l.documentId)?.name ?? "Single document" : "Entire data room";
               return (
                 <div key={l.id} className="px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
