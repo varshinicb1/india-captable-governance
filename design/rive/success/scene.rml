@@ -1,0 +1,130 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="2:7" styleId="2:5" width="160" height="160" name="Success" id="2:2">
+        <LayoutComponentStyle name="Artboard Style" id="2:5"/>
+
+        <StateMachine name="Success" id="2:7">
+            <StateMachineTrigger name="fire" id="2:9"/>
+            <StateMachineLayer name="Main" id="2:8">
+                <AnyState x="0" y="-160"/>
+                <ExitState x="600" y="-160"/>
+                <EntryState x="0" y="0"><StateTransition stateToId="2:12"/></EntryState>
+                <!-- Waiting: nothing drawn -->
+                <AnimationState x="160" y="0" animationId="2:60" id="2:12">
+                    <StateTransition stateToId="2:13"><TransitionTriggerCondition inputId="2:9"/></StateTransition>
+                </AnimationState>
+                <!-- Two copies of the same one-shot so firing again replays it -->
+                <AnimationState x="360" y="-60" animationId="2:61" reset="true" id="2:13">
+                    <StateTransition stateToId="2:14"><TransitionTriggerCondition inputId="2:9"/></StateTransition>
+                </AnimationState>
+                <AnimationState x="360" y="60" animationId="2:61" reset="true" id="2:14">
+                    <StateTransition stateToId="2:13"><TransitionTriggerCondition inputId="2:9"/></StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <Node x="80" y="80" name="Badge" id="2:20">
+            <!-- Check mark -->
+            <Shape name="Check" id="2:21">
+                <PointsPath isClosed="false" name="Path">
+                    <StraightVertex x="-17" y="1"/>
+                    <StraightVertex x="-5" y="13"/>
+                    <StraightVertex x="19" y="-12"/>
+                </PointsPath>
+                <Stroke thickness="7" cap="round" join="round" name="Stroke">
+                    <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                    <TrimPath start="0" end="0" name="Trim" id="2:22"/>
+                </Stroke>
+            </Shape>
+            <!-- Indigo disc -->
+            <Shape scaleX="0" scaleY="0" name="Disc" id="2:23">
+                <Ellipse width="76" height="76" name="Path"/>
+                <Fill name="Fill">
+                    <LinearGradient startX="0" startY="-38" endX="0" endY="38" name="Gradient">
+                        <GradientStop colorValue="FF5562D6" position="0"/>
+                        <GradientStop colorValue="FF3A49C0" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+            <!-- Soft ring that expands out -->
+            <Shape opacity="0" name="Ring" id="2:24">
+                <Ellipse width="76" height="76" name="Path"/>
+                <Stroke thickness="3" name="Stroke"><SolidColor colorValue="FF5562D6" name="Color"/></Stroke>
+            </Shape>
+            <!-- Marigold burst: 8 short rays pointing outward -->
+            <Node opacity="0" name="Burst" id="2:25">
+                <Shape name="Rays" id="2:26">
+                    <PointsPath isClosed="false" name="N"><StraightVertex x="0" y="-50"/><StraightVertex x="0" y="-60"/></PointsPath>
+                    <PointsPath isClosed="false" name="S"><StraightVertex x="0" y="50"/><StraightVertex x="0" y="60"/></PointsPath>
+                    <PointsPath isClosed="false" name="E"><StraightVertex x="50" y="0"/><StraightVertex x="60" y="0"/></PointsPath>
+                    <PointsPath isClosed="false" name="W"><StraightVertex x="-50" y="0"/><StraightVertex x="-60" y="0"/></PointsPath>
+                    <PointsPath isClosed="false" name="NE"><StraightVertex x="36" y="-36"/><StraightVertex x="43" y="-43"/></PointsPath>
+                    <PointsPath isClosed="false" name="NW"><StraightVertex x="-36" y="-36"/><StraightVertex x="-43" y="-43"/></PointsPath>
+                    <PointsPath isClosed="false" name="SE"><StraightVertex x="36" y="36"/><StraightVertex x="43" y="43"/></PointsPath>
+                    <PointsPath isClosed="false" name="SW"><StraightVertex x="-36" y="36"/><StraightVertex x="-43" y="43"/></PointsPath>
+                    <Stroke thickness="4" cap="round" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                </Shape>
+            </Node>
+        </Node>
+
+        <!-- Rest: everything hidden -->
+        <LinearAnimation duration="1" name="Rest" id="2:60">
+            <KeyedObject objectId="2:23">
+                <KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:22"><KeyedProperty property="end"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:24"><KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:25"><KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Pop: ~700 ms, then holds on the last frame -->
+        <LinearAnimation duration="42" name="Pop" id="2:61">
+            <KeyedObject objectId="2:23">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="1.56" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="1" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.34" y1="1.56" x2="0.64" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="1" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:22"><KeyedProperty property="end">
+                <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                <KeyFrameDouble frame="10" value="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                <KeyFrameDouble frame="30" value="1" interpolationType="linear"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="2:24">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                    <KeyFrameDouble frame="12" value="0.6" interpolationType="linear"/>
+                    <KeyFrameDouble frame="36" value="0" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="12" value="1" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="36" value="1.45" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="12" value="1" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="36" value="1.45" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:25">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="hold"/>
+                    <KeyFrameDouble frame="14" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="30" value="1" interpolationType="linear"/>
+                    <KeyFrameDouble frame="42" value="0" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="14" value="0.8" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="38" value="1.12" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="14" value="0.8" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="38" value="1.12" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>
