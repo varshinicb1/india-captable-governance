@@ -1,47 +1,49 @@
-import { NextResponse } from "next/server";
-import { getDb } from "@/db";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
-import { getFirmOverview } from "@/lib/queries";
-import {
-  COMPANY_LEGAL_NAME,
-  getSubscriptionForAccount,
-  isRazorpayConfigured,
-  isStripeConfigured,
-  listInvoicesForAccount,
-} from "@/lib/billing/core";
-import { getSutraPlan } from "@/lib/billing/plans";
+import { count, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { resolveBillingContext } from "@/lib/billing/context";
+import { getEntitlements } from "@/lib/billing/entitlements";
+import { errorResponse, json } from "@/lib/billing/http";
+import { getRazorpayCredentials, isRazorpayTestMode } from "@/lib/billing/razorpay";
+import { listOrgDocuments, loadState, toDocumentView, toSubView } from "@/lib/billing/service";
+import { getSupplier } from "@/lib/billing/supplier";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const [session, overview, db] = await Promise.all([
-    getActiveSessionFromRequest(req),
-    getFirmOverview(),
-    getDb(),
-  ]);
-  const accountId = session?.userId ?? "practice-workspace";
-  const accountEmail = session?.email ?? "practice@mldynamicsolutions.in";
-
-  const [subscription, invoices] = await Promise.all([
-    getSubscriptionForAccount(db, accountId, accountEmail, "INR"),
-    listInvoicesForAccount(db, accountId),
-  ]);
-
-  const plan = getSutraPlan(subscription.planId);
-  const entityLimit = Number(plan.entitlements.entities ?? 1);
-  const linkLimit = Number(plan.entitlements.diligenceLinks ?? 1);
-  const activeLinks = overview.clients.reduce((a, c) => a + c.activeLinksCount, 0);
-
-  return NextResponse.json({
-    authenticated: Boolean(session),
-    companyName: COMPANY_LEGAL_NAME,
-    stripeLive: isStripeConfigured(),
-    razorpayLive: isRazorpayConfigured(),
-    subscription,
-    usage: [
-      { label: "Managed Entities", used: overview.clients.length, limit: entityLimit >= 9999 ? "Unlimited" : entityLimit },
-      { label: "Active Diligence Links", used: activeLinks, limit: linkLimit >= 9999 ? "Unlimited" : linkLimit },
-    ],
-    invoices,
-  });
+  const c = await resolveBillingContext(req, "billing:read");
+  if (!c.ok) return c.response;
+  try {
+    const { actor } = c;
+    const db = await getDb();
+    const state = await loadState(actor.orgId);
+    const [entitlements, documents, [companies]] = await Promise.all([
+      getEntitlements(actor.orgId, state),
+      listOrgDocuments(actor.orgId),
+      db.select({ n: count() }).from(schema.startups).where(eq(schema.startups.firmId, actor.orgId)),
+    ]);
+    const supplier = getSupplier();
+    const canManage = (await resolveBillingContext(req, "billing:manage")).ok;
+    return json({
+      canManage,
+      paymentsReady: Boolean(getRazorpayCredentials()),
+      testMode: isRazorpayTestMode(),
+      supplier: { name: supplier.name, registered: supplier.registered },
+      profile: {
+        legalName: state.org.legalName,
+        billingEmail: state.org.billingEmail || (canManage ? actor.email : ""),
+        gstin: state.org.gstin,
+        stateCode: state.org.stateCode,
+        address: state.org.address,
+      },
+      trialAvailable: !state.org.trialUsed && !state.current,
+      entitlements,
+      current: toSubView(state.current),
+      scheduled: toSubView(state.scheduled),
+      halted: toSubView(state.halted),
+      usage: { companies: Number(companies?.n ?? 0) },
+      documents: documents.map(toDocumentView),
+    });
+  } catch (err) {
+    return errorResponse(err, "billing.status");
+  }
 }

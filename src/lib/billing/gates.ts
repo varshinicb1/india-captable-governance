@@ -1,0 +1,53 @@
+import { and, count, countDistinct, eq, gt, isNull } from "drizzle-orm";
+import type { NextResponse } from "next/server";
+import { getDb, schema } from "@/db";
+import type { FeatureKey } from "./catalog";
+import { checkFeature, checkLimit, getEntitlementsReadOnly, planBlockedResponse } from "./entitlements";
+
+/**
+ * Plan checks for API routes. Each returns a ready 402 response when the
+ * organisation's plan doesn't allow the action, or null when it does.
+ * Existing data is never hidden or deleted; only new additions are blocked.
+ */
+
+type StartupRef = { id: string; firmId: string };
+
+export async function gateNewCompany(firmId: string): Promise<NextResponse | null> {
+  const db = await getDb();
+  const [{ n }] = (await db.select({ n: count() }).from(schema.startups).where(eq(schema.startups.firmId, firmId))) as [{ n: number }];
+  const block = checkLimit(await getEntitlementsReadOnly(firmId), "companies", Number(n));
+  return block ? planBlockedResponse(block) : null;
+}
+
+export async function gateNewStakeholder(startup: StartupRef, holder: string): Promise<NextResponse | null> {
+  const db = await getDb();
+  const existing = await db
+    .select({ id: schema.instruments.id })
+    .from(schema.instruments)
+    .where(and(eq(schema.instruments.startupId, startup.id), eq(schema.instruments.holder, holder)))
+    .limit(1);
+  if (existing.length > 0) return null; // another instrument for a holder already on the cap table
+  const [{ n }] = (await db
+    .select({ n: countDistinct(schema.instruments.holder) })
+    .from(schema.instruments)
+    .where(eq(schema.instruments.startupId, startup.id))) as [{ n: number }];
+  const block = checkLimit(await getEntitlementsReadOnly(startup.firmId), "stakeholdersPerCompany", Number(n));
+  return block ? planBlockedResponse(block) : null;
+}
+
+export async function gateNewDataRoomLink(startup: StartupRef): Promise<NextResponse | null> {
+  const db = await getDb();
+  const [{ n }] = (await db
+    .select({ n: count() })
+    .from(schema.shareLinks)
+    .where(and(eq(schema.shareLinks.startupId, startup.id), isNull(schema.shareLinks.revokedAt), gt(schema.shareLinks.expiresAt, new Date())))) as [
+    { n: number },
+  ];
+  const block = checkLimit(await getEntitlementsReadOnly(startup.firmId), "dataRoomLinksPerCompany", Number(n));
+  return block ? planBlockedResponse(block) : null;
+}
+
+export async function gateFeature(firmId: string, feature: FeatureKey): Promise<NextResponse | null> {
+  const block = checkFeature(await getEntitlementsReadOnly(firmId), feature);
+  return block ? planBlockedResponse(block) : null;
+}

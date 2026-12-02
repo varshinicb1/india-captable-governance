@@ -9,7 +9,8 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Resource-Policy": "same-origin",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=()",
+  "Permissions-Policy":
+    'camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com")',
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
 };
 
@@ -29,6 +30,7 @@ const PROTECTED_ROUTES = [
   "/compliance",
   "/audit",
   "/portal",
+  "/billing",
 ];
 
 function getClientIp(req: NextRequest): string {

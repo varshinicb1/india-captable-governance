@@ -195,7 +195,8 @@ export function TopNav({
     if (pathname === "/finance") return { section: "People & Treasury", page: "Treasury & Profit" };
     if (pathname === "/compliance") return { section: "Governance", page: "Compliance Center" };
     if (pathname === "/audit") return { section: "Governance", page: "SHA-256 Audit Ledger" };
-    if (pathname === "/pricing") return { section: "Billing", page: "Plans & Billing" };
+    if (pathname === "/pricing") return { section: "Billing", page: "Pricing" };
+    if (pathname === "/billing" || pathname.startsWith("/billing/")) return { section: "Account", page: "Plans & Billing" };
     if (pathname === "/portal") return { section: "Account", page: "Settings & 2FA" };
     return { section: "SutraLedger", page: "Workspace" };
   })();
@@ -295,7 +296,7 @@ export function TopNav({
           </p>
           {renderSidebarNavLink("/compliance", "Compliance Center", FileCheck2, pathname === "/compliance")}
           {renderSidebarNavLink("/audit", "Audit Ledger", ShieldCheck, pathname === "/audit")}
-          {renderSidebarNavLink("/pricing", "Plans & Billing", CreditCard, pathname === "/pricing")}
+          {renderSidebarNavLink("/billing", "Plans & Billing", CreditCard, pathname === "/billing" || pathname.startsWith("/billing/"))}
           {renderSidebarNavLink("/portal", "Settings & 2FA", Settings, pathname === "/portal")}
         </div>
       </nav>

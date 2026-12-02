@@ -1,98 +1,26 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/db";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
-import {
-  BILLING_NO_STORE_HEADERS,
-  activateSubscription,
-  createRazorpayOrder,
-  createStripeCheckoutSession,
-  enforceBillingMutationGuard,
-  isRazorpayConfigured,
-  isStripeConfigured,
-  normalizeAndValidateGstin,
-  type BillingCurrency,
-  type BillingInterval,
-} from "@/lib/billing/core";
-import { getSutraPlan } from "@/lib/billing/plans";
+import { z } from "zod";
+import { PAID_PLANS } from "@/lib/billing/catalog";
+import { resolveBillingContext } from "@/lib/billing/context";
+import { billingRateLimited, errorResponse, json, readJson } from "@/lib/billing/http";
+import { startCheckout } from "@/lib/billing/service";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
-  const guard = enforceBillingMutationGuard(req);
-  if (!guard.ok) {
-    return NextResponse.json({ ok: false, error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
-  }
+const Body = z.object({
+  planCode: z.enum(PAID_PLANS as ["startup", "growth", "firm"]),
+  companies: z.number().int().min(1).max(2000).optional(),
+});
+
+/** Creates a Razorpay subscription for the chosen plan and returns what Razorpay Checkout needs. */
+export async function POST(req: Request) {
+  const c = await resolveBillingContext(req, "billing:manage");
+  if (!c.ok) return c.response;
+  const limited = billingRateLimited(c.actor.orgId);
+  if (limited) return limited;
   try {
-    const body = (await req.json()) as {
-      planId?: string;
-      interval?: BillingInterval;
-      currency?: BillingCurrency;
-      seats?: number;
-      customerGstin?: string | null;
-    };
-
-    const plan = getSutraPlan(body.planId ?? "starter");
-    const interval: BillingInterval = body.interval === "month" ? "month" : "year";
-    const currency: BillingCurrency = body.currency === "USD" ? "USD" : "INR";
-    const seats = Math.max(1, Math.min(500, Math.floor(Number(body.seats ?? 1))));
-    const validGstin = normalizeAndValidateGstin(body.customerGstin);
-
-    const [session, db] = await Promise.all([getActiveSessionFromRequest(req), getDb()]);
-    const accountId = session?.userId ?? "practice-workspace";
-    const accountEmail = session?.email ?? "practice@mldynamicsolutions.in";
-
-    if (plan.id !== "starter") {
-      if (currency === "USD" && isStripeConfigured()) {
-        const origin = req.nextUrl.origin;
-        const stripe = await createStripeCheckoutSession({
-          productName: "SutraLedger",
-          plan,
-          interval,
-          currency,
-          seats,
-          accountId,
-          accountEmail,
-          successUrl: `${origin}/pricing?upgraded=${plan.id}`,
-          cancelUrl: `${origin}/pricing`,
-        });
-        if (!stripe) {
-          return NextResponse.json(
-            { ok: false, error: "Payment gateway temporarily unavailable. Please retry." },
-            { status: 502, headers: BILLING_NO_STORE_HEADERS },
-          );
-        }
-        return NextResponse.json({ ok: true, mode: "stripe", checkoutUrl: stripe.checkoutUrl }, { headers: BILLING_NO_STORE_HEADERS });
-      }
-      if (currency === "INR" && isRazorpayConfigured()) {
-        const rzp = await createRazorpayOrder({ plan, interval, seats, accountId });
-        if (!rzp) {
-          return NextResponse.json(
-            { ok: false, error: "Payment gateway temporarily unavailable. Please retry." },
-            { status: 502, headers: BILLING_NO_STORE_HEADERS },
-          );
-        }
-        return NextResponse.json({ ok: true, mode: "razorpay", order: rzp }, { headers: BILLING_NO_STORE_HEADERS });
-      }
-    }
-
-    const { subscription, invoice } = await activateSubscription({
-      db,
-      accountId,
-      accountEmail,
-      plan,
-      interval,
-      currency,
-      gateway: "sandbox",
-      seats,
-      customerGstin: validGstin,
-    });
-
-    return NextResponse.json(
-      { ok: true, mode: "sandbox", subscription, invoiceNumber: invoice?.invoiceNumber ?? null },
-      { headers: BILLING_NO_STORE_HEADERS },
-    );
+    const body = await readJson(req, Body);
+    return json({ ok: true, checkout: await startCheckout(c.actor, body.planCode, body.companies) });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Invalid billing checkout payload.";
-    return NextResponse.json({ ok: false, error: msg }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
+    return errorResponse(err, "billing.checkout");
   }
 }

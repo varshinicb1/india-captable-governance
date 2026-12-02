@@ -7,6 +7,7 @@ import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypt
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
+import { gateNewStakeholder } from "@/lib/billing/gates";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -24,6 +25,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     }
 
     const d = parsed.data;
+    const blocked = await gateNewStakeholder(startup, d.holder);
+    if (blocked) return blocked;
     const vestedShares =
       d.kind === "esop_grant" || d.kind === "phantom"
         ? Math.min(d.shares, d.vestedShares)
