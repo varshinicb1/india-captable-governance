@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as RadixTabs from "@radix-ui/react-tabs";
@@ -314,7 +315,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
   const isOAuthUser = Boolean(user?.authProvider?.startsWith("google"));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-8 space-y-8">
+    <div className="page space-y-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-6">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-fg-muted">
@@ -346,7 +347,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
         <Card className="p-10 text-center text-xs text-fg-muted">Loading account settings…</Card>
       ) : !user ? (
         <Card className="max-w-lg mx-auto p-8 text-center space-y-5">
-          <div className="mx-auto h-11 w-11 rounded-xl bg-zinc-100 dark:bg-white/10 text-[#09090b] dark:text-white flex items-center justify-center">
+          <div className="mx-auto h-11 w-11 rounded-xl bg-surface-subtle text-fg flex items-center justify-center">
             <LockKeyhole className="h-5 w-5" />
           </div>
           <div className="space-y-1.5">
@@ -378,7 +379,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <Card className="p-5">
               <p className="text-xs font-medium text-fg-muted">
                 Two-Factor Auth (TOTP)
@@ -400,7 +401,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   {initial.auditSummary.valid ? "Verified" : "Alert"} · {initial.auditSummary.totalEntries} entries
                 </Badge>
               </div>
-              <p className="mt-2 font-mono text-[11px] text-fg-muted truncate">
+              <p className="mt-2 font-mono text-xs text-fg-muted truncate">
                 Head: {initial.auditSummary.headHash.slice(0, 18)}…
               </p>
             </Card>
@@ -428,7 +429,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   <RadixTabs.Trigger
                     key={t.id}
                     value={t.id}
-                    className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted cursor-pointer hover:text-[#09090b] dark:hover:text-[#fafafa] data-[state=active]:text-[#09090b] dark:data-[state=active]:text-white data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:inset-x-2 data-[state=active]:after:h-[2px] data-[state=active]:after:bg-[#09090b] dark:data-[state=active]:after:bg-white focus-visible:outline-none"
+                    className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted cursor-pointer hover:text-fg data-[state=active]:text-[#09090b] dark:data-[state=active]:text-white data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:inset-x-2 data-[state=active]:after:h-[2px] data-[state=active]:after:bg-[#09090b] dark:data-[state=active]:after:bg-white focus-visible:outline-none"
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {t.label}
@@ -484,14 +485,14 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         <p className="font-semibold text-fg">
                           ML Dynamic Solutions Private Limited
                         </p>
-                        <p className="font-mono text-[11px] text-fg-muted mt-0.5">IN · mldynamic.com · INR</p>
+                        <p className="font-mono text-xs text-fg-muted mt-0.5">IN · mldynamic.com · INR</p>
                       </div>
                       <Badge tone="emerald">Active</Badge>
                     </div>
                     <div className="rounded-xl border border-line p-3.5 flex items-center justify-between">
                       <div>
                         <p className="font-semibold text-fg">Vidyuth Labs, Inc.</p>
-                        <p className="font-mono text-[11px] text-fg-muted mt-0.5">US · vidyuthlabs.com · USD</p>
+                        <p className="font-mono text-xs text-fg-muted mt-0.5">US · vidyuthlabs.com · USD</p>
                       </div>
                       <Badge tone="emerald">Active</Badge>
                     </div>
@@ -499,7 +500,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   <div className="pt-1 flex gap-2">
                     <Link
                       href="/letterhead"
-                      className="flex-1 text-center rounded-xl border border-line px-3 py-2 text-xs font-medium hover:bg-zinc-50 dark:hover:bg-white/[0.05] transition"
+                      className="flex-1 text-center rounded-xl border border-line px-3 py-2 text-xs font-medium hover:bg-surface-subtle transition"
                     >
                       Configure Letterheads
                     </Link>
@@ -520,7 +521,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 <Card className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg font-semibold text-fg flex items-center gap-2">
-                      <Smartphone className="h-4 w-4 text-zinc-600" />
+                      <Smartphone className="h-4 w-4 text-fg-secondary" />
                       Authenticator App (TOTP 2FA)
                     </h2>
                     <Badge tone={user.mfaEnabled ? "emerald" : "amber"}>
@@ -546,11 +547,11 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   ) : (
                     <form
                       onSubmit={confirmMfa}
-                      className="space-y-3 rounded-xl bg-zinc-50 dark:bg-[#121215] border border-line p-4"
+                      className="space-y-3 rounded-xl bg-surface-subtle border border-line p-4"
                     >
                       <div className="space-y-1">
-                        <p className="text-[10.5px] font-semibold text-fg-muted">Setup Key (Base32)</p>
-                        <p className="font-mono text-xs break-all bg-white dark:bg-[#0c0c0f] rounded-lg px-3 py-2 border border-line">
+                        <p className="text-xs font-semibold text-fg-muted">Setup Key (Base32)</p>
+                        <p className="font-mono text-xs break-all bg-surface rounded-lg px-3 py-2 border border-line">
                           {enrollData.secret}
                         </p>
                       </div>
@@ -600,7 +601,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 <Card className="p-6 space-y-4">
                   <div>
                     <h2 className="text-lg font-semibold text-fg flex items-center gap-2">
-                      <LockKeyhole className="h-4 w-4 text-zinc-600" />
+                      <LockKeyhole className="h-4 w-4 text-fg-secondary" />
                       {isOAuthUser ? "Set Backup Password" : "Change Password"}
                     </h2>
                     <p className="text-xs text-fg-muted mt-0.5">
@@ -634,7 +635,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                           type="button"
                           onClick={() => setShowNewPassword((s) => !s)}
                           aria-label={showNewPassword ? "Hide password" : "Show password"}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#09090b] cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-faint hover:text-fg cursor-pointer"
                         >
                           {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -674,13 +675,13 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 <Card className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-                      <FolderLock className="h-4 w-4 text-zinc-600" />
+                      <FolderLock className="h-4 w-4 text-fg-secondary" />
                       External Watermarked Data-Room Links ({links.length})
                     </h3>
                     <Badge tone="emerald">1-Click Revoke</Badge>
                   </div>
                   {links.length === 0 ? (
-                    <p className="text-xs text-fg-muted py-4">No active external investor or auditor share links.</p>
+                    <EmptyState compact kind="search" title="No active share links" />
                   ) : (
                     <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                       {links.map((l) => {
@@ -695,7 +696,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                                 <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
                                 <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                               </div>
-                              <p className="text-[11px] text-fg-muted truncate mt-0.5">
+                              <p className="text-xs text-fg-muted truncate mt-0.5">
                                 Expires {new Date(l.expiresAt).toLocaleDateString("en-IN")}
                               </p>
                             </div>
@@ -703,7 +704,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                               <Link
                                 href={`/share/${l.token}`}
                                 aria-label="Preview watermarked link"
-                                className="rounded-lg border border-line p-1.5 text-zinc-600 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+                                className="rounded-lg border border-line p-1.5 text-fg-secondary hover:bg-surface-subtle"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </Link>
@@ -727,13 +728,13 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 <Card className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-zinc-600" />
+                      <FileText className="h-4 w-4 text-fg-secondary" />
                       Secretarial Review Queue ({initial.pendingDrafts.length})
                     </h3>
                     <Badge tone="amber">Counsel Review</Badge>
                   </div>
                   {initial.pendingDrafts.length === 0 ? (
-                    <p className="text-xs text-fg-muted py-4">No pending secretarial drafts awaiting counsel review.</p>
+                    <EmptyState compact kind="documents" title="Nothing waiting for review" />
                   ) : (
                     <div className="space-y-2.5">
                       {initial.pendingDrafts.map((d) => {
@@ -745,13 +746,13 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                           >
                             <div className="min-w-0">
                               <p className="text-xs font-semibold truncate">{d.title}</p>
-                              <p className="text-[11px] text-fg-muted truncate mt-0.5">{d.type.toUpperCase()}</p>
+                              <p className="text-xs text-fg-muted truncate mt-0.5">{d.type.toUpperCase()}</p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <Badge tone={meta.tone}>{meta.label}</Badge>
                               <Link
                                 href={`/startups/${d.startupSlug}?tab=drafts`}
-                                className="text-xs font-medium text-[#09090b] dark:text-white hover:underline"
+                                className="text-xs font-medium text-fg hover:underline"
                               >
                                 Open →
                               </Link>
@@ -764,11 +765,11 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 </Card>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Link href="/compliance" className="block group">
                   <Card className="p-5 flex items-center justify-between gap-4 hover:border-zinc-400 transition">
                     <div className="flex items-center gap-3.5">
-                      <div className="h-9 w-9 rounded-lg bg-zinc-100 dark:bg-white/10 text-[#09090b] dark:text-white flex items-center justify-center">
+                      <div className="h-9 w-9 rounded-lg bg-surface-subtle text-fg flex items-center justify-center">
                         <FileCheck2 className="h-4 w-4" />
                       </div>
                       <div>
@@ -776,14 +777,14 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         <p className="text-xs text-fg-muted">Companies Act 2013, FEMA, DPDP 2023 &amp; Delaware DGCL</p>
                       </div>
                     </div>
-                    <ArrowUpRight className="h-4 w-4 text-zinc-400 group-hover:text-[#09090b] transition" />
+                    <ArrowUpRight className="h-4 w-4 text-fg-faint group-hover:text-fg transition" />
                   </Card>
                 </Link>
 
                 <Link href="/audit" className="block group">
                   <Card className="p-5 flex items-center justify-between gap-4 hover:border-zinc-400 transition">
                     <div className="flex items-center gap-3.5">
-                      <div className="h-9 w-9 rounded-lg bg-zinc-100 dark:bg-white/10 text-[#09090b] dark:text-white flex items-center justify-center">
+                      <div className="h-9 w-9 rounded-lg bg-surface-subtle text-fg flex items-center justify-center">
                         <ShieldCheck className="h-4 w-4" />
                       </div>
                       <div>
@@ -793,7 +794,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         </p>
                       </div>
                     </div>
-                    <ArrowUpRight className="h-4 w-4 text-zinc-400 group-hover:text-[#09090b] transition" />
+                    <ArrowUpRight className="h-4 w-4 text-fg-faint group-hover:text-fg transition" />
                   </Card>
                 </Link>
               </div>

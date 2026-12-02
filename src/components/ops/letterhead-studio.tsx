@@ -108,7 +108,7 @@ export function LetterheadStudio({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8 space-y-6">
+    <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={form} />
 
       {/* Page Header */}
@@ -150,7 +150,7 @@ export function LetterheadStudio({
       {/* Main Split Workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left Controls */}
-        <section className="no-print xl:col-span-5 surface-card rounded-lg p-5 sm:p-6 space-y-6">
+        <section className="no-print xl:col-span-5 surface-card rounded-2xl p-6 sm:p-6 space-y-6">
           {/* Quick Design Direction Presets */}
           <div>
             <div className="flex items-center justify-between mb-2.5">
@@ -158,7 +158,7 @@ export function LetterheadStudio({
                 <Sparkles className="h-3.5 w-3.5 text-[#047857]" />
                 Quick Brand Direction
               </label>
-              <span className="text-[10.5px] font-mono text-fg-muted">
+              <span className="text-xs font-mono text-fg-muted">
                 Synced {new Date(lastSavedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
               </span>
             </div>
@@ -166,21 +166,21 @@ export function LetterheadStudio({
               <button
                 type="button"
                 onClick={() => applyDesignIdea("fintech")}
-                className="rounded-md border border-line bg-[#f4f4f5] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-fg hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-[#047857] transition cursor-pointer"
               >
                 Mercury Editorial
               </button>
               <button
                 type="button"
                 onClick={() => applyDesignIdea("legal")}
-                className="rounded-md border border-line bg-[#f4f4f5] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-fg hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-[#047857] transition cursor-pointer"
               >
                 Boardroom CS
               </button>
               <button
                 type="button"
                 onClick={() => applyDesignIdea("saas")}
-                className="rounded-md border border-line bg-[#f4f4f5] dark:bg-white/[0.03] px-2.5 py-2 text-[11.5px] font-medium text-fg hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-[#047857] transition cursor-pointer"
               >
                 Modern Obsidian
               </button>
@@ -193,7 +193,7 @@ export function LetterheadStudio({
               Company Logo (PNG, JPG, or SVG)
             </label>
             <div className="flex items-center gap-3">
-              <label className="flex-1 flex items-center justify-center gap-2 rounded-md border border-dashed border-black/[0.18] dark:border-white/[0.18] bg-[#f4f4f5] dark:bg-white/[0.02] px-4 py-2.5 text-xs font-medium text-fg-secondary hover:border-[#047857] hover:text-[#09090b] dark:hover:text-white transition cursor-pointer">
+              <label className="flex-1 flex items-center justify-center gap-2 rounded-md border border-dashed border-black/[0.18] dark:border-white/[0.18] bg-surface-subtle px-4 py-2.5 text-xs font-medium text-fg-secondary hover:border-[#047857] hover:text-fg transition cursor-pointer">
                 <Upload className="h-3.5 w-3.5" />
                 <span>{form.logoDataUrl ? "Replace Logo Image" : "Upload Logo (max 300 KB)"}</span>
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleLogoUpload} className="hidden" />
@@ -231,7 +231,7 @@ export function LetterheadStudio({
                     }`}
                   >
                     <p className="text-xs font-semibold text-fg">{opt.name}</p>
-                    <p className="text-[10.5px] text-fg-muted mt-0.5 leading-snug">{opt.desc}</p>
+                    <p className="text-xs text-fg-muted mt-0.5 leading-snug">{opt.desc}</p>
                   </button>
                 );
               })}
@@ -263,7 +263,7 @@ export function LetterheadStudio({
                 aria-label="Custom brand color"
                 value={form.accentColor}
                 onChange={(e) => update("accentColor", e.target.value)}
-                className="h-7 w-9 rounded-lg border border-black/[0.12] bg-transparent cursor-pointer"
+                className="h-7 w-9 rounded-lg border border-line-strong bg-transparent cursor-pointer"
               />
             </div>
           </div>
@@ -277,7 +277,7 @@ export function LetterheadStudio({
               <button
                 type="button"
                 onClick={() => update("watermarkEnabled", !form.watermarkEnabled)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                   form.watermarkEnabled
                     ? "bg-[#047857]/12 text-accent"
                     : "bg-black/[0.06] text-fg-muted"
@@ -287,9 +287,9 @@ export function LetterheadStudio({
               </button>
             </div>
             {form.watermarkEnabled && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     Watermark Label
                   </label>
                   <input
@@ -297,11 +297,11 @@ export function LetterheadStudio({
                     value={form.watermarkText}
                     onChange={(e) => update("watermarkText", e.target.value)}
                     placeholder="CONFIDENTIAL / COMPANY NAME"
-                    className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-1.5 text-xs"
+                    className="w-full rounded-md border border-line bg-surface px-3 py-1.5 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     Opacity ({Math.round((form.watermarkOpacity ?? 0.06) * 100)}%)
                   </label>
                   <input
@@ -320,113 +320,113 @@ export function LetterheadStudio({
           {/* Legal Entity Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-line">
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Registered Company Legal Name
               </label>
               <input
                 type="text"
                 value={form.companyName}
                 onChange={(e) => update("companyName", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Tagline / Subtitle
               </label>
               <input
                 type="text"
                 value={form.tagline}
                 onChange={(e) => update("tagline", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 {isUs ? "Delaware File #" : "CIN (Companies Act)"}
               </label>
               <input
                 type="text"
                 value={form.cin}
                 onChange={(e) => update("cin", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono text-fg"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 {isUs ? "Federal EIN" : "GSTIN"}
               </label>
               <input
                 type="text"
                 value={form.gstin}
                 onChange={(e) => update("gstin", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono text-fg"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Registered Office Address
               </label>
               <input
                 type="text"
                 value={form.registeredAddress}
                 onChange={(e) => update("registeredAddress", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Official Email
               </label>
               <input
                 type="email"
                 value={form.email}
                 onChange={(e) => update("email", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Phone
               </label>
               <input
                 type="text"
                 value={form.phone}
                 onChange={(e) => update("phone", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Authorized Signatory
               </label>
               <input
                 type="text"
                 value={form.signatoryName}
                 onChange={(e) => update("signatoryName", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Signatory Title
               </label>
               <input
                 type="text"
                 value={form.signatoryTitle}
                 onChange={(e) => update("signatoryTitle", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+              <label className="block text-xs font-medium text-fg-secondary mb-1">
                 Footer Note
               </label>
               <input
                 type="text"
                 value={form.footerNote}
                 onChange={(e) => update("footerNote", e.target.value)}
-                className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs text-fg"
+                className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
               />
             </div>
           </div>
@@ -456,7 +456,7 @@ export function LetterheadStudio({
             <span className="text-xs font-medium text-fg-muted">
               Live A4 Print Preview
             </span>
-            <span className="text-[11px] text-fg-muted">
+            <span className="text-xs text-fg-muted">
               Auto-applied to all HR, CS &amp; Legal exports
             </span>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Ban, Check, Copy, ExternalLink, FolderLock, Link2, RefreshCw, Shield, Trash2 } from "lucide-react";
@@ -143,7 +144,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
               </Select>
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Scope">
                 <Select value={documentId} onChange={(e) => setDocumentId(e.target.value)}>
                   <option value="all">Entire Data Room ({documents.length} items)</option>
@@ -191,11 +192,11 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
               <div key={doc.id} className="px-6 py-4 flex items-start justify-between gap-4 hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-fg">{doc.name}</p>
-                  <p className="text-[11px] text-fg-muted mt-0.5">{doc.description}</p>
+                  <p className="text-xs text-fg-muted mt-0.5">{doc.description}</p>
                 </div>
                 <div className="text-right shrink-0 space-y-1">
                   <Badge tone="neutral">{doc.category}</Badge>
-                  <p className="text-[10px] font-num text-fg-muted">{doc.sizeLabel}</p>
+                  <p className="text-xs font-num text-fg-muted">{doc.sizeLabel}</p>
                 </div>
               </div>
             ))}
@@ -218,9 +219,9 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                 key={st}
                 type="button"
                 onClick={() => setFilterState(st)}
-                className={`rounded-lg px-3 py-1 text-[11px] font-medium capitalize transition cursor-pointer ${
+                className={`rounded-lg px-3 py-1 text-xs font-medium capitalize transition cursor-pointer ${
                   filterState === st
-                    ? "bg-fg text-white dark:text-[#09090b]"
+                    ? "bg-surface text-fg shadow-[0_1px_2px_rgba(46,38,24,0.12)]"
                     : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
                 }`}
               >
@@ -232,7 +233,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
 
         <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
           {visibleLinks.length === 0 ? (
-            <div className="px-6 py-10 text-center text-xs text-fg-muted">No share links match this status filter.</div>
+            <EmptyState compact kind="search" title="No links match this filter">Try another status above.</EmptyState>
           ) : (
             visibleLinks.map((l) => {
               const roleMeta = ROLE_META[l.role as DataRoomRole] ?? ROLE_META.investor;
@@ -246,12 +247,12 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                       <Badge tone={STATE_TONE[l.state]}>{l.state.toUpperCase()}</Badge>
                     </div>
                     <p className="text-xs text-fg-muted">
-                      Scope: <strong className="text-[#52525b] dark:text-[#d4d4d8]">{docName}</strong> ·{" "}
+                      Scope: <strong className="text-fg-secondary">{docName}</strong> ·{" "}
                       {l.revokedAt
                         ? `Revoked ${new Date(l.revokedAt).toLocaleDateString("en-IN")}`
                         : `Expires ${new Date(l.expiresAt).toLocaleDateString("en-IN")}`}
                     </p>
-                    <p className="text-[11px] font-num text-fg-muted bg-[#f4f4f5] dark:bg-white/[0.04] inline-block px-2.5 py-0.5 rounded-md max-w-full truncate">
+                    <p className="text-xs font-num text-fg-muted bg-surface-subtle inline-block px-2.5 py-0.5 rounded-md max-w-full truncate">
                       Watermark: {l.watermark}
                     </p>
                   </div>

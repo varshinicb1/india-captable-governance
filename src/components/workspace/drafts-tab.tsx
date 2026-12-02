@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/brand/RiveAsset";
 import { motion } from "motion/react";
 import { Drawer } from "vaul";
 import { toast } from "sonner";
@@ -194,7 +195,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               </Select>
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Meeting Date">
                 <Input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
               </Field>
@@ -207,7 +208,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               <Input value={venue} onChange={(e) => setVenue(e.target.value)} />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Proposed Chairperson">
                 <Input value={chair} onChange={(e) => setChair(e.target.value)} />
               </Field>
@@ -225,7 +226,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               </Field>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Instrument / Action">
                 <Input value={instrument} onChange={(e) => setInstrument(e.target.value)} />
               </Field>
@@ -234,7 +235,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               </Field>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Allottee / Counterparty">
                 <Input value={allottee} onChange={(e) => setAllottee(e.target.value)} />
               </Field>
@@ -247,14 +248,14 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               <Textarea rows={3} value={agenda} onChange={(e) => setAgenda(e.target.value)} />
             </Field>
 
-            <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-3">
+            <div className="rounded-xl bg-surface-subtle border border-line p-3">
               <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
                 <input
                   type="checkbox"
                   checked={useAiPolish}
                   disabled={!aiProvider}
                   onChange={(e) => setUseAiPolish(e.target.checked)}
-                  className="rounded border-black/20 accent-[#047857]"
+                  className="rounded border-line-strong accent-[#047857]"
                 />
                 <Sparkles className="h-3.5 w-3.5 text-accent" />
                 <span>{aiProvider ? `Polish prose with ${aiProvider}` : "Deterministic local template mode"}</span>
@@ -273,7 +274,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               Draft Register ({drafts.length})
             </h4>
             {drafts.length === 0 ? (
-              <p className="text-xs text-fg-muted py-6 text-center">No drafts generated yet.</p>
+              <EmptyState compact kind="documents" title="No drafts yet">Pick a template on the left to generate one.</EmptyState>
             ) : (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {drafts.map((d) => {
@@ -292,7 +293,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">{d.title}</p>
-                        <p className="text-[11px] text-fg-muted truncate">
+                        <p className="text-xs text-fg-muted truncate">
                           {d.generator} {d.reviewer ? `· ${d.reviewer}` : ""}
                         </p>
                       </div>
@@ -338,7 +339,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
 
               {/* Carta / Pulley-Style Guided 4-Step Governance Milestone Stepper */}
               <div className="no-print rounded-xl border border-line bg-[#f8f7f4]/80 dark:bg-[#121215] px-4 py-4 space-y-3">
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold uppercase tracking-[0.08em] text-fg-muted">
                     Secretarial Review Workflow
                   </span>
@@ -366,7 +367,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                         <li key={step.id} className="flex flex-col items-center text-center gap-1.5">
                           <motion.span
                             layout
-                            className={`h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-num font-semibold border transition-colors ${
+                            className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-num font-semibold border transition-colors ${
                               done
                                 ? "bg-accent border-accent text-white dark:text-[#09090b]"
                                 : current
@@ -377,7 +378,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                             {done ? <Check className="h-3.5 w-3.5" /> : step.id}
                           </motion.span>
                           <span
-                            className={`text-[10px] sm:text-[11px] leading-tight font-medium ${
+                            className={`text-xs sm:text-xs leading-tight font-medium ${
                               done || current ? "text-fg" : "text-fg-muted"
                             }`}
                           >
@@ -391,7 +392,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                 </div>
               </div>
 
-              <div className="no-print rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-4 space-y-3">
+              <div className="no-print rounded-xl bg-surface-subtle border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold flex items-center gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5 text-accent" />
@@ -401,7 +402,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                     {(DRAFT_STATUS_META[activeDraft.status as DraftStatus] ?? DRAFT_STATUS_META.draft).label}
                   </Badge>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Reviewing Professional (ACS / FCA / Bar ID)">
                     <Input
                       value={reviewerName}
@@ -430,7 +431,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                 </div>
               </div>
 
-              <pre className="print-document rounded-xl border border-line bg-[#f4f4f5] dark:bg-[#09090b] p-5 text-xs leading-relaxed font-mono whitespace-pre-wrap overflow-x-auto text-[#292826] dark:text-[#d4d4d8] max-h-[420px] overflow-y-auto">
+              <pre className="print-document rounded-xl border border-line bg-surface-subtle p-5 text-xs leading-relaxed font-mono whitespace-pre-wrap overflow-x-auto text-[#292826] dark:text-[#d4d4d8] max-h-[420px] overflow-y-auto">
                 {activeDraft.body}
               </pre>
             </Card>
@@ -470,14 +471,14 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-6 bg-[#f4f4f5] dark:bg-[#09090b]">
-                  <pre className="print-document mx-auto max-w-2xl rounded-2xl bg-surface border border-line shadow-xs p-6 sm:p-8 text-xs leading-relaxed font-mono whitespace-pre-wrap text-[#09090b] dark:text-[#d4d4d8]">
+                <div className="flex-1 overflow-y-auto p-6 bg-surface-subtle">
+                  <pre className="print-document mx-auto max-w-2xl rounded-2xl bg-surface border border-line shadow-xs p-6 sm:p-8 text-xs leading-relaxed font-mono whitespace-pre-wrap text-fg">
                     {activeDraft.body}
                   </pre>
                 </div>
 
                 <div className="px-6 py-4 border-t border-line flex flex-wrap items-center justify-between gap-2 no-print">
-                  <span className="text-[11px] text-fg-muted">
+                  <span className="text-xs text-fg-muted">
                     Not legal advice · Offline MCA21 / RBI execution by practicing CS/CA required
                   </span>
                   <div className="flex items-center gap-2">

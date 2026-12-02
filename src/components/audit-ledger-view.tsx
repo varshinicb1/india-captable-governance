@@ -70,7 +70,7 @@ export function AuditLedgerView({
   }, [entries, query]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-7">
+    <div className="page space-y-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
           <p className="text-xs font-medium text-fg-muted">
@@ -98,13 +98,13 @@ export function AuditLedgerView({
               <p className="text-sm font-semibold text-fg">
                 Chain Integrity Verified — 0 Tampered Entries ({verification.totalEntries} linked records)
               </p>
-              <p className="text-[11px] font-num text-fg-muted break-all">
+              <p className="text-xs font-num text-fg-muted break-all">
                 Head Hash (#{verification.latestSeq}): {verification.headHash}
               </p>
             </div>
           </div>
           {lastVerifiedAt && (
-            <span className="text-[11px] font-num text-accent shrink-0">
+            <span className="text-xs font-num text-accent shrink-0">
               Verified {new Date(lastVerifiedAt).toLocaleTimeString("en-IN")}
             </span>
           )}
@@ -131,7 +131,7 @@ export function AuditLedgerView({
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-5 py-3.5 font-medium">Seq</th>
                 <th className="px-4 py-3.5 font-medium">Action &amp; Actor</th>
@@ -158,20 +158,20 @@ export function AuditLedgerView({
                     >
                       {e.action}
                     </Badge>
-                    <p className="text-[11px] text-fg-muted">{e.actor}</p>
+                    <p className="text-xs text-fg-muted">{e.actor}</p>
                   </td>
                   <td className="px-4 py-3.5 max-w-md">
                     <p className="font-medium text-fg">{e.summary}</p>
                     {e.startupSlug && e.startupName && (
                       <Link
                         href={`/startups/${e.startupSlug}`}
-                        className="text-[11px] text-accent hover:underline"
+                        className="text-xs text-accent hover:underline"
                       >
                         {e.startupName}
                       </Link>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 font-num text-[10px] text-fg-muted space-y-0.5">
+                  <td className="px-4 py-3.5 font-num text-xs text-fg-muted space-y-0.5">
                     <div className="flex items-center gap-1">
                       <Link2 className="h-3 w-3 text-fg-muted shrink-0" />
                       <span>prev: {e.prevHash.slice(0, 14)}…</span>

@@ -132,7 +132,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-5 space-y-5">
+    <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
       <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -169,7 +169,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
       </div>
 
       {/* KPI Strip */}
-      <div className="no-print kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+      <div className="no-print kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4">
           <p className="text-xs font-medium text-fg-muted">Open Receivables (AR)</p>
           <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-1.5">
@@ -194,10 +194,10 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
 
       {/* Split Invoice List + Live Watermarked Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <section className="no-print xl:col-span-5 surface-card rounded-lg p-4 space-y-2.5">
+        <section className="no-print xl:col-span-5 surface-card rounded-2xl p-5 space-y-2.5">
           <div className="flex items-center gap-2 px-1 pb-1">
             <ReceiptText className="h-4 w-4 text-[#047857]" />
-            <h2 className="text-sm font-semibold text-fg">
+            <h2 className="text-[15px] font-semibold text-fg">
               Issued Invoices ({invoices.length})
             </h2>
           </div>
@@ -219,7 +219,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
                     <p className="text-xs font-semibold text-fg truncate">
                       {inv.clientName}
                     </p>
-                    <p className="text-[10.5px] font-mono text-fg-muted">
+                    <p className="text-xs font-mono text-fg-muted">
                       {inv.invoiceNumber} · Due {inv.dueDate}
                     </p>
                   </div>
@@ -228,7 +228,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
                       {fmtMoney(inv.totalAmount, cur)}
                     </p>
                     <span
-                      className={`inline-block mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                      className={`inline-block mt-0.5 rounded px-1.5 py-0.5 text-xs font-semibold uppercase ${
                         inv.status === "paid"
                           ? "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"
                           : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
@@ -240,7 +240,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
                 </div>
 
                 {inv.status !== "paid" && (
-                  <div className="mt-2.5 pt-2.5 border-t border-black/[0.06] dark:border-white/[0.06] flex justify-end">
+                  <div className="mt-2.5 pt-2.5 border-t border-line flex justify-end">
                     <button
                       type="button"
                       disabled={settlingId === inv.id}
@@ -290,41 +290,41 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleIssueInvoice} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={handleIssueInvoice} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">Client Legal Name</label>
-                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Acme Enterprise Pvt Ltd" className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">Client Legal Name</label>
+                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Acme Enterprise Pvt Ltd" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">{isUs ? "Client EIN (Optional)" : "Client GSTIN"}</label>
-                <input value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} placeholder={isUs ? "84-2190441" : "29AAACN4192F1Z2"} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">{isUs ? "Client EIN (Optional)" : "Client GSTIN"}</label>
+                <input value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} placeholder={isUs ? "84-2190441" : "29AAACN4192F1Z2"} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">Due Date</label>
-                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">Due Date</label>
+                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">Subtotal ({cur})</label>
-                <input required type="number" min={1} value={subtotal} onChange={(e) => setSubtotal(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">Subtotal ({cur})</label>
+                <input required type="number" min={1} value={subtotal} onChange={(e) => setSubtotal(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">{isUs ? "Sales Tax (%)" : "GST Rate (%)"}</label>
-                <input type="number" min={0} max={28} value={taxRatePct} onChange={(e) => setTaxRatePct(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">{isUs ? "Sales Tax (%)" : "GST Rate (%)"}</label>
+                <input type="number" min={0} max={28} value={taxRatePct} onChange={(e) => setTaxRatePct(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">Line Description</label>
-                <input required value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">Line Description</label>
+                <input required value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">Partner Commission (%)</label>
-                <input type="number" min={0} max={50} value={commissionRatePct} onChange={(e) => setCommissionRatePct(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">Partner Commission (%)</label>
+                <input type="number" min={0} max={50} value={commissionRatePct} onChange={(e) => setCommissionRatePct(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#52525b] mb-1">Partner / Sales Agent</label>
-                <input value={commissionAgent} onChange={(e) => setCommissionAgent(e.target.value)} placeholder="Optional partner name" className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <label className="block text-xs font-medium text-fg-secondary mb-1">Partner / Sales Agent</label>
+                <input value={commissionAgent} onChange={(e) => setCommissionAgent(e.target.value)} placeholder="Optional partner name" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
               </div>
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
                 <button type="submit" disabled={submitting} className="rounded-md bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
                   {submitting ? "Issuing…" : "Issue Invoice"}
                 </button>

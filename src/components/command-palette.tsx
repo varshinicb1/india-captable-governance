@@ -215,14 +215,19 @@ export function CommandPalette({
             placeholder="Jump to client entity, Round Modeler, Compliance, Audit, or Portal…"
             className="w-full bg-transparent text-sm text-fg placeholder:text-fg-muted focus:outline-none"
           />
-          <kbd className="rounded-md border border-line bg-surface-subtle px-1.5 py-px text-[10px] font-medium text-fg-muted">
+          <kbd className="rounded-md border border-line bg-surface-subtle px-1.5 py-px text-xs font-medium text-fg-muted">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
           {filtered.length === 0 ? (
-            <p className="py-10 text-center text-xs text-fg-muted">No matching commands or client entities.</p>
+            <div className="flex flex-col items-center gap-2 py-8 text-center">
+              {/* Static image on purpose: the palette must stay instant */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/mascot/orbit-think.webp" alt="" width={64} height={64} />
+              <p className="text-sm text-fg-muted">Nothing matches “{query}”. Try a company name or a screen.</p>
+            </div>
           ) : (
             filtered.map((item, idx) => (
               <button
@@ -240,16 +245,16 @@ export function CommandPalette({
                   {renderIcon(item.icon)}
                   <div className="min-w-0">
                     <p className="text-[13px] font-medium truncate">{item.label}</p>
-                    <p className="text-[11px] text-fg-muted truncate">{item.hint}</p>
+                    <p className="text-xs text-fg-muted truncate">{item.hint}</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-medium text-fg-muted shrink-0">{item.group}</span>
+                <span className="text-xs font-medium text-fg-muted shrink-0">{item.group}</span>
               </button>
             ))
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-line flex items-center justify-between text-[11px] text-fg-muted">
+        <div className="px-4 py-2 border-t border-line flex items-center justify-between text-xs text-fg-muted">
           <span>↑↓ Navigate · ↵ Open</span>
           <span>SutraLedger · ⌘K</span>
         </div>

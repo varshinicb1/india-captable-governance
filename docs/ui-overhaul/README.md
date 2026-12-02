@@ -33,3 +33,14 @@ Primary actions are black (white in dark mode), not green. Green means "good / d
 - No animation on things used hundreds of times a day: the ⌘K palette and sidebar navigation are instant.
 - `prefers-reduced-motion`: keep fades, drop movement and scaling.
 - Hand-rolled overlays use `overlay-enter` + `dialog-enter` and `useEscapeToClose`.
+
+## Round 2: calmer screens, Orbit, tour, Rive
+
+- Warm paper palette (no zinc/emerald), Hanken Grotesk body and Newsreader display headings.
+- Pages share one frame (`.page`, 1180px max, generous gaps); long notices collapse to one line.
+- Orbit (`OrbitMascot`) appears in greetings, empty states (`EmptyState`), loading (`PageLoader`) and the tour.
+- `GuidedTour` spotlights the real nav item for each area; on phones the card docks to the bottom.
+- Rive: drop `.riv` files into `public/rive/` and `public/mascot/orbit.riv`. The layout detects them at build
+  time (`RIVE_FILES`) and each slot falls back to static art until then. Contracts live in `RiveAsset.tsx`.
+
+Screens: `round2/desktop-light-dark.jpg`, `round2/mobile.jpg`, `round2/tour-and-mobile-menu.jpg`.

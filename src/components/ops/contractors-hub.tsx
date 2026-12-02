@@ -93,7 +93,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-5 space-y-5">
+    <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -120,7 +120,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       </div>
 
       {/* KPI Strip */}
-      <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+      <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4">
           <p className="text-xs font-medium text-fg-muted">Active Contractors</p>
           <p className="text-2xl font-semibold font-num text-fg mt-1.5">{contractors.length}</p>
@@ -140,7 +140,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       </div>
 
       {/* Contractors Table */}
-      <section className="surface-card rounded-lg p-5 space-y-4">
+      <section className="surface-card rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2">
           <BriefcaseBusiness className="h-4 w-4 text-[#047857]" />
           <h2 className="text-base font-semibold text-fg">
@@ -159,25 +159,25 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                 <th className="py-2.5 pl-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            <tbody className="divide-y divide-line">
               {contractors.map((c) => (
                 <tr key={c.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                   <td className="py-3.5 pr-4">
                     <p className="font-semibold text-fg">{c.fullName}</p>
-                    <p className="text-[11px] text-fg-muted">{c.roleScope} · {c.email}</p>
+                    <p className="text-xs text-fg-muted">{c.roleScope} · {c.email}</p>
                   </td>
                   <td className="py-3.5 px-3">
                     <p className="font-medium text-fg">{c.taxRegime}</p>
-                    <p className="text-[10.5px] font-mono text-fg-muted">{c.taxId || "Pending"}</p>
+                    <p className="text-xs font-mono text-fg-muted">{c.taxId || "Pending"}</p>
                   </td>
                   <td className="py-3.5 px-3">
                     {c.ipAssigned ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-medium">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-xs font-medium">
                         <CheckCircle2 className="h-3 w-3" />
                         PIIA Signed
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-[11px] font-medium">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-xs font-medium">
                         <ShieldAlert className="h-3 w-3" />
                         IP Missing
                       </span>
@@ -189,7 +189,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                     <Link
                       href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=legal-consultant-ip`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-black/[0.1] dark:border-white/[0.12] px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] transition"
                     >
                       <FileText className="h-3 w-3" />
                       Draft PIIA
@@ -225,21 +225,21 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
             </div>
             <form onSubmit={handleAdd} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-medium mb-1">Full Name / Agency</label>
-                <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <label className="block text-xs font-medium mb-1">Full Name / Agency</label>
+                <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium mb-1">Email</label>
-                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <label className="block text-xs font-medium mb-1">Email</label>
+                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
               </div>
               <div>
-                <label className="block text-[11px] font-medium mb-1">Scope / Deliverables</label>
-                <input required value={roleScope} onChange={(e) => setRoleScope(e.target.value)} placeholder="Frontend Architecture / Legal Counsel" className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs" />
+                <label className="block text-xs font-medium mb-1">Scope / Deliverables</label>
+                <input required value={roleScope} onChange={(e) => setRoleScope(e.target.value)} placeholder="Frontend Architecture / Legal Counsel" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-medium mb-1">Tax Regime</label>
-                  <select value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs">
+                  <label className="block text-xs font-medium mb-1">Tax Regime</label>
+                  <select value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs">
                     <option value="India Sec 194J (10% TDS)">India 194J (10% TDS)</option>
                     <option value="India Sec 194C (2% TDS)">India 194C (2% TDS)</option>
                     <option value="US Form W-9 / 1099-NEC">US W-9 / 1099-NEC</option>
@@ -247,16 +247,16 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium mb-1">Monthly Rate ({cur})</label>
-                  <input required type="number" min={0} value={monthlyRate} onChange={(e) => setMonthlyRate(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num" />
+                  <label className="block text-xs font-medium mb-1">Monthly Rate ({cur})</label>
+                  <input required type="number" min={0} value={monthlyRate} onChange={(e) => setMonthlyRate(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-medium mb-1">{isUs ? "W-9 / EIN Reference" : "PAN / GSTIN"}</label>
-                <input value={taxId} onChange={(e) => setTaxId(e.target.value)} className="w-full rounded-md border border-black/[0.1] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono" />
+                <label className="block text-xs font-medium mb-1">{isUs ? "W-9 / EIN Reference" : "PAN / GSTIN"}</label>
+                <input value={taxId} onChange={(e) => setTaxId(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
                 <button type="submit" disabled={submitting} className="rounded-md bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
                   {submitting ? "Adding…" : "Add Contractor"}
                 </button>

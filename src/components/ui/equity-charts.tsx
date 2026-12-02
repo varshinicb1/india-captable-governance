@@ -75,7 +75,7 @@ export function OwnershipSvgBar({
             <span key={seg.label} className="inline-flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
               <span className="font-medium text-fg">{seg.label}</span>
-              <span className="font-num text-[11px] text-fg-muted">{fmtPct(seg.pct, 1)}</span>
+              <span className="font-num text-xs text-fg-muted">{fmtPct(seg.pct, 1)}</span>
             </span>
           ))}
         </div>
@@ -135,14 +135,14 @@ export function EquityDonutChart({
           <span className="font-num text-xl font-semibold text-fg mt-0.5">
             {focused ? fmtPct(focused.pct, 1) : "100%"}
           </span>
-          <span className="font-num text-[10px] text-fg-muted">
+          <span className="font-num text-xs text-fg-muted">
             {focused && focused.shares !== undefined ? `${fmtNum(focused.shares)} sh` : `${fmtNum(totalShares)} sh`}
           </span>
         </div>
       </div>
 
       {/* Interactive Legend Cards */}
-      <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
         {data.map((seg, idx) => {
           const isHot = activeIndex === idx;
           return (
@@ -169,7 +169,7 @@ export function EquityDonutChart({
                 </span>
               </div>
               {seg.shares !== undefined && (
-                <p className="mt-1 font-num text-[11px] text-fg-muted pl-4.5">
+                <p className="mt-1 font-num text-xs text-fg-muted pl-4.5">
                   {fmtNum(seg.shares)} shares
                 </p>
               )}
@@ -331,7 +331,7 @@ export function ExitWaterfallAreaChart({
                       Exit {fmtInrCompact(p.exitCr * 1e7)}
                     </span>
                     {totalInvestedInr > 0 && (
-                      <span className="font-num text-[11px] font-semibold text-accent">
+                      <span className="font-num text-xs font-semibold text-accent">
                         {p.investorMoic.toFixed(2)}x Inv. MOIC
                       </span>
                     )}

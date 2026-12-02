@@ -36,11 +36,11 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
     <div className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-4 py-16">
       <div className="w-full rounded-3xl border border-line bg-surface p-8 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.16)] space-y-6">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" />
             Your workspace data is safe
           </span>
-          <span className="font-mono text-[11px] text-zinc-400">
+          <span className="font-mono text-xs text-fg-faint">
             {mode === "not-found" ? "404" : "500"}
           </span>
         </div>
@@ -78,14 +78,14 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
           </Link>
           <Link
             href="/contact"
-            className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-xs font-medium text-fg-muted hover:text-zinc-900 dark:hover:text-white transition"
+            className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-xs font-medium text-fg-muted hover:text-fg transition"
           >
             <LifeBuoy className="h-3.5 w-3.5" />
             Support
           </Link>
         </div>
 
-        <div className="flex items-center justify-between border-t border-line pt-4 text-[11px] text-fg-muted">
+        <div className="flex items-center justify-between border-t border-line pt-4 text-xs text-fg-muted">
           <span className="font-mono">Ref: {refCode}</span>
           <button
             type="button"

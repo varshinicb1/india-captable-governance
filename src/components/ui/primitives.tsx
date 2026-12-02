@@ -29,7 +29,7 @@ export function Button({
         "disabled:pointer-events-none disabled:opacity-45",
         size === "sm" ? "h-8 px-3 text-xs" : "h-9 px-4 text-[13px]",
         variant === "primary" &&
-          "bg-fg text-canvas hover:bg-fg/85 shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.08)]",
+          "bg-accent text-on-accent hover:bg-accent-hover shadow-[0_1px_2px_rgba(30,30,80,0.18),inset_0_1px_0_rgba(255,255,255,0.12)]",
         variant === "secondary" &&
           "bg-surface text-fg border border-line hover:bg-surface-subtle hover:border-line-strong shadow-[0_1px_2px_rgba(9,9,11,0.04)]",
         variant === "ghost" && "text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
@@ -65,7 +65,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium leading-4 whitespace-nowrap",
         styles[tone],
         className,
       )}
@@ -98,6 +98,21 @@ export function NoticeBanner({
   const Icon = tone === "rose" ? ShieldAlert : tone === "blue" ? Info : ShieldCheck;
   const iconColor =
     tone === "rose" ? "text-rose-600 dark:text-rose-400" : tone === "blue" ? "text-fg-muted" : "text-accent";
+
+  // Disclaimers stay one quiet line until someone wants the detail; rose (errors) stay open.
+  if (tone !== "rose") {
+    return (
+      <details className={cn("group rounded-xl border text-[13px] leading-relaxed", styles, className)}>
+        <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
+          <Icon className={cn("h-4 w-4 shrink-0", iconColor)} />
+          <span className="min-w-0 flex-1 truncate font-medium text-fg-secondary">{title}</span>
+          <span className="shrink-0 text-xs text-fg-muted group-open:hidden">Details</span>
+          <span className="hidden shrink-0 text-xs text-fg-muted group-open:inline">Hide</span>
+        </summary>
+        <div className="px-4 pb-3 pl-[42px] text-fg-muted">{children}</div>
+      </details>
+    );
+  }
 
   return (
     <div className={cn("rounded-xl border px-4 py-3 text-[13px] leading-relaxed flex gap-3 items-start", styles, className)}>
@@ -154,7 +169,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
     <label className="block space-y-1.5">
       <span className="block text-xs font-medium text-fg-secondary">{label}</span>
       {children}
-      {hint && <span className="block text-[11px] text-fg-muted">{hint}</span>}
+      {hint && <span className="block text-xs text-fg-muted">{hint}</span>}
     </label>
   );
 }

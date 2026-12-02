@@ -219,16 +219,16 @@ export function PricingView({
   const currentPlanId = status?.subscription.planId ?? "starter";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 space-y-10">
+    <div className="page space-y-10">
       {/* Cohesive Header with Calm System Status */}
       <div className="text-center max-w-2xl mx-auto space-y-4">
-        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 dark:bg-zinc-900/80 px-3 py-1 text-[11px] font-medium text-fg-secondary shadow-2xs">
+        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 dark:bg-zinc-900/80 px-3 py-1 text-xs font-medium text-fg-secondary shadow-2xs">
           <Building2 className="h-3.5 w-3.5" style={{ color: accentHex }} />
           <span>ML Dynamic Solutions Private Limited · {productName}</span>
           {lastUpdatedLabel && (
             <>
               <span className="text-zinc-300 dark:text-zinc-700">·</span>
-              <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
                 {lastUpdatedLabel}
               </span>
             </>
@@ -255,7 +255,7 @@ export function PricingView({
                   : undefined
               }
             >
-              Annual <span className="ml-1 text-[10px] font-semibold opacity-90">Save 20%</span>
+              Annual <span className="ml-1 text-xs font-semibold opacity-90">Save 20%</span>
             </button>
             <button
               type="button"
@@ -311,7 +311,7 @@ export function PricingView({
                   const prev = plans.find((p) => p.id === banner.undoPlanId);
                   if (prev) void handleCheckout(prev, true);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 px-2.5 py-1 text-xs font-semibold cursor-pointer transition"
               >
                 <RotateCcw className="h-3 w-3" />
                 Undo change
@@ -322,7 +322,7 @@ export function PricingView({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleCancelToggle(banner.undoCancel!)}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 px-2.5 py-1 text-xs font-semibold cursor-pointer transition"
               >
                 <RotateCcw className="h-3 w-3" />
                 Undo
@@ -371,7 +371,7 @@ export function PricingView({
                   <h2 className="text-lg font-semibold tracking-tight">{plan.name}</h2>
                   {plan.badge && (
                     <span
-                      className="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-white"
+                      className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
                       style={{ backgroundColor: accentHex }}
                     >
                       {plan.badge}
@@ -392,7 +392,7 @@ export function PricingView({
                       {unitPrice === 0 ? "forever" : plan.perSeat ? "/ seat / mo" : "/ mo"}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-fg-muted">
+                  <p className="mt-1 text-xs text-fg-muted">
                     {unitPrice === 0
                       ? "No credit card required"
                       : interval === "year"
@@ -405,7 +405,7 @@ export function PricingView({
                   {plan.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2.5">
                       <Check className="h-4 w-4 shrink-0 mt-0.5" style={{ color: accentHex }} />
-                      <span className="text-zinc-700 dark:text-zinc-300 leading-snug">{feat}</span>
+                      <span className="text-fg-secondary leading-snug">{feat}</span>
                     </li>
                   ))}
                 </ul>
@@ -413,7 +413,7 @@ export function PricingView({
 
               <div className="pt-7">
                 {isCurrent ? (
-                  <div className="w-full rounded-xl border border-line bg-zinc-50 dark:bg-zinc-900 py-2.5 text-center text-xs font-semibold text-fg-muted">
+                  <div className="w-full rounded-xl border border-line bg-surface-subtle py-2.5 text-center text-xs font-semibold text-fg-muted">
                     Current Active Plan
                   </div>
                 ) : (
@@ -469,12 +469,12 @@ export function PricingView({
                 return (
                   <div key={u.label} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-700 dark:text-zinc-300">{u.label}</span>
-                      <span className="font-mono text-[11px] text-fg-muted tabular-nums">
+                      <span className="text-fg-secondary">{u.label}</span>
+                      <span className="font-mono text-xs text-fg-muted tabular-nums">
                         {u.used} / {u.limit}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-surface-subtle overflow-hidden">
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: accentHex }} />
                     </div>
                   </div>
@@ -492,7 +492,7 @@ export function PricingView({
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleCancelToggle(!status.subscription.cancelAtPeriodEnd)}
-                  className="font-medium underline text-zinc-700 dark:text-zinc-300 hover:opacity-80 cursor-pointer"
+                  className="font-medium underline text-fg-secondary hover:opacity-80 cursor-pointer"
                 >
                   {status.subscription.cancelAtPeriodEnd ? "Resume renewal" : "Cancel at period end"}
                 </button>
@@ -506,7 +506,7 @@ export function PricingView({
                 <Receipt className="h-4 w-4 text-fg-muted" />
                 <h3 className="text-base font-semibold">Invoices · ML Dynamic Solutions Pvt Ltd</h3>
               </div>
-              <span className="text-[11px] font-mono text-fg-muted">
+              <span className="text-xs tabular-nums text-fg-muted">
                 {status.stripeLive || status.razorpayLive ? "Automated Billing" : "GST & USD Invoice Billing"}
               </span>
             </div>
@@ -541,7 +541,7 @@ export function PricingView({
                           {formatMoney(inv.total, inv.currency)}
                         </td>
                         <td className="py-2.5 pl-3 text-right">
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-600 dark:text-emerald-400">
                             {inv.status}
                           </span>
                         </td>
@@ -608,7 +608,7 @@ export function PricingView({
                 type="button"
                 onClick={() => setSelectedPlan(null)}
                 aria-label="Close checkout"
-                className="rounded-lg p-1 text-fg-muted hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                className="rounded-lg p-1 text-fg-muted hover:text-fg cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -626,7 +626,7 @@ export function PricingView({
                     <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
                       {recoveryError.message}
                     </p>
-                    <p className="font-mono text-[10px] opacity-70">Ref: {recoveryError.refId}</p>
+                    <p className="font-mono text-xs opacity-70">Ref: {recoveryError.refId}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -645,7 +645,7 @@ export function PricingView({
                       setCurrency((c) => (c === "INR" ? "USD" : "INR"));
                       setRecoveryError(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-600/30 px-3 py-1.5 text-[11px] font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-600/30 px-3 py-1.5 text-xs font-medium cursor-pointer"
                   >
                     Switch to {currency === "INR" ? "USD Card" : "INR UPI/GST"}
                   </button>
@@ -655,7 +655,7 @@ export function PricingView({
 
             {selectedPlan.perSeat && (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Team Seats</label>
+                <label className="text-xs font-medium text-fg-secondary">Team Seats</label>
                 <input
                   type="number"
                   min={1}
@@ -669,8 +669,8 @@ export function PricingView({
 
             {currency === "INR" && (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                  Customer GSTIN <span className="text-zinc-400">(optional · 15-char Indian GSTIN)</span>
+                <label className="text-xs font-medium text-fg-secondary">
+                  Customer GSTIN <span className="text-fg-faint">(optional · 15-char Indian GSTIN)</span>
                 </label>
                 <input
                   type="text"
@@ -697,7 +697,7 @@ export function PricingView({
               const tax = currency === "INR" ? Math.round(sub * 0.18) : 0;
               const total = sub + tax;
               return (
-                <div className="rounded-2xl border border-line bg-zinc-50 dark:bg-zinc-900/70 p-4 space-y-2 text-xs">
+                <div className="rounded-2xl border border-line bg-surface-subtle p-4 space-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-fg-muted">
                       {selectedPlan.name} ({interval === "year" ? "Annual" : "Monthly"})
@@ -735,7 +735,7 @@ export function PricingView({
                       : "Activate Plan & Generate Invoice"}
                 </span>
               </button>
-              <p className="text-[10.5px] text-center text-fg-muted leading-relaxed">
+              <p className="text-xs text-center text-fg-muted leading-relaxed">
                 Billed by ML Dynamic Solutions Private Limited · 14-day refund guarantee.
               </p>
             </div>

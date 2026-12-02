@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, Compass, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { OrbitMascot, type OrbitPose } from "./OrbitMascot";
 
 export interface TourStep {
@@ -11,7 +10,10 @@ export interface TourStep {
   title: string;
   description: string;
   pose: OrbitPose;
+  /** Navigate here before showing the step. */
   route?: string;
+  /** CSS selector of the element to spotlight. Omit for a centred step. */
+  target?: string;
   badge?: string;
 }
 
@@ -21,11 +23,37 @@ interface GuidedTourProps {
   steps: TourStep[];
 }
 
+type Rect = { top: number; left: number; width: number; height: number };
+
+const PAD = 6;
+const CARD_W = 360;
+
+function findTarget(selector?: string): HTMLElement | null {
+  if (!selector) return null;
+  const el = document.querySelector<HTMLElement>(selector);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  // Hidden (e.g. the desktop sidebar on a phone) means "no spotlight", not "point at nothing".
+  if (r.width === 0 || r.height === 0) return null;
+  return el;
+}
+
+/**
+ * Onboarding tour. Orbit walks through the real screens, spotlighting the actual
+ * navigation item for each area so people learn where things live, not just what exists.
+ * The spotlight and card glide between targets with transform (ease-in-out: it's on-screen
+ * movement); entering and leaving is a quick fade. Arrow keys and Esc work throughout.
+ */
 export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
   const [stepIdx, setStepIdx] = React.useState(0);
+  const [rect, setRect] = React.useState<Rect | null>(null);
+  const [viewport, setViewport] = React.useState({ w: 1280, h: 800 });
+
+  const current = steps[stepIdx] ?? steps[0];
+  const isLast = stepIdx === steps.length - 1;
 
   React.useEffect(() => {
     const onOpenTour = () => {
@@ -33,24 +61,17 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
       setOpen(true);
     };
     window.addEventListener("orbit:open-tour", onOpenTour);
-
-    // Auto-launch once when the user first enters the authenticated workspace (/dashboard)
+    let timer: number | undefined;
     if (pathname === "/dashboard") {
       try {
-        if (!localStorage.getItem(storageKey)) {
-          const timer = window.setTimeout(() => setOpen(true), 600);
-          return () => {
-            window.clearTimeout(timer);
-            window.removeEventListener("orbit:open-tour", onOpenTour);
-          };
-        }
+        if (!localStorage.getItem(storageKey)) timer = window.setTimeout(() => setOpen(true), 700);
       } catch {
-        /* ignore */
+        /* storage blocked: skip auto-launch */
       }
     }
-
     return () => {
       window.removeEventListener("orbit:open-tour", onOpenTour);
+      if (timer) window.clearTimeout(timer);
     };
   }, [pathname, storageKey]);
 
@@ -63,153 +84,156 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
     }
   }, [storageKey]);
 
+  const go = React.useCallback(
+    (delta: number) => setStepIdx((i) => Math.min(steps.length - 1, Math.max(0, i + delta))),
+    [steps.length],
+  );
+
+  // Navigate to the step's screen.
+  React.useEffect(() => {
+    if (!open || !current?.route || pathname === current.route) return;
+    router.push(current.route);
+  }, [open, current, pathname, router]);
+
+  // Measure the spotlight target (polls briefly while a route is loading).
+  React.useEffect(() => {
+    if (!open || !current) return;
+    let raf = 0;
+    let tries = 0;
+    const measure = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+      const el = findTarget(current.target);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        setRect({ top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 });
+      } else {
+        setRect(null);
+        if (current.target && tries++ < 60) raf = requestAnimationFrame(measure);
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+    };
+  }, [open, current, pathname]);
+
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") finish();
-      if (e.key === "ArrowRight") setStepIdx((i) => Math.min(steps.length - 1, i + 1));
-      if (e.key === "ArrowLeft") setStepIdx((i) => Math.max(0, i - 1));
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, steps.length, finish]);
+  }, [open, go, finish]);
 
-  const current = steps[stepIdx] ?? steps[0];
-  if (!current) return null;
+  if (!open || !current) return null;
 
-  const isLast = stepIdx === steps.length - 1;
+  // Card placement: beside the target when there's room, otherwise centred.
+  const compact = viewport.w < 720;
+  let cardX = (viewport.w - CARD_W) / 2;
+  let cardY = Math.max(24, viewport.h / 2 - 170);
+  if (rect && !compact) {
+    const right = rect.left + rect.width + 16;
+    cardX = right + CARD_W < viewport.w - 16 ? right : Math.max(16, rect.left - CARD_W - 16);
+    cardY = Math.min(Math.max(16, rect.top - 40), viewport.h - 340);
+  }
+  if (compact) {
+    cardX = 12;
+    cardY = viewport.h - 330;
+  }
 
   return (
-    <>
-      {/* Interactive Guided Tour Modal / Sheet (triggered cleanly from header/sidebar — never overlaps UI) */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 backdrop-blur-sm sm:items-center sm:p-6"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) finish();
-            }}
+    <div className="fixed inset-0 z-[60]" aria-live="polite">
+      {/* Dim layer. With a target, the spotlight's huge shadow does the dimming instead. */}
+      <div
+        className="overlay-enter absolute inset-0 bg-[rgba(20,18,14,0.5)]"
+        style={{ opacity: rect ? 0 : 1, transition: "opacity 200ms var(--ease-out)" }}
+        onClick={finish}
+      />
+      {rect && (
+        <div
+          className="pointer-events-none absolute left-0 top-0 rounded-xl ring-2 ring-[var(--marigold)]"
+          style={{
+            width: rect.width,
+            height: rect.height,
+            transform: `translate(${rect.left}px, ${rect.top}px)`,
+            boxShadow: "0 0 0 9999px rgba(20,18,14,0.5)",
+            transition: "transform 320ms var(--ease-in-out), width 320ms var(--ease-in-out), height 320ms var(--ease-in-out)",
+          }}
+        />
+      )}
+
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${appName} tour, step ${stepIdx + 1} of ${steps.length}`}
+        className="dialog-enter absolute left-0 top-0 rounded-2xl border border-line bg-surface shadow-[0_24px_64px_-16px_rgba(20,18,14,0.45)]"
+        style={{
+          width: compact ? viewport.w - 24 : CARD_W,
+          transform: `translate(${cardX}px, ${cardY}px)`,
+          transition: "transform 320ms var(--ease-in-out)",
+        }}
+      >
+        <div className="flex items-start gap-4 p-5 pb-4">
+          <OrbitMascot pose={current.pose} size={76} float={false} />
+          <div className="min-w-0 flex-1 pt-1">
+            <p className="text-xs font-medium text-fg-muted">
+              {current.badge ?? `Step ${stepIdx + 1} of ${steps.length}`}
+            </p>
+            <h2 className="mt-0.5 font-editorial text-[22px] leading-tight text-fg">{current.title}</h2>
+          </div>
+          <button
+            type="button"
+            onClick={finish}
+            aria-label="Close tour"
+            className="-mr-1 -mt-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-surface-subtle hover:text-fg cursor-pointer"
           >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label={`${appName} guided tour`}
-              initial={{ opacity: 0, y: 24, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 18, scale: 0.96 }}
-              transition={{ type: "spring", stiffness: 380, damping: 30 }}
-              className="w-full max-w-md overflow-hidden rounded-3xl border border-black/10 bg-white/98 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-[#161618]/98"
-            >
-              {/* Top Bar */}
-              <div className="flex items-center justify-between border-b border-black/6 px-5 py-3.5 dark:border-white/10">
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
-                  <Compass className="h-3.5 w-3.5 text-accent" />
-                  <span>
-                    {appName} Tour · Step {stepIdx + 1} of {steps.length}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={finish}
-                  aria-label="Close tour"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-muted transition hover:bg-black/5 hover:text-[#09090b] dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
-              {/* Mascot & Content */}
-              <div className="px-6 pt-6 pb-5 text-center">
-                <div className="mx-auto mb-3 flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-b from-[#0071e3]/10 to-transparent dark:from-[#2997ff]/15">
-                  <OrbitMascot pose={current.pose} size={116} interactive={false} />
-                </div>
+        <p className="px-5 text-sm leading-relaxed text-fg-secondary">{current.description}</p>
 
-                {current.badge && (
-                  <span className="mb-2 inline-block rounded-full bg-[#0071e3]/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent dark:bg-[#2997ff]/15">
-                    {current.badge}
-                  </span>
-                )}
-
-                <h3 className="text-[20px] font-semibold tracking-[-0.025em] text-fg">
-                  {current.title}
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-fg-muted dark:text-[#a1a1a6]">
-                  {current.description}
-                </p>
-
-                {current.route && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      router.push(current.route!);
-                      finish();
-                    }}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#f4f4f5] px-3.5 py-1.5 text-xs font-medium text-fg transition hover:bg-black/5 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15 cursor-pointer"
-                  >
-                    <span>Open {current.route}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Progress Dots & Controls */}
-              <div className="flex items-center justify-between border-t border-black/6 bg-[#f5f5f7]/60 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-                <div className="flex items-center gap-1.5">
-                  {steps.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      aria-label={`Go to step ${idx + 1}`}
-                      onClick={() => setStepIdx(idx)}
-                      className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ease-[var(--ease-out)] cursor-pointer ${
-                        idx === stepIdx
-                          ? "w-5 bg-[#09090b] dark:bg-white"
-                          : "w-1.5 bg-black/20 dark:bg-white/25"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {stepIdx > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                      className="inline-flex h-9 items-center gap-1 rounded-full border border-black/10 bg-white px-3.5 text-xs font-medium text-fg transition hover:bg-black/5 dark:border-white/15 dark:bg-white/10 cursor-pointer"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-                  )}
-
-                  {isLast ? (
-                    <button
-                      type="button"
-                      onClick={finish}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090b] px-4 text-xs font-medium text-white transition hover:opacity-90 dark:bg-white dark:text-[#1d1d1f] cursor-pointer"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>Done</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090b] px-4 text-xs font-medium text-white transition hover:opacity-90 dark:bg-white dark:text-[#1d1d1f] cursor-pointer"
-                    >
-                      <span>Next</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-line px-5 py-3.5">
+          <div className="flex items-center gap-1.5" aria-hidden>
+            {steps.map((s, i) => (
+              <span
+                key={s.id}
+                className="h-1.5 rounded-full transition-[width,background-color] duration-200 ease-[var(--ease-out)]"
+                style={{
+                  width: i === stepIdx ? 18 : 6,
+                  backgroundColor: i <= stepIdx ? "var(--brand)" : "var(--border-strong)",
+                }}
+              />
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            {stepIdx === 0 ? (
+              <button type="button" onClick={finish} className="btn btn-sm text-fg-muted hover:text-fg">
+                Skip
+              </button>
+            ) : (
+              <button type="button" onClick={() => go(-1)} className="btn btn-secondary btn-sm" aria-label="Previous step">
+                <ArrowLeft className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {isLast ? (
+              <button type="button" onClick={finish} className="btn btn-primary btn-sm">
+                Start working
+              </button>
+            ) : (
+              <button type="button" onClick={() => go(1)} className="btn btn-primary btn-sm">
+                {stepIdx === 0 ? "Show me around" : "Next"}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

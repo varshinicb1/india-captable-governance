@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useEscapeToClose } from "@/components/ui/primitives";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, X } from "lucide-react";
+import { Check, ChevronDown, Plus, X } from "lucide-react";
 import type { CompanyJurisdiction, CompanyLetterhead } from "@/lib/ops/store";
 
 interface CompanySwitcherProps {
@@ -18,6 +18,17 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
   const searchParams = useSearchParams();
   const [modalOpen, setModalOpen] = useState(false);
   useEscapeToClose(modalOpen, () => setModalOpen(false));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEscapeToClose(menuOpen, () => setMenuOpen(false));
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [menuOpen]);
   const [submitting, setSubmitting] = useState(false);
 
   const [companyName, setCompanyName] = useState("");
@@ -60,49 +71,69 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
 
   return (
     <>
-      <div className="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#e4e4e7] dark:border-white/[0.08]">
-        <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center justify-center rounded border border-[#e4e4e7] dark:border-white/[0.12] bg-[#fafafa] dark:bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-fg-secondary">
+      {/* Compact entity picker: one quiet chip instead of a full-width toolbar on every screen */}
+      <div ref={menuRef} className="no-print relative inline-block">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3 h-8 text-[13px] text-fg-secondary hover:border-line-strong hover:text-fg cursor-pointer"
+        >
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent">
             {activeCompany.jurisdiction}
           </span>
-          <span className="font-medium text-fg truncate max-w-[260px] sm:max-w-none">
-            {activeCompany.companyName}
-          </span>
-          <span className="text-[#d4d4d8] dark:text-[#3f3f46]">/</span>
-          <span className="font-mono text-[11px] text-fg-muted">{activeCompany.currency}</span>
-        </div>
+          <span className="font-medium text-fg truncate max-w-[220px]">{activeCompany.companyName}</span>
+          <ChevronDown className={`h-3.5 w-3.5 text-fg-muted transition-transform duration-200 ${menuOpen ? "rotate-180" : ""}`} />
+        </button>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex items-center rounded-md bg-[#f4f4f5] dark:bg-white/[0.06] p-0.5">
+        {menuOpen && (
+          <div
+            role="menu"
+            className="popover-enter absolute left-0 top-[calc(100%+6px)] z-40 w-72 origin-top-left rounded-xl border border-line bg-surface p-1.5 shadow-[0_16px_40px_-12px_rgba(46,38,24,0.25)]"
+          >
+            <p className="px-2.5 pt-1.5 pb-1 text-xs text-fg-muted">Switch entity</p>
             {companies.map((co) => {
               const active = co.id === activeCompany.id;
               return (
                 <button
                   key={co.id}
                   type="button"
-                  onClick={() => switchCompany(co.id)}
-                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11.5px] font-medium transition cursor-pointer ${
-                    active
-                      ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
-                      : "text-fg-muted hover:text-[#09090b] dark:hover:text-white"
-                  }`}
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    if (!active) switchCompany(co.id);
+                  }}
+                  className="w-full flex items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-subtle cursor-pointer"
                 >
-                  <span className="font-mono text-[10px] opacity-65">{co.jurisdiction}</span>
-                  <span>{co.domain || co.companyName}</span>
+                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-surface-subtle text-[11px] font-semibold text-fg-secondary">
+                    {co.jurisdiction}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-medium text-fg truncate">{co.companyName}</span>
+                    <span className="block text-xs text-fg-muted truncate">
+                      {co.domain || "No domain"} · {co.currency}
+                    </span>
+                  </span>
+                  {active && <Check className="h-4 w-4 text-accent shrink-0" />}
                 </button>
               );
             })}
+            <div className="my-1 h-px bg-line" />
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setModalOpen(true);
+              }}
+              className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-fg-secondary hover:bg-surface-subtle hover:text-fg cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Add another entity
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="btn btn-secondary btn-sm"
-          >
-            <Plus className="h-3 w-3" />
-            <span>New entity</span>
-          </button>
-        </div>
+        )}
       </div>
 
       {modalOpen && (
@@ -128,7 +159,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
 
             <form onSubmit={handleCreateCompany} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Jurisdiction
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -158,7 +189,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Registered Legal Name
                 </label>
                 <input
@@ -166,12 +197,12 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder={jurisdiction === "US" ? "Acme Robotics, Inc." : "Acme Robotics Private Limited"}
-                  className="w-full rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Domain
                 </label>
                 <input
@@ -179,31 +210,31 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
                   placeholder="acmerobotics.com"
-                  className="w-full rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     {jurisdiction === "US" ? "Delaware File #" : "CIN"}
                   </label>
                   <input
                     value={cin}
                     onChange={(e) => setCin(e.target.value)}
                     placeholder={jurisdiction === "US" ? "DE-7429183" : "U62013KA2026PTC..."}
-                    className="w-full rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono"
+                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     {jurisdiction === "US" ? "Federal EIN" : "GSTIN"}
                   </label>
                   <input
                     value={gstin}
                     onChange={(e) => setGstin(e.target.value)}
                     placeholder={jurisdiction === "US" ? "88-4192750" : "29AABCM1234F1Z5"}
-                    className="w-full rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-mono"
+                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono"
                   />
                 </div>
               </div>
@@ -212,7 +243,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-[#e4e4e7] px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                  className="rounded-md border border-line px-3.5 py-1.5 text-xs font-medium cursor-pointer"
                 >
                   Cancel
                 </button>

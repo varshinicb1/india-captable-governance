@@ -110,7 +110,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
+    <div className="page space-y-10">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-2">
           <p className="text-xs font-medium text-fg-muted">
@@ -146,13 +146,13 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         {calmCase(snap.disclaimer)}
       </NoticeBanner>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {snap.frameworks.map((fw) => (
           <Card key={fw.id} className="p-6 space-y-2.5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold tracking-tight">{fw.name}</h2>
-                <p className="text-[11px] text-fg-muted mt-0.5">{fw.scope}</p>
+                <p className="text-xs text-fg-muted mt-0.5">{fw.scope}</p>
               </div>
               <Badge tone={fw.status === "tamper_alert" ? "rose" : fw.status === "controls_active" ? "emerald" : "amber"}>
                 {fw.status === "controls_active"
@@ -169,7 +169,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="p-6 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-fg-muted flex items-center gap-1.5">
@@ -203,7 +203,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
             </Badge>
           </div>
           <p className="font-num text-base font-semibold">{snap.auditChain.totalEntries} Chained Entries</p>
-          <p className="text-[11px] font-num text-fg-muted truncate">Head: {snap.auditChain.headHash}</p>
+          <p className="text-xs font-num text-fg-muted truncate">Head: {snap.auditChain.headHash}</p>
           <Link href="/audit" className="inline-block text-xs font-medium text-accent hover:underline">
             Inspect &amp; Verify Chain →
           </Link>
@@ -238,7 +238,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3.5 font-medium">Entity &amp; CIN</th>
                 <th className="px-3 py-3.5 font-medium text-right">Auth. Cap Used</th>
@@ -254,13 +254,13 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
                     <Link href={`/startups/${st.slug}`} className="font-semibold hover:text-accent">
                       {st.name}
                     </Link>
-                    <p className="text-[11px] font-num text-fg-muted">{st.cin}</p>
+                    <p className="text-xs font-num text-fg-muted">{st.cin}</p>
                   </td>
                   <td className="px-3 py-3.5 text-right font-num">
                     <span className={st.needsSh7Attention ? "font-semibold text-amber-700 dark:text-amber-400" : ""}>
                       {st.authorisedHeadroomPct}%
                     </span>
-                    {st.needsSh7Attention && <div className="text-[10px] text-amber-700">Check SH-7</div>}
+                    {st.needsSh7Attention && <div className="text-xs text-amber-700">Check SH-7</div>}
                   </td>
                   <td className="px-3 py-3.5 text-right">
                     <Badge tone={st.draftsPendingHumanReview === 0 ? "emerald" : "amber"}>
@@ -309,7 +309,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           </div>
         )}
 
-        <form onSubmit={runErasure} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <form onSubmit={runErasure} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <Field label="Target Entity">
             <Select value={erasureStartup} onChange={(e) => setErasureStartup(e.target.value)}>
               {snap.startups.map((s) => (

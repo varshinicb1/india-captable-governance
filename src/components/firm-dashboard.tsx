@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -76,9 +77,9 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
   const totalActiveLinks = clients.reduce((a, c) => a + c.activeLinksCount, 0);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
+    <div className="page space-y-10">
       {/* Institutional Practice Header */}
-      <div className="flex flex-col gap-5 border-b border-[#e4e4e7] dark:border-white/[0.08] pb-6">
+      <div className="flex flex-col gap-5 border-b border-line pb-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-medium text-fg-muted">
@@ -89,7 +90,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
             </h1>
           </div>
           <div className="sm:text-right shrink-0">
-            <p className="text-[11px] font-medium text-fg-muted">Aggregate Valuation</p>
+            <p className="text-xs font-medium text-fg-muted">Aggregate Valuation</p>
             <p className="font-num text-2xl sm:text-[30px] font-semibold tracking-tight text-fg">
               <KineticInrCompact value={totalValuation} />
             </p>
@@ -98,7 +99,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
 
         {/* Portfolio Valuation Allocation Bar */}
         <div className="space-y-2">
-          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#f4f4f5] dark:bg-white/[0.06] gap-[2px]">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-subtle gap-[2px]">
             {clients.map((c, idx) => {
               const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
               const palette = ["#18181b", "#047857", "#3f3f46", "#0369a1", "#71717a"];
@@ -114,7 +115,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11.5px] text-fg-secondary">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-fg-secondary">
             {clients.map((c, idx) => {
               const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
               const palette = ["#18181b", "#047857", "#3f3f46", "#0369a1", "#71717a"];
@@ -124,12 +125,12 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                 <Link
                   key={c.startup.id}
                   href={`/startups/${c.startup.slug}`}
-                  className="inline-flex items-center gap-1.5 hover:text-[#09090b] dark:hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 hover:text-fg transition-colors"
                 >
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                   <span className="font-medium">{shortName}</span>
                   <span className="font-num text-fg-muted">{fmtInrCompact(c.startup.latestValuationInr)}</span>
-                  <span className="font-num text-[10.5px] text-[#a1a1aa]">({pct.toFixed(0)}%)</span>
+                  <span className="font-num text-xs text-fg-faint">({pct.toFixed(0)}%)</span>
                 </Link>
               );
             })}
@@ -168,79 +169,79 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
             <h2 className="text-xs font-medium text-fg-muted">
               Company Operations
             </h2>
-            <Link href="/audit" className="text-[11.5px] font-medium text-[#52525b] hover:text-[#09090b] transition">
+            <Link href="/audit" className="text-xs font-medium text-fg-secondary hover:text-fg transition">
               Audit Ledger →
             </Link>
           </div>
-          <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+          <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
             <Link
               href="/letterhead"
-              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
+              className="p-4 hover:bg-surface-subtle transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
                   <Stamp className="h-3.5 w-3.5" />
                   Letterhead
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-fg-faint group-hover:text-fg transition" />
               </div>
               <p className="text-sm font-semibold text-fg truncate">
                 {companyOs.companyName}
               </p>
-              <p className="text-[11px] text-fg-muted capitalize">
+              <p className="text-xs text-fg-muted capitalize">
                 {companyOs.letterheadStyle} · Watermarked
               </p>
             </Link>
 
             <Link
               href="/studio"
-              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
+              className="p-4 hover:bg-surface-subtle transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
                   <FileSignature className="h-3.5 w-3.5" />
                   Document Vault
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-fg-faint group-hover:text-fg transition" />
               </div>
               <p className="text-sm font-semibold font-num text-fg">
                 {companyOs.vaultDocCount} Archived · {companyOs.signedDocCount} Signed
               </p>
-              <p className="text-[11px] text-fg-muted">22 IN &amp; US templates</p>
+              <p className="text-xs text-fg-muted">22 IN &amp; US templates</p>
             </Link>
 
             <Link
               href="/hr"
-              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
+              className="p-4 hover:bg-surface-subtle transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
                   <Users className="h-3.5 w-3.5" />
                   Payroll &amp; People
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-fg-faint group-hover:text-fg transition" />
               </div>
               <p className="text-sm font-semibold font-num text-fg">
                 ₹{companyOs.monthlyGrossPayroll.toLocaleString("en-IN")}/mo
               </p>
-              <p className="text-[11px] text-fg-muted">{companyOs.employeeCount} active employees</p>
+              <p className="text-xs text-fg-muted">{companyOs.employeeCount} active employees</p>
             </Link>
 
             <Link
               href="/finance"
-              className="p-4 hover:bg-[#fafafa] dark:hover:bg-white/[0.02] transition group flex flex-col justify-between gap-1.5"
+              className="p-4 hover:bg-surface-subtle transition group flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
                   <TrendingUp className="h-3.5 w-3.5" />
                   Net Profit
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#a1a1aa] group-hover:text-[#09090b] transition" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-fg-faint group-hover:text-fg transition" />
               </div>
               <p className="text-sm font-semibold font-num text-accent">
                 ₹{companyOs.netProfitInr.toLocaleString("en-IN")}
               </p>
-              <p className="text-[11px] text-fg-muted font-num">
+              <p className="text-xs text-fg-muted font-num">
                 ₹{companyOs.pendingCommissionsInr.toLocaleString("en-IN")} pending comm.
               </p>
             </Link>
@@ -251,7 +252,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
       {/* Search & Stage Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         <div className="relative max-w-sm w-full">
-          <Search className="h-4 w-4 text-[#a1a1aa] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-4 w-4 text-fg-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -279,9 +280,8 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
 
       {/* Portfolio Cards with Crisp Equity Split Bar */}
       {filtered.length === 0 ? (
-        <Card className="p-12 text-center space-y-2">
-          <p className="text-sm font-medium">No client entities match your filter.</p>
-          <p className="text-xs text-fg-muted">Try clearing the search query or selecting All Stages.</p>
+        <Card>
+          <EmptyState kind="search" title="No companies match">Clear the search or pick All stages.</EmptyState>
         </Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -304,7 +304,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                         </Link>
                         <Badge tone="neutral">{c.startup.stage}</Badge>
                       </div>
-                      <p className="text-[11px] font-num text-fg-muted mt-1">
+                      <p className="text-xs font-num text-fg-muted mt-1">
                         {cleanCin} · {c.startup.city}, {c.startup.state}
                       </p>
                     </div>
@@ -312,7 +312,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                       <p className="font-num text-lg font-semibold text-fg">
                         {fmtInrCompact(c.startup.latestValuationInr)}
                       </p>
-                      <p className="text-[11px] text-fg-muted">{c.startup.sector}</p>
+                      <p className="text-xs text-fg-muted">{c.startup.sector}</p>
                     </div>
                   </div>
 
@@ -325,7 +325,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
 
                   {/* Mini Stacked SVG Ownership Bar */}
                   <div className="rounded-xl bg-[#f5f5f7]/80 dark:bg-[#18181b] border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-fg-secondary">Fully Diluted Split</span>
                       <span className="font-num text-fg-muted">{fmtNum(c.totalFd)} shares</span>
                     </div>
@@ -339,7 +339,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                         { label: "ESOP Pool", pct: c.esopPct, color: "#d97706" },
                       ]}
                     />
-                    <div className="flex items-center justify-between text-[11px] font-num text-fg-secondary pt-0.5">
+                    <div className="flex items-center justify-between text-xs font-num text-fg-secondary pt-0.5">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="h-2 w-2 rounded-full bg-[#047857]" />
                         Founders {fmtPct(c.founderPct, 1)}
@@ -370,7 +370,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
 
                 {/* Card Footer Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
-                  <div className="flex items-center gap-4 text-[11px] text-fg-muted">
+                  <div className="flex items-center gap-4 text-xs text-fg-muted">
                     <span className="inline-flex items-center gap-1.5">
                       <FileText className="h-3.5 w-3.5" /> {c.pendingReviewDrafts} open draft{c.pendingReviewDrafts === 1 ? "" : "s"}
                     </span>

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
+import { SuccessMark } from "@/components/brand/RiveAsset";
 
 type Theme = "light" | "dark";
 
@@ -62,11 +63,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         {children}
         <Toaster
           position="bottom-right"
-          richColors
           closeButton
           theme={theme}
+          icons={{ success: <SuccessMark size={18} /> }}
           toastOptions={{
-            className: "font-sans text-xs",
+            className: "font-sans !text-[13px] !rounded-xl !border-line !bg-surface !text-fg",
           }}
         />
       </MotionConfig>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -109,7 +110,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-10 space-y-8">
+    <div className="page space-y-10">
       {/* Editorial Founder Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
@@ -134,7 +135,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       </div>
 
       {/* Executive Kinetic Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Founders FD Stake</p>
           <p className="mt-2 font-num text-3xl font-semibold text-accent">
@@ -204,7 +205,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 Interactive preview assuming a 10% post-money unallocated ESOP pool and note conversion.
               </p>
             </div>
-            <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-[11px]">
+            <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-xs">
               {(
                 [
                   { id: "pre_money", label: "Pre-Money Pool" },
@@ -225,7 +226,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                       <motion.span
                         layoutId="founder-pool-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-white dark:bg-[#18181b] shadow-2xs"
+                        className="absolute inset-0 rounded-lg bg-surface shadow-2xs"
                       />
                     )}
                     <span className="relative z-10">{opt.label}</span>
@@ -275,13 +276,13 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           </div>
 
           {quickModel && (
-            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-4 font-num">
+            <div className="grid grid-cols-3 gap-4 rounded-xl bg-surface-subtle border border-line p-4 font-num">
               <div>
                 <p className="text-xs font-medium text-fg-muted">Founders Post</p>
                 <p className="text-xl font-semibold mt-1 text-accent">
                   <KineticPct value={founderPostPct} />
                 </p>
-                <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                <p className="text-xs text-rose-600 dark:text-rose-400">
                   <KineticPct value={founderPostPct - founderTotalPct} sign />
                 </p>
               </div>
@@ -290,7 +291,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 <p className="text-xl font-semibold mt-1">
                   <KineticPct value={quickModel.investorPct} />
                 </p>
-                <p className="text-[11px] text-fg-muted">
+                <p className="text-xs text-fg-muted">
                   <KineticPrice value={quickModel.pricePerShareInr} /> / sh
                 </p>
               </div>
@@ -299,7 +300,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 <p className="text-xl font-semibold mt-1">
                   <KineticInrCompact value={quickModel.postMoneyInr} />
                 </p>
-                <p className="text-[11px] text-fg-muted">
+                <p className="text-xs text-fg-muted">
                   +<KineticInt value={quickModel.poolTopUpShares} /> ESOP
                 </p>
               </div>
@@ -377,7 +378,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             </Link>
           </div>
           {drafts.length === 0 ? (
-            <p className="text-xs text-fg-muted py-4">No drafts yet.</p>
+            <EmptyState compact kind="documents" title="No drafts yet">Board notices and resolutions you generate show up here.</EmptyState>
           ) : (
             <div className="space-y-2.5">
               {drafts.map((d) => {
@@ -389,7 +390,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold truncate">{d.title}</p>
-                      <p className="text-[11px] text-fg-muted truncate">
+                      <p className="text-xs text-fg-muted truncate">
                         {d.reviewer ? `Reviewer: ${d.reviewer}` : "Awaiting CA/CS/legal review"}
                       </p>
                     </div>
@@ -412,7 +413,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             </Link>
           </div>
           {activeLinks.length === 0 ? (
-            <p className="text-xs text-fg-muted py-4">No active external share links right now.</p>
+            <EmptyState compact kind="search" title="No active share links">Create a data-room link when an investor asks for diligence.</EmptyState>
           ) : (
             <div className="space-y-2.5">
               {activeLinks.map((l) => {
@@ -427,14 +428,14 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                         <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
                         <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                       </div>
-                      <p className="text-[11px] text-fg-muted">
+                      <p className="text-xs text-fg-muted">
                         Expires {new Date(l.expiresAt).toLocaleDateString("en-IN")}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
                         href={`/share/${l.token}`}
-                        className="rounded-lg border border-line p-1.5 text-fg-secondary hover:bg-[#f4f4f5] dark:hover:bg-white/[0.06]"
+                        className="rounded-lg border border-line p-1.5 text-fg-secondary hover:bg-surface-subtle"
                         aria-label="Preview link"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />

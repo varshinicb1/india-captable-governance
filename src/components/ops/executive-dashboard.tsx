@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { OrbitMascot } from "@/components/brand/OrbitMascot";
 import {
   ArrowUpRight,
   CalendarClock,
@@ -9,7 +10,6 @@ import {
   Plus,
   ReceiptText,
   Sparkles,
-  UserPlus,
 } from "lucide-react";
 import type {
   CompanyLetterhead,
@@ -72,18 +72,17 @@ export function ExecutiveDashboard({
       .find((part) => part && !HONORIFICS.has(part.toLowerCase())) || "there";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-6 space-y-6">
+    <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
       {/* Executive Welcome + Quick Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="page-title text-fg">
-            Good to see you, {firstName}
-          </h1>
-          <p className="text-[13px] text-fg-muted mt-1">
-            Operating summary for <span className="font-medium text-fg">{activeCompany.companyName}</span> ({activeCompany.cin})
-          </p>
+        <div className="flex items-center gap-4">
+          <OrbitMascot pose="wave" size={64} className="hidden sm:inline-flex" onClick={() => window.dispatchEvent(new Event("orbit:open-tour"))} ariaLabel="Orbit. Click for a tour" />
+          <div>
+            <h1 className="page-title text-fg">Good to see you, {firstName}</h1>
+            <p className="text-sm text-fg-muted mt-1">Here&apos;s where {activeCompany.companyName} stands today.</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -102,13 +101,6 @@ export function ExecutiveDashboard({
             <span>Draft document</span>
           </Link>
           <Link
-            href={`/hr?company=${encodeURIComponent(activeCompany.id)}`}
-            className="btn btn-secondary btn-sm"
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            <span>Add person</span>
-          </Link>
-          <Link
             href={`/automations?company=${encodeURIComponent(activeCompany.id)}`}
             className="btn btn-primary btn-sm"
           >
@@ -120,7 +112,7 @@ export function ExecutiveDashboard({
 
       {/* Unified 4-Cell KPI Strip (Mercury / Stripe style) */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
-        <Link href={`/finance?company=${encodeURIComponent(activeCompany.id)}`} className="p-5 hover:bg-zinc-50/70 dark:hover:bg-white/[0.02] transition block">
+        <Link href={`/finance?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
           <div className="flex items-center justify-between text-xs text-fg-muted">
             <span>Net Operating Profit</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -128,12 +120,12 @@ export function ExecutiveDashboard({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(netProfit, cur)}
           </p>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-num">
+          <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-num">
             {fmtMoney(totalPayIn, cur)} total collected inflows
           </p>
         </Link>
 
-        <Link href={`/invoices?company=${encodeURIComponent(activeCompany.id)}`} className="p-5 hover:bg-zinc-50/70 dark:hover:bg-white/[0.02] transition block">
+        <Link href={`/invoices?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
           <div className="flex items-center justify-between text-xs text-fg-muted">
             <span>Open Receivables (AR)</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -141,12 +133,12 @@ export function ExecutiveDashboard({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(openAr, cur)}
           </p>
-          <p className="text-[11px] text-fg-muted mt-1">
+          <p className="text-xs text-fg-muted mt-1">
             {recentInvoices.filter((i) => i.status !== "paid").length} unpaid client invoice(s)
           </p>
         </Link>
 
-        <Link href={`/hr?company=${encodeURIComponent(activeCompany.id)}`} className="p-5 hover:bg-zinc-50/70 dark:hover:bg-white/[0.02] transition block">
+        <Link href={`/hr?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
           <div className="flex items-center justify-between text-xs text-fg-muted">
             <span>Monthly Payroll &amp; Team</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -154,12 +146,12 @@ export function ExecutiveDashboard({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(monthlyPayroll, cur)}
           </p>
-          <p className="text-[11px] text-fg-muted mt-1">
+          <p className="text-xs text-fg-muted mt-1">
             {headcount} employees · {contractorCount} contractors
           </p>
         </Link>
 
-        <Link href={`/automations?company=${encodeURIComponent(activeCompany.id)}`} className="p-5 hover:bg-zinc-50/70 dark:hover:bg-white/[0.02] transition block">
+        <Link href={`/automations?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
           <div className="flex items-center justify-between text-xs text-fg-muted">
             <span>Diligence Readiness</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -167,7 +159,7 @@ export function ExecutiveDashboard({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {readinessScore}%
           </p>
-          <p className="text-[11px] text-fg-muted mt-1">
+          <p className="text-xs text-fg-muted mt-1">
             Board, IP, letterhead &amp; tax audit
           </p>
         </Link>
@@ -177,33 +169,33 @@ export function ExecutiveDashboard({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Statutory Deadlines & Pending Commissions */}
         <div className="lg:col-span-7 space-y-5">
-          <section className="surface-card rounded-lg p-5 space-y-3.5">
+          <section className="surface-card rounded-2xl p-6 space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CalendarClock className="h-4 w-4 text-fg-muted" />
-                <h2 className="text-sm font-semibold text-fg">
+                <h2 className="text-[15px] font-semibold text-fg">
                   Upcoming Statutory Filings
                 </h2>
               </div>
               <Link
                 href={`/calendar?company=${encodeURIComponent(activeCompany.id)}`}
-                className="text-xs font-medium text-fg-muted hover:text-zinc-950 dark:hover:text-white"
+                className="text-xs font-medium text-fg-muted hover:text-fg"
               >
                 All deadlines →
               </Link>
             </div>
 
-            <div className="divide-y divide-zinc-100 dark:divide-white/5 text-xs">
+            <div className="divide-y divide-line text-sm">
               {upcomingDeadlines.slice(0, 4).map((d) => (
-                <div key={d.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div key={d.id} className="py-3.5 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <p className="font-medium text-fg truncate">{d.title}</p>
-                    <p className="text-[11px] text-fg-muted">{d.authority} · {d.frequency}</p>
+                    <p className="text-xs text-fg-muted">{d.authority} · {d.frequency}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-num font-medium text-fg" title={d.dueDate}>{fmtDate(d.dueDate)}</p>
                     <span
-                      className={`text-[10px] font-medium ${
+                      className={`text-xs font-medium ${
                         d.status === "due_soon" ? "text-amber-600" : "text-zinc-400"
                       }`}
                     >
@@ -215,50 +207,50 @@ export function ExecutiveDashboard({
             </div>
           </section>
 
-          <section className="surface-card rounded-lg p-5 space-y-3.5">
+          <section className="surface-card rounded-2xl p-6 space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ReceiptText className="h-4 w-4 text-fg-muted" />
-                <h2 className="text-sm font-semibold text-fg">
+                <h2 className="text-[15px] font-semibold text-fg">
                   Recent Invoices &amp; Partner Commissions
                 </h2>
               </div>
               <Link
                 href={`/finance?company=${encodeURIComponent(activeCompany.id)}`}
-                className="text-xs font-medium text-fg-muted hover:text-zinc-950 dark:hover:text-white"
+                className="text-xs font-medium text-fg-muted hover:text-fg"
               >
                 Open ledger →
               </Link>
             </div>
 
-            <div className="divide-y divide-zinc-100 dark:divide-white/5 text-xs">
+            <div className="divide-y divide-line text-sm">
               {recentInvoices.slice(0, 3).map((inv) => (
-                <div key={inv.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div key={inv.id} className="py-3.5 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <p className="font-medium text-fg truncate">{inv.clientName}</p>
-                    <p className="text-[11px] text-fg-muted"><span className="font-mono">{inv.invoiceNumber}</span> · Due {fmtDate(inv.dueDate)}</p>
+                    <p className="text-xs text-fg-muted"><span className="font-mono">{inv.invoiceNumber}</span> · Due {fmtDate(inv.dueDate)}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-num font-semibold text-fg">
                       {fmtMoney(inv.totalAmount, cur)}
                     </p>
-                    <span className={`text-[10.5px] font-medium ${inv.status === "paid" ? "text-emerald-600" : "text-amber-600"}`}>
+                    <span className={`text-xs font-medium ${inv.status === "paid" ? "text-emerald-600" : "text-amber-600"}`}>
                       {inv.status === "paid" ? "Paid" : "Awaiting payment"}
                     </span>
                   </div>
                 </div>
               ))}
               {pendingCommissions.slice(0, 2).map((pc) => (
-                <div key={pc.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div key={pc.id} className="py-3.5 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <p className="font-medium text-fg truncate">
                       Commission due · {pc.commissionAgent}
                     </p>
-                    <p className="text-[11px] text-fg-muted">{pc.commissionRatePct}% on {pc.partyName}</p>
+                    <p className="text-xs text-fg-muted">{pc.commissionRatePct}% on {pc.partyName}</p>
                   </div>
                   <Link
                     href={`/finance?company=${encodeURIComponent(activeCompany.id)}`}
-                    className="rounded-md border border-line px-2.5 py-1 text-[11px] font-medium hover:bg-zinc-50 shrink-0"
+                    className="rounded-md border border-line px-2.5 py-1 text-xs font-medium hover:bg-surface-subtle shrink-0"
                   >
                     Settle {fmtMoney(pc.commissionAmountInr, cur)}
                   </Link>
@@ -270,32 +262,32 @@ export function ExecutiveDashboard({
 
         {/* Right: Recent Vault Documents & Equity Quick-Jump */}
         <div className="lg:col-span-5 space-y-5">
-          <section className="surface-card rounded-lg p-5 space-y-3.5">
+          <section className="surface-card rounded-2xl p-6 space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileSignature className="h-4 w-4 text-fg-muted" />
-                <h2 className="text-sm font-semibold text-fg">
+                <h2 className="text-[15px] font-semibold text-fg">
                   Document Vault
                 </h2>
               </div>
               <Link
                 href={`/studio?company=${encodeURIComponent(activeCompany.id)}`}
-                className="text-xs font-medium text-fg-muted hover:text-zinc-950 dark:hover:text-white"
+                className="text-xs font-medium text-fg-muted hover:text-fg"
               >
                 Open studio →
               </Link>
             </div>
 
-            <div className="divide-y divide-zinc-100 dark:divide-white/5 text-xs">
+            <div className="divide-y divide-line text-sm">
               {recentDocs.slice(0, 4).map((doc) => (
-                <div key={doc.id} className="py-2.5 flex items-start justify-between gap-3">
+                <div key={doc.id} className="py-3.5 flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="font-medium text-fg truncate">{doc.title}</p>
-                    <p className="text-[11px] text-fg-muted mt-0.5">
+                    <p className="text-xs text-fg-muted mt-0.5">
                       {doc.category.toUpperCase()} · {doc.counterparty}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 shrink-0">
                     <CheckCircle2 className="h-3 w-3" />
                     {doc.status === "signed" ? "Signed" : doc.status}
                   </span>
@@ -304,29 +296,6 @@ export function ExecutiveDashboard({
             </div>
           </section>
 
-          <section className="surface-card rounded-lg p-5 space-y-2.5">
-            <h2 className="text-sm font-semibold text-fg">
-              Cap Table, Dilution &amp; Exit Waterfalls
-            </h2>
-            <p className="text-xs text-fg-muted leading-relaxed">
-              Model CCPS/iSAFE/SAFE dilution rounds, liquidation preferences, ESOP pools, and watermarked investor data rooms.
-            </p>
-            <div className="pt-1 flex flex-wrap gap-2">
-              <Link
-                href="/startups/dhanu-climate"
-                className="btn btn-secondary btn-sm"
-              >
-                <span>Open Cap Table &amp; Modeler</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/boardroom"
-                className="btn btn-secondary btn-sm"
-              >
-                <span>Minute Book</span>
-              </Link>
-            </div>
-          </section>
         </div>
       </div>
     </div>

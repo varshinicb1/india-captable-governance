@@ -105,7 +105,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
                     <motion.span
                       layoutId="round-pool-timing-pill"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-white dark:bg-[#18181b] shadow-2xs"
+                      className="absolute inset-0 rounded-lg bg-surface shadow-2xs"
                     />
                   )}
                   <span className="relative z-10">{opt.label}</span>
@@ -115,7 +115,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <Field label="Pre-Money Valuation (₹ Cr)" hint={`= ${fmtInrCompact(preMoneyCr * 1e7)}`}>
             <Input type="number" min={1} step={1} value={preMoneyCr} onChange={(e) => setPreMoneyCr(Number(e.target.value) || 0)} />
           </Field>
@@ -132,12 +132,12 @@ export function RoundModelerTab({ startup, instruments }: Props) {
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-line">
           <div className="flex flex-wrap items-center gap-5">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#52525b] dark:text-[#d4d4d8] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-fg-secondary cursor-pointer">
               <input
                 type="checkbox"
                 checked={convertNotes}
                 onChange={(e) => setConvertNotes(e.target.checked)}
-                className="rounded border-black/20 accent-[#047857]"
+                className="rounded border-line-strong accent-[#047857]"
               />
               Convert outstanding CCDs &amp; iSAFE notes
             </label>
@@ -187,7 +187,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           )}
 
           {/* Kinetic Financial Odometers */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card className="p-6">
               <p className="text-xs font-medium text-fg-muted">Issue Price / Share</p>
               <p className="mt-2 font-num text-2xl font-semibold text-fg">
@@ -278,7 +278,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+                  <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
                     <tr>
                       <th className="px-6 py-3 font-medium">Note Holder</th>
                       <th className="px-3 py-3 font-medium">Instrument</th>
@@ -314,7 +314,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+                <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
                   <tr>
                     <th className="px-6 py-3.5 font-medium">Stakeholder</th>
                     <th className="px-3 py-3.5 font-medium">Role</th>

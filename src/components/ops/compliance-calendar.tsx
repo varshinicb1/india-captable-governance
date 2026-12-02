@@ -47,7 +47,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-5 space-y-5">
+    <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -90,7 +90,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       </div>
 
       {/* KPI Strip */}
-      <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+      <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4">
           <p className="text-xs font-medium text-fg-muted">Action Required (Due Soon)</p>
           <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-1.5">{counts.dueSoon}</p>
@@ -106,7 +106,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       </div>
 
       {/* Deadlines Table */}
-      <section className="surface-card rounded-lg p-5 space-y-3">
+      <section className="surface-card rounded-2xl p-6 space-y-3">
         <div className="flex items-center gap-2">
           <CalendarClock className="h-4 w-4 text-[#047857]" />
           <h2 className="text-base font-semibold text-fg">
@@ -125,7 +125,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                 <th className="py-2.5 pl-3 text-right font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            <tbody className="divide-y divide-line">
               {filtered.map((item) => (
                 <tr key={item.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                   <td className="py-3.5 pr-4 font-semibold text-fg">
@@ -133,7 +133,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                   </td>
                   <td className="py-3.5 px-3">
                     <p className="font-medium text-fg">{item.authority}</p>
-                    <p className="text-[10.5px] text-fg-muted">{item.frequency}</p>
+                    <p className="text-xs text-fg-muted">{item.frequency}</p>
                   </td>
                   <td className="py-3.5 px-3 font-num font-medium whitespace-nowrap text-fg">
                     {item.dueDate}
@@ -146,7 +146,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                   </td>
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap">
                     {item.status === "filed" ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 text-[11px] font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 text-xs font-semibold">
                         <CheckCircle2 className="h-3 w-3" />
                         Filed
                       </span>
@@ -154,7 +154,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                       <button
                         type="button"
                         onClick={() => handleMarkFiled(item.id)}
-                        className="rounded-md border border-[#e4e4e7] dark:border-white/[0.12] bg-white dark:bg-[#18181b] hover:bg-[#f4f4f5] dark:hover:bg-white/[0.06] text-fg px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
+                        className="rounded-md border border-line bg-surface hover:bg-surface-subtle text-fg px-2.5 py-1 text-xs font-medium transition cursor-pointer"
                       >
                         Mark filed
                       </button>

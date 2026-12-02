@@ -71,7 +71,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
   const activeLinks = data.shareLinks.filter((l) => l.state === "active").length;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-8 py-9 space-y-7">
+    <div className="page space-y-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 no-print">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +127,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
                 {tab.badge && (
-                  <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.07] px-2 py-0.5 text-[10px] font-num text-fg-secondary">
+                  <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.07] px-2 py-0.5 text-xs font-num text-fg-secondary">
                     {tab.badge}
                   </span>
                 )}

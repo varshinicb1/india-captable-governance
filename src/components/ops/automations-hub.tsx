@@ -108,7 +108,7 @@ export function AutomationsHub({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-5 space-y-5">
+    <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
       {/* Header + Natural Language Copilot Bar */}
@@ -150,17 +150,17 @@ export function AutomationsHub({
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               Executed: {lastRun.title}
             </p>
-            <Link href="/audit" className="text-[11px] font-semibold text-accent hover:underline">
+            <Link href="/audit" className="text-xs font-semibold text-accent hover:underline">
               Verify in SHA-256 Audit Ledger →
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {lastRun.steps.map((st, i) => (
               <div key={i} className="rounded-lg bg-surface border border-line p-3 space-y-1">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white">{st.label}</p>
-                <p className="text-[11px] text-fg-secondary">{st.detail}</p>
+                <p className="text-xs font-semibold text-fg">{st.label}</p>
+                <p className="text-xs text-fg-secondary">{st.detail}</p>
                 {st.href && (
-                  <Link href={st.href} className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline pt-0.5">
+                  <Link href={st.href} className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline pt-0.5">
                     <span>Open artifact</span>
                     <ArrowRight className="h-3 w-3" />
                   </Link>
@@ -172,7 +172,7 @@ export function AutomationsHub({
       )}
 
       {/* Investor Due-Diligence Readiness Strip */}
-      <section className="surface-card rounded-lg p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <section className="surface-card rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
           <div className="h-14 w-14 rounded-xl bg-surface-subtle border border-line flex flex-col items-center justify-center shrink-0">
             <span className="text-lg font-semibold font-num text-fg">{readinessScore}%</span>
@@ -185,7 +185,7 @@ export function AutomationsHub({
               {diligenceChecks.map((chk) => (
                 <span
                   key={chk.label}
-                  className={`inline-flex items-center gap-1 text-[11.5px] font-medium ${
+                  className={`inline-flex items-center gap-1 text-xs font-medium ${
                     chk.passed ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"
                   }`}
                 >
@@ -210,18 +210,18 @@ export function AutomationsHub({
       {/* 3 Core Futuristic Automation Engines */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Automation 1: Zero-Touch Global New-Hire Autopilot */}
-        <div className="surface-card rounded-lg p-5 flex flex-col justify-between gap-4">
+        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="h-9 w-9 rounded-lg bg-surface-subtle border border-line text-fg-secondary flex items-center justify-center">
                 <UserPlus className="h-4 w-4" />
               </div>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
                 {isUs ? "HR + DGCL + IRS 83(b)" : "HR + Offer + SH-6"}
               </span>
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-fg">
+              <h2 className="text-[15px] font-semibold text-fg">
                 Zero-Touch New-Hire Autopilot
               </h2>
               <p className="text-xs text-fg-secondary mt-1">
@@ -277,28 +277,28 @@ export function AutomationsHub({
         </div>
 
         {/* Automation 2: US ↔ India Intercompany Transfer Pricing & IP Shield */}
-        <div className="surface-card rounded-lg p-5 flex flex-col justify-between gap-4">
+        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="h-9 w-9 rounded-lg bg-surface-subtle border border-line text-fg-secondary flex items-center justify-center">
                 <Globe2 className="h-4 w-4" />
               </div>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
                 US ↔ IN · FEMA / LUT
               </span>
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-fg">
+              <h2 className="text-[15px] font-semibold text-fg">
                 Intercompany Transfer Pricing &amp; IP Shield
               </h2>
               <p className="text-xs text-fg-secondary mt-1">
                 Calculates arm&apos;s-length Cost-Plus 12% R&amp;D billing from live India payroll, archives the US Parent ↔ India Sub IP Assignment Deed, and issues a 0% GST LUT export invoice.
               </p>
             </div>
-            <ul className="space-y-1.5 text-[11.5px] text-fg-secondary pt-1">
-              <li>• Parent: <strong className="text-slate-900 dark:text-white">Vidyuth Labs, Inc. (US)</strong></li>
-              <li>• R&amp;D Sub: <strong className="text-slate-900 dark:text-white">ML Dynamic Solutions (IN)</strong></li>
-              <li>• Pricing: <strong className="text-slate-900 dark:text-white">Cost + 12% Arm&apos;s-Length Markup</strong></li>
+            <ul className="space-y-1.5 text-xs text-fg-secondary pt-1">
+              <li>• Parent: <strong className="text-fg">Vidyuth Labs, Inc. (US)</strong></li>
+              <li>• R&amp;D Sub: <strong className="text-fg">ML Dynamic Solutions (IN)</strong></li>
+              <li>• Pricing: <strong className="text-fg">Cost + 12% Arm&apos;s-Length Markup</strong></li>
             </ul>
           </div>
 
@@ -314,28 +314,28 @@ export function AutomationsHub({
         </div>
 
         {/* Automation 3: Autonomous Month-End Close */}
-        <div className="surface-card rounded-lg p-5 flex flex-col justify-between gap-4">
+        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="h-9 w-9 rounded-lg bg-surface-subtle border border-line text-fg-secondary flex items-center justify-center">
                 <TrendingUp className="h-4 w-4" />
               </div>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
                 Payroll + Comm + CFO PDF
               </span>
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-fg">
+              <h2 className="text-[15px] font-semibold text-fg">
                 Autonomous Month-End Financial Close
               </h2>
               <p className="text-xs text-fg-secondary mt-1">
                 Posts monthly team payroll, sweeps and settles all pending partner commissions, updates Net Profit &amp; Margin, and archives a Board CFO Close Packet on official letterhead.
               </p>
             </div>
-            <ul className="space-y-1.5 text-[11.5px] text-fg-secondary pt-1">
-              <li>• Entity: <strong className="text-slate-900 dark:text-white">{activeCompany.domain || activeCompany.companyName}</strong></li>
-              <li>• Currency: <strong className="text-slate-900 dark:text-white">{activeCompany.currency}</strong></li>
-              <li>• Audit Trail: <strong className="text-slate-900 dark:text-white">SHA-256 Hash-Chained</strong></li>
+            <ul className="space-y-1.5 text-xs text-fg-secondary pt-1">
+              <li>• Entity: <strong className="text-fg">{activeCompany.domain || activeCompany.companyName}</strong></li>
+              <li>• Currency: <strong className="text-fg">{activeCompany.currency}</strong></li>
+              <li>• Audit Trail: <strong className="text-fg">SHA-256 Hash-Chained</strong></li>
             </ul>
           </div>
 

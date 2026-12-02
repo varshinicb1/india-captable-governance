@@ -39,7 +39,7 @@ export function LiveStatusPill() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         title={connected ? "Live SSE governance stream connected" : "Connecting to live stream…"}
-        className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-[11px] font-medium text-fg-secondary hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition cursor-pointer"
+        className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-fg-secondary hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition cursor-pointer"
       >
         <span className="relative flex h-2 w-2">
           {connected && (
@@ -57,19 +57,19 @@ export function LiveStatusPill() {
               <Radio className="h-3.5 w-3.5 text-accent" />
               SSE Event Stream
             </span>
-            <span className={`text-[10px] font-medium ${connected ? "text-emerald-600 dark:text-emerald-400" : "text-amber-500"}`}>
+            <span className={`text-xs font-medium ${connected ? "text-emerald-600 dark:text-emerald-400" : "text-amber-500"}`}>
               {connected ? "Active" : "Reconnecting"}
             </span>
           </div>
           {lastEvent ? (
-            <div className="rounded-lg bg-[#f4f4f5] dark:bg-white/[0.04] border border-line p-2.5 space-y-1">
+            <div className="rounded-lg bg-surface-subtle border border-line p-2.5 space-y-1">
               <p className="font-medium text-fg">{lastEvent.summary}</p>
-              <p className="text-[10px] text-fg-muted font-num">
+              <p className="text-xs text-fg-muted font-num">
                 {lastEvent.type} · {new Date(lastEvent.ts).toLocaleTimeString("en-IN")}
               </p>
             </div>
           ) : (
-            <p className="text-[11px] text-fg-muted leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               Listening for live cap-table edits, draft sign-offs, and data-room revocations.
             </p>
           )}

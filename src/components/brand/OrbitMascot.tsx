@@ -1,141 +1,140 @@
 "use client";
 
 import * as React from "react";
-import { motion, AnimatePresence } from "motion/react";
 import { useRive } from "@rive-app/react-canvas";
 
 export type OrbitPose = "idle" | "wave" | "point" | "think" | "cheer" | "sleep";
+
+const POSES: OrbitPose[] = ["idle", "wave", "point", "think", "cheer", "sleep"];
+
+/** Rive file contract: artboard "Orbit", state machine "OrbitStateMachine", number input "pose" (index into POSES). */
+export const ORBIT_RIVE = {
+  src: "/mascot/orbit.riv",
+  artboard: "Orbit",
+  stateMachine: "OrbitStateMachine",
+  poseInput: "pose",
+} as const;
 
 interface OrbitMascotProps {
   pose?: OrbitPose;
   size?: number;
   className?: string;
-  /** Optional path to a custom .riv file exported from the Rive Editor (e.g. "/mascot/orbit.riv") */
-  riveSrc?: string;
-  stateMachine?: string;
-  interactive?: boolean;
+  /** Gentle idle float. Off for small inline uses where motion would distract. */
+  float?: boolean;
   onClick?: () => void;
   ariaLabel?: string;
 }
 
-const POSE_ANIMATION: Record<OrbitPose, { y: number[]; rotate: number[] }> = {
-  idle: { y: [0, -5, 0], rotate: [0, 1.2, 0, -1.2, 0] },
-  wave: { y: [0, -7, 0], rotate: [-2, 4, -2] },
-  point: { y: [0, -4, 0], rotate: [0, -2.5, 0] },
-  think: { y: [0, -3, 0], rotate: [2, 5, 2] },
-  cheer: { y: [0, -10, 0], rotate: [-3, 3, -3] },
-  sleep: { y: [0, -2, 0], rotate: [-4, -2, -4] },
-};
-
-function RiveOrbitCanvas({
-  src,
-  stateMachine,
-  size,
-  onFallback,
-}: {
-  src: string;
-  stateMachine: string;
-  size: number;
-  onFallback: () => void;
-}) {
-  const { RiveComponent } = useRive({
-    src,
-    stateMachines: stateMachine,
-    autoplay: true,
-    onLoadError: onFallback,
-  });
-
-  return (
-    <div style={{ width: size, height: size }} className="relative select-none">
-      <RiveComponent className="h-full w-full" />
-    </div>
+/**
+ * The layout lists "orbit" in <body data-rive> only when public/mascot/orbit.riv exists, so the app
+ * never requests a missing file. Until then Orbit renders the pre-rendered pose images.
+ */
+const noopSubscribe = () => () => {};
+function useHasRiveFile() {
+  return React.useSyncExternalStore(
+    noopSubscribe,
+    () => (document.body.dataset.rive ?? "").split(" ").includes("orbit"),
+    () => false,
   );
 }
 
+function RiveOrbit({ pose, size, onError }: { pose: OrbitPose; size: number; onError: () => void }) {
+  const { rive, RiveComponent } = useRive({
+    src: ORBIT_RIVE.src,
+    artboard: ORBIT_RIVE.artboard,
+    stateMachines: ORBIT_RIVE.stateMachine,
+    autoplay: true,
+    onLoadError: onError,
+  });
+  React.useEffect(() => {
+    const input = rive?.stateMachineInputs(ORBIT_RIVE.stateMachine)?.find((i) => i.name === ORBIT_RIVE.poseInput);
+    if (input) input.value = POSES.indexOf(pose);
+  }, [rive, pose]);
+
+  return <RiveComponent style={{ width: size, height: size }} />;
+}
+
 /**
- * Orbit — Blender-rendered 3D Pixar-proportioned mascot with Motion spring choreography
- * and official @rive-app/react-canvas runtime support (drop `/public/mascot/orbit.riv` to upgrade seamlessly).
+ * Orbit, SutraLedger's guide. Shows up where a human would: greetings, empty states,
+ * errors, loading and the app tour. A new pose fades in through a touch of blur, so the
+ * swap reads as one character changing rather than two images.
  */
 export function OrbitMascot({
   pose = "idle",
   size = 88,
   className = "",
-  riveSrc,
-  stateMachine = "OrbitStateMachine",
-  interactive = true,
+  float = true,
   onClick,
-  ariaLabel = "Orbit AI guide",
+  ariaLabel = "Orbit, your SutraLedger guide",
 }: OrbitMascotProps) {
-  const [riveFailed, setRiveFailed] = React.useState(!riveSrc);
-  const [hovered, setHovered] = React.useState(false);
-
-  const activePose: OrbitPose = hovered && pose === "idle" ? "wave" : pose;
-  const anim = POSE_ANIMATION[activePose];
-
-  if (riveSrc && !riveFailed) {
-    return (
-      <div
-        className={`inline-flex items-center justify-center ${className}`}
-        onClick={onClick}
-        role={onClick ? "button" : undefined}
-        tabIndex={onClick ? 0 : undefined}
-        aria-label={ariaLabel}
-      >
-        <RiveOrbitCanvas
-          src={riveSrc}
-          stateMachine={stateMachine}
-          size={size}
-          onFallback={() => setRiveFailed(true)}
-        />
-      </div>
-    );
-  }
+  const hasRive = useHasRiveFile();
+  const [riveFailed, setRiveFailed] = React.useState(false);
+  const interactiveProps = onClick
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        onClick,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : { role: "img" as const };
 
   return (
-    <motion.div
-      className={`relative inline-flex select-none items-center justify-center ${
-        onClick ? "cursor-pointer" : ""
-      } ${className}`}
-      style={{ width: size, height: size }}
-      onHoverStart={() => interactive && setHovered(true)}
-      onHoverEnd={() => interactive && setHovered(false)}
-      whileTap={onClick ? { scale: 0.94 } : undefined}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (onClick && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      role={onClick ? "button" : "img"}
-      tabIndex={onClick ? 0 : undefined}
+    <div
+      {...interactiveProps}
       aria-label={ariaLabel}
+      className={`orbit relative inline-flex shrink-0 select-none items-center justify-center ${
+        onClick ? "cursor-pointer" : ""
+      } ${float ? "orbit-float" : ""} ${className}`}
+      style={{ width: size, height: size }}
     >
-      <motion.div
-        animate={{ y: anim.y, rotate: anim.rotate }}
-        transition={{
-          duration: activePose === "cheer" ? 1.4 : 3.2,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="relative h-full w-full"
-      >
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={activePose}
-            src="/mascot/orbit-studio.jpg"
-            alt={ariaLabel}
-            width={size}
-            height={size}
-            draggable={false}
-            initial={{ opacity: 0.4, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0.4, scale: 0.94 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="h-full w-full rounded-full object-cover shadow-[0_12px_28px_-8px_rgba(0,0,0,0.22)] ring-1 ring-black/8 dark:ring-white/15"
-          />
-        </AnimatePresence>
-      </motion.div>
-    </motion.div>
+      {hasRive && !riveFailed ? (
+        <RiveOrbit pose={pose} size={size} onError={() => setRiveFailed(true)} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={pose}
+          src={`/mascot/orbit-${pose}.webp`}
+          alt=""
+          width={size}
+          height={size}
+          draggable={false}
+          decoding="async"
+          className="orbit-pose h-full w-full object-contain"
+        />
+      )}
+    </div>
+  );
+}
+
+/** Mascot + message block for empty states, errors and first-run moments. */
+export function OrbitNote({
+  pose = "think",
+  title,
+  children,
+  action,
+  size = 96,
+  className = "",
+}: {
+  pose?: OrbitPose;
+  title: string;
+  children?: React.ReactNode;
+  action?: React.ReactNode;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-col items-center text-center gap-3 py-10 ${className}`}>
+      <OrbitMascot pose={pose} size={size} />
+      <div className="space-y-1 max-w-sm">
+        <p className="text-[15px] font-medium text-fg">{title}</p>
+        {children && <div className="text-sm text-fg-muted">{children}</div>}
+      </div>
+      {action && <div className="pt-1">{action}</div>}
+    </div>
   );
 }

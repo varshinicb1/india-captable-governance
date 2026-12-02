@@ -152,7 +152,7 @@ export function HrPortal({
   const activeRoleMeta = ROLES.find((r) => r.role === activeRole) ?? ROLES[0]!;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-5 space-y-5">
+    <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
       {/* Compact Command Header + Inline RBAC Persona Switcher */}
@@ -173,7 +173,7 @@ export function HrPortal({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {/* Compact Inline RBAC Segmented Control */}
-          <div className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-[11.5px]">
+          <div className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-xs">
             {ROLES.map((r) => {
               const active = activeRole === r.role;
               return (
@@ -223,7 +223,7 @@ export function HrPortal({
       </div>
 
       {/* Executive Payroll & ESOP KPI Strip */}
-      <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e4e4e7] dark:divide-white/[0.08]">
+      <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-fg-muted">
             {canViewAllComp ? "Active Headcount" : "My Profile"}
@@ -231,7 +231,7 @@ export function HrPortal({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {visibleEmployees.length}
           </p>
-          <p className="text-[11px] text-fg-muted mt-1">
+          <p className="text-xs text-fg-muted mt-1">
             {canViewAllComp ? "Full-time Indian payroll roster" : "Self-service employee view"}
           </p>
         </div>
@@ -243,7 +243,7 @@ export function HrPortal({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(totals.monthlyGross, cur)}
           </p>
-          <p className="text-[11px] text-accent mt-1 font-num">
+          <p className="text-xs text-accent mt-1 font-num">
             Net Disbursal: {fmtMoney(totals.monthlyNet, cur)}
           </p>
         </div>
@@ -255,7 +255,7 @@ export function HrPortal({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(totals.monthlyStatutory, cur)}
           </p>
-          <p className="text-[11px] text-fg-muted mt-1">
+          <p className="text-xs text-fg-muted mt-1">
             {isUs ? "US W-2 Federal · FICA · State · 401(k)" : "EPF ₹1,800 cap · Karnataka PT · Est. TDS"}
           </p>
         </div>
@@ -267,12 +267,12 @@ export function HrPortal({
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {totals.totalEsops.toLocaleString("en-IN")}
           </p>
-          <p className="text-[11px] text-fg-muted mt-1">Synced with Form SH-6 grant resolutions</p>
+          <p className="text-xs text-fg-muted mt-1">Synced with Form SH-6 grant resolutions</p>
         </div>
       </div>
 
       {/* Employee Directory & Payroll Breakdown Table */}
-      <section className="surface-card rounded-lg p-5 sm:p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-6 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#047857]" />
@@ -289,7 +289,7 @@ export function HrPortal({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter name, dept, ID…"
-                  className="rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] pl-8 pr-3 py-1.5 text-xs w-48"
+                  className="rounded-md border border-line bg-surface pl-8 pr-3 py-1.5 text-xs w-48"
                 />
               </div>
             )}
@@ -315,7 +315,7 @@ export function HrPortal({
                 <th className="py-2.5 pl-3 text-right font-semibold">Documents</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            <tbody className="divide-y divide-line">
               {visibleEmployees.map((emp) => {
                 const pay = calcPay(emp.annualCtcInr);
                 const slipTpl = isUs ? "hr-us-paystub" : "hr-payslip";
@@ -325,13 +325,13 @@ export function HrPortal({
                   <tr key={emp.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                     <td className="py-3.5 pr-4">
                       <p className="font-semibold text-fg">{emp.fullName}</p>
-                      <p className="text-[10.5px] text-fg-muted font-mono">
+                      <p className="text-xs text-fg-muted">
                         {emp.employeeCode} · {emp.email}
                       </p>
                     </td>
                     <td className="py-3.5 px-3">
                       <p className="font-medium text-fg">{emp.designation}</p>
-                      <p className="text-[10.5px] text-fg-muted">
+                      <p className="text-xs text-fg-muted">
                         {emp.department} · <span className="text-accent">{emp.portalRole}</span>
                       </p>
                     </td>
@@ -350,7 +350,7 @@ export function HrPortal({
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                       <Link
                         href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${slipTpl}&empId=${encodeURIComponent(emp.id)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] hover:text-[#047857] transition"
                       >
                         <ReceiptIndianRupee className="h-3 w-3" />
                         {isUs ? "Paystub" : "Payslip"}
@@ -358,7 +358,7 @@ export function HrPortal({
                       {canAddEmployee && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${offerTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] hover:text-[#047857] transition"
                         >
                           <FileText className="h-3 w-3" />
                           Offer
@@ -367,7 +367,7 @@ export function HrPortal({
                       {activeRole === "CA / CS" && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${eqTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] hover:text-[#047857] transition"
                         >
                           <FileText className="h-3 w-3" />
                           {isUs ? "83(b)" : "ESOP Res."}
@@ -411,7 +411,7 @@ export function HrPortal({
 
             <form onSubmit={handleAddEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Full Name
                 </label>
                 <input
@@ -419,11 +419,11 @@ export function HrPortal({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Kavya Subramanian"
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Work Email
                 </label>
                 <input
@@ -432,17 +432,17 @@ export function HrPortal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="kavya@company.in"
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Portal Access Role
                 </label>
                 <select
                   value={portalRole}
                   onChange={(e) => setPortalRole(e.target.value as HrPortalRole)}
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
                 >
                   <option value="Employee">Employee</option>
                   <option value="HR Manager">HR Manager</option>
@@ -451,18 +451,18 @@ export function HrPortal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Department
                 </label>
                 <input
                   required
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Designation
                 </label>
                 <input
@@ -470,11 +470,11 @@ export function HrPortal({
                   value={designation}
                   onChange={(e) => setDesignation(e.target.value)}
                   placeholder="Product Engineer"
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Annual CTC (INR)
                 </label>
                 <input
@@ -483,11 +483,11 @@ export function HrPortal({
                   min={0}
                   value={annualCtcInr}
                   onChange={(e) => setAnnualCtcInr(e.target.value)}
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   ESOP Options
                 </label>
                 <input
@@ -495,18 +495,18 @@ export function HrPortal({
                   min={0}
                   value={esopOptions}
                   onChange={(e) => setEsopOptions(e.target.value)}
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-fg-secondary mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Joining Date
                 </label>
                 <input
                   type="date"
                   value={joiningDate}
                   onChange={(e) => setJoiningDate(e.target.value)}
-                  className="w-full rounded-md border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#18181b] px-3 py-2 text-xs font-num"
+                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
                 />
               </div>
 
@@ -514,7 +514,7 @@ export function HrPortal({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-black/[0.1] px-4 py-2 text-xs font-medium cursor-pointer"
+                  className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer"
                 >
                   Cancel
                 </button>

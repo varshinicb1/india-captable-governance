@@ -88,7 +88,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                 onClick={() => setExitCr(cr)}
                 className={`rounded-lg px-3 py-1 text-xs font-num font-medium transition cursor-pointer ${
                   exitCr === cr
-                    ? "bg-fg text-white dark:text-[#09090b]"
+                    ? "bg-surface text-fg shadow-[0_1px_2px_rgba(46,38,24,0.12)]"
                     : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
                 }`}
               >
@@ -116,7 +116,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
               onChange={(e) => setExitCr(Number(e.target.value))}
               className="w-full accent-accent cursor-pointer"
             />
-            <div className="flex justify-between text-[11px] font-num text-fg-muted">
+            <div className="flex justify-between text-xs font-num text-fg-muted">
               <span>₹10 Cr</span>
               <span>₹250 Cr</span>
               <span>₹750 Cr</span>
@@ -141,11 +141,11 @@ export function WaterfallTab({ startup, instruments }: Props) {
               <p className="text-xs font-semibold text-fg">
                 Continuous Exit Payout Curve (₹10 Cr → ₹1,500 Cr)
               </p>
-              <p className="text-[11px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 Hover for exact ₹ Cr proceeds &amp; Investor MOIC · Click any valuation on the curve to jump the slider
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-fg-secondary">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-fg-secondary">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#047857]" /> Founders
               </span>
@@ -173,7 +173,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
       </Card>
 
       {/* Kinetic Financial Odometers */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Founders Payout</p>
           <p className="mt-2 font-num text-2xl font-semibold text-accent">
@@ -238,7 +238,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3.5 font-medium">Stakeholder</th>
                 <th className="px-3 py-3.5 font-medium">Series / Class</th>
@@ -289,7 +289,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3 font-medium">Exit Value</th>
                 <th className="px-3 py-3 font-medium text-right">Common / Sh</th>
@@ -318,7 +318,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                     <td className="px-3 py-3 text-right font-medium text-accent">
                       {fmtInrCompact(s.founderPayoutInr)}
                     </td>
-                    <td className="px-3 py-3 text-right font-medium text-slate-700 dark:text-slate-300">
+                    <td className="px-3 py-3 text-right font-medium text-fg-secondary">
                       {fmtInrCompact(s.investorPayoutInr)}
                     </td>
                     <td className="px-3 py-3 text-right text-amber-700 dark:text-amber-400">

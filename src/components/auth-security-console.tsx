@@ -123,14 +123,14 @@ export function AuthSecurityConsole({
       <div className="mx-auto w-full max-w-md flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-zinc-900 dark:hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-fg transition"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Home</span>
         </Link>
         <Link
           href="/pricing"
-          className="text-xs font-medium text-fg-muted hover:text-zinc-900 dark:hover:text-white transition"
+          className="text-xs font-medium text-fg-muted hover:text-fg transition"
         >
           Pricing
         </Link>
@@ -165,7 +165,7 @@ export function AuthSecurityConsole({
             <>
               <a
                 href={`/api/auth/google?returnTo=${encodeURIComponent(nextDest)}`}
-                className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-line bg-surface hover:bg-zinc-50 dark:hover:bg-zinc-800 px-4 py-2.5 text-xs font-semibold text-zinc-900 dark:text-white transition shadow-2xs"
+                className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-line bg-surface hover:bg-surface-subtle px-4 py-2.5 text-xs font-semibold text-fg transition shadow-2xs"
               >
                 <GoogleLogo className="h-4 w-4" />
                 <span>Continue with Google</span>
@@ -173,7 +173,7 @@ export function AuthSecurityConsole({
 
               <div className="relative flex items-center py-0.5">
                 <div className="flex-grow border-t border-line" />
-                <span className="shrink mx-3 text-[11px] text-zinc-400">or</span>
+                <span className="shrink mx-3 text-xs text-fg-faint">or</span>
                 <div className="flex-grow border-t border-line" />
               </div>
             </>
@@ -182,7 +182,7 @@ export function AuthSecurityConsole({
           {mode === "login" ? (
             <form onSubmit={handleLogin} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Work email
                 </label>
                 <input
@@ -192,12 +192,12 @@ export function AuthSecurityConsole({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Password
                 </label>
                 <div className="relative">
@@ -208,13 +208,13 @@ export function AuthSecurityConsole({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-faint hover:text-fg-secondary cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   </button>
@@ -223,7 +223,7 @@ export function AuthSecurityConsole({
 
               {mfaPrompted && (
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-medium text-fg-secondary mb-1">
                     Authenticator code (2FA)
                   </label>
                   <input
@@ -248,7 +248,7 @@ export function AuthSecurityConsole({
           ) : (
             <form onSubmit={handleRegister} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Full name
                 </label>
                 <input
@@ -257,12 +257,12 @@ export function AuthSecurityConsole({
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   placeholder="Aarav Deshmukh"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Work email
                 </label>
                 <input
@@ -272,18 +272,18 @@ export function AuthSecurityConsole({
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   placeholder="aarav@company.com"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Role
                 </label>
                 <select
                   value={regRole}
                   onChange={(e) => setRegRole(e.target.value as "founder" | "ca_cs")}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-zinc-900 dark:text-white"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg"
                 >
                   <option value="founder">Founder / Company Director</option>
                   <option value="ca_cs">CA / CS / Legal Counsel</option>
@@ -291,7 +291,7 @@ export function AuthSecurityConsole({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-medium text-fg-secondary mb-1">
                   Password
                 </label>
                 <div className="relative">
@@ -302,13 +302,13 @@ export function AuthSecurityConsole({
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="10+ chars, upper, lower & number"
-                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegPassword((s) => !s)}
                     aria-label={showRegPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-faint hover:text-fg-secondary cursor-pointer"
                   >
                     {showRegPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   </button>
@@ -336,7 +336,7 @@ export function AuthSecurityConsole({
                   setErrorMsg(null);
                   setMode("register");
                 }}
-                className="font-semibold text-zinc-900 dark:text-white hover:underline cursor-pointer"
+                className="font-semibold text-fg hover:underline cursor-pointer"
               >
                 Create workspace
               </button>
@@ -350,7 +350,7 @@ export function AuthSecurityConsole({
                   setErrorMsg(null);
                   setMode("login");
                 }}
-                className="font-semibold text-zinc-900 dark:text-white hover:underline cursor-pointer"
+                className="font-semibold text-fg hover:underline cursor-pointer"
               >
                 Sign in
               </button>
@@ -360,10 +360,10 @@ export function AuthSecurityConsole({
       </div>
 
       {/* Minimal Legal Footer */}
-      <div className="mx-auto w-full max-w-md text-center text-[11px] text-zinc-400">
-        <Link href="/terms" className="hover:text-zinc-600">Terms</Link>
+      <div className="mx-auto w-full max-w-md text-center text-xs text-fg-faint">
+        <Link href="/terms" className="hover:text-fg-secondary">Terms</Link>
         {" · "}
-        <Link href="/privacy-policy" className="hover:text-zinc-600">Privacy</Link>
+        <Link href="/privacy-policy" className="hover:text-fg-secondary">Privacy</Link>
         {" · "}
         <span>ML Dynamic Solutions Pvt Ltd</span>
       </div>

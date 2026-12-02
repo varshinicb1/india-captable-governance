@@ -336,7 +336,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-fg-muted">
+              <div className="text-xs text-fg-muted">
                 {r.series} {r.issueDate ? `· ${r.issueDate}` : ""}
               </div>
             </div>
@@ -359,7 +359,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
             <div className="text-right font-num">
               <div className="font-medium">{r.shares > 0 ? fmtNum(r.shares) : "—"}</div>
               {(r.kind === "esop_grant" || r.kind === "phantom") && r.shares > 0 && (
-                <div className="text-[11px] text-accent">
+                <div className="text-xs text-accent">
                   {Math.round((r.vestedShares / r.shares) * 100)}% vested
                 </div>
               )}
@@ -404,7 +404,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
   return (
     <div className="space-y-6">
       {/* Executive Kinetic Metrics Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">
             Fully Diluted Shares
@@ -505,7 +505,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3.5 font-medium">Stakeholder</th>
                 <th className="px-4 py-3.5 font-medium">Category</th>
@@ -568,9 +568,9 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 key={k}
                 type="button"
                 onClick={() => setFilterKind(k)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
                   filterKind === k
-                    ? "bg-fg text-white dark:text-[#09090b]"
+                    ? "bg-surface text-fg shadow-[0_1px_2px_rgba(46,38,24,0.12)]"
                     : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
                 }`}
               >
@@ -582,7 +582,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f4f4f5] font-medium dark:bg-[#121215] text-xs text-fg-muted">
+            <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               {table.getHeaderGroups().map((hg) => (
                 <tr key={hg.id}>
                   {hg.headers.map((header) => {
@@ -651,7 +651,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                             type="button"
                             onClick={() => openEdit(r)}
                             aria-label={`Edit ${r.holder}`}
-                            className="rounded-lg p-1.5 text-fg-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#09090b] dark:hover:text-white cursor-pointer"
+                            className="rounded-lg p-1.5 text-fg-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-fg cursor-pointer"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -716,26 +716,26 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-3.5">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="rounded-xl bg-surface-subtle border border-line p-3.5">
                       <p className="text-xs font-medium text-fg-muted">Shares / Units</p>
                       <p className="mt-1 font-num text-lg font-semibold text-fg">
                         {inspectedRow.shares > 0 ? fmtNum(inspectedRow.shares) : "—"}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-3.5">
+                    <div className="rounded-xl bg-surface-subtle border border-line p-3.5">
                       <p className="text-xs font-medium text-fg-muted">FD Ownership</p>
                       <p className="mt-1 font-num text-lg font-semibold text-accent">
                         {inspectedRow.fdPct > 0 ? fmtPct(inspectedRow.fdPct, 2) : "Non-FD"}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-3.5">
+                    <div className="rounded-xl bg-surface-subtle border border-line p-3.5">
                       <p className="text-xs font-medium text-fg-muted">Invested / Principal</p>
                       <p className="mt-1 font-num text-lg font-semibold text-fg">
                         {inspectedRow.investedInr > 0 ? fmtInrCompact(inspectedRow.investedInr) : "—"}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-3.5">
+                    <div className="rounded-xl bg-surface-subtle border border-line p-3.5">
                       <p className="text-xs font-medium text-fg-muted">As-Converted Shares</p>
                       <p className="mt-1 font-num text-lg font-semibold text-fg">
                         {inspectedRow.fdShares > 0 ? fmtNum(inspectedRow.fdShares) : "—"}
@@ -758,7 +758,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                           style={{ width: `${Math.min(100, (inspectedRow.vestedShares / inspectedRow.shares) * 100)}%` }}
                         />
                       </div>
-                      <div className="flex justify-between text-[11px] font-num text-fg-muted">
+                      <div className="flex justify-between text-xs font-num text-fg-muted">
                         <span>Vested: {fmtNum(inspectedRow.vestedShares)}</span>
                         <span>Unvested: {fmtNum(Math.max(0, inspectedRow.shares - inspectedRow.vestedShares))}</span>
                         <span>Strike: {fmtInr(inspectedRow.strikeInr)}</span>
@@ -855,7 +855,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                   </div>
 
                   {/* AES-256-GCM Encrypted Notes Panel */}
-                  <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-4 space-y-2">
+                  <div className="rounded-xl bg-surface-subtle border border-line p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-fg-muted">
                         Confidential Register Notes
@@ -865,7 +865,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                         AES-256-GCM
                       </Badge>
                     </div>
-                    <p className="text-xs text-[#52525b] dark:text-[#d4d4d8] leading-relaxed">
+                    <p className="text-xs text-fg-secondary leading-relaxed">
                       {inspectedRow.notes || "No confidential register notes attached to this security."}
                     </p>
                   </div>
@@ -970,9 +970,9 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           </div>
 
           {form.kind === "ccps" && (
-            <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-4 space-y-3">
+            <div className="rounded-xl bg-surface-subtle border border-line p-4 space-y-3">
               <p className="text-xs font-semibold">CCPS Preference &amp; Conversion Terms</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <Field label="Conv. Ratio">
                   <Input type="number" min={0.1} step="0.1" value={form.conversionRatio} onChange={(e) => setForm({ ...form, conversionRatio: e.target.value })} />
                 </Field>
@@ -991,7 +991,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                   type="checkbox"
                   checked={form.participating}
                   onChange={(e) => setForm({ ...form, participating: e.target.checked })}
-                  className="rounded border-black/20"
+                  className="rounded border-line-strong"
                 />
                 Participating preference (receives preference + pro-rata residual up to cap)
               </label>
@@ -999,7 +999,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           )}
 
           {(form.kind === "ccd" || form.kind === "isafe") && (
-            <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-surface-subtle border border-line p-4 grid grid-cols-2 gap-4">
               <Field label="Valuation Cap (INR)" hint="0 = uncapped">
                 <Input type="number" min={0} step="100000" value={form.capInr} onChange={(e) => setForm({ ...form, capInr: e.target.value })} />
               </Field>
@@ -1020,7 +1020,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           )}
 
           {form.kind === "rev_share" && (
-            <div className="rounded-xl bg-[#f4f4f5] dark:bg-[#121215] border border-line p-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-surface-subtle border border-line p-4 grid grid-cols-2 gap-4">
               <Field label="Repayment Cap Multiple (x)">
                 <Input type="number" min={1} step="0.1" value={form.liqMultiple} onChange={(e) => setForm({ ...form, liqMultiple: e.target.value })} />
               </Field>
