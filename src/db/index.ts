@@ -7,6 +7,7 @@ import { getCircuitBreaker } from "@/lib/resilience/circuit-breaker";
 import { metrics } from "@/lib/resilience/metrics";
 import { logger } from "@/lib/logger";
 import * as schema from "./schema";
+import { ensureAccessTables } from "./access-ddl";
 
 export type Db = PgliteDatabase<typeof schema>;
 
@@ -54,6 +55,7 @@ async function createPrimary(autoSeed: boolean): Promise<Db> {
     const db = drizzle(pool, { schema });
     await migrate(db, { migrationsFolder });
     await ensureUserProfileColumns(db as unknown as Db);
+    await ensureAccessTables(db as unknown as Db);
     if (autoSeed) {
       const { seedIfEmpty } = await import("./seed");
       await seedIfEmpty(db as unknown as Db);
@@ -68,6 +70,7 @@ async function createPrimary(autoSeed: boolean): Promise<Db> {
   const db = drizzlePglite(client, { schema });
   await migratePglite(db, { migrationsFolder });
   await ensureUserProfileColumns(db);
+  await ensureAccessTables(db);
   if (autoSeed) {
     const { seedIfEmpty } = await import("./seed");
     await seedIfEmpty(db);

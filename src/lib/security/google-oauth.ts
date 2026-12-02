@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { hashPassword } from "./auth";
+import { hashPassword, resolveServerSecret, safeRedirectPath, shouldUseSecureCookies } from "./auth";
 import { DEMO_GOOGLE_PROFILES, type DemoGoogleProfile } from "./google-profiles";
 
 export { DEMO_GOOGLE_PROFILES, type DemoGoogleProfile };
@@ -10,8 +10,7 @@ export const GOOGLE_OAUTH_COOKIE = "sutraledger_google_oauth";
 const OAUTH_STATE_TTL_SEC = 600; // 10 minutes
 
 function getOAuthSigningSecret(): Buffer {
-  const raw = process.env.SESSION_SECRET?.trim() || "sutraledger-local-dev-session-secret-replace-in-prod";
-  return crypto.createHash("sha256").update(`google-oauth:${raw}`, "utf8").digest();
+  return resolveServerSecret("google-oauth");
 }
 
 export function isGoogleOAuthConfigured(): boolean {
@@ -57,7 +56,7 @@ export function createOAuthStateCookieValue(returnTo = "/portal"): {
   const state = crypto.randomBytes(24).toString("base64url");
   const nonce = crypto.randomBytes(24).toString("base64url");
   const { codeVerifier, codeChallenge } = generatePkcePair();
-  const safeReturnTo = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/portal";
+  const safeReturnTo = safeRedirectPath(returnTo, "/dashboard");
 
   const payload: GoogleOAuthStateData = {
     state,
@@ -112,7 +111,7 @@ export function verifyOAuthStateCookieValue(
 }
 
 export function buildOAuthStateCookieHeader(cookieValue: string): string {
-  const secure = process.env.NODE_ENV === "production" && process.env.FORCE_SECURE_COOKIES === "true" ? "; Secure" : "";
+  const secure = shouldUseSecureCookies() ? "; Secure" : "";
   return `${GOOGLE_OAUTH_COOKIE}=${encodeURIComponent(cookieValue)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${OAUTH_STATE_TTL_SEC}${secure}`;
 }
 
@@ -203,63 +202,92 @@ export async function fetchGoogleUserInfo(accessToken: string): Promise<GooglePr
   };
 }
 
+/** Demo sign-in is off unless explicitly enabled, because it signs people in without proving who they are. */
+export function isDemoSignInEnabled(): boolean {
+  if (process.env.ENABLE_DEMO_SIGNIN === "true") return true;
+  if (process.env.ENABLE_DEMO_SIGNIN === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
+/**
+ * Finds or creates the account for a verified Google identity.
+ *  - A Google `sub` match always wins.
+ *  - Otherwise we link to an existing account with the same email. Google has proven the person owns the
+ *    mailbox, so if that account's email was never verified we also replace its password with a random one
+ *    and sign out its sessions: whoever registered it first without verifying can't keep a way in.
+ *  - Never changes roles or organisation membership.
+ */
 export async function upsertGoogleUser(input: {
   email: string;
   name: string;
   googleSub: string;
   avatarUrl?: string | null;
   authProvider: "google" | "google-sandbox";
-  role?: "ca_cs" | "founder";
-  firmName?: string;
 }) {
   const db = await getDb();
   const email = input.email.trim().toLowerCase();
 
-  // First try matching by googleSub, then link by verified email
   const [bySub] = await db
     .select()
     .from(schema.workspaceUsers)
     .where(eq(schema.workspaceUsers.googleSub, input.googleSub))
     .limit(1);
 
-  const [byEmail] = bySub
+  const [existing] = bySub
     ? [bySub]
     : await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.email, email)).limit(1);
 
-  if (byEmail) {
+  if (existing?.deletedAt) {
+    throw new Error("This account has been deleted.");
+  }
+
+  if (existing) {
+    if (input.authProvider === "google-sandbox" && existing.authProvider !== "google-sandbox") {
+      throw new Error("Demo sign-in can't be used for a real account. Sign in with your password or Google.");
+    }
+    const unverifiedTakeover = !bySub && !existing.emailVerifiedAt && input.authProvider === "google";
     const [updated] = await db
       .update(schema.workspaceUsers)
       .set({
-        name: input.name || byEmail.name,
+        name: existing.name || input.name,
         googleSub: input.googleSub,
-        authProvider: byEmail.authProvider === "google" ? "google" : input.authProvider,
-        avatarUrl: input.avatarUrl !== undefined ? input.avatarUrl : byEmail.avatarUrl,
-        role: input.role ?? byEmail.role,
-        firmName: input.firmName ?? byEmail.firmName,
+        authProvider: existing.authProvider === "password" && !unverifiedTakeover ? "password" : input.authProvider,
+        avatarUrl: input.avatarUrl !== undefined && input.avatarUrl !== null ? input.avatarUrl : existing.avatarUrl,
+        emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+        ...(unverifiedTakeover
+          ? {
+              passwordHash: hashPassword(crypto.randomBytes(32).toString("base64url")),
+              sessionVersion: existing.sessionVersion + 1,
+              mfaEnabled: false,
+              mfaSecretEnc: null,
+              mfaRecoveryCodes: [],
+            }
+          : {}),
         updatedAt: new Date(),
       })
-      .where(eq(schema.workspaceUsers.id, byEmail.id))
+      .where(eq(schema.workspaceUsers.id, existing.id))
       .returning();
-    return { user: updated!, created: false };
+    return { user: updated!, created: false, securedUnverifiedAccount: unverifiedTakeover };
   }
 
-  // Generate an unguessable random scrypt hash so password login is blocked until backup password is set
+  // Random unguessable password: password sign-in stays blocked until the user sets one.
   const randomPassword = crypto.randomBytes(32).toString("base64url");
   const [created] = await db
     .insert(schema.workspaceUsers)
     .values({
       email,
       name: input.name,
-      role: input.role ?? "ca_cs",
+      role: "member",
       authProvider: input.authProvider,
       googleSub: input.googleSub,
       avatarUrl: input.avatarUrl ?? null,
-      firmName: input.firmName ?? "Mehta & Kulkarni CA/CS Associates (Synthetic Demo)",
+      firmName: "",
       passwordHash: hashPassword(randomPassword),
+      emailVerifiedAt: new Date(),
       mfaEnabled: false,
       sessionVersion: 1,
     })
     .returning();
 
-  return { user: created!, created: true };
+  return { user: created!, created: true, securedUnverifiedAccount: false };
 }
