@@ -11,6 +11,7 @@ import { verifyCsrfOrigin } from "./csrf";
 import { checkRateLimit, rateLimitHeaders, resetRateLimits } from "./rate-limit";
 import { CircuitBreaker } from "@/lib/resilience/circuit-breaker";
 import { getDb } from "@/db";
+import { requester, signIn } from "@/test/session";
 import { GET as liveGet } from "@/app/api/health/live/route";
 import { GET as readyGet } from "@/app/api/health/ready/route";
 import { GET as metricsGet } from "@/app/api/metrics/route";
@@ -256,6 +257,7 @@ describe("3-State Circuit Breaker Failover", () => {
 
 describe("Observability, Audit & Compliance API Endpoints", () => {
   it("serves live/ready probes, Prometheus metrics, verified audit chain, and downloadable DPDP compliance pack", async () => {
+    const authed = requester(await signIn());
     const live = await liveGet();
     expect(live.status).toBe(200);
 
@@ -265,13 +267,14 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     expect(readyJson.ok).toBe(true);
     expect(readyJson.auditChain.valid).toBe(true);
 
-    const prom = await metricsGet();
+    const prom = await metricsGet(new Request("http://localhost/api/metrics"));
     expect(prom.status).toBe(200);
     const promText = await prom.text();
     expect(promText).toContain("sutraledger_uptime_seconds");
     expect(promText).toContain("sutraledger_audit_chain_length");
 
-    const compStatus = await complianceStatusGet();
+    expect((await complianceStatusGet(new Request("http://localhost/api/compliance/status"))).status).toBe(401);
+    const compStatus = await complianceStatusGet(authed("http://localhost/api/compliance/status"));
     expect(compStatus.status).toBe(200);
     const compJson = (await compStatus.json()) as {
       frameworks: unknown[];
@@ -281,14 +284,14 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     expect(compJson.encryption.algorithm).toBe("AES-256-GCM");
     expect(compJson.encryption.encryptedReviewNotes).toBeGreaterThan(0);
 
-    const mdReport = await complianceReportGet(new Request("http://localhost/api/compliance/report?format=markdown"));
+    const mdReport = await complianceReportGet(authed("http://localhost/api/compliance/report?format=markdown"));
     expect(mdReport.status).toBe(200);
     const mdText = await mdReport.text();
     expect(mdText).toContain("DPDP Readiness Pack");
     expect(mdText).toContain("NOT LEGAL");
 
     const erasure = await complianceErasurePost(
-      new Request("http://localhost/api/compliance/erasure", {
+      authed("http://localhost/api/compliance/erasure", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -303,7 +306,7 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     expect(erasureJson.ok).toBe(true);
     expect(erasureJson.anonymizedLinks).toBeGreaterThanOrEqual(1);
 
-    const verifyRes = await auditVerifyPost();
+    const verifyRes = await auditVerifyPost(authed("http://localhost/api/audit/verify", { method: "POST" }));
     expect(verifyRes.status).toBe(200);
     const verifyJson = (await verifyRes.json()) as { verification: { valid: boolean; totalEntries: number } };
     expect(verifyJson.verification.valid).toBe(true);

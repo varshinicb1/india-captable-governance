@@ -9,6 +9,7 @@ import {
   verifyOAuthStateCookieValue,
 } from "./google-oauth";
 import { getDb } from "@/db";
+import { readCookie } from "@/test/session";
 import { GET as googleInitGet } from "@/app/api/auth/google/route";
 import { POST as googleDemoPost } from "@/app/api/auth/google/demo/route";
 import { GET as authMeGet } from "@/app/api/auth/me/route";
@@ -18,11 +19,6 @@ import { POST as loginPost } from "@/app/api/auth/login/route";
 import { POST as logoutPost } from "@/app/api/auth/logout/route";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-google-portal-test-"));
-
-function extractCookiePair(setCookie: string | null): string {
-  if (!setCookie) return "";
-  return setCookie.split(";")[0] ?? "";
-}
 
 beforeAll(async () => {
   process.env.PGLITE_DIR = tmpDir;
@@ -106,66 +102,67 @@ describe("Google OAuth 2.0 PKCE & signed state verification", () => {
   });
 });
 
-describe("End-to-end Google Sandbox, /api/auth/me, Profile, Backup Password & Logout lifecycle", () => {
-  it("completes full Google Sandbox sign-up -> profile edit -> backup password -> email login -> logout", async () => {
-    // 1. Google Sandbox sign-up
+describe("End-to-end demo sign-in, /api/auth/me, profile, backup password and logout", () => {
+  it("signs up through the demo, can't self-assign roles, sets a password, signs out and back in", async () => {
+    // 1. Demo sign-in joins the sample organisation as a CA/CS professional.
     const demoRes = await googleDemoPost(
       new Request("http://localhost:3012/api/auth/google/demo", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          name: "Priya Menon",
-          email: "priya.menon@example.demo",
-          role: "ca_cs",
-          firmName: "Menon Secretarial LLP (Synthetic)",
-        }),
+        body: JSON.stringify({ name: "Priya Menon", email: "priya.menon@example.demo" }),
       }),
     );
     expect(demoRes.status).toBe(200);
-    const demoJson = (await demoRes.json()) as {
-      ok: boolean;
-      user: { email: string; authProvider: string; role: string };
-    };
-    expect(demoJson.ok).toBe(true);
+    const demoJson = (await demoRes.json()) as { authenticated: boolean; user: { email: string; authProvider: string } };
+    expect(demoJson.authenticated).toBe(true);
     expect(demoJson.user.authProvider).toBe("google-sandbox");
-    let cookie = extractCookiePair(demoRes.headers.get("set-cookie"));
+    const cookie = readCookie(demoRes, "sutraledger_session") ?? "";
     expect(cookie).toContain("sutraledger_session=");
 
-    // 2. GET /api/auth/me returns full profile + workspace stats
+    // 2. /api/auth/me shows the organisation role and its permissions.
     const meRes = await authMeGet(new Request("http://localhost:3012/api/auth/me", { headers: { cookie } }));
     expect(meRes.status).toBe(200);
     const meJson = (await meRes.json()) as {
       authenticated: boolean;
       googleOAuthConfigured: boolean;
-      user: { email: string; firmName: string };
-      workspaceStats: { managedStartups: number; auditChainValid: boolean };
+      user: { email: string };
+      activeOrganisation: { role: string; permissions: string[] } | null;
     };
     expect(meJson.authenticated).toBe(true);
     expect(meJson.googleOAuthConfigured).toBe(false);
     expect(meJson.user.email).toBe("priya.menon@example.demo");
-    expect(meJson.workspaceStats.managedStartups).toBe(5);
-    expect(meJson.workspaceStats.auditChainValid).toBe(true);
+    expect(meJson.activeOrganisation?.role).toBe("professional");
+    expect(meJson.activeOrganisation?.permissions).toContain("captable:write");
+    expect(meJson.activeOrganisation?.permissions).not.toContain("billing:manage");
 
-    // 3. PATCH /api/auth/profile updates name, persona, and firmName
+    // Anonymous callers see nothing about the workspace.
+    const anonMe = (await (await authMeGet(new Request("http://localhost:3012/api/auth/me"))).json()) as Record<string, unknown>;
+    expect(anonMe.authenticated).toBe(false);
+    expect(anonMe.workspaceStats).toBeUndefined();
+
+    // 3. Profile edits change the name, but a role in the body is ignored.
     const profRes = await profilePatch(
       new Request("http://localhost:3012/api/auth/profile", {
         method: "PATCH",
         headers: { "content-type": "application/json", cookie },
-        body: JSON.stringify({
-          name: "Priya Menon, ACS",
-          role: "founder",
-          firmName: "Kaveri Agritech Pvt Ltd (Synthetic)",
-        }),
+        body: JSON.stringify({ name: "Priya Menon, ACS", title: "Company Secretary", role: "owner" }),
       }),
     );
     expect(profRes.status).toBe(200);
-    const profJson = (await profRes.json()) as { ok: boolean; user: { name: string; role: string; firmName: string } };
-    expect(profJson.ok).toBe(true);
+    const profJson = (await profRes.json()) as { ok: boolean; user: { name: string; title: string; role: string } };
     expect(profJson.user.name).toBe("Priya Menon, ACS");
-    expect(profJson.user.role).toBe("founder");
-    cookie = extractCookiePair(profRes.headers.get("set-cookie")) || cookie;
+    expect(profJson.user.title).toBe("Company Secretary");
+    expect(profJson.user.role).not.toBe("owner");
 
-    // 4. POST /api/auth/password sets backup password on Google Sandbox account
+    // 4. Weak passwords are refused; a strong one is accepted on a fresh Google session.
+    const weak = await passwordPost(
+      new Request("http://localhost:3012/api/auth/password", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify({ newPassword: "password123" }),
+      }),
+    );
+    expect(weak.status).toBe(400);
     const pwRes = await passwordPost(
       new Request("http://localhost:3012/api/auth/password", {
         method: "POST",
@@ -175,12 +172,16 @@ describe("End-to-end Google Sandbox, /api/auth/me, Profile, Backup Password & Lo
     );
     expect(pwRes.status).toBe(200);
 
-    // 5. Logout clears cookie
+    // 5. Logout revokes the session server-side: replaying the old cookie no longer works.
     const outRes = await logoutPost(new Request("http://localhost:3012/api/auth/logout", { method: "POST", headers: { cookie } }));
     expect(outRes.status).toBe(200);
     expect(outRes.headers.get("set-cookie")).toContain("Max-Age=0");
+    const replay = (await (await authMeGet(new Request("http://localhost:3012/api/auth/me", { headers: { cookie } }))).json()) as {
+      authenticated: boolean;
+    };
+    expect(replay.authenticated).toBe(false);
 
-    // 6. Verify login works with the newly configured backup password
+    // 6. Email + new password signs back in.
     const loginRes = await loginPost(
       new Request("http://localhost:3012/api/auth/login", {
         method: "POST",
@@ -189,9 +190,8 @@ describe("End-to-end Google Sandbox, /api/auth/me, Profile, Backup Password & Lo
       }),
     );
     expect(loginRes.status).toBe(200);
-    const loginJson = (await loginRes.json()) as { authenticated: boolean; user: { name: string; role: string } };
+    const loginJson = (await loginRes.json()) as { authenticated: boolean; user: { name: string } };
     expect(loginJson.authenticated).toBe(true);
     expect(loginJson.user.name).toBe("Priya Menon, ACS");
-    expect(loginJson.user.role).toBe("founder");
   });
 });
