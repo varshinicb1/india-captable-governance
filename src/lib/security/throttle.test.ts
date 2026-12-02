@@ -52,3 +52,18 @@ describe("Database-backed throttling", () => {
     expect(statuses[5]).toBe(429);
   });
 });
+
+describe("Password hash cost", () => {
+  it("uses a Worker-friendly cost by default and still verifies older, costlier hashes", async () => {
+    const { hashPassword, passwordNeedsRehash, verifyPassword } = await import("./auth");
+    const fresh = hashPassword("Str0ngPassphrase!");
+    expect(fresh.startsWith("scrypt:4096:8:1:")).toBe(true);
+    expect(passwordNeedsRehash(fresh)).toBe(false);
+
+    const crypto = await import("node:crypto");
+    const salt = crypto.randomBytes(16);
+    const old = `scrypt:16384:8:1:${salt.toString("hex")}:${crypto.scryptSync("Str0ngPassphrase!", salt, 64, { N: 16384, r: 8, p: 1 }).toString("hex")}`;
+    expect(verifyPassword("Str0ngPassphrase!", old)).toBe(true);
+    expect(passwordNeedsRehash(old)).toBe(true);
+  });
+});

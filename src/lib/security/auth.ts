@@ -15,7 +15,15 @@ const SESSION_IDLE_TIMEOUT_SEC = Number(process.env.SESSION_IDLE_TIMEOUT_MIN ?? 
 /** How often lastSeenAt is written (avoid a DB write per request). */
 const LAST_SEEN_WRITE_INTERVAL_MS = 5 * 60_000;
 
-const SCRYPT_N = 16384;
+/**
+ * scrypt cost. 4096 (r=8) takes about 7 ms, which fits Cloudflare Workers' free-plan CPU limit (10 ms per
+ * request). On hosts without that limit set PASSWORD_HASH_COST=16384 or higher. Older hashes keep working
+ * because each stores its own parameters, and they're upgraded or downgraded on the next successful sign-in.
+ */
+const SCRYPT_N = (() => {
+  const n = Number(process.env.PASSWORD_HASH_COST);
+  return Number.isInteger(n) && n >= 4096 && n <= 1 << 20 && (n & (n - 1)) === 0 ? n : 4096;
+})();
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
 const SCRYPT_KEYLEN = 64;
@@ -86,6 +94,12 @@ export function verifyPassword(password: string, stored: string): boolean {
   const expected = Buffer.from(parts[5]!, "hex");
   const actual = crypto.scryptSync(password, salt, expected.length, { N, r, p });
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+/** Whether a stored hash uses different parameters from the current ones and should be recomputed. */
+export function passwordNeedsRehash(stored: string): boolean {
+  const parts = stored.split(":");
+  return parts[0] !== "scrypt" || Number(parts[1]) !== SCRYPT_N || Number(parts[2]) !== SCRYPT_R || Number(parts[3]) !== SCRYPT_P;
 }
 
 /** Performs constant-work scrypt against a dummy hash so unknown emails take the same time as known emails. */
@@ -418,6 +432,11 @@ export async function authenticateUser(params: {
   }
 
   await clearLockout(lockKey);
+  if (passwordNeedsRehash(user.passwordHash)) {
+    const passwordHash = hashPassword(params.password);
+    await db.update(schema.workspaceUsers).set({ passwordHash }).where(eq(schema.workspaceUsers.id, user.id));
+    user.passwordHash = passwordHash;
+  }
   if (Math.random() < 0.02) void pruneThrottle().catch(() => undefined);
   return { ok: true, user };
 }
