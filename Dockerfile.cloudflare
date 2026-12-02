@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1.7
+# Runtime-only image for Cloudflare Containers.
+#
+# The app is built once, outside Docker (`npm run build`), then
+# `npm run cf:prepare` stages the output in .cf-image/ (this image's build
+# context), and this image just copies the standalone server in. That keeps the server and the static files
+# that Cloudflare serves from its edge (.cf-assets/) from the same build, so
+# their hashed file names always match, and makes deploys much faster.
+#
+# Debian slim (glibc) matches the CI/build machine, so sharp's prebuilt
+# linux-x64 binary that Next traces into the standalone output works as-is.
+FROM node:22-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs nextjs
+
+COPY --chown=nextjs:nodejs standalone ./
+# Static files are served by Cloudflare's edge; this copy is only a fallback
+# for anything the edge doesn't have (for example during a rollout).
+COPY --chown=nextjs:nodejs static ./.next/static
+COPY --chown=nextjs:nodejs public ./public
+COPY --chown=nextjs:nodejs drizzle ./drizzle
+
+RUN mkdir -p /app/.data && chown -R nextjs:nodejs /app/.data
+
+USER nextjs
+EXPOSE 3000
+CMD ["node", "server.js"]

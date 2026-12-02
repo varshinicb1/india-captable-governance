@@ -11,3 +11,5 @@ tests
 .env
 .env.*
 !.env.example
+.cf-assets
+.cf-image

@@ -37,6 +37,7 @@ SutraLedger is an India-first cap-table, dilution/waterfall simulator, and secre
    - **Read-Replica Failover**: Optional `DATABASE_READ_REPLICA_URL` guarded by a 3-state circuit breaker failing over automatically to primary DB.
    - **Real-Time SSE Bus (`/api/stream`)**: Live sanitized workspace updates with pulsing header indicator.
    - **Probes & Observability**: `/api/health/live`, `/api/health/ready`, Prometheus `/api/metrics`, structured JSON logger, standalone `Dockerfile`, `docker-compose.yml`, Multi-AZ K8s manifests (`deploy/k8s/`), GitHub Actions CI, and `scripts/load-test.ts`.
+   - **Cloudflare hosting**: Worker + edge static files + sleeping container. Setup, secrets and cost in [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).
 
 ---
 

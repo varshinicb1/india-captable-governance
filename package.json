@@ -11,7 +11,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx scripts/seed.ts",
-    "db:reset": "rm -rf .data && tsx scripts/seed.ts"
+    "db:reset": "rm -rf .data && tsx scripts/seed.ts",
+    "cf:deploy": "npm run build && npm run cf:prepare && npx --yes wrangler@4 deploy",
+    "cf:prepare": "node scripts/cf-prepare.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",

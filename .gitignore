@@ -12,3 +12,5 @@ data/
 next-env.d.ts
 coverage
 AGENTS.md
+.cf-assets
+.cf-image

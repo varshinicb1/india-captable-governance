@@ -1,4 +1,5 @@
 import { Container, getContainer } from "@cloudflare/containers";
+import { isAllowedMethod, isScannerPath } from "./edge-filter";
 
 export interface Env {
   APP_CONTAINER: DurableObjectNamespace<CapTableContainer>;
@@ -17,6 +18,8 @@ export interface Env {
 
 export class CapTableContainer extends Container<Env> {
   defaultPort = 3000;
+  // Sleep after 5 minutes with no requests. While asleep the container costs
+  // nothing; the next request starts it again (a few seconds of cold start).
   sleepAfter = "5m";
   pingEndpoint = "/api/health/live";
 
@@ -58,6 +61,17 @@ export class CapTableContainer extends Container<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const incomingUrl = new URL(request.url);
+
+    if (!isAllowedMethod(request.method)) {
+      return new Response(null, { status: 405 });
+    }
+    if (isScannerPath(incomingUrl.pathname)) {
+      return new Response("Not found", {
+        status: 404,
+        headers: { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" },
+      });
+    }
+
     const headers = new Headers(request.headers);
     headers.set("x-forwarded-host", incomingUrl.host);
     headers.set("x-forwarded-proto", "https");

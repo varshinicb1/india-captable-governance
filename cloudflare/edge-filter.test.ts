@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { isAllowedMethod, isScannerPath } from "./edge-filter";
+
+describe("edge filter", () => {
+  it("blocks common scanner paths", () => {
+    for (const p of [
+      "/wp-login.php",
+      "/wp-admin/",
+      "/xmlrpc.php",
+      "/.env",
+      "/api/.env.production",
+      "/.git/config",
+      "/phpmyadmin/index.php",
+      "/vendor/phpunit/src/Util/PHP/eval-stdin.php",
+      "/backup.sql",
+      "/actuator/health",
+      "/static/.DS_Store",
+    ]) {
+      expect(isScannerPath(p), p).toBe(true);
+    }
+  });
+
+  it("never blocks real app routes", () => {
+    for (const p of [
+      "/",
+      "/dashboard",
+      "/pricing",
+      "/privacy-policy",
+      "/portal",
+      "/auth",
+      "/api/health/live",
+      "/api/stream",
+      "/api/ops/hr/run-payroll",
+      "/founder/acme",
+      "/startups/acme",
+      "/share/abc123",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/_next/static/chunks/main.js",
+      "/mascot/orbit-idle.png",
+    ]) {
+      expect(isScannerPath(p), p).toBe(false);
+    }
+  });
+
+  it("allows only the methods the app serves", () => {
+    expect(isAllowedMethod("GET")).toBe(true);
+    expect(isAllowedMethod("post")).toBe(true);
+    expect(isAllowedMethod("TRACE")).toBe(false);
+    expect(isAllowedMethod("CONNECT")).toBe(false);
+  });
+});

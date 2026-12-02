@@ -1,0 +1,54 @@
+name: Deploy — Cloudflare
+
+# Deploys main to Cloudflare (Worker + edge static files + container).
+# Skips itself until the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# repository secrets are set. See docs/CLOUDFLARE.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - name: Skip when Cloudflare secrets are not configured
+        if: env.HAS_CF_TOKEN != 'true'
+        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set; skipping deploy."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_CF_TOKEN == 'true'
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_CF_TOKEN == 'true'
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        if: env.HAS_CF_TOKEN == 'true'
+        run: npm ci
+
+      - name: Build app
+        if: env.HAS_CF_TOKEN == 'true'
+        run: npm run build
+
+      - name: Stage edge files and container image
+        if: env.HAS_CF_TOKEN == 'true'
+        run: npm run cf:prepare
+
+      - name: Deploy to Cloudflare
+        if: env.HAS_CF_TOKEN == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy

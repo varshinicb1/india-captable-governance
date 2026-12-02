@@ -7,12 +7,24 @@
   "observability": {
     "enabled": true
   },
+  // Static files (JS/CSS chunks, mascot art, logos) are served from
+  // Cloudflare's edge for free. A request that matches a file here never runs
+  // the Worker and never wakes the container. Built by `npm run cf:prepare`.
+  "assets": {
+    "directory": "./.cf-assets",
+    "not_found_handling": "none"
+  },
   "containers": [
     {
       "class_name": "CapTableContainer",
-      "image": "./Dockerfile",
+      // Runtime-only image built from the output of `npm run build`.
+      "image": "./Dockerfile.cloudflare",
+      // Staged by `npm run cf:prepare`; holds only the built server.
+      "image_build_context": "./.cf-image",
+      // basic = 1 GiB memory, 1/4 vCPU. Billed only while the container is awake.
       "instance_type": "basic",
-      "max_instances": 2
+      // The Worker only ever talks to one named instance ("primary").
+      "max_instances": 1
     }
   ],
   "durable_objects": {
