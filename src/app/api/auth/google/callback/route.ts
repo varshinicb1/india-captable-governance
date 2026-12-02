@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildSessionCookie, parseCookieHeader, signSessionToken } from "@/lib/security/auth";
+import { buildMfaPendingCookie, buildSessionCookie, createUserSession, parseCookieHeader, signMfaPendingToken } from "@/lib/security/auth";
 import {
   buildGoogleCallbackUrl,
   clearOAuthStateCookieHeader,
@@ -11,8 +11,9 @@ import {
   upsertGoogleUser,
   verifyOAuthStateCookieValue,
 } from "@/lib/security/google-oauth";
+import { ensureUserHasWorkspace } from "@/lib/access/accounts";
+import { logger } from "@/lib/logger";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export const dynamic = "force-dynamic";
 
@@ -26,77 +27,60 @@ export async function GET(req: Request) {
     return res;
   };
 
-  if (!isGoogleOAuthConfigured()) {
-    return failRedirect("Google OAuth is not configured on this server; use Google Demo Sandbox instead.");
-  }
-
-  const oauthError = url.searchParams.get("error");
-  if (oauthError) {
-    return failRedirect(`Google sign-in was cancelled or denied (${oauthError}).`);
-  }
+  if (!isGoogleOAuthConfigured()) return failRedirect("Google sign-in isn't set up on this server yet.");
+  if (url.searchParams.get("error")) return failRedirect("Google sign-in was cancelled.");
 
   const code = url.searchParams.get("code");
-  const returnedState = url.searchParams.get("state");
-  const cookieVal = parseCookieHeader(req.headers.get("cookie"), GOOGLE_OAUTH_COOKIE);
-
-  const verified = verifyOAuthStateCookieValue(cookieVal, returnedState);
-  if (!verified.ok) {
-    return failRedirect(verified.error);
-  }
-  if (!code) {
-    return failRedirect("Missing authorization code from Google.");
-  }
+  const verified = verifyOAuthStateCookieValue(
+    parseCookieHeader(req.headers.get("cookie"), GOOGLE_OAUTH_COOKIE),
+    url.searchParams.get("state"),
+  );
+  if (!verified.ok) return failRedirect("Your Google sign-in expired. Please try again.");
+  if (!code) return failRedirect("Google didn't return a sign-in code. Please try again.");
 
   try {
-    const callbackUrl = buildGoogleCallbackUrl(req);
     const { accessToken } = await exchangeGoogleAuthCode({
       code,
       codeVerifier: verified.data.codeVerifier,
-      redirectUri: callbackUrl,
+      redirectUri: buildGoogleCallbackUrl(req),
     });
     const profile = await fetchGoogleUserInfo(accessToken);
-    if (!profile.emailVerified) {
-      return failRedirect("Google account email must be verified to sign in.");
-    }
+    if (!profile.emailVerified) return failRedirect("Your Google account's email isn't verified.");
 
-    const { user, created } = await upsertGoogleUser({
+    const { user, created, securedUnverifiedAccount } = await upsertGoogleUser({
       email: profile.email,
       name: profile.name,
       googleSub: profile.sub,
       avatarUrl: profile.picture,
       authProvider: "google",
     });
-
-    const token = signSessionToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      mfaVerified: !user.mfaEnabled,
-      sessionVersion: user.sessionVersion,
-    });
+    await ensureUserHasWorkspace(user);
 
     await appendAuditEntry({
-      actor: `${user.name} (${user.role})`,
+      actor: user.name,
       action: created ? "auth.google_signup" : "auth.google_login",
       resourceType: "workspace_user",
       resourceId: user.id,
-      summary: `${created ? "Created" : "Authenticated"} operator "${user.name}" via live Google OAuth 2.0 / PKCE`,
-      metadata: { authProvider: "google", role: user.role },
+      summary: `${user.name} ${created ? "signed up" : "signed in"} with Google${securedUnverifiedAccount ? " (unverified password removed)" : ""}`,
+      metadata: { securedUnverifiedAccount },
       silentRealtime: true,
     });
-    publishGovernanceEvent({
-      type: "auth.event",
-      summary: `${user.name} signed in via Google OAuth`,
-      actor: user.name,
-    });
 
-    const dest = new URL(verified.data.returnTo || "/dashboard", origin);
-    const res = NextResponse.redirect(dest);
+    const returnTo = verified.data.returnTo || "/dashboard";
+    if (user.mfaEnabled) {
+      const res = NextResponse.redirect(new URL(`/auth?step=mfa&next=${encodeURIComponent(returnTo)}`, origin));
+      res.headers.append("set-cookie", clearOAuthStateCookieHeader());
+      res.headers.append("set-cookie", buildMfaPendingCookie(signMfaPendingToken(user.id, "google", returnTo)));
+      return res;
+    }
+
+    const { token } = await createUserSession({ user, mfaVerified: true, authMethod: "google", req });
+    const res = NextResponse.redirect(new URL(returnTo, origin));
     res.headers.append("set-cookie", clearOAuthStateCookieHeader());
     res.headers.append("set-cookie", buildSessionCookie(token));
     return res;
   } catch (err) {
-    return failRedirect(err instanceof Error ? err.message : "Google authentication failed");
+    logger.error("Google sign-in failed", { error: err instanceof Error ? err.message : String(err) });
+    return failRedirect("We couldn't sign you in with Google. Please try again.");
   }
 }

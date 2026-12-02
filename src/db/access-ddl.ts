@@ -89,4 +89,20 @@ export async function ensureAccessTables(db: Db): Promise<void> {
     sql`CREATE INDEX IF NOT EXISTS "user_sessions_user_idx" ON "user_sessions" ("user_id")`,
   ];
   for (const stmt of stmts) await db.execute(stmt);
+
+  // Legacy data: the seeded demo operator becomes a demo-only account and owns any organisation that
+  // has no members yet (data created before memberships existed). Real accounts are never auto-linked.
+  await db.execute(
+    sql`UPDATE "workspace_users" SET "auth_provider" = 'demo-seed', "email_verified_at" = COALESCE("email_verified_at", now())
+        WHERE "email" = ${DEMO_SEED_EMAIL} AND "auth_provider" = 'password'`,
+  );
+  await db.execute(
+    sql`INSERT INTO "org_memberships" ("firm_id", "user_id", "role")
+        SELECT f."id", u."id", 'owner' FROM "firms" f CROSS JOIN "workspace_users" u
+        WHERE u."email" = ${DEMO_SEED_EMAIL}
+          AND NOT EXISTS (SELECT 1 FROM "org_memberships" m WHERE m."firm_id" = f."id")
+        ON CONFLICT DO NOTHING`,
+  );
 }
+
+export const DEMO_SEED_EMAIL = "cs.lead@sutraledger.demo";

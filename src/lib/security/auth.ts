@@ -56,6 +56,13 @@ export function resolveServerSecret(purpose: string): Buffer {
     .digest();
 }
 
+/** Demo sign-in is off in production unless explicitly enabled, because it signs people in without proving who they are. */
+export function isDemoSignInEnabled(): boolean {
+  if (process.env.ENABLE_DEMO_SIGNIN === "true") return true;
+  if (process.env.ENABLE_DEMO_SIGNIN === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16);
   const derived = crypto.scryptSync(password, salt, SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
@@ -150,7 +157,7 @@ export function parseCookieHeader(cookieHeader: string | null, name: string): st
 export function shouldUseSecureCookies(): boolean {
   if (process.env.FORCE_SECURE_COOKIES === "true") return true;
   if (process.env.FORCE_SECURE_COOKIES === "false") return false;
-  return process.env.NODE_ENV === "production" && (process.env.APP_BASE_URL ?? "").startsWith("https://");
+  return process.env.NODE_ENV === "production";
 }
 
 export function buildSessionCookie(token: string, maxAgeSec = SESSION_TTL_SEC): string {
@@ -232,6 +239,7 @@ export async function validateSessionToken(token: string | null | undefined): Pr
   if (s.expiresAt.getTime() <= now) return null;
   if (now - s.lastSeenAt.getTime() > SESSION_IDLE_TIMEOUT_SEC * 1000) return null;
   if (u.mfaEnabled && !s.mfaVerified) return null;
+  if ((u.authProvider === "demo-seed" || u.authProvider === "google-sandbox") && !isDemoSignInEnabled()) return null;
   if (now - s.lastSeenAt.getTime() > LAST_SEEN_WRITE_INTERVAL_MS) {
     await db.update(schema.userSessions).set({ lastSeenAt: new Date(now) }).where(eq(schema.userSessions.id, s.id));
   }
@@ -362,7 +370,8 @@ export async function authenticateUser(params: {
   const db = await getDb();
   const [user] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.email, normalizedEmail)).limit(1);
 
-  if (!user || user.deletedAt) {
+  const demoBlocked = user?.authProvider === "demo-seed" && !isDemoSignInEnabled();
+  if (!user || user.deletedAt || demoBlocked) {
     runDummyPasswordWork(params.password);
     const updated = recordFailedAttempt(lockKey);
     return {

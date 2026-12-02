@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { count } from "drizzle-orm";
 import type { Db } from "./index";
-import { documents, drafts, firms, instruments, shareLinks, startups, workspaceUsers } from "./schema";
+import { documents, drafts, firms, instruments, orgMemberships, shareLinks, startups, workspaceUsers } from "./schema";
 import { renderDraft, type DraftInputs, type DraftType } from "@/lib/drafts";
 import { encryptOptionalField } from "@/lib/security/crypto";
 import { hashPassword } from "@/lib/security/auth";
@@ -429,14 +429,22 @@ export async function seedIfEmpty(db: Db) {
     .returning();
 
   // Seed default synthetic demo operator account for optional hardened auth + MFA testing
-  await db.insert(workspaceUsers).values({
-    email: "cs.lead@sutraledger.demo",
-    name: "CS Ananya Kulkarni (Synthetic Demo)",
-    role: "ca_cs",
-    passwordHash: hashPassword("DemoSecure#2026"),
-    mfaEnabled: false,
-    sessionVersion: 1,
-  });
+  // Demo-only operator: password sign-in works only while demo sign-in is enabled (see isDemoSignInEnabled).
+  const [demoUser] = await db
+    .insert(workspaceUsers)
+    .values({
+      email: "cs.lead@sutraledger.demo",
+      name: "CS Ananya Kulkarni (Synthetic Demo)",
+      role: "ca_cs",
+      authProvider: "demo-seed",
+      passwordHash: hashPassword("DemoSecure#2026"),
+      emailVerifiedAt: new Date(),
+      activeFirmId: firm!.id,
+      mfaEnabled: false,
+      sessionVersion: 1,
+    })
+    .returning();
+  await db.insert(orgMemberships).values({ firmId: firm!.id, userId: demoUser!.id, role: "owner" });
 
   await appendAuditEntry(
     {

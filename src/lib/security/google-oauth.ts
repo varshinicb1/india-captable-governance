@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { hashPassword, resolveServerSecret, safeRedirectPath, shouldUseSecureCookies } from "./auth";
+import { hashPassword, isDemoSignInEnabled, resolveServerSecret, safeRedirectPath, shouldUseSecureCookies } from "./auth";
+
+export { isDemoSignInEnabled };
 import { DEMO_GOOGLE_PROFILES, type DemoGoogleProfile } from "./google-profiles";
 
 export { DEMO_GOOGLE_PROFILES, type DemoGoogleProfile };
@@ -202,13 +204,6 @@ export async function fetchGoogleUserInfo(accessToken: string): Promise<GooglePr
   };
 }
 
-/** Demo sign-in is off unless explicitly enabled, because it signs people in without proving who they are. */
-export function isDemoSignInEnabled(): boolean {
-  if (process.env.ENABLE_DEMO_SIGNIN === "true") return true;
-  if (process.env.ENABLE_DEMO_SIGNIN === "false") return false;
-  return process.env.NODE_ENV !== "production";
-}
-
 /**
  * Finds or creates the account for a verified Google identity.
  *  - A Google `sub` match always wins.
@@ -226,6 +221,10 @@ export async function upsertGoogleUser(input: {
 }) {
   const db = await getDb();
   const email = input.email.trim().toLowerCase();
+  if (input.authProvider === "google") {
+    const { retireSandboxAccount } = await import("@/lib/access/accounts");
+    await retireSandboxAccount(email);
+  }
 
   const [bySub] = await db
     .select()

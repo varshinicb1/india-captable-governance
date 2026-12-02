@@ -2,65 +2,49 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
-import {
-  buildSessionCookie,
-  decryptUserMfaSecret,
-  getActiveSessionFromRequest,
-  signSessionToken,
-} from "@/lib/security/auth";
+import { requireSession } from "@/lib/access/guard";
+import { parseJson, serverError } from "@/lib/access/http";
+import { sendSecurityNotice } from "@/lib/access/tokens";
+import { decryptUserMfaSecret, generateRecoveryCodes, revokeAllUserSessions } from "@/lib/security/auth";
 import { verifyTotpCode } from "@/lib/security/totp";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
-const verifySchema = z.object({ code: z.string().trim().min(6).max(8) });
+const bodySchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your app.") });
 
+/** Confirms the authenticator app, turns two-factor on and returns one-time recovery codes. */
 export async function POST(req: Request) {
   try {
-    const session = await getActiveSessionFromRequest(req);
-    if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-
-    const body = await req.json();
-    const parsed = verifySchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Provide a 6-digit TOTP code." }, { status: 400 });
-
+    const g = await requireSession(req);
+    if (!g.ok) return g.response;
+    const { user, session } = g.ctx;
+    const parsed = await parseJson(req, bodySchema);
+    if (!parsed.ok) return parsed.response;
+    if (user.mfaEnabled) return NextResponse.json({ error: "Two-factor authentication is already on." }, { status: 409 });
+    if (!user.mfaSecretEnc) return NextResponse.json({ error: "Start setup first." }, { status: 400 });
+    if (!verifyTotpCode(decryptUserMfaSecret(user.mfaSecretEnc, user.id), parsed.data.code)) {
+      return NextResponse.json({ error: "That code didn't work. Check the time on your phone and try again." }, { status: 400 });
+    }
+    const { plain, hashes } = generateRecoveryCodes();
     const db = await getDb();
-    const [user] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, session.userId)).limit(1);
-    if (!user?.mfaSecretEnc) {
-      return NextResponse.json({ error: "Start MFA enrollment first." }, { status: 400 });
-    }
-
-    const secret = decryptUserMfaSecret(user.mfaSecretEnc, user.id);
-    if (!verifyTotpCode(secret, parsed.data.code)) {
-      return NextResponse.json({ error: "Invalid 6-digit TOTP code." }, { status: 400 });
-    }
-
     await db
       .update(schema.workspaceUsers)
-      .set({ mfaEnabled: true, updatedAt: new Date() })
+      .set({ mfaEnabled: true, mfaRecoveryCodes: hashes, updatedAt: new Date() })
       .where(eq(schema.workspaceUsers.id, user.id));
-
-    const refreshedToken = signSessionToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      mfaVerified: true,
-      sessionVersion: user.sessionVersion,
-    });
-
+    // This session just proved the second factor; mark it, and sign out every other device.
+    await db.update(schema.userSessions).set({ mfaVerified: true }).where(eq(schema.userSessions.id, session.sid!));
+    await revokeAllUserSessions(user.id, session.sid);
+    await sendSecurityNotice(user, "Two-factor authentication was turned on");
     await appendAuditEntry({
-      actor: `${user.name} (${user.role})`,
+      actor: user.name,
       action: "auth.mfa_enabled",
       resourceType: "workspace_user",
       resourceId: user.id,
-      summary: `Activated RFC 6238 TOTP MFA for ${user.name}`,
-      metadata: { mfaEnabled: true },
+      summary: `${user.name} turned on two-factor authentication`,
+      metadata: {},
       silentRealtime: true,
     });
-
-    const res = NextResponse.json({ ok: true, mfaEnabled: true });
-    res.headers.set("set-cookie", buildSessionCookie(refreshedToken));
-    return res;
+    return NextResponse.json({ ok: true, mfaEnabled: true, recoveryCodes: plain }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "MFA verification failed" }, { status: 500 });
+    return serverError(err, "Two-factor confirmation");
   }
 }

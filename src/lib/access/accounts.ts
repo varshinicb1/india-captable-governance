@@ -204,3 +204,25 @@ export async function listSoleOwnedFirms(userId: string): Promise<{ firmId: stri
   }
   return out;
 }
+
+/**
+ * Demo (sandbox) accounts must never block or be inherited by a real person with the same email.
+ * Retires the sandbox account so the real sign-up starts clean.
+ */
+export async function retireSandboxAccount(email: string): Promise<void> {
+  const db = await getDb();
+  const [u] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.email, email.toLowerCase())).limit(1);
+  if (!u || u.authProvider !== "google-sandbox") return;
+  await db.delete(schema.orgMemberships).where(eq(schema.orgMemberships.userId, u.id));
+  await db.delete(schema.companyMemberships).where(eq(schema.companyMemberships.userId, u.id));
+  await db
+    .update(schema.workspaceUsers)
+    .set({
+      email: `sandbox+${u.id}@deleted.invalid`,
+      googleSub: null,
+      deletedAt: new Date(),
+      sessionVersion: u.sessionVersion + 1,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.workspaceUsers.id, u.id));
+}
