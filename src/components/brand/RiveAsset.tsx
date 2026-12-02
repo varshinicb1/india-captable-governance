@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRive } from "@rive-app/react-canvas";
+import "./rive-runtime";
 import { Check, Moon, Sun } from "lucide-react";
 import { OrbitMascot, type OrbitPose } from "./OrbitMascot";
 
