@@ -16,6 +16,8 @@ import {
   CreditCard,
   FileCheck2,
   FileSignature,
+  FileUp,
+  FileStack,
   Landmark,
   Layers,
   LogIn,
@@ -186,6 +188,8 @@ export function TopNav({
     if (pathname === "/letterhead") return { section: "Corporate & Legal", page: "Letterhead & Brand" };
     if (pathname === "/boardroom") return { section: "Corporate & Legal", page: "Boardroom & Minutes" };
     if (pathname === "/calendar") return { section: "Corporate & Legal", page: "Statutory Calendar" };
+    if (pathname === "/import") return { section: "Corporate & Legal", page: "Import Cap Table" };
+    if (pathname === "/filings") return { section: "Corporate & Legal", page: "Filing Queue" };
     if (pathname.startsWith("/startups/") || pathname.startsWith("/founder/")) {
       return { section: "Corporate & Legal", page: "Equity & Cap Table" };
     }
@@ -277,6 +281,8 @@ export function TopNav({
             Layers,
             pathname.startsWith("/startups/") || pathname.startsWith("/founder/"),
           )}
+          {renderSidebarNavLink("/filings", "Filing Queue", FileStack, pathname === "/filings")}
+          {renderSidebarNavLink("/import", "Import Cap Table", FileUp, pathname === "/import")}
         </div>
 
         <div className="space-y-0.5">

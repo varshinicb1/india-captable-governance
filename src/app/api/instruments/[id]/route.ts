@@ -6,6 +6,7 @@ import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypt
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
+import { cancellationEvent, editEvents, ensureLedger, recordEvents } from "@/lib/registers/ledger";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -22,6 +23,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const db = await getDb();
     const [existing] = await db.select().from(schema.instruments).where(eq(schema.instruments.id, id)).limit(1);
     if (!existing) return NextResponse.json({ error: "Instrument not found" }, { status: 404 });
+    const [startup] = await db.select().from(schema.startups).where(eq(schema.startups.id, existing.startupId)).limit(1);
+    // Older rows get their opening balance before the edit, so the ledger shows the change itself.
+    if (startup) await ensureLedger(db, startup);
 
     const nextShares = parsed.data.shares ?? existing.shares;
     const nextKind = parsed.data.kind ?? existing.kind;
@@ -43,6 +47,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       .set({ ...parsed.data, vestedShares: nextVested, notes: nextNotes })
       .where(eq(schema.instruments.id, id))
       .returning();
+    await recordEvents(db, editEvents(existing, updated!));
 
     const session = await getActiveSessionFromRequest(req);
     const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
@@ -78,8 +83,13 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   try {
     const { id } = await ctx.params;
     const db = await getDb();
+    const [existing] = await db.select().from(schema.instruments).where(eq(schema.instruments.id, id)).limit(1);
+    if (!existing) return NextResponse.json({ error: "Instrument not found" }, { status: 404 });
+    const [startup] = await db.select().from(schema.startups).where(eq(schema.startups.id, existing.startupId)).limit(1);
+    if (startup) await ensureLedger(db, startup);
     const [deleted] = await db.delete(schema.instruments).where(eq(schema.instruments.id, id)).returning();
     if (!deleted) return NextResponse.json({ error: "Instrument not found" }, { status: 404 });
+    await recordEvents(db, [cancellationEvent(deleted)]);
 
     const session = await getActiveSessionFromRequest(req);
     const actor = session ? `${session.name} (${session.role})` : "demo-workspace";

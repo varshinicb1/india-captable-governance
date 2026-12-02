@@ -1,0 +1,7 @@
+Shareholder name,Role,Class,Series,No. of shares,Price per share,Amount invested,Date of allotment,Vested,Exercise price,PAN,Email,Address,Country,Residential status,Folio no.,Notes
+Asha Rao,Founder,Equity,Equity,4000000,10,,01/04/2021,,,ABCPR1234K,asha@example.com,"12 MG Road, Bengaluru 560001",India,Resident,F-001,
+Vikram Iyer,Founder,Equity,Equity,3000000,10,,01/04/2021,,,ABCPI5678L,vikram@example.com,"4 Residency Road, Bengaluru 560025",India,Resident,F-002,
+Lotus Growth Fund Pte Ltd,Investor,CCPS,Series A CCPS,500000,200,,18/11/2026,,,,ir@lotus.example,"1 Raffles Place, Singapore 048616",Singapore,Non-resident,F-003,0.001% CCPS
+Deccan Angels LLP,Investor,iSAFE,iSAFE 2025,,,5000000,10/06/2025,,,AAXFD1234Q,deals@deccan.example,"Koramangala, Bengaluru 560034",India,Resident,,Converts at next priced round
+ESOP Pool,Pool,ESOP Pool,ESOP 2024,600000,,,,,,,,,,,,
+Kiran Mehta,Employee,ESOP,ESOP 2024,40000,,,15/01/2025,10000,10,ABCPM4321Z,kiran@example.com,"HSR Layout, Bengaluru 560102",India,Resident,,

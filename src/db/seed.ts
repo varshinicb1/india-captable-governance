@@ -6,6 +6,20 @@ import { renderDraft, type DraftInputs, type DraftType } from "@/lib/drafts";
 import { encryptOptionalField } from "@/lib/security/crypto";
 import { hashPassword } from "@/lib/security/auth";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { creationEvent, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
+
+/** Synthetic, format-valid PANs so the demo registers look complete; deterministic per name. */
+function syntheticPan(name: string, entity: boolean) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const L = "ABCDEFGHJKLMNPRSTUVWXYZ";
+  const letter = (k: number) => L[(h >>> k) % L.length]!;
+  const surname = name.replace(/\(.*\)/, "").trim().split(/\s+/).pop()?.[0]?.toUpperCase() ?? "X";
+  return `${letter(1)}${letter(5)}${letter(9)}${entity ? "F" : "P"}${/[A-Z]/.test(surname) ? surname : "X"}${String(1000 + (h % 9000))}${letter(13)}`;
+}
+
+/** Investors outside India in the demo data, so the FEMA packs have something to show. */
+const NON_RESIDENT_HOLDERS = new Set(["Lion City Climate Fund Pte Ltd (synthetic)"]);
 
 type Inst = Partial<typeof instruments.$inferInsert> &
   Pick<typeof instruments.$inferInsert, "holder" | "holderType" | "kind" | "series">;
@@ -79,7 +93,7 @@ const SEEDS: Seed[] = [
       eq("Meera Subramanian (synthetic)", 3_000_000),
       pool(600_000),
       grant("Core Engineering ESOPs (synthetic)", 400_000, 260_000, 10),
-      ccps("Malnad Seed Syndicate (synthetic)", "Seed CCPS", 1_200_000, 25),
+      ccps("Malnad Seed Syndicate (synthetic)", "Seed CCPS", 1_200_000, 25, { issueDate: "2023-05-12" }),
       {
         holder: "Vikramaditya Rao (synthetic)",
         holderType: "investor",
@@ -164,11 +178,12 @@ const SEEDS: Seed[] = [
       eq("Arjun Venkataraman (synthetic)", 2_500_000),
       pool(700_000),
       grant("Clinical & Tech ESOPs (synthetic)", 800_000, 520_000, 12),
-      ccps("Coromandel Seed Fund I (synthetic)", "Seed CCPS", 800_000, 30, { seniority: 2 }),
+      ccps("Coromandel Seed Fund I (synthetic)", "Seed CCPS", 800_000, 30, { seniority: 2, issueDate: "2022-09-01" }),
       ccps("Sahyadri Growth Fund II (synthetic)", "Series A CCPS", 1_500_000, 80, {
         participating: true,
         participationCapMultiple: 2,
         seniority: 1,
+        issueDate: "2024-08-20",
       }),
       {
         holder: "Vindhya Venture Debt Co (synthetic)",
@@ -229,8 +244,8 @@ const SEEDS: Seed[] = [
       eq("Early Employee Welfare Trust (synthetic)", 400_000, "employee"),
       pool(500_000),
       grant("Product & Risk ESOPs (synthetic)", 600_000, 450_000, 20),
-      ccps("Konkan Seed Capital (synthetic)", "Seed CCPS", 1_000_000, 40, { seniority: 2 }),
-      ccps("Nariman Series A Partners (synthetic)", "Series A CCPS", 1_800_000, 120, { liqMultiple: 1.5, seniority: 1 }),
+      ccps("Konkan Seed Capital (synthetic)", "Seed CCPS", 1_000_000, 40, { seniority: 2, issueDate: "2022-06-15" }),
+      ccps("Nariman Series A Partners (synthetic)", "Series A CCPS", 1_800_000, 120, { liqMultiple: 1.5, seniority: 1, issueDate: "2024-10-05" }),
       {
         holder: "Indus Revenue Finance Co (synthetic)",
         holderType: "investor",
@@ -286,7 +301,7 @@ const SEEDS: Seed[] = [
       eq("Harish Menon (synthetic)", 1_000_000),
       pool(900_000),
       grant("Robotics Engineering ESOPs (synthetic)", 300_000, 120_000, 10),
-      ccps("Pune Deeptech Seed Fund (synthetic)", "Seed CCPS", 800_000, 50),
+      ccps("Pune Deeptech Seed Fund (synthetic)", "Seed CCPS", 800_000, 50, { issueDate: "2023-11-01" }),
       {
         holder: "Deccan Bridge Angels (synthetic)",
         holderType: "investor",
@@ -352,8 +367,9 @@ const SEEDS: Seed[] = [
       eq("Employee Equity Trust (synthetic)", 600_000, "employee"),
       pool(1_100_000),
       grant("Leadership & Grid Ops ESOPs (synthetic)", 1_300_000, 980_000, 15),
-      ccps("Godavari Impact Fund (synthetic)", "Series A CCPS", 2_000_000, 60, { participating: true, seniority: 2 }),
-      ccps("Bharat Infra Growth Partners (synthetic)", "Series B CCPS", 2_500_000, 140, { liqMultiple: 1, seniority: 1 }),
+      ccps("Godavari Impact Fund (synthetic)", "Series A CCPS", 2_000_000, 60, { participating: true, seniority: 2, issueDate: "2023-03-10" }),
+      ccps("Bharat Infra Growth Partners (synthetic)", "Series B CCPS", 2_500_000, 140, { liqMultiple: 1, seniority: 1, issueDate: "2026-11-14" }),
+      ccps("Lion City Climate Fund Pte Ltd (synthetic)", "Series B CCPS", 500_000, 140, { liqMultiple: 1, seniority: 1, issueDate: "2026-11-14" }),
       {
         holder: "Field Engineering Phantom Plan",
         holderType: "employee",
@@ -449,7 +465,33 @@ export async function seedIfEmpty(db: Db) {
         notes: encryptOptionalField(i.notes ?? null, st!.id, id),
       };
     });
-    await db.insert(instruments).values(instWithIds);
+    const insertedInstruments = await db.insert(instruments).values(instWithIds).returning();
+    // Seed the securities ledger and stakeholder profiles so registers and filing packs have history to show.
+    await recordEvents(
+      db,
+      insertedInstruments.map((i) => creationEvent(i, "seed", { fallbackDate: `${seed.s.incorporationYear}-04-01` })),
+    );
+    await upsertStakeholders(
+      db,
+      st!.id,
+      insertedInstruments
+        .filter((i) => i.kind !== "esop_pool")
+        .map((i) => {
+          const entity = /fund|capital|partners|ventures|trust|syndicate|angels|co\b|plan|esops|ltd|llp/i.test(i.holder);
+          const nonResident = NON_RESIDENT_HOLDERS.has(i.holder);
+          return {
+            name: i.holder,
+            holderType: i.holderType,
+            category: entity ? "body_corporate" : "individual",
+            pan: nonResident ? null : syntheticPan(i.holder, entity),
+            // Founders have full KYC on file; investors are left partly complete to show the gaps view.
+            address: i.holderType === "founder" ? `${seed.s.city}, ${seed.s.state} (synthetic)` : nonResident ? "Singapore (synthetic)" : null,
+            nationality: nonResident ? "Singapore" : "India",
+            residentStatus: nonResident ? "non_resident" : "resident",
+            fatherOrSpouseName: i.holderType === "founder" ? "On file (synthetic)" : null,
+          };
+        }),
+    );
 
     const docs = await db
       .insert(documents)

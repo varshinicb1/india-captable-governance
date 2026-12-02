@@ -81,6 +81,8 @@ export function CommandPalette({
       { id: "os-studio", group: "Company OS", label: "HR, CS & Legal Document Studio (22 Templates)", hint: "India & US Offer Letters, PAS-3, DGCL §141(f), IRS 83(b), NDA, MoU", icon: "studio", run: () => go("/studio") },
       { id: "os-boardroom", group: "Company OS", label: "Boardroom, Resolutions & Minute Book", hint: "Convene Board Meetings, Written Consents & sign minutes", icon: "studio", run: () => go("/boardroom") },
       { id: "os-calendar", group: "Company OS", label: "India & US Statutory Compliance Calendar", hint: "TDS, GST, EPF, ROC, POSH, IRS 83(b), Delaware Franchise Tax", icon: "compliance", run: () => go("/calendar") },
+      { id: "os-filings", group: "Company OS", label: "Filing Queue (all clients)", hint: "PAS-3, MGT-14, FC-GPR, FC-TRS, SH-7, FLA packs", icon: "compliance", run: () => go("/filings") },
+      { id: "os-import", group: "Company OS", label: "Import a cap table", hint: "Excel, CSV, Carta/Qapita export, register of members", icon: "compliance", run: () => go("/import") },
       { id: "os-hr", group: "Company OS", label: "Role-Based HR & Payroll Portal", hint: "RBAC directory, India/US payroll & 1-click Payroll → Finance", icon: "hr", run: () => go("/hr") },
       { id: "os-contractors", group: "Company OS", label: "Contractors, Vendors & IP Compliance", hint: "India 194J/194C & US W-9/1099-NEC + PIIA tracking", icon: "hr", run: () => go("/contractors") },
       { id: "os-invoices", group: "Company OS", label: "India GST & US Client Invoicing (AR)", hint: "Watermarked invoices with 1-click Mark Paid → Finance", icon: "finance", run: () => go("/invoices") },
