@@ -47,6 +47,9 @@ export function AutomationsHub({
   const isUs = activeCompany.jurisdiction === "US";
 
   const [copilotPrompt, setCopilotPrompt] = useState("");
+  // The cross-border workflow only makes sense when this user can open both the US parent and the India sub.
+  const companyIds = new Set(companies.map((c) => c.id));
+  const hasIntercompanyPair = companyIds.has("mldynamic") && companyIds.has("vidyuthlabs");
   const [runningId, setRunningId] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<{ title: string; steps: ExecutionStep[] } | null>(null);
 
@@ -277,6 +280,7 @@ export function AutomationsHub({
         </div>
 
         {/* Automation 2: US ↔ India Intercompany Transfer Pricing & IP Shield */}
+        {hasIntercompanyPair && (
         <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -312,6 +316,7 @@ export function AutomationsHub({
             <span>{runningId === "intercompany_ip_shield" ? "Executing…" : "Run Cross-Border IP Shield"}</span>
           </button>
         </div>
+        )}
 
         {/* Automation 3: Autonomous Month-End Close */}
         <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4">

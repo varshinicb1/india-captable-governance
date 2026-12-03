@@ -14,6 +14,10 @@ import { GET as membersGet } from "@/app/api/org/members/route";
 import { PATCH as memberPatch } from "@/app/api/org/members/[userId]/route";
 import { GET as auditGet } from "@/app/api/audit/route";
 import { GET as authMeGet } from "@/app/api/auth/me/route";
+import { GET as opsCompaniesGet } from "@/app/api/ops/companies/route";
+import { GET as opsHrGet } from "@/app/api/ops/hr/route";
+import { GET as opsInvoicesGet } from "@/app/api/ops/invoices/route";
+import { GET as opsFinanceGet } from "@/app/api/ops/finance/route";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-access-test-"));
 
@@ -159,5 +163,28 @@ describe("Organisation isolation and role enforcement", () => {
     expect(accept.status).toBeGreaterThanOrEqual(400);
     const list = (await (await startupsGet(other("http://localhost/api/startups"))).json()) as { clients: unknown[] };
     expect(list.clients).toHaveLength(0);
+  });
+
+  it("never shows a brand-new account the sample companies or their people, invoices or money", async () => {
+    const { res, cookie } = await register("newfounder@fresh.example", "New Founder", { organisationName: "Fresh Co", accountType: "company" });
+    expect(res.status).toBe(201);
+    const me = requester(cookie!);
+
+    const companiesRes = await opsCompaniesGet(me("http://localhost/api/ops/companies"));
+    const companiesText = await companiesRes.text();
+    expect(companiesText).not.toMatch(/ML Dynamic|Vidyuth/i);
+
+    for (const id of ["mldynamic", "vidyuthlabs"]) {
+      for (const get of [opsHrGet, opsInvoicesGet, opsFinanceGet]) {
+        const r = await get(me(`http://localhost/api/ops/x?company=${id}`));
+        expect(r.status, `${id} should be hidden`).toBe(404);
+      }
+    }
+
+    // Without a company parameter they land in their own, empty workspace.
+    const hr = (await (await opsHrGet(me("http://localhost/api/ops/hr"))).json()) as { employees: unknown[] };
+    expect(hr.employees).toHaveLength(0);
+    const inv = await (await opsInvoicesGet(me("http://localhost/api/ops/invoices"))).text();
+    expect(inv).not.toMatch(/ML Dynamic|Vidyuth/i);
   });
 });
