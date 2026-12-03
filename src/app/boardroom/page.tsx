@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import { requirePageOpsAccess } from "@/lib/access/server";
 import { getLetterhead} from "@/lib/ops/store";
 import { listBoardMeetings } from "@/lib/ops/extended-store";
-import { BoardroomHub } from "@/components/ops/boardroom-hub";
+import { BoardroomHubLazy as BoardroomHub } from "@/components/board/lazy";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Boardroom, Resolutions & Minute Book — Stakethread",
   description:
-    "Manage India Companies Act Board Meetings and US Delaware DGCL §141(f) Written Consents with signed minutes and audit logging.",
+    "Board meetings, minutes, resolutions by circulation and in-app e-signatures.",
 };
 
 export default async function BoardroomPage({

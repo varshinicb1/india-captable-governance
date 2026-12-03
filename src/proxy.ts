@@ -59,6 +59,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/invitations/",
   // Public REST API and calendar feeds: each route checks its own API key or feed token.
   "/api/v1/",
+  // E-sign links for directors and members without an account; the token is checked by the route.
+  "/api/sign/",
   // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
   "/api/notifications/cron",
 ];
