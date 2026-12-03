@@ -11,11 +11,8 @@ import { buildDdIndex, DD_RULES } from "./dd-index";
 import { deviceLabel } from "./store";
 import { POST as createLink } from "@/app/api/startups/[slug]/links/route";
 import { PATCH as patchLink, DELETE as deleteLink } from "@/app/api/links/[id]/route";
-import { GET as roomGet } from "@/app/api/startups/[slug]/dataroom/route";
-import { PATCH as roomLinkPatch } from "@/app/api/startups/[slug]/dataroom/links/[id]/route";
-import { POST as answerPost } from "@/app/api/startups/[slug]/dataroom/questions/[id]/route";
-import { POST as activityPost } from "@/app/api/share/[token]/activity/route";
-import { GET as questionsGet, POST as questionsPost } from "@/app/api/share/[token]/questions/route";
+import { GET as roomGet, POST as roomPost } from "@/app/api/startups/[slug]/dataroom/route";
+import { GET as shareRoomGet, POST as shareRoomPost } from "@/app/api/share/[token]/room/route";
 import { GET as shareFileGet } from "@/app/api/share/[token]/files/[fileId]/route";
 
 describe("due-diligence index", () => {
@@ -127,9 +124,9 @@ describe("data room links: analytics, Q&A and download control", () => {
     expect(view.headers.get("content-disposition")).toBe("inline");
 
     // Turning downloads back on works; the company's view counts one view.
-    const on = await roomLinkPatch(
-      req(`/api/startups/${slug}/dataroom/links/${link.id}`, owner, { method: "PATCH", body: JSON.stringify({ allowDownload: true }) }),
-      params({ slug, id: link.id }),
+    const on = await roomPost(
+      req(`/api/startups/${slug}/dataroom`, owner, { method: "POST", body: JSON.stringify({ action: "downloads", linkId: link.id, allowDownload: true }) }),
+      params({ slug }),
     );
     expect(on.status).toBe(200);
     const dl2 = await shareFileGet(req(`/api/share/${link.token}/files/${fileId}`, null), params({ token: link.token, fileId }));
@@ -147,11 +144,11 @@ describe("data room links: analytics, Q&A and download control", () => {
     const link = await newLink("Visit counter");
     const sessionId = "abcdefghijklmnopqrstuv";
     const beat = (cookie: string | null) =>
-      activityPost(req(`/api/share/${link.token}/activity`, cookie, { method: "POST", body: JSON.stringify({ sessionId }) }), params({ token: link.token }));
+      shareRoomPost(req(`/api/share/${link.token}/room`, cookie, { method: "POST", body: JSON.stringify({ type: "beat", sessionId }) }), params({ token: link.token }));
     expect((await (await beat(null)).json()) as { counted: boolean }).toMatchObject({ counted: true });
     expect((await (await beat(null)).json()) as { counted: boolean }).toMatchObject({ counted: true });
     expect((await (await beat(owner)).json()) as { counted: boolean }).toMatchObject({ counted: false });
-    const bad = await activityPost(req(`/api/share/${link.token}/activity`, null, { method: "POST", body: JSON.stringify({ sessionId: "x" }) }), params({ token: link.token }));
+    const bad = await shareRoomPost(req(`/api/share/${link.token}/room`, null, { method: "POST", body: JSON.stringify({ type: "beat", sessionId: "x" }) }), params({ token: link.token }));
     expect(bad.status).toBe(400);
 
     const room = (await (await roomGet(req(`/api/startups/${slug}/dataroom`, owner), params({ slug }))).json()) as {
@@ -163,40 +160,40 @@ describe("data room links: analytics, Q&A and download control", () => {
   it("keeps each recipient's questions private and lets only this company answer", async () => {
     const a = await newLink("Fund A");
     const b = await newLink("Fund B");
-    const ask = await questionsPost(
-      req(`/api/share/${a.token}/questions`, null, { method: "POST", body: JSON.stringify({ question: "Is the ESOP pool topped up?", fileId }) }),
+    const ask = await shareRoomPost(
+      req(`/api/share/${a.token}/room`, null, { method: "POST", body: JSON.stringify({ type: "ask", question: "Is the ESOP pool topped up?", fileId }) }),
       params({ token: a.token }),
     );
     expect(ask.status).toBe(201);
     const q = ((await ask.json()) as { question: { id: string; fileName: string } }).question;
     expect(q.fileName).toContain("Incorporation");
 
-    const seenByB = (await (await questionsGet(req(`/api/share/${b.token}/questions`, null), params({ token: b.token }))).json()) as { questions: unknown[] };
+    const seenByB = (await (await shareRoomGet(req(`/api/share/${b.token}/room`, null), params({ token: b.token }))).json()) as { questions: unknown[] };
     expect(seenByB.questions).toHaveLength(0);
-    const seenByA = (await (await questionsGet(req(`/api/share/${a.token}/questions`, null), params({ token: a.token }))).json()) as { questions: unknown[] };
+    const seenByA = (await (await shareRoomGet(req(`/api/share/${a.token}/room`, null), params({ token: a.token }))).json()) as { questions: unknown[] };
     expect(seenByA.questions).toHaveLength(1);
 
     // Another company in the same organisation cannot answer it.
-    const wrongCompany = await answerPost(
-      req(`/api/startups/${otherSlug}/dataroom/questions/${q.id}`, owner, { method: "POST", body: JSON.stringify({ answer: "nope" }) }),
-      params({ slug: otherSlug, id: q.id }),
+    const wrongCompany = await roomPost(
+      req(`/api/startups/${otherSlug}/dataroom`, owner, { method: "POST", body: JSON.stringify({ action: "answer", questionId: q.id, answer: "nope" }) }),
+      params({ slug: otherSlug }),
     );
     expect(wrongCompany.status).toBe(404);
     // Someone outside the organisation cannot see the company at all.
-    const outsider = await answerPost(
-      req(`/api/startups/${slug}/dataroom/questions/${q.id}`, stranger, { method: "POST", body: JSON.stringify({ answer: "nope" }) }),
-      params({ slug, id: q.id }),
+    const outsider = await roomPost(
+      req(`/api/startups/${slug}/dataroom`, stranger, { method: "POST", body: JSON.stringify({ action: "answer", questionId: q.id, answer: "nope" }) }),
+      params({ slug }),
     );
     expect(outsider.status).toBe(404);
     expect((await roomGet(req(`/api/startups/${slug}/dataroom`, stranger), params({ slug }))).status).toBe(404);
     expect((await roomGet(req(`/api/startups/${slug}/dataroom`, null), params({ slug }))).status).toBe(401);
 
-    const ok = await answerPost(
-      req(`/api/startups/${slug}/dataroom/questions/${q.id}`, owner, { method: "POST", body: JSON.stringify({ answer: "Yes, in March." }) }),
-      params({ slug, id: q.id }),
+    const ok = await roomPost(
+      req(`/api/startups/${slug}/dataroom`, owner, { method: "POST", body: JSON.stringify({ action: "answer", questionId: q.id, answer: "Yes, in March." }) }),
+      params({ slug }),
     );
     expect(ok.status).toBe(200);
-    const after = (await (await questionsGet(req(`/api/share/${a.token}/questions`, null), params({ token: a.token }))).json()) as {
+    const after = (await (await shareRoomGet(req(`/api/share/${a.token}/room`, null), params({ token: a.token }))).json()) as {
       questions: { answer: string; linkId?: string }[];
     };
     expect(after.questions[0]!.answer).toBe("Yes, in March.");
@@ -205,24 +202,24 @@ describe("data room links: analytics, Q&A and download control", () => {
 
   it("refuses a link's download setting from another company's address", async () => {
     const link = await newLink("Cross-company");
-    const res = await roomLinkPatch(
-      req(`/api/startups/${otherSlug}/dataroom/links/${link.id}`, owner, { method: "PATCH", body: JSON.stringify({ allowDownload: false }) }),
-      params({ slug: otherSlug, id: link.id }),
+    const res = await roomPost(
+      req(`/api/startups/${otherSlug}/dataroom`, owner, { method: "POST", body: JSON.stringify({ action: "downloads", linkId: link.id, allowDownload: false }) }),
+      params({ slug: otherSlug }),
     );
     expect(res.status).toBe(404);
   });
 
   it("shuts every recipient route once a link is revoked, and deleting a link removes its activity", async () => {
     const link = await newLink("Revoked fund");
-    await questionsPost(
-      req(`/api/share/${link.token}/questions`, null, { method: "POST", body: JSON.stringify({ question: "Before revoke?" }) }),
+    await shareRoomPost(
+      req(`/api/share/${link.token}/room`, null, { method: "POST", body: JSON.stringify({ type: "ask", question: "Before revoke?" }) }),
       params({ token: link.token }),
     );
     const rev = await patchLink(req(`/api/links/${link.id}`, owner, { method: "PATCH", body: JSON.stringify({ action: "revoke" }) }), params({ id: link.id }));
     expect(rev.status).toBe(200);
-    expect((await questionsGet(req(`/api/share/${link.token}/questions`, null), params({ token: link.token }))).status).toBe(403);
+    expect((await shareRoomGet(req(`/api/share/${link.token}/room`, null), params({ token: link.token }))).status).toBe(403);
     expect(
-      (await activityPost(req(`/api/share/${link.token}/activity`, null, { method: "POST", body: JSON.stringify({ sessionId: "abcdefghijklmnopqrstuv" }) }), params({ token: link.token }))).status,
+      (await shareRoomPost(req(`/api/share/${link.token}/room`, null, { method: "POST", body: JSON.stringify({ type: "beat", sessionId: "abcdefghijklmnopqrstuv" }) }), params({ token: link.token }))).status,
     ).toBe(403);
     expect((await shareFileGet(req(`/api/share/${link.token}/files/${fileId}?view=1`, null), params({ token: link.token, fileId }))).status).toBe(403);
 

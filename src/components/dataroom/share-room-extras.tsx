@@ -34,10 +34,10 @@ export function ShareHeartbeat({ token }: { token: string }) {
     }
     const beat = () => {
       if (document.visibilityState !== "visible") return;
-      fetch(`/api/share/${encodeURIComponent(token)}/activity`, {
+      fetch(`/api/share/${encodeURIComponent(token)}/room`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ sessionId: id }),
+        body: JSON.stringify({ type: "beat", sessionId: id }),
         keepalive: true,
       }).catch(() => {});
     };
@@ -61,7 +61,7 @@ export function ShareQuestions({ token, files }: { token: string; files: { id: s
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/share/${encodeURIComponent(token)}/questions`)
+    fetch(`/api/share/${encodeURIComponent(token)}/room`)
       .then((r) => (r.ok ? r.json() : { questions: [] }))
       .then((j: { questions: Question[] }) => setQuestions(j.questions))
       .catch(() => setQuestions([]));
@@ -72,10 +72,10 @@ export function ShareQuestions({ token, files }: { token: string; files: { id: s
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/share/${encodeURIComponent(token)}/questions`, {
+      const res = await fetch(`/api/share/${encodeURIComponent(token)}/room`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: text.trim(), fileId: fileId || null }),
+        body: JSON.stringify({ type: "ask", question: text.trim(), fileId: fileId || null }),
       });
       const j = (await res.json()) as { question?: Question; error?: string };
       if (!res.ok || !j.question) throw new Error(j.error ?? "Could not send the question.");

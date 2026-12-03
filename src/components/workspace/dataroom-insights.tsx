@@ -77,10 +77,10 @@ export function LinkActivityRow({
   const toggle = async () => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/startups/${slug}/dataroom/links/${linkId}`, {
-        method: "PATCH",
+      const res = await fetch(`/api/startups/${slug}/dataroom`, {
+        method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ allowDownload: !allowDownload }),
+        body: JSON.stringify({ action: "downloads", linkId, allowDownload: !allowDownload }),
       });
       if (!res.ok) throw new Error("Could not change downloads for this link.");
       toast.success(allowDownload ? "Downloads turned off. The recipient can still view files." : "Downloads turned on.");
@@ -134,10 +134,10 @@ export function QuestionsInbox({ slug, questions, links, onChanged }: { slug: st
   const answer = async (id: string) => {
     setBusy(id);
     try {
-      const res = await fetch(`/api/startups/${slug}/dataroom/questions/${id}`, {
+      const res = await fetch(`/api/startups/${slug}/dataroom`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ answer: (drafts[id] ?? "").trim() }),
+        body: JSON.stringify({ action: "answer", questionId: id, answer: (drafts[id] ?? "").trim() }),
       });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(j.error ?? "Could not save the answer.");
