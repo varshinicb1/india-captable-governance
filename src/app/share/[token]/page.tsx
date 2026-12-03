@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock, Download, FileText, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Clock, Download, Eye, FileText, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getLinkByToken, linkState, ROLE_META, toDomain, type DataRoomRole } from "@/lib/queries";
 import { buildCapTable } from "@/lib/domain/captable";
 import { fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Card, NoticeBanner } from "@/components/ui/primitives";
 import { listFiles } from "@/lib/files/vault";
 import { formatBytes } from "@/lib/files/policy";
+import { getAllowDownload } from "@/lib/dataroom/store";
+import { isInlineViewable } from "@/lib/dataroom/share-access";
+import { ShareHeartbeat, ShareQuestions } from "@/components/dataroom/share-room-extras";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +24,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
   const visibleDocs = singleDoc ? [singleDoc] : documents;
   const cap = buildCapTable(instruments.map(toDomain));
   const vaultFiles = state === "active" && !link.documentId ? await listFiles(startup.id) : [];
+  const allowDownload = state === "active" ? await getAllowDownload(link.id) : false;
 
   return (
     <div className="relative min-h-screen overflow-hidden py-10 px-4 sm:px-6 lg:px-8">
@@ -38,6 +42,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
         </div>
       )}
 
+      {state === "active" && <ShareHeartbeat token={token} />}
       <div className="relative z-20 mx-auto max-w-4xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -96,7 +101,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
             <div className="space-y-6">
               <NoticeBanner tone="blue" title={`Shared with ${link.recipientLabel}`}>
                 <strong>{roleMeta.label} access:</strong> {roleMeta.permissions}. Access ends on{" "}
-                {new Date(link.expiresAt).toLocaleString("en-IN")}. Downloads are logged.
+                {new Date(link.expiresAt).toLocaleString("en-IN")}. {allowDownload ? "Views and downloads are logged." : "Downloads are turned off for this link; you can view files in your browser. Views are logged."}
               </NoticeBanner>
 
               <div className="space-y-3">
@@ -128,10 +133,25 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                           </p>
                         </div>
                       </div>
-                      <a className="btn btn-secondary btn-sm shrink-0" href={`/api/share/${encodeURIComponent(token)}/files/${f.id}`}>
-                        <Download className="h-3.5 w-3.5" />
-                        Download
-                      </a>
+                      <div className="flex shrink-0 gap-1.5">
+                        {isInlineViewable(f.mimeType) && (
+                          <a
+                            className="btn btn-secondary btn-sm"
+                            href={`/api/share/${encodeURIComponent(token)}/files/${f.id}?view=1`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            View
+                          </a>
+                        )}
+                        {allowDownload && (
+                          <a className="btn btn-secondary btn-sm" href={`/api/share/${encodeURIComponent(token)}/files/${f.id}`}>
+                            <Download className="h-3.5 w-3.5" />
+                            Download
+                          </a>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -161,6 +181,8 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                   </table>
                 </div>
               </div>
+
+              <ShareQuestions token={token} files={vaultFiles.map((f) => ({ id: f.id, name: f.name }))} />
             </div>
           )}
         </Card>
