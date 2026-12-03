@@ -7,6 +7,11 @@ import {
   effectivePermissions,
   orgPermissions,
   PERMISSIONS,
+  canUseArea,
+  COMPANY_ROLES,
+  ORG_ROLES,
+  ORG_ROLE_LABELS,
+  COMPANY_ROLE_LABELS,
 } from "./rbac";
 
 describe("RBAC matrix", () => {
@@ -95,5 +100,89 @@ describe("role assignment rules", () => {
     expect(canAssignCompanyRole({ companyRole: "founder" }, "employee")).toBe(false);
     expect(canAssignCompanyRole({ orgRole: "professional" }, "company_admin")).toBe(true);
     expect(canAssignCompanyRole({ orgRole: "viewer" }, "employee")).toBe(false);
+  });
+});
+
+describe("department roles", () => {
+  it("keeps each department inside its own area", () => {
+    const hr = orgPermissions("hr");
+    expect(canUseArea(hr, "hr", "write")).toBe(true);
+    expect(canUseArea(hr, "finance")).toBe(false);
+    expect(canUseArea(hr, "legal")).toBe(false);
+    expect(hr.has("captable:read")).toBe(false);
+
+    const fin = orgPermissions("finance");
+    expect(canUseArea(fin, "finance", "write")).toBe(true);
+    expect(canUseArea(fin, "hr")).toBe(false);
+    expect(fin.has("captable:write")).toBe(false);
+    expect(fin.has("billing:manage")).toBe(false);
+
+    const legal = orgPermissions("legal");
+    expect(canUseArea(legal, "legal", "write")).toBe(true);
+    expect(canUseArea(legal, "hr")).toBe(false);
+    expect(canUseArea(legal, "finance")).toBe(false);
+
+    const cs = orgPermissions("company_secretary");
+    expect(canUseArea(cs, "secretarial", "write")).toBe(true);
+    expect(cs.has("filings:write")).toBe(true);
+    expect(canUseArea(cs, "hr")).toBe(false);
+    expect(canUseArea(cs, "finance")).toBe(false);
+  });
+
+  it("lets owners, admins and CA/CS professionals into every area; viewers read only", () => {
+    for (const role of ["owner", "admin", "professional"] as const) {
+      for (const area of ["hr", "finance", "legal", "secretarial"] as const) {
+        expect(canUseArea(orgPermissions(role), area, "write")).toBe(true);
+      }
+    }
+    expect(canUseArea(orgPermissions("viewer"), "finance", "read")).toBe(true);
+    expect(canUseArea(orgPermissions("viewer"), "finance", "write")).toBe(false);
+  });
+
+  it("gives client portal users their own papers and filings, never the books or payroll", () => {
+    const p = companyPermissions("client_user");
+    expect(p.has("documents:write")).toBe(true);
+    expect(p.has("filings:read")).toBe(true);
+    expect(p.has("filings:write")).toBe(false);
+    expect(p.has("captable:write")).toBe(false);
+    expect(canUseArea(p, "finance")).toBe(false);
+    expect(canUseArea(p, "hr")).toBe(false);
+  });
+
+  it("does not let department roles manage people or billing", () => {
+    for (const role of ["hr", "finance", "legal", "company_secretary"] as const) {
+      const p = orgPermissions(role);
+      expect(p.has("members:invite")).toBe(false);
+      expect(p.has("members:manage")).toBe(false);
+      expect(p.has("billing:manage")).toBe(false);
+      expect(p.has("org:delete")).toBe(false);
+      expect(canAssignOrgRole(role, "viewer")).toBe(false);
+    }
+    expect(canAssignOrgRole("admin", "finance")).toBe(true);
+  });
+
+  it("describes every role in plain words", () => {
+    for (const r of ORG_ROLES) expect(ORG_ROLE_LABELS[r].description.length).toBeGreaterThan(20);
+    for (const r of COMPANY_ROLES) expect(COMPANY_ROLE_LABELS[r].description.length).toBeGreaterThan(20);
+  });
+});
+
+describe("role guide", async () => {
+  const { roleGuide } = await import("./role-guide");
+  const byRole = Object.fromEntries(roleGuide().map((r) => [r.role, r.levels]));
+  it("matches what the server enforces", () => {
+    expect(byRole.owner!.billing).toBe("manage");
+    expect(byRole.hr!.hr).toBe("edit");
+    expect(byRole.hr!.finance).toBe("none");
+    expect(byRole.finance!.finance).toBe("edit");
+    expect(byRole.finance!.hr).toBe("none");
+    expect(byRole.finance!.captable).toBe("view");
+    expect(byRole.legal!.legal).toBe("edit");
+    expect(byRole.company_secretary!.board).toBe("edit");
+    expect(byRole.viewer!.finance).toBe("view");
+    expect(byRole.employee!.captable).toBe("own");
+    expect(byRole.auditor!.audit).toBe("view");
+    expect(byRole.client_user!.documents).toBe("edit");
+    expect(byRole.investor!.hr).toBe("none");
   });
 });

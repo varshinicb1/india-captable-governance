@@ -18,7 +18,7 @@ export default async function HrPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
-  const access = await requirePageOpsAccess(company, "/hr");
+  const access = await requirePageOpsAccess(company, "/hr", "hr");
   const companyId = access.companyId;
   const [activeCompany, companies, employees] = await Promise.all([
     getLetterhead(companyId),

@@ -43,6 +43,7 @@ export async function POST(req: Request) {
       req,
       "write",
       typeof body.id === "string" ? body.id : typeof body.companyId === "string" ? body.companyId : null,
+      "secretarial",
     );
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requirePageOpsAccess } from "@/lib/access/server";
+import { areaFilter } from "@/lib/access/ops-scope";
 import { getLetterhead, listHrEmployees, listOpsDocuments } from "@/lib/ops/store";
 import { DocumentStudio } from "@/components/ops/document-studio";
 
@@ -23,8 +24,8 @@ export default async function StudioPage({
   const [letterhead, companies, documents, employees] = await Promise.all([
     getLetterhead(companyId),
     Promise.resolve(access.companies),
-    listOpsDocuments(companyId),
-    listHrEmployees(companyId),
+    listOpsDocuments(companyId).then((r) => areaFilter(access.ctx.permissions).documents(r)),
+    listHrEmployees(companyId).then((r) => areaFilter(access.ctx.permissions).only("hr", r)),
   ]);
 
   return (

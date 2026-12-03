@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
     const db = await getDb();
     const [firm] = await db.select().from(schema.firms).where(eq(schema.firms.id, g.ctx.firmId!)).limit(1);
-    const { invitation, delivered } = await createInvitation(req, {
+    const { invitation, delivered, acceptUrl } = await createInvitation(req, {
       firmId: firm!.id,
       firmName: firm!.name,
       startupId: g.ctx.startup?.id ?? null,
@@ -76,6 +76,9 @@ export async function POST(req: Request) {
       {
         ok: true,
         delivered,
+        // Until an email provider is configured, the inviter (already allowed to invite) gets the link to send
+        // themselves. It only works for the invited email address and expires in 7 days.
+        ...(delivered ? {} : { shareLink: acceptUrl }),
         invitation: { id: invitation.id, email: invitation.email, role: invitation.role, expiresAt: invitation.expiresAt },
       },
       { status: 201 },

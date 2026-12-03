@@ -40,7 +40,7 @@ function computeFinanceSummary(transactions: FinanceTxRecord[]) {
 
 export async function GET(req: Request) {
   try {
-    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"), "finance");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const transactions = await listFinanceTransactions(companyId);
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "finance");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const transaction = await createFinanceTransaction({
@@ -144,7 +144,7 @@ export async function PATCH(req: Request) {
       );
     }
 
-    const g = await requireOpsRecordAccess(req, "write", "finance_transactions", txId);
+    const g = await requireOpsRecordAccess(req, "write", "finance_transactions", txId, "finance");
     if (!g.ok) return g.response;
     const payout = await markCommissionPaid(txId);
     if (!payout) {

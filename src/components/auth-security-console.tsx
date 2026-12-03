@@ -125,7 +125,7 @@ export function AuthSecurityConsole({
       });
       if (!r.ok) throw new Error(r.json.error ?? "We couldn't create your account.");
       notifyAuthChanged();
-      router.push(inviteToken ? nextDest : "/account?welcome=1");
+      router.push(inviteToken ? nextDest : "/onboarding");
       router.refresh();
     });
   };

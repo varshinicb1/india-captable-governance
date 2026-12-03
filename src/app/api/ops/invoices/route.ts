@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"), "finance");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const invoices = await listInvoices(companyId);
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   }
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "finance");
     if (!g.ok) return g.response;
     const clientName = typeof body.clientName === "string" ? body.clientName.trim() : "";
     const subtotal = Number(body.subtotal ?? 0);
@@ -81,7 +81,7 @@ export async function PATCH(req: Request) {
     if (!invoiceId) {
       return NextResponse.json({ error: "Missing invoiceId." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
-    const g = await requireOpsRecordAccess(req, "write", "ops_invoices", invoiceId);
+    const g = await requireOpsRecordAccess(req, "write", "ops_invoices", invoiceId, "finance");
     if (!g.ok) return g.response;
     const result = await markInvoicePaid(invoiceId);
     if (!result) {

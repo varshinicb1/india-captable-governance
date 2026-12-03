@@ -26,7 +26,7 @@ export async function createInvitation(
     holderName?: string | null;
     invitedBy: { id: string; name: string };
   },
-): Promise<{ invitation: InvitationRow; delivered: boolean }> {
+): Promise<{ invitation: InvitationRow; delivered: boolean; acceptUrl: string }> {
   const db = await getDb();
   const email = params.email.trim().toLowerCase();
   // Replace any pending invite for the same person and scope, so only the newest link works.
@@ -61,13 +61,14 @@ export async function createInvitation(
     })
     .returning();
   const where = params.startupName ? `${params.startupName} (managed by ${params.firmName})` : params.firmName;
+  const acceptUrl = `${appBaseUrl(req)}/auth/invite?token=${encodeURIComponent(token)}`;
   const { delivered } = await sendEmail({
     to: email,
     subject: `${params.invitedBy.name} invited you to ${params.startupName ?? params.firmName} on SutraLedger`,
     text: `${params.invitedBy.name} invited you to join ${where} on SutraLedger as ${roleLabel(params.role)}.\n\nThe invitation works for 7 days. Use this email address (${email}) when you sign in or create your account.`,
-    action: { label: "Accept invitation", url: `${appBaseUrl(req)}/auth/invite?token=${encodeURIComponent(token)}` },
+    action: { label: "Accept invitation", url: acceptUrl },
   });
-  return { invitation: invitation!, delivered };
+  return { invitation: invitation!, delivered, acceptUrl };
 }
 
 /** Looks up a pending, unexpired invitation by its emailed token. */
