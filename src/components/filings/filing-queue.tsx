@@ -42,13 +42,34 @@ export function FilingQueue({ companies }: { companies: CompanyFilings[] }) {
             Every MCA and RBI filing, prefilled from the registers. Open a pack, fix what&apos;s missing, mark it filed.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2 shrink-0">
+        <Link href="/filings/extensions" className="btn btn-secondary btn-sm">
+          Due-date extensions
+        </Link>
+        {company !== "all" && (
+          <Link href={`/filings/${company}`} className="btn btn-secondary btn-sm">
+            Secretarial desk
+          </Link>
+        )}
         <Link href="/import" className="btn btn-secondary btn-sm shrink-0">
           <FileUp className="h-3.5 w-3.5" />
           Import a client&apos;s cap table
         </Link>
+        </div>
       </div>
 
       <QueueSummary items={scoped} />
+
+      {companies.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+          <span>Secretarial desk (directors, DIR-3 KYC, DSC, late fees, MGT-7):</span>
+          {companies.slice(0, 12).map((c) => (
+            <Link key={c.company.slug} href={`/filings/${c.company.slug}`} className="chip bg-surface-subtle text-fg-secondary border-line hover:text-fg">
+              {c.company.name}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-56">

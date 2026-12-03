@@ -25,6 +25,13 @@ export interface CalendarOptions {
   gst: boolean;
   /** Company has employees on payroll: include PF / ESI. */
   payroll: boolean;
+  /**
+   * Entity type. "opc" holds no AGM (s.96(1)) and files AOC-4 within 180 days of the year end (s.137(1) proviso);
+   * "llp" files LLP Form 11 by 30 May and Form 8 by 30 Oct (LLP Rules 2009, rules 24 and 25) instead of company forms.
+   */
+  entity?: "private" | "opc" | "llp";
+  /** Small company (paid-up up to ₹10 crore and turnover up to ₹100 crore from 1 Dec 2025): MGT-7A instead of MGT-7. */
+  small?: boolean;
 }
 
 const iso = (y: number, m: number, d: number) => {
@@ -137,6 +144,40 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
     }
 
     const fyPrev = financialYear(y - 1, 4); // the FY that ended on 31 March of this calendar year
+    const entity = opts.entity ?? "private";
+    if (entity === "llp") {
+      if (m === 5) {
+        out.push({
+          key: `llp11-${y}`,
+          title: `LLP Form 11 annual return (${fyPrev})`,
+          authority: "MCA / ROC",
+          frequency: "Annual (30 May) · standard due date",
+          dueDate: iso(y, 5, 30),
+          penaltyRisk: "₹100/day additional fee",
+        });
+      }
+      if (m === 10) {
+        out.push({
+          key: `llp8-${y}`,
+          title: `LLP Form 8 statement of account and solvency (${fyPrev})`,
+          authority: "MCA / ROC",
+          frequency: "Annual (30 Oct) · standard due date",
+          dueDate: iso(y, 10, 30),
+          penaltyRisk: "₹100/day additional fee",
+        });
+      }
+      if (m === 6) {
+        out.push({
+          key: `dir3kyc-${y}`,
+          title: "DIR-3 KYC for designated partners (once every 3 years: check if due this year)",
+          authority: "MCA / ROC",
+          frequency: "Every 3 years (30 June) · from 31 Mar 2026",
+          dueDate: iso(y, 6, 30),
+          penaltyRisk: "₹5,000 fee to reactivate a deactivated DIN/DPIN",
+        });
+      }
+      continue;
+    }
     if (m === 4) {
       out.push({
         key: `msme1-${y}-h2`,
@@ -165,7 +206,17 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         penaltyRisk: "₹5,000 fee to reactivate a deactivated DIN",
       });
     }
-    if (m === 9) {
+    if (m === 9 && entity === "opc") {
+      out.push({
+        key: `aoc4-${y}`,
+        title: `AOC-4 financial statements (${fyPrev}, OPC: 180 days from year end)`,
+        authority: "MCA / ROC",
+        frequency: "Annual (27 Sept) · standard due date",
+        dueDate: iso(y, 9, 27),
+        penaltyRisk: "₹100/day per form (no upper cap)",
+      });
+    }
+    if (m === 9 && entity !== "opc") {
       out.push({
         key: `agm-${y}`,
         title: `Hold the AGM and adopt ${fyPrev} accounts`,
@@ -184,7 +235,7 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         dueDate: iso(y, 10, 14),
         penaltyRisk: "₹100/day additional fee",
       });
-      out.push({
+      if (entity !== "opc") out.push({
         key: `aoc4-${y}`,
         title: `AOC-4 financial statements (${fyPrev})`,
         authority: "MCA / ROC",
@@ -212,7 +263,7 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
     if (m === 11) {
       out.push({
         key: `mgt7-${y}`,
-        title: `MGT-7 / MGT-7A annual return (${fyPrev})`,
+        title: `${entity === "opc" || opts.small ? "MGT-7A" : "MGT-7"} annual return (${fyPrev})`,
         authority: "MCA / ROC",
         frequency: "60 days after AGM · standard due date",
         dueDate: iso(y, 11, 29),
@@ -225,4 +276,21 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
   return out
     .filter((i) => i.dueDate >= from && i.dueDate <= to && !seen.has(i.key) && seen.add(i.key))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
+}
+
+/** Every calendar deadline (all options on) in a window, for picking which one a government extension moves. */
+export function extendableDeadlines(from: string, to: string): StatutoryItem[] {
+  const seen = new Map<string, StatutoryItem>();
+  for (const entity of ["private", "opc", "llp"] as const) {
+    for (const i of statutoryDeadlines(from, to, { gst: true, payroll: true, entity })) if (!seen.has(i.key)) seen.set(i.key, i);
+  }
+  return [...seen.values()].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+}
+
+/** The standard (unextended) due date of a calendar key, or null if the key isn't one the calendar makes. */
+export function standardDueDate(key: string): string | null {
+  const years = (key.match(/\b(20\d\d)\b/g) ?? []).map(Number);
+  if (years.length === 0) return null;
+  const y = Math.min(...years);
+  return extendableDeadlines(`${y - 1}-01-01`, `${y + 2}-12-31`).find((i) => i.key === key)?.dueDate ?? null;
 }

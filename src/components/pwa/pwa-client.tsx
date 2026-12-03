@@ -14,7 +14,7 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISS_KEY = "pwa-install-dismissed-at";
 const SNOOZE_MS = 14 * 86_400_000;
 // Screens where an install card would get in the way.
-const QUIET = ["/", "/auth", "/share", "/pricing", "/terms", "/privacy-policy", "/refund-policy", "/shipping-policy", "/cookie-policy", "/contact"];
+const QUIET = ["/", "/auth", "/share", "/disclose", "/pricing", "/terms", "/privacy-policy", "/refund-policy", "/shipping-policy", "/cookie-policy", "/contact"];
 
 function snoozed(): boolean {
   try {
