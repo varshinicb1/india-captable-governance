@@ -27,23 +27,56 @@ import {
   lookup,
   parseTemplateFile,
   renderTemplate,
+  templateLabels,
   type TemplateDef,
   type TemplateField,
   type TemplateIndexEntry,
 } from "@/lib/templates/engine";
-import { buildTemplateContext, initialValues } from "@/lib/templates/context";
+import { buildTemplateContext, cityFromAddress, initialValues, stateFromAddress } from "@/lib/templates/context";
 import { LetterheadSheet } from "@/components/ops/letterhead-sheet";
 import { CompanySwitcher } from "@/components/ops/company-switcher";
-import { docToPlainText, docToWordHtml, renderDocBody } from "./doc-body";
+import { countBlanks, docToPlainText, docToWordHtml, renderDocBody } from "./doc-body";
+
+/** Cap-table company the signed-in user can see; used when the letterhead has no company details yet. */
+export interface CompanyProfile {
+  id: string;
+  name: string;
+  cin: string;
+  city: string;
+  state: string;
+  founderName: string;
+}
 
 interface Props {
   letterhead: CompanyLetterhead;
   companies: CompanyLetterhead[];
   org: OrgMember[];
+  profiles?: CompanyProfile[];
 }
 
+interface CompanyDetails {
+  name: string;
+  cin: string;
+  address: string;
+  signatory: string;
+  signatoryTitle: string;
+}
+
+
+
 const BASE = "/doc-templates";
+const INPUT_CLASS =
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-brand/35";
 const PERSON_SUFFIXES = ["title", "din", "email", "address", "pan"] as const;
+function profileDetails(p: CompanyProfile): CompanyDetails {
+  return {
+    name: p.name.replace(/\s*\(sample\)\s*$/i, ""),
+    cin: p.cin,
+    address: [p.city, p.state].filter(Boolean).join(", "),
+    signatory: p.founderName,
+    signatoryTitle: "Director",
+  };
+}
 
 function normalise(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -62,7 +95,7 @@ function matches(t: TemplateIndexEntry, q: string): number {
   return score;
 }
 
-export function TemplateLibrary({ letterhead, companies, org }: Props) {
+export function TemplateLibrary({ letterhead, companies, org, profiles = [] }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const [index, setIndex] = useState<TemplateIndexEntry[] | null>(null);
@@ -111,6 +144,7 @@ export function TemplateLibrary({ letterhead, companies, org }: Props) {
         id={openId}
         letterhead={letterhead}
         org={org}
+        profiles={profiles}
         onBack={() => open(null)}
       />
     );
@@ -266,13 +300,15 @@ function TemplateCard({ t, onOpen, compact = false }: { t: TemplateIndexEntry; o
 
 function Composer({
   id,
-  letterhead,
+  letterhead: savedLetterhead,
   org,
+  profiles,
   onBack,
 }: {
   id: string;
   letterhead: CompanyLetterhead;
   org: OrgMember[];
+  profiles: CompanyProfile[];
   onBack: () => void;
 }) {
   const router = useRouter();
@@ -283,7 +319,54 @@ function Composer({
   const [edited, setEdited] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<OpsDocumentRecord | null>(null);
-  const ctx = useMemo(() => buildTemplateContext(letterhead, org), [letterhead, org]);
+  const baseCtx = useMemo(() => buildTemplateContext(savedLetterhead, org), [savedLetterhead, org]);
+  // A new workspace's letterhead has only a placeholder name. Fall back to the cap-table company the
+  // user manages so the draft isn't headed "<Name>'s workspace" with no CIN or address.
+  const letterheadBlank = !savedLetterhead.cin.trim() && !savedLetterhead.registeredAddress.trim();
+  const [company, setCompany] = useState<CompanyDetails>(() => {
+    const sig = baseCtx.signatory as Record<string, string>;
+    const fromLetterhead: CompanyDetails = {
+      name: savedLetterhead.companyName,
+      cin: savedLetterhead.cin,
+      address: savedLetterhead.registeredAddress,
+      signatory: sig.name ?? "",
+      signatoryTitle: sig.title ?? "",
+    };
+    if (letterheadBlank && profiles[0]) {
+      const p = profileDetails(profiles[0]);
+      return { ...p, signatory: fromLetterhead.signatory || p.signatory, signatoryTitle: fromLetterhead.signatoryTitle || p.signatoryTitle };
+    }
+    return fromLetterhead;
+  });
+  const [showCompany, setShowCompany] = useState(letterheadBlank);
+  const letterhead = useMemo<CompanyLetterhead>(
+    () => ({
+      ...savedLetterhead,
+      companyName: company.name || savedLetterhead.companyName,
+      cin: company.cin,
+      registeredAddress: company.address,
+      signatoryName: company.signatory,
+      signatoryTitle: company.signatoryTitle,
+    }),
+    [savedLetterhead, company],
+  );
+  const ctx = useMemo(() => {
+    const c = baseCtx.company as Record<string, string>;
+    const sig = baseCtx.signatory as Record<string, string>;
+    return {
+      ...baseCtx,
+      company: {
+        ...c,
+        name: letterhead.companyName,
+        cin: company.cin,
+        address: company.address,
+        corporateAddress: savedLetterhead.design?.corporateAddress || company.address,
+        city: cityFromAddress(company.address),
+        state: stateFromAddress(company.address),
+      },
+      signatory: { ...sig, name: company.signatory, title: company.signatoryTitle },
+    };
+  }, [baseCtx, company, letterhead.companyName, savedLetterhead.design?.corporateAddress]);
   const firstInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -308,7 +391,7 @@ function Composer({
 
   const rendered = useMemo(() => {
     if (!tpl) return { text: "", missing: [] as string[] };
-    return renderTemplate(tpl.body, { ...ctx, ...values });
+    return renderTemplate(tpl.body, { ...ctx, ...values }, templateLabels(tpl));
   }, [tpl, ctx, values]);
 
   const text = edited ?? rendered.text;
@@ -341,6 +424,14 @@ function Composer({
     values.cpName || values.personName || values.advisorName || values.grantee || values.director || values.person ||
     values.investor || values.licensorName || values.member || "";
   const title = counterparty ? `${tpl.title} — ${counterparty}` : tpl.title;
+
+  const gaps = countBlanks(text);
+
+  const setCompanyField = (next: CompanyDetails) => {
+    setEdited(null);
+    setSaved(null);
+    setCompany(next);
+  };
 
   const set = (key: string, v: string) => {
     setEdited(null);
@@ -465,7 +556,80 @@ function Composer({
                 <Sparkles className="h-3 w-3" /> Ready
               </span>
             )}
-            <span className="text-fg-muted">Company details, signatory and dates are already filled in.</span>
+            <span className="text-fg-muted">
+              {gaps
+                ? `${gaps} highlighted ${gaps === 1 ? "gap" : "gaps"} in the draft. Fill them here or print with blank lines.`
+                : "Company details, signatory and dates are already filled in."}
+            </span>
+          </div>
+
+          <div className="rounded-lg border border-line">
+            <button
+              type="button"
+              onClick={() => setShowCompany((s) => !s)}
+              className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left cursor-pointer"
+              aria-expanded={showCompany}
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-medium text-fg-secondary">Your company</span>
+                <span className="block text-sm text-fg truncate">
+                  {letterhead.companyName}
+                  {company.cin ? ` · CIN ${company.cin}` : ""}
+                </span>
+              </span>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-fg-muted transition ${showCompany ? "rotate-180" : ""}`} />
+            </button>
+            {showCompany && (
+              <div className="border-t border-line p-3 space-y-3">
+                {profiles.length > 0 && (
+                  <label className="block">
+                    <span className="block text-xs font-medium text-fg-secondary mb-1">Fill from a company you manage</span>
+                    <select
+                      className={INPUT_CLASS}
+                      value=""
+                      onChange={(e) => {
+                        const p = profiles.find((x) => x.id === e.target.value);
+                        if (p) setCompanyField(profileDetails(p));
+                      }}
+                    >
+                      <option value="">Choose a company…</option>
+                      {profiles.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(
+                    [
+                      ["name", "Company name"],
+                      ["cin", "CIN / LLPIN"],
+                      ["address", "Registered office address", true],
+                      ["signatory", "Signatory name"],
+                      ["signatoryTitle", "Signatory designation"],
+                    ] as const
+                  ).map(([k, label, wide]) => (
+                    <label key={k} className={`block ${wide ? "sm:col-span-2" : ""}`}>
+                      <span className="block text-xs font-medium text-fg-secondary mb-1">{label}</span>
+                      <input
+                        className={INPUT_CLASS}
+                        value={company[k]}
+                        onChange={(e) => setCompanyField({ ...company, [k]: e.target.value })}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <p className="text-[11px] text-fg-muted">
+                  These apply to this document. To keep them for every document,{" "}
+                  <Link href={`/letterhead?company=${encodeURIComponent(savedLetterhead.id)}`} className="text-brand hover:underline">
+                    save them on your letterhead
+                  </Link>
+                  .
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
