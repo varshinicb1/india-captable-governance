@@ -16,10 +16,12 @@ export async function GET(req: Request) {
     const { actor } = c;
     const db = await getDb();
     const state = await loadState(actor.orgId);
-    const [entitlements, documents, [companies]] = await Promise.all([
+    const [entitlements, documents, [companies], [members], [firm]] = await Promise.all([
       getEntitlements(actor.orgId, state),
       listOrgDocuments(actor.orgId),
       db.select({ n: count() }).from(schema.startups).where(eq(schema.startups.firmId, actor.orgId)),
+      db.select({ n: count() }).from(schema.orgMemberships).where(eq(schema.orgMemberships.firmId, actor.orgId)),
+      db.select({ kind: schema.firms.kind }).from(schema.firms).where(eq(schema.firms.id, actor.orgId)).limit(1),
     ]);
     const supplier = getSupplier();
     const canManage = (await resolveBillingContext(req, "billing:manage")).ok;
@@ -35,12 +37,14 @@ export async function GET(req: Request) {
         stateCode: state.org.stateCode,
         address: state.org.address,
       },
-      trialAvailable: !state.org.trialUsed && !state.current,
+      // Trials start automatically with the workspace; there is nothing to start by hand.
+      trialAvailable: false,
       entitlements,
       current: toSubView(state.current),
       scheduled: toSubView(state.scheduled),
       halted: toSubView(state.halted),
-      usage: { companies: Number(companies?.n ?? 0) },
+      usage: { companies: Number(companies?.n ?? 0), teamMembers: Number(members?.n ?? 0) },
+      orgKind: firm?.kind === "company" ? "company" : "practice",
       documents: documents.map(toDocumentView),
     });
   } catch (err) {

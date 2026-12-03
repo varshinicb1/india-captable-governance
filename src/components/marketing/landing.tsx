@@ -144,7 +144,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link href="/auth?mode=register" className="btn btn-primary h-12 px-6 text-[15px]">
-                  Start free
+                  Start free trial
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link href="#product" className="btn btn-secondary h-12 px-6 text-[15px]">
@@ -152,7 +152,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 </Link>
               </div>
               <p className="mt-4 text-[13px] text-fg-muted">
-                Free for one company. No card needed. Bring your Excel cap table.
+                3 days free with every feature. No card needed. Bring your Excel cap table.
               </p>
             </div>
             <div className="reveal [animation-delay:120ms]">
@@ -264,7 +264,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 ))}
               </ul>
               <Link href="/auth?mode=register" className="btn btn-secondary mt-8">
-                Start free for one company
+                Start your 3-day free trial
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </article>
@@ -295,10 +295,10 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </ul>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link href="/pricing" className="btn bg-[#f3efe7] text-[#1d1b17] hover:bg-white">
-                  Firm plan from {firmPriceInr} per company a month
+                  Firm plans from {firmPriceInr} a month for 10 clients
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
-                <span className="text-[12.5px] text-[#a39c90]">Plus GST. Cheaper above 50 client companies</span>
+                <span className="text-[12.5px] text-[#a39c90]">Plus 18% GST. Extra clients from ₹99 each</span>
               </div>
             </article>
           </div>
@@ -418,7 +418,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/auth?mode=register" className="btn btn-primary h-12 px-6 text-[15px]">
-                Start free
+                Start 3-day free trial
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link href="/pricing" className="btn btn-secondary h-12 px-6 text-[15px]">
