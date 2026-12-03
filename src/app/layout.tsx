@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -10,6 +10,7 @@ import { TopNav } from "@/components/top-nav";
 import { GuidedTour, type TourStep } from "@/components/brand/GuidedTour";
 import { listStartups } from "@/lib/queries";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
+import { SITE, SITE_URL } from "@/lib/site";
 
 const SUTRA_TOUR_STEPS: TourStep[] = [
   {
@@ -108,19 +109,38 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "SutraLedger OS — Autonomous Multi-Entity Governance, Legal, HR & Treasury",
-  description:
-    "Run your India Private Limited and US Delaware C-Corp from one audited ledger: cap tables, watermarked legal templates, payroll, GST/US invoicing, and cross-border transfer pricing.",
-  icons: {
-    icon: "/brand/logo.svg",
-  },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE.title, template: "%s · SutraLedger" },
+  description: SITE.description,
+  applicationName: SITE.name,
+  keywords: [...SITE.keywords],
+  authors: [{ name: SITE.legalName }],
+  creator: SITE.legalName,
+  publisher: SITE.legalName,
+  category: "business software",
+  formatDetection: { telephone: false, email: false, address: false },
   openGraph: {
-    title: "SutraLedger OS — India & US Company Operating System",
-    description:
-      "Cap tables, watermarked corporate letterheads, 22 IN & US compliance templates, HR payroll, and autonomous workflows by ML Dynamic Solutions Private Limited.",
     type: "website",
-    siteName: "SutraLedger · ML Dynamic Solutions Private Limited",
+    siteName: SITE.name,
+    locale: SITE.locale,
+    url: "/",
+    title: SITE.title,
+    description: SITE.description,
   },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE.title,
+    description: SITE.description,
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#13120f" },
+  ],
+  colorScheme: "light dark",
 };
 
 export const dynamic = "force-dynamic";

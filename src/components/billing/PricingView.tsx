@@ -222,6 +222,7 @@ export function PricingView({
     <div className="page space-y-10">
       {/* Cohesive Header with Calm System Status */}
       <div className="text-center max-w-2xl mx-auto space-y-4">
+        {status?.authenticated && (
         <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 dark:bg-zinc-900/80 px-3 py-1 text-xs font-medium text-fg-secondary shadow-2xs">
           <Building2 className="h-3.5 w-3.5" style={{ color: accentHex }} />
           <span>ML Dynamic Solutions Private Limited · {productName}</span>
@@ -234,8 +235,9 @@ export function PricingView({
             </>
           )}
         </div>
+        )}
 
-        <h1 className="text-3xl sm:text-[40px] font-semibold tracking-[-0.03em] leading-[1.1]">
+        <h1 className="font-editorial text-[34px] sm:text-[46px] leading-[1.08]">
           {headline}
         </h1>
         <p className="text-sm sm:text-[15px] text-fg-secondary leading-relaxed">
@@ -344,7 +346,7 @@ export function PricingView({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {plans.map((plan) => {
           const isPro = plan.id === "pro";
-          const isCurrent = currentPlanId === plan.id;
+          const isCurrent = Boolean(status?.authenticated) && currentPlanId === plan.id;
           const unitPrice =
             currency === "INR"
               ? interval === "year"

@@ -55,7 +55,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: cloudflareBuild ? ["pg"] : ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: {
-    "/**": cloudflareBuild ? ["./drizzle/**/*"] : ["./drizzle/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
+    "/**": cloudflareBuild
+      ? ["./drizzle/**/*", "./assets/og/**/*"]
+      : ["./drizzle/**/*", "./assets/og/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
   },
   ...(cloudflareBuild
     ? {
