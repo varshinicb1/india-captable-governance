@@ -82,7 +82,9 @@ export async function cleanSignature(file: File): Promise<string> {
       const a = d[i + 3]!;
       const lum = 0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!;
       // 0 at paper, 1 at ink; a soft ramp keeps strokes smooth.
-      const t = Math.max(0, Math.min(1, (paper - lum) / Math.max(1, paper - inkCut)));
+      // Anything within ~12% of the paper's brightness (shadows, grain, uneven light) is treated as paper.
+      const clearAbove = paper * 0.88;
+      const t = Math.max(0, Math.min(1, (clearAbove - lum) / Math.max(1, clearAbove - inkCut)));
       const alpha = Math.round(t * (a / 255) * 255);
       d[i + 3] = alpha;
       if (alpha > 0) {

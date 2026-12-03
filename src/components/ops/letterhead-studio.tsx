@@ -16,7 +16,11 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   Check,
+  Circle,
   CircleCheck,
+  Download,
+  FileDown,
+  FileType,
   Eye,
   EyeOff,
   ImagePlus,
@@ -26,19 +30,27 @@ import {
   Printer,
   RotateCcw,
   ShieldCheck,
-  Stamp,
   Trash2,
   TriangleAlert,
   Upload,
+  UserPlus,
   WandSparkles,
 } from "lucide-react";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { LetterheadSheet } from "./letterhead-sheet";
 import { CompanySwitcher } from "./company-switcher";
 import { FONT_STACKS } from "./letterhead-fonts";
+import { CompanySeal, cityFromAddress } from "./company-seal";
+import { downloadSeal, exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
 import {
   FONT_PAIRS,
+  MAX_SIGNATORIES,
+  SEAL_INK_COLORS,
   TEMPLATES,
+  sealColor,
+  type SealInk,
+  type SealStyle,
+  type Signatory,
   type IdKey,
   type LetterheadDesign,
   type TemplateCategory,
@@ -357,7 +369,27 @@ function ColorInput({ label, value, onChange, note }: { label: string; value: st
 /* Studio                                                              */
 /* ------------------------------------------------------------------ */
 
-export function LetterheadStudio({ initial, companies }: { initial: CompanyLetterhead; companies: CompanyLetterhead[] }) {
+const SEAL_OPTIONS: Array<{ id: SealStyle; label: string }> = [
+  { id: "round", label: "Round" },
+  { id: "stamp", label: "Stamp" },
+  { id: "emboss", label: "Embossed" },
+];
+const SEAL_INK_OPTIONS: Array<{ id: SealInk; label: string }> = [
+  { id: "brand", label: "Brand" },
+  { id: "blue", label: "Stamp blue" },
+  { id: "red", label: "Red" },
+  { id: "black", label: "Black" },
+];
+
+export function LetterheadStudio({
+  initial,
+  companies,
+  employees = [],
+}: {
+  initial: CompanyLetterhead;
+  companies: CompanyLetterhead[];
+  employees?: Array<{ id: string; fullName: string; designation: string }>;
+}) {
   const [form, setForm] = useState<CompanyLetterhead>(initial);
   const [saved, setSaved] = useState<string>(() => JSON.stringify(initial));
   const [saving, setSaving] = useState(false);
@@ -367,6 +399,7 @@ export function LetterheadStudio({ initial, companies }: { initial: CompanyLette
   const [analysis, setAnalysis] = useState<LogoColorAnalysis | null>(null);
   const [reading, setReading] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [previewSigner, setPreviewSigner] = useState<string | null>(null);
   const isUs = form.jurisdiction === "US";
   const d = form.design;
   const dirty = useMemo(() => JSON.stringify(form) !== saved, [form, saved]);
@@ -433,16 +466,93 @@ export function LetterheadStudio({ initial, companies }: { initial: CompanyLette
     if (file && file.type.startsWith("image/")) void applyLogo(file);
   };
 
-  const onSignature = async (e: ChangeEvent<HTMLInputElement>) => {
+  /* ---------- signatories ---------- */
+  const signatories: Signatory[] = d.signatories.length
+    ? d.signatories
+    : [{ id: "sig1", name: form.signatoryName, title: form.signatoryTitle, signatureDataUrl: d.signatureDataUrl }];
+  const defaultSignerId = d.signatories.length ? d.defaultSignatoryId ?? signatories[0]!.id : "sig1";
+  const teamToAdd = employees.filter((e) => !signatories.some((s) => s.name.trim().toLowerCase() === e.fullName.toLowerCase()));
+
+  const setSignatories = (list: Signatory[], defaultId?: string | null) =>
+    setForm((p) => {
+      const def = list.find((x) => x.id === defaultId) ?? list[0];
+      return {
+        ...p,
+        signatoryName: def?.name ?? p.signatoryName,
+        signatoryTitle: def?.title ?? p.signatoryTitle,
+        design: { ...p.design, signatories: list, defaultSignatoryId: def?.id ?? null, signatureDataUrl: def?.signatureDataUrl ?? null },
+      };
+    });
+  const patchSignatory = (id: string, patch: Partial<Signatory>) =>
+    setSignatories(signatories.map((x) => (x.id === id ? { ...x, ...patch } : x)), defaultSignerId);
+  const addSignatory = (name = "", title = "") => {
+    const id = `sig${Date.now().toString(36)}`;
+    setSignatories([...signatories, { id, name, title, signatureDataUrl: null }], defaultSignerId);
+  };
+  const onSignatureFor = async (id: string, e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     try {
       const png = await cleanSignature(file);
-      updateDesign("signatureDataUrl", png);
-      toast.success("Signature added. We removed the paper background.");
+      patchSignatory(id, { signatureDataUrl: png });
+      toast.success("Signature added. Background removed and ink darkened.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't read that signature.");
+    }
+  };
+
+  /* ---------- seal and exports ---------- */
+  const sealRef = useRef<HTMLDivElement>(null);
+  const sealProps = {
+    companyName: form.companyName,
+    city: cityFromAddress(form.registeredAddress) || (isUs ? "USA" : "INDIA"),
+    regNo: d.entityType === "llp" ? d.llpin : form.cin,
+    logoDataUrl: form.logoDataUrl,
+    showLogo: d.sealLogo,
+    color: sealColor(d),
+  };
+  const sealSvg = () => sealRef.current?.querySelector("svg") ?? null;
+
+  const handleSealDownload = async (format: "png" | "svg") => {
+    const svg = sealSvg();
+    if (!svg) return;
+    try {
+      await downloadSeal(svg, form.companyName, format);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't download the seal.");
+    }
+  };
+
+  const [exporting, setExporting] = useState<null | "pdf" | "docx">(null);
+  const handlePdf = async () => {
+    const node = document.querySelector<HTMLElement>(".lh-print-target article");
+    if (!node) return;
+    setExporting("pdf");
+    try {
+      await exportPdf(node, d.paper, safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead" : sample}`, "pdf"));
+      toast.success("PDF downloaded.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't create the PDF.");
+    } finally {
+      setExporting(null);
+    }
+  };
+  const handleDocx = async () => {
+    setExporting("docx");
+    try {
+      const svg = d.showSeal ? sealSvg() : null;
+      const doc = sampleBody(sample, form);
+      await exportDocx(
+        form,
+        { title: sample === "blank" ? undefined : doc.title, body: sample === "blank" ? undefined : doc.body, signatoryId: previewSigner, sealPng: svg ? svgDataUrl(svg) : null },
+        safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead template" : sample}`, "docx"),
+      );
+      toast.success("Word file downloaded. The letterhead sits in the header and footer, so every page keeps it.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't create the Word file.");
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -533,10 +643,19 @@ export function LetterheadStudio({ initial, companies }: { initial: CompanyLette
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button type="button" onClick={handlePrint} className="btn btn-secondary btn-sm">
-            <Printer className="h-3.5 w-3.5" />
-            Print or save PDF
-          </button>
+          <div className="inline-flex rounded-full">
+            <button type="button" onClick={() => void handlePdf()} disabled={exporting !== null} className="btn btn-secondary btn-sm rounded-r-none border-r-0">
+              <FileDown className="h-3.5 w-3.5" />
+              {exporting === "pdf" ? "Making PDF…" : "PDF"}
+            </button>
+            <button type="button" onClick={() => void handleDocx()} disabled={exporting !== null} className="btn btn-secondary btn-sm rounded-none border-r-0">
+              <FileType className="h-3.5 w-3.5" />
+              {exporting === "docx" ? "Making Word…" : "Word"}
+            </button>
+            <button type="button" onClick={handlePrint} className="btn btn-secondary btn-sm rounded-l-none" aria-label="Print">
+              <Printer className="h-3.5 w-3.5" />
+            </button>
+          </div>
           <button type="button" onClick={handleSave} disabled={saving || !dirty} className="btn btn-primary btn-sm">
             <Check className="h-3.5 w-3.5" />
             {saving ? "Saving…" : dirty ? "Save letterhead" : "Saved"}
@@ -937,52 +1056,161 @@ export function LetterheadStudio({ initial, companies }: { initial: CompanyLette
           {tab === "signoff" && (
             <div className="space-y-7">
               <Section
-                title="Signature block"
-                hint="Printed at the end of every document."
+                title="Signatories"
+                hint="Add everyone who signs: directors, the CS, HR. Each document can pick who signs it."
                 action={<Switch on={d.showSignatory} onChange={(v) => updateDesign("showSignatory", v)} label="Show signature block" />}
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Field label="Signatory" value={form.signatoryName} onChange={(v) => update("signatoryName", v)} />
-                  <Field label="Title" value={form.signatoryTitle} onChange={(v) => update("signatoryTitle", v)} />
+                <div className="space-y-2.5">
+                  {signatories.map((sg) => {
+                    const isDefault = sg.id === defaultSignerId;
+                    return (
+                      <div key={sg.id} className={`rounded-2xl p-3 transition ${isDefault ? "bg-surface-solid ring-2 ring-fg" : "ring-1 ring-line"}`}>
+                        <div className="flex items-start gap-3">
+                          <label
+                            className="relative h-16 w-28 rounded-xl bg-white ring-1 ring-black/[0.06] flex items-center justify-center overflow-hidden shrink-0 cursor-pointer group"
+                            title={sg.signatureDataUrl ? "Replace signature" : "Upload a scanned signature"}
+                          >
+                            {sg.signatureDataUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={sg.signatureDataUrl} alt={`Signature of ${sg.name}`} className="max-h-14 max-w-[100px] object-contain" />
+                            ) : (
+                              <span className="flex flex-col items-center gap-1 text-fg-faint">
+                                <Upload className="h-4 w-4" />
+                                <span className="text-[10.5px] font-medium">Signature</span>
+                              </span>
+                            )}
+                            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => onSignatureFor(sg.id, e)} className="hidden" />
+                          </label>
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <input
+                              value={sg.name}
+                              onChange={(e) => patchSignatory(sg.id, { name: e.target.value })}
+                              placeholder="Full name"
+                              className={`${inputCls} py-1.5`}
+                              aria-label="Signatory name"
+                            />
+                            <input
+                              value={sg.title}
+                              onChange={(e) => patchSignatory(sg.id, { title: e.target.value })}
+                              placeholder="Role, e.g. Director (DIN 01234567)"
+                              className={`${inputCls} py-1.5`}
+                              aria-label="Signatory role"
+                            />
+                          </div>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSignatories(signatories, sg.id)}
+                            className={`inline-flex items-center gap-1 text-[11.5px] font-semibold cursor-pointer ${isDefault ? "text-pos" : "text-fg-muted hover:text-fg"}`}
+                          >
+                            {isDefault ? <CircleCheck className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                            {isDefault ? "Signs by default" : "Make default"}
+                          </button>
+                          <div className="flex items-center gap-1">
+                            {sg.signatureDataUrl && (
+                              <button type="button" onClick={() => patchSignatory(sg.id, { signatureDataUrl: null })} className="text-[11.5px] text-fg-muted hover:text-fg px-2 py-1 cursor-pointer">
+                                Clear signature
+                              </button>
+                            )}
+                            {signatories.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => setSignatories(signatories.filter((x) => x.id !== sg.id), isDefault ? signatories.find((x) => x.id !== sg.id)?.id : defaultSignerId)}
+                                className="p-1.5 rounded-full text-fg-muted hover:text-late hover:bg-late-soft cursor-pointer"
+                                aria-label={`Remove ${sg.name || "signatory"}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className="rounded-2xl border border-dashed border-line-strong p-4 flex items-center gap-4">
-                  <div className="h-14 w-32 rounded-xl bg-white ring-1 ring-black/[0.06] flex items-center justify-center overflow-hidden shrink-0">
-                    {d.signatureDataUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={d.signatureDataUrl} alt="Signature" className="max-h-12 max-w-[120px] object-contain" />
-                    ) : (
-                      <PenLine className="h-5 w-5 text-fg-faint" />
-                    )}
-                  </div>
-                  <div className="space-y-2 min-w-0">
-                    <div className="flex flex-wrap gap-2">
-                      <label className="btn btn-secondary btn-sm">
-                        <Upload className="h-3.5 w-3.5" />
-                        {d.signatureDataUrl ? "Replace" : "Add signature"}
-                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={onSignature} className="hidden" />
-                      </label>
-                      {d.signatureDataUrl && (
-                        <button type="button" onClick={() => updateDesign("signatureDataUrl", null)} className="btn btn-secondary btn-sm" aria-label="Remove signature">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <p className="text-[11.5px] text-fg-muted">A phone photo of your signature on white paper is fine. We remove the background.</p>
-                  </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => addSignatory()} disabled={signatories.length >= MAX_SIGNATORIES} className="btn btn-secondary btn-sm">
+                    <UserPlus className="h-3.5 w-3.5" />
+                    Add signatory
+                  </button>
+                  {teamToAdd.length > 0 && signatories.length < MAX_SIGNATORIES && (
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const emp = employees.find((x) => x.id === e.target.value);
+                        if (emp) addSignatory(emp.fullName, emp.designation);
+                      }}
+                      className="h-[2.125rem] rounded-full border border-line bg-surface-solid/70 px-3 text-[13px] text-fg cursor-pointer"
+                      aria-label="Add from your team"
+                    >
+                      <option value="">Add from team…</option>
+                      {teamToAdd.map((emp) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.fullName} · {emp.designation}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
+                <p className="text-[11.5px] text-fg-muted">
+                  Scan or photograph a signature on white paper. We remove the background, darken the ink and trim it.
+                </p>
               </Section>
 
               <Section
                 title="Company seal"
-                hint="A round rubber-stamp style seal with your name and city."
+                hint="Made from your logo, name and city. Print it on documents or download it."
                 action={<Switch on={d.showSeal} onChange={(v) => updateDesign("showSeal", v)} label="Show company seal" />}
               >
-                {d.showSeal && (
-                  <div className="flex items-center gap-3">
-                    <Stamp className="h-4 w-4 text-fg-muted" />
-                    <Segmented size="sm" value={d.sealInk} onChange={(v) => updateDesign("sealInk", v)} options={[{ id: "brand", label: "Brand colour" }, { id: "stamp", label: "Stamp-pad blue" }]} />
+                <div className="grid grid-cols-3 gap-2">
+                  {SEAL_OPTIONS.map((o) => {
+                    const active = d.sealStyle === o.id;
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, design: { ...p.design, sealStyle: o.id, showSeal: true } }))}
+                        className={`rounded-2xl p-2.5 flex flex-col items-center gap-1.5 transition cursor-pointer ${active ? "bg-surface-solid ring-2 ring-fg" : "ring-1 ring-line hover:ring-line-strong"}`}
+                      >
+                        <span className="h-[76px] flex items-center justify-center rounded-xl bg-white w-full">
+                          <CompanySeal {...sealProps} style={o.id} size={o.id === "stamp" ? 56 : 68} />
+                        </span>
+                        <span className="text-xs font-semibold text-fg">{o.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-fg-secondary">Ink</span>
+                    {SEAL_INK_OPTIONS.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        title={o.label}
+                        aria-label={`${o.label} ink`}
+                        onClick={() => updateDesign("sealInk", o.id)}
+                        className={`h-6 w-6 rounded-full cursor-pointer transition ${d.sealInk === o.id ? "ring-2 ring-offset-2 ring-fg ring-offset-[var(--bg-surface-solid)]" : "ring-1 ring-black/10"}`}
+                        style={{ backgroundColor: o.id === "brand" ? sealColor({ ...d, sealInk: "brand" }) : SEAL_INK_COLORS[o.id] }}
+                      />
+                    ))}
                   </div>
-                )}
+                  <label className="flex items-center gap-2 text-xs text-fg-secondary">
+                    Logo in centre
+                    <Switch on={d.sealLogo} onChange={(v) => updateDesign("sealLogo", v)} label="Logo in centre" />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void handleSealDownload("png")} className="btn btn-secondary btn-sm">
+                    <Download className="h-3.5 w-3.5" />
+                    Seal PNG
+                  </button>
+                  <button type="button" onClick={() => void handleSealDownload("svg")} className="btn btn-secondary btn-sm">
+                    <Download className="h-3.5 w-3.5" />
+                    Seal SVG
+                  </button>
+                </div>
               </Section>
 
               <Link href={`/studio?company=${encodeURIComponent(form.id)}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg hover:underline">
@@ -1010,6 +1238,20 @@ export function LetterheadStudio({ initial, companies }: { initial: CompanyLette
                   {s12Done === s12.length ? "Companies Act ready" : `${s12.length - s12Done} required item${s12.length - s12Done === 1 ? "" : "s"} missing`}
                 </button>
               )}
+              {d.showSignatory && signatories.length > 1 && (
+                <select
+                  value={previewSigner ?? defaultSignerId}
+                  onChange={(e) => setPreviewSigner(e.target.value)}
+                  className="h-7 rounded-full border border-line bg-surface-solid/70 px-2.5 text-[11.5px] font-semibold text-fg cursor-pointer"
+                  aria-label="Signed by"
+                >
+                  {signatories.map((sg) => (
+                    <option key={sg.id} value={sg.id}>
+                      Signed by {sg.name || "unnamed"}
+                    </option>
+                  ))}
+                </select>
+              )}
               {dirty && <span className="text-[11.5px] text-fg-muted">Unsaved</span>}
             </div>
           </div>
@@ -1021,11 +1263,15 @@ export function LetterheadStudio({ initial, companies }: { initial: CompanyLette
                 documentSubtitle={sampleDoc.subtitle}
                 bodyText={sampleDoc.body}
                 blank={sample === "blank"}
+                signatoryId={previewSigner}
               />
             </ScaledPage>
+            <div ref={sealRef} aria-hidden="true" className="fixed -left-[9999px] top-0">
+              <CompanySeal {...sealProps} style={d.sealStyle} size={240} />
+            </div>
           </div>
           <p className="no-print text-[11.5px] text-fg-muted text-center">
-            True {d.paper === "Letter" ? "US Letter" : "A4"} proportions. Print or save as PDF for a pixel-exact copy.
+            True {d.paper === "Letter" ? "US Letter" : "A4"} proportions. Download as PDF or as a Word template from the top of the page.
           </p>
         </section>
       </div>
