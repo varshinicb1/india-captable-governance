@@ -27,7 +27,9 @@ import {
   LayoutTemplate,
   Palette,
   PenLine,
+  Plus,
   Printer,
+  Stamp,
   RotateCcw,
   ShieldCheck,
   Trash2,
@@ -40,11 +42,18 @@ import type { CompanyLetterhead } from "@/lib/ops/store";
 import { LetterheadSheet } from "./letterhead-sheet";
 import { CompanySwitcher } from "./company-switcher";
 import { FONT_STACKS } from "./letterhead-fonts";
-import { CompanySeal, cityFromAddress } from "./company-seal";
-import { downloadSeal, exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
+import { CompanySeal, sealPropsFromDesign } from "./company-seal";
+import { OfficeStamp } from "./office-stamp";
+import { downloadSeal, downloadSvgImage, exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
 import {
   FONT_PAIRS,
+  MARK_INK_COLORS,
+  MARK_PRESETS,
   MAX_SIGNATORIES,
+  SEAL_ROLES,
+  resolveMark,
+  type MarkGroup,
+  type MarkInk,
   SEAL_INK_COLORS,
   TEMPLATES,
   sealColor,
@@ -151,7 +160,7 @@ const CURATED: Array<{ name: string; palette: LetterheadPalette }> = [
 
 const CATEGORIES: Array<"All" | TemplateCategory> = ["All", "Corporate", "Startup", "Legal & CS", "Creative"];
 
-type Tab = "design" | "colour" | "details" | "signoff";
+type Tab = "design" | "colour" | "details" | "signoff" | "stamps";
 
 /* ------------------------------------------------------------------ */
 /* Small building blocks                                               */
@@ -371,9 +380,19 @@ function ColorInput({ label, value, onChange, note }: { label: string; value: st
 
 const SEAL_OPTIONS: Array<{ id: SealStyle; label: string }> = [
   { id: "round", label: "Round" },
+  { id: "classic", label: "Classic" },
+  { id: "oval", label: "Oval" },
   { id: "stamp", label: "Stamp" },
   { id: "emboss", label: "Embossed" },
 ];
+const MARK_INK_OPTIONS: Array<{ id: MarkInk; label: string }> = [
+  { id: "red", label: "Red" },
+  { id: "blue", label: "Blue" },
+  { id: "green", label: "Green" },
+  { id: "black", label: "Black" },
+  { id: "brand", label: "Brand" },
+];
+const MARK_GROUPS: MarkGroup[] = ["Confidentiality", "Copies", "Accounts", "Approvals", "Legal", "GST invoices"];
 const SEAL_INK_OPTIONS: Array<{ id: SealInk; label: string }> = [
   { id: "brand", label: "Brand" },
   { id: "blue", label: "Stamp blue" },
@@ -504,14 +523,30 @@ export function LetterheadStudio({
 
   /* ---------- seal and exports ---------- */
   const sealRef = useRef<HTMLDivElement>(null);
-  const sealProps = {
-    companyName: form.companyName,
-    city: cityFromAddress(form.registeredAddress) || (isUs ? "USA" : "INDIA"),
-    regNo: d.entityType === "llp" ? d.llpin : form.cin,
-    logoDataUrl: form.logoDataUrl,
-    showLogo: d.sealLogo,
-    color: sealColor(d),
+  const sealProps = sealPropsFromDesign(d, form);
+  const markRef = useRef<HTMLDivElement>(null);
+  const mark = resolveMark(d);
+  const markDateText = d.markDate ? new Date().toLocaleDateString(isUs ? "en-US" : "en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "";
+  const markSvg = () => markRef.current?.querySelector("svg") ?? null;
+  const pickMark = (id: string | null) =>
+    setForm((p) => {
+      const preset = MARK_PRESETS.find((m) => m.id === id);
+      return { ...p, design: { ...p.design, markId: id, markLabel: "", markSub: "", markInk: preset?.ink ?? p.design.markInk } };
+    });
+  const handleMarkDownload = async (format: "png" | "svg") => {
+    const svg = markSvg();
+    if (!svg || !mark) return;
+    try {
+      await downloadSvgImage(svg, `${form.companyName} ${mark.label} stamp`, format);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't download the stamp.");
+    }
   };
+  const resetSealWording = () =>
+    setForm((p) => ({
+      ...p,
+      design: { ...p.design, sealName: "", sealCity: "", sealRegLine: "", sealShowReg: true, sealCentre: "", sealStampTop: "For", sealRole: "Authorised Signatory", sealLogoScale: 100 },
+    }));
   const sealSvg = () => sealRef.current?.querySelector("svg") ?? null;
 
   const handleSealDownload = async (format: "png" | "svg") => {
@@ -542,10 +577,18 @@ export function LetterheadStudio({
     setExporting("docx");
     try {
       const svg = d.showSeal ? sealSvg() : null;
+      const mSvg = mark ? markSvg() : null;
       const doc = sampleBody(sample, form);
       await exportDocx(
         form,
-        { title: sample === "blank" ? undefined : doc.title, body: sample === "blank" ? undefined : doc.body, signatoryId: previewSigner, sealPng: svg ? svgDataUrl(svg) : null },
+        {
+          title: sample === "blank" ? undefined : doc.title,
+          body: sample === "blank" ? undefined : doc.body,
+          signatoryId: previewSigner,
+          sealPng: svg ? svgDataUrl(svg) : null,
+          markPng: mSvg ? svgDataUrl(mSvg) : null,
+          markPlacement: mark?.shape === "word" ? "top" : "signature",
+        },
         safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead template" : sample}`, "docx"),
       );
       toast.success("Word file downloaded. The letterhead sits in the header and footer, so every page keeps it.");
@@ -671,10 +714,11 @@ export function LetterheadStudio({
               value={tab}
               onChange={setTab}
               options={[
-                { id: "design", label: <span className="inline-flex items-center gap-1.5"><LayoutTemplate className="hidden sm:block h-3.5 w-3.5" />Design</span> },
-                { id: "colour", label: <span className="inline-flex items-center gap-1.5"><Palette className="hidden sm:block h-3.5 w-3.5" />Colour</span> },
-                { id: "details", label: <span className="inline-flex items-center gap-1.5"><ShieldCheck className="hidden sm:block h-3.5 w-3.5" />Details</span> },
-                { id: "signoff", label: <span className="inline-flex items-center gap-1.5"><PenLine className="hidden sm:block h-3.5 w-3.5" />Sign</span> },
+                { id: "design", label: <span className="inline-flex items-center gap-1.5"><LayoutTemplate className="hidden sm:block xl:hidden 2xl:block h-3.5 w-3.5" />Design</span> },
+                { id: "colour", label: <span className="inline-flex items-center gap-1.5"><Palette className="hidden sm:block xl:hidden 2xl:block h-3.5 w-3.5" />Colour</span> },
+                { id: "details", label: <span className="inline-flex items-center gap-1.5"><ShieldCheck className="hidden sm:block xl:hidden 2xl:block h-3.5 w-3.5" />Details</span> },
+                { id: "signoff", label: <span className="inline-flex items-center gap-1.5"><PenLine className="hidden sm:block xl:hidden 2xl:block h-3.5 w-3.5" />Sign</span> },
+                { id: "stamps", label: <span className="inline-flex items-center gap-1.5"><Stamp className="hidden sm:block xl:hidden 2xl:block h-3.5 w-3.5" />Stamps</span> },
               ]}
             />
           </div>
@@ -1174,7 +1218,7 @@ export function LetterheadStudio({
                         className={`rounded-2xl p-2.5 flex flex-col items-center gap-1.5 transition cursor-pointer ${active ? "bg-surface-solid ring-2 ring-fg" : "ring-1 ring-line hover:ring-line-strong"}`}
                       >
                         <span className="h-[76px] flex items-center justify-center rounded-xl bg-white w-full">
-                          <CompanySeal {...sealProps} style={o.id} size={o.id === "stamp" ? 56 : 68} />
+                          <CompanySeal {...sealProps} style={o.id} size={o.id === "stamp" ? 56 : o.id === "oval" ? 52 : 68} />
                         </span>
                         <span className="text-xs font-semibold text-fg">{o.label}</span>
                       </button>
@@ -1201,6 +1245,71 @@ export function LetterheadStudio({
                     <Switch on={d.sealLogo} onChange={(v) => updateDesign("sealLogo", v)} label="Logo in centre" />
                   </label>
                 </div>
+                <div className="rounded-2xl ring-1 ring-line p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-fg">Edit the seal</p>
+                    <button type="button" onClick={resetSealWording} className="inline-flex items-center gap-1 text-[11.5px] text-fg-muted hover:text-fg cursor-pointer">
+                      <RotateCcw className="h-3 w-3" />
+                      Reset
+                    </button>
+                  </div>
+                  <label className={`block ${form.logoDataUrl && d.sealLogo ? "" : "opacity-50"}`}>
+                    <span className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-medium text-fg-secondary">Logo size</span>
+                      <span className="text-[11.5px] tabular-nums text-fg-muted">{d.sealLogoScale}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={60}
+                      max={140}
+                      step={5}
+                      value={d.sealLogoScale}
+                      disabled={!form.logoDataUrl || !d.sealLogo}
+                      onChange={(e) => updateDesign("sealLogoScale", Number(e.target.value))}
+                      className="w-full accent-[var(--fg)] cursor-pointer"
+                      aria-label="Logo size inside the seal"
+                    />
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field label="Name on seal" value={d.sealName} onChange={(v) => updateDesign("sealName", v)} placeholder={form.companyName} span2 />
+                    {d.sealStyle === "stamp" ? (
+                      <>
+                        <Field label="Word above the name" value={d.sealStampTop} onChange={(v) => updateDesign("sealStampTop", v)} placeholder="For" />
+                        <label className="block">
+                          <span className="block text-xs font-medium text-fg-secondary mb-1">Role under the line</span>
+                          <input
+                            list="seal-roles"
+                            value={d.sealRole}
+                            onChange={(e) => updateDesign("sealRole", e.target.value)}
+                            className={inputCls}
+                            placeholder="Authorised Signatory"
+                          />
+                          <datalist id="seal-roles">
+                            {SEAL_ROLES.map((r) => (
+                              <option key={r} value={r} />
+                            ))}
+                          </datalist>
+                        </label>
+                      </>
+                    ) : (
+                      <>
+                        <Field label="City" value={d.sealCity} onChange={(v) => updateDesign("sealCity", v)} placeholder={sealProps.city} />
+                        {d.sealStyle !== "emboss" && (
+                          <Field
+                            label={isUs ? "Number line" : d.entityType === "llp" ? "LLPIN line" : "CIN line"}
+                            value={d.sealRegLine}
+                            onChange={(v) => updateDesign("sealRegLine", v)}
+                            placeholder={(d.entityType === "llp" ? d.llpin : form.cin) || "Optional"}
+                            trailing={<ShowToggle on={d.sealShowReg} onClick={() => updateDesign("sealShowReg", !d.sealShowReg)} />}
+                          />
+                        )}
+                        {(!form.logoDataUrl || !d.sealLogo) && (
+                          <Field label="Words in the centre" value={d.sealCentre} onChange={(v) => updateDesign("sealCentre", v)} placeholder="COMMON SEAL" />
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => void handleSealDownload("png")} className="btn btn-secondary btn-sm">
                     <Download className="h-3.5 w-3.5" />
@@ -1217,6 +1326,129 @@ export function LetterheadStudio({
                 Open document studio
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+            </div>
+          )}
+          {tab === "stamps" && (
+            <div className="space-y-7">
+              <Section
+                title="Office stamps"
+                hint="The rubber stamps an office keeps on the desk. Pick one to print it on letters, the PDF and the Word file, or download it."
+                action={
+                  d.markId ? (
+                    <button type="button" onClick={() => pickMark(null)} className="btn btn-secondary btn-sm">
+                      Remove
+                    </button>
+                  ) : undefined
+                }
+              >
+                <div className="space-y-5">
+                  {MARK_GROUPS.map((group) => (
+                    <div key={group} className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-muted">{group}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {MARK_PRESETS.filter((m) => m.group === group).map((m) => {
+                          const active = d.markId === m.id;
+                          const color = m.ink === "brand" ? sealProps.color : MARK_INK_COLORS[m.ink];
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => pickMark(active ? null : m.id)}
+                              title={m.hint}
+                              className={`rounded-2xl p-2.5 text-left flex flex-col gap-2 transition cursor-pointer ${active ? "bg-surface-solid ring-2 ring-fg" : "ring-1 ring-line hover:ring-line-strong"}`}
+                            >
+                              <span className="h-[58px] flex items-center justify-center rounded-xl bg-white w-full overflow-hidden px-2">
+                                <OfficeStamp
+                                  label={m.label}
+                                  sub={m.sub}
+                                  shape={m.shape}
+                                  color={color}
+                                  companyName={form.companyName}
+                                  date={m.shape === "dated" ? markDateText : ""}
+                                  height={m.shape === "word" ? (m.sub ? 34 : 28) : 46}
+                                  className="max-w-full"
+                                />
+                              </span>
+                              <span className="text-[11.5px] leading-snug text-fg-muted">{m.hint}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, design: { ...p.design, markId: "custom", markLabel: p.design.markLabel || "ATTESTED", markSub: "", markInk: "blue" } }))}
+                    className={`w-full rounded-2xl p-3 text-left flex items-center gap-2 transition cursor-pointer ${d.markId === "custom" ? "bg-surface-solid ring-2 ring-fg" : "ring-1 ring-line hover:ring-line-strong"}`}
+                  >
+                    <Plus className="h-4 w-4 text-fg-muted" />
+                    <span className="text-[13px] font-semibold text-fg">Make your own stamp</span>
+                  </button>
+                </div>
+              </Section>
+
+              {mark && (
+                <Section title="Edit this stamp" hint="Change the words or ink. It shows on the preview straight away.">
+                  <div className="rounded-2xl bg-white p-4 flex items-center justify-center">
+                    <OfficeStamp
+                      label={mark.label}
+                      sub={mark.sub}
+                      shape={mark.shape}
+                      color={mark.color}
+                      companyName={form.companyName}
+                      date={markDateText}
+                      role={d.sealRole === "Authorised Signatory" ? undefined : d.sealRole}
+                      height={mark.shape === "word" ? 64 : 110}
+                      className="max-w-full"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field
+                      label="Main words"
+                      value={d.markLabel || MARK_PRESETS.find((m) => m.id === d.markId)?.label || ""}
+                      onChange={(v) => updateDesign("markLabel", v.slice(0, 28))}
+                    />
+                    <Field
+                      label="Second line"
+                      value={d.markSub || MARK_PRESETS.find((m) => m.id === d.markId)?.sub || ""}
+                      onChange={(v) => updateDesign("markSub", v.slice(0, 28))}
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-fg-secondary">Ink</span>
+                      {MARK_INK_OPTIONS.map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          title={o.label}
+                          aria-label={`${o.label} stamp ink`}
+                          onClick={() => updateDesign("markInk", o.id)}
+                          className={`h-6 w-6 rounded-full cursor-pointer transition ${d.markInk === o.id ? "ring-2 ring-offset-2 ring-fg ring-offset-[var(--bg-surface-solid)]" : "ring-1 ring-black/10"}`}
+                          style={{ backgroundColor: o.id === "brand" ? sealProps.color : MARK_INK_COLORS[o.id] }}
+                        />
+                      ))}
+                    </div>
+                    {mark.shape === "dated" && (
+                      <label className="flex items-center gap-2 text-xs text-fg-secondary">
+                        Fill in today&apos;s date
+                        <Switch on={d.markDate} onChange={(v) => updateDesign("markDate", v)} label="Fill in today's date" />
+                      </label>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => void handleMarkDownload("png")} className="btn btn-secondary btn-sm">
+                      <Download className="h-3.5 w-3.5" />
+                      Stamp PNG
+                    </button>
+                    <button type="button" onClick={() => void handleMarkDownload("svg")} className="btn btn-secondary btn-sm">
+                      <Download className="h-3.5 w-3.5" />
+                      Stamp SVG
+                    </button>
+                  </div>
+                </Section>
+              )}
             </div>
           )}
         </section>
@@ -1268,6 +1500,20 @@ export function LetterheadStudio({
             </ScaledPage>
             <div ref={sealRef} aria-hidden="true" className="fixed -left-[9999px] top-0">
               <CompanySeal {...sealProps} style={d.sealStyle} size={240} />
+            </div>
+            <div ref={markRef} aria-hidden="true" className="fixed -left-[9999px] top-0">
+              {mark && (
+                <OfficeStamp
+                  label={mark.label}
+                  sub={mark.sub}
+                  shape={mark.shape}
+                  color={mark.color}
+                  companyName={form.companyName}
+                  date={markDateText}
+                  role={d.sealRole === "Authorised Signatory" ? undefined : d.sealRole}
+                  height={200}
+                />
+              )}
             </div>
           </div>
           <p className="no-print text-[11.5px] text-fg-muted text-center">

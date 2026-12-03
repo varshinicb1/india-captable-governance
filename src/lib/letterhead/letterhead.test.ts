@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio, ensureContrastOnWhite, hexToHsl, normalizeHex } from "./color";
 import { analyzeColorCounts, analyzePixels, hexesFromSvgDataUrl } from "./palette";
 import { checkCin, checkGstin, checkPan, checkUdyam, gstinCheckDigit, panFromGstin, section12Checklist } from "./india-ids";
-import { defaultDesign, resolveSignatory, sanitizeDesign, TEMPLATES, TEMPLATE_IDS } from "./design";
+import { defaultDesign, resolveMark, resolveSignatory, sanitizeDesign, TEMPLATES, TEMPLATE_IDS } from "./design";
 
 function pixels(colors: Array<[number, number, number, number, number]>): Uint8ClampedArray {
   const out: number[] = [];
@@ -156,5 +156,25 @@ describe("signatories and seals", () => {
   it("falls back to the single legacy signatory", () => {
     const d = sanitizeDesign({});
     expect(resolveSignatory(d, { signatoryName: "Managing Director", signatoryTitle: "Director" })).toMatchObject({ name: "Managing Director", title: "Director" });
+  });
+});
+
+describe("seal wording and office stamps", () => {
+  it("keeps seal edits within safe limits", () => {
+    const d = sanitizeDesign({ sealLogoScale: 999, sealName: "  Acme  ", sealRole: "", sealStyle: "oval" });
+    expect(d.sealLogoScale).toBe(140);
+    expect(d.sealName).toBe("Acme");
+    expect(d.sealRole).toBe("Authorised Signatory");
+    expect(d.sealStyle).toBe("oval");
+    expect(sanitizeDesign({ sealLogoScale: "big" }).sealLogoScale).toBe(100);
+  });
+
+  it("only accepts known office stamps and applies edits", () => {
+    expect(sanitizeDesign({ markId: "<script>" }).markId).toBeNull();
+    const paid = sanitizeDesign({ markId: "paid", markInk: "green" });
+    expect(resolveMark(paid)).toMatchObject({ label: "PAID", shape: "dated", color: "#1f7a4a" });
+    const edited = sanitizeDesign({ markId: "confidential", markLabel: "secret", markInk: "black" });
+    expect(resolveMark(edited)).toMatchObject({ label: "SECRET", shape: "word" });
+    expect(resolveMark(sanitizeDesign({}))).toBeNull();
   });
 });
