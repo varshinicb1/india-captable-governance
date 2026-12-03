@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
-import { BookOpenCheck, Calculator, FileStack, FileText, FolderLock, Layers, PieChart, ShieldCheck, UserRound, Wrench } from "lucide-react";
+import { BookOpenCheck, Calculator, FileBarChart, FileStack, FileText, FolderLock, Layers, PieChart, ShieldCheck, UserRound, Wrench } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
@@ -26,6 +26,8 @@ const EquityTools = dynamic(() => import("@/components/capital/equity-tools"), {
   ssr: false,
   loading: () => <p className="text-sm text-fg-muted">Loading equity tools…</p>,
 });
+// Reports build files in the browser only; loading the tab lazily keeps it out of the server bundle.
+const ReportsTab = dynamic(() => import("./reports-tab").then((m) => m.ReportsTab), { ssr: false });
 
 export interface WorkspaceInitialData {
   startup: StartupRow;
@@ -145,6 +147,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
             { id: "equity", label: "Equity Tools", icon: Wrench },
             { id: "drafts", label: "Secretarial Drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
             { id: "dataroom", label: "Data Room", icon: FolderLock, badge: `${activeLinks} active` },
+            { id: "reports", label: "Reports", icon: FileBarChart },
             { id: "privacy", label: "Privacy & Export", icon: ShieldCheck },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -215,6 +218,20 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
 
         <RadixTabs.Content value="privacy" className="focus:outline-none">
           <PrivacyTab slug={data.startup.slug} companyName={data.startup.name} />
+        </RadixTabs.Content>
+
+        <RadixTabs.Content value="reports" className="focus:outline-none">
+          {activeTab === "reports" && (
+            <ReportsTab
+              startup={data.startup}
+              instruments={data.instruments}
+              domainInstruments={domainInstruments}
+              events={data.events}
+              stakeholders={data.stakeholders}
+              filings={data.filings}
+              shareLinks={data.shareLinks}
+            />
+          )}
         </RadixTabs.Content>
       </RadixTabs.Root>
     </div>

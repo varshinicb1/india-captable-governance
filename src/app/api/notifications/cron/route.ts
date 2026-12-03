@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import { cronToken, timingSafeEqual } from "@/lib/notifications/cron-token";
 import { claimSweep, usersDueForSweep } from "@/lib/notifications/store";
 import { sweepUser } from "@/lib/notifications/sweep";
+import { sendDueReports } from "@/lib/reports/store";
 
 export const dynamic = "force-dynamic";
 
@@ -29,5 +30,10 @@ export async function POST(req: Request) {
       logger.warn("Cron sweep failed for a user", { error: err instanceof Error ? err.message : String(err) });
     }
   }
-  return NextResponse.json({ processed: users.length, newNotifications: sent, more: users.length === BATCH });
+  // Monthly cap table reports people turned on in the Reports tab (a small batch per run).
+  const reports = await sendDueReports().catch((err) => {
+    logger.warn("Monthly reports failed", { error: err instanceof Error ? err.message : String(err) });
+    return 0;
+  });
+  return NextResponse.json({ processed: users.length, newNotifications: sent, reports, more: users.length === BATCH });
 }

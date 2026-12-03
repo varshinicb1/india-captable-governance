@@ -9,6 +9,7 @@ import { ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import type { DocumentRow, ShareLinkRow, StartupRow } from "@/lib/queries";
 import { Badge, Button, Card, Field, Input, Select } from "@/components/ui/primitives";
 import { FileVault } from "./file-vault";
+import { DdIndexCard, LinkActivityRow, QuestionsInbox, useDataRoomInsights } from "./dataroom-insights";
 
 export type ShareLinkWithState = ShareLinkRow & { state: LinkState };
 
@@ -35,6 +36,8 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [filterState, setFilterState] = useState<"all" | LinkState>("all");
+  const [allowDownload, setAllowDownload] = useState(true);
+  const insights = useDataRoomInsights(startup.slug);
 
   const docsById = new Map(documents.map((d) => [d.id, d]));
 
@@ -51,13 +54,14 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           documentId: documentId === "all" ? null : documentId,
           expiresInDays: Number(expiresInDays) || 7,
           watermark: watermark.trim() || undefined,
+          allowDownload,
         }),
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Could not create the link.");
       setRecipientLabel("");
       setWatermark("");
-      await onRefresh();
+      await Promise.all([onRefresh(), insights.reload()]);
       toast.success("Share link created and added to the audit log.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create the link.");
@@ -172,6 +176,13 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
               />
             </Field>
 
+            <label className="flex items-start gap-2 text-xs text-fg-secondary cursor-pointer">
+              <input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} className="mt-0.5" />
+              <span>
+                Allow downloads. Turn off for view-only access: PDFs and images open in the browser, and every view is logged.
+              </span>
+            </label>
+
             <Button type="submit" disabled={creating} className="w-full">
               {creating ? "Creating link…" : "Create share link"}
             </Button>
@@ -254,6 +265,15 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                     <p className="text-xs font-num text-fg-muted bg-surface-subtle inline-block px-2.5 py-0.5 rounded-md max-w-full truncate">
                       Watermark: {l.watermark}
                     </p>
+                    {insights.data && (
+                      <LinkActivityRow
+                        slug={startup.slug}
+                        linkId={l.id}
+                        analytics={insights.data.analytics[l.id]}
+                        allowDownload={insights.data.allowDownload[l.id] ?? true}
+                        onChanged={() => void insights.reload()}
+                      />
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -289,6 +309,18 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           )}
         </div>
       </Card>
+
+      {insights.data && (
+        <>
+          <QuestionsInbox
+            slug={startup.slug}
+            questions={insights.data.questions}
+            links={shareLinks}
+            onChanged={() => void insights.reload()}
+          />
+          <DdIndexCard index={insights.data.ddIndex} />
+        </>
+      )}
     </div>
   );
 }
