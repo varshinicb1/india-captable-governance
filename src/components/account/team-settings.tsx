@@ -177,7 +177,7 @@ export function TeamSettings({
     const body: Record<string, string> = { email: inviteEmail, role: inviteRole };
     if (inviteScope === "company") {
       body.startupId = inviteCompany;
-      if (inviteRole === "employee" && inviteHolder.trim()) body.holderName = inviteHolder.trim();
+      if ((inviteRole === "employee" || inviteRole === "investor") && inviteHolder.trim()) body.holderName = inviteHolder.trim();
     }
     const r = await postJson<{ delivered?: boolean; shareLink?: string }>("/api/org/invitations", body);
     setSendingInvite(false);
@@ -516,8 +516,8 @@ export function TeamSettings({
               ? ORG_ROLE_LABELS[inviteRole as OrgRole]?.description
               : COMPANY_ROLE_LABELS[inviteRole as CompanyRole]?.description}
           </p>
-          {inviteScope === "company" && inviteRole === "employee" && (
-            <Field label="Name on the cap table" hint="Links them to their own grants so they see only their holdings.">
+          {inviteScope === "company" && (inviteRole === "employee" || inviteRole === "investor") && (
+            <Field label="Name on the cap table" hint="Links them to their own grants and shares in the My equity portal. Type it exactly as on the cap table.">
               <Input value={inviteHolder} onChange={(e) => setInviteHolder(e.target.value)} maxLength={160} />
             </Field>
           )}

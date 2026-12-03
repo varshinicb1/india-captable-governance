@@ -64,6 +64,11 @@ export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
   // G1 to G7: add one line per screen below this comment.
   { section: "today", label: "Practice", href: "/practice", hint: "All clients, staff, document requests, UDIN log, bulk actions", when: "practice" },
   { section: "comply", label: "Document requests", href: "/requests", hint: "What your CA/CS has asked your company for", when: "client" },
+  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "member" },
+  { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "member" },
+  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "client" },
+  { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "client" },
+  { section: "equity", label: "Employee portal", href: "/portal/{slug}", match: "/portal", hint: "Grant acceptance, requests and investor updates" },
 ];
 
 export const EXTRA_COMMANDS: ExtraCommand[] = [
@@ -74,6 +79,9 @@ export const EXTRA_COMMANDS: ExtraCommand[] = [
   { label: "Request documents from clients", hint: "Ask many clients at once, with reminders", href: "/practice?tab=clients", group: "Do it now", keywords: ["chase", "papers", "kyc"], when: "practice" },
   { label: "Add clients from CINs", hint: "Paste CINs or upload a CSV", href: "/practice?tab=onboard", group: "Do it now", keywords: ["onboard", "import", "cin"], when: "practice" },
   { label: "Log a UDIN", hint: "Certificate register for the firm", href: "/practice?tab=udin", group: "Do it now", keywords: ["udin", "certificate"], when: "practice" },
+  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "member" },
+  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "client" },
+  { label: "Write an investor update", hint: "Employee and investor portal", href: "/portal/{slug}", group: "Do it now", keywords: ["investor", "update", "monthly"] },
 ];
 
 export function resolveHref(href: string, slug: string): string {
