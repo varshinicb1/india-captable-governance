@@ -1,11 +1,9 @@
 # Renders the 3D Dhaagu film shots in parallel on GitHub runners.
 # Each job renders one slice of one shot with Blender 4.2 LTS (free) and uploads the PNG frames.
-# Trigger: edit design/mascot/film/render.trigger (line 1 = shots to render, e.g. "s1 s2 s3")
-# and push, or run it manually once this file is on the default branch.
+# Manual only (Actions tab or the workflow_dispatch API with a ref). A push trigger fired on every
+# branch that merged main, so it was removed. Shots default to line 1 of design/mascot/film/render.trigger.
 name: Render Dhaagu film
 on:
-  push:
-    paths: [design/mascot/film/render.trigger]
   workflow_dispatch:
     inputs:
       size:
