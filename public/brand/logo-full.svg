@@ -26,5 +26,5 @@
   <path d="M84 38 H48 a11 11 0 0 0 0 22 H72 a11 11 0 0 1 0 22 H36" fill="none" stroke="url(#thread)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="84" cy="38" r="6.5" fill="#f2a516"/>
 
-  <text x="136" y="76" font-family="Inter, -apple-system, sans-serif" font-size="46" font-weight="600" letter-spacing="-1.2" fill="#0d151d">Sutra<tspan font-weight="400" fill="#4a5560">Ledger</tspan></text>
+  <text x="136" y="76" font-family="Inter, -apple-system, sans-serif" font-size="46" font-weight="600" letter-spacing="-1.2" fill="#0d151d">Stake<tspan font-weight="400" fill="#4a5560">thread</tspan></text>
 </svg>

@@ -11,7 +11,7 @@ const ACCOUNT_FAIL_PREFIX = "login-acct-fail:";
 export const ACCOUNT_FAIL_LIMIT = 20;
 const ACCOUNT_FAIL_WINDOW_MS = 15 * 60_000;
 
-export const SESSION_COOKIE_NAME = "sutraledger_session";
+export const SESSION_COOKIE_NAME = "stakethread_session";
 /** Absolute session lifetime. */
 export const SESSION_TTL_SEC = 60 * 60 * 12; // 12 hours
 /** Sessions idle for longer than this are rejected even before their absolute expiry. */
@@ -297,7 +297,7 @@ export async function revokeSession(sessionId: string, userId: string): Promise<
 
 // ─── MFA pending challenge (password or Google succeeded, TOTP still owed) ───────────────────────
 
-export const MFA_PENDING_COOKIE = "sutraledger_mfa_pending";
+export const MFA_PENDING_COOKIE = "stakethread_mfa_pending";
 const MFA_PENDING_TTL_SEC = 5 * 60;
 
 export function signMfaPendingToken(userId: string, authMethod: string, returnTo = "/dashboard"): string {
@@ -509,4 +509,4 @@ export function passwordPolicyErrors(password: string, context: { email?: string
   return errors;
 }
 
-const COMMON_PASSWORDS = ["password", "123456", "qwerty", "letmein", "welcome", "admin123", "iloveyou", "sutraledger"];
+const COMMON_PASSWORDS = ["password", "123456", "qwerty", "letmein", "welcome", "admin123", "iloveyou", "sutraledger", "stakethread"];

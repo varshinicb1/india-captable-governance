@@ -4,7 +4,7 @@
 - **Mark**: one thread (sutra) drawn as an S across three ledger rules, tied off with a marigold knot.
   Files: `public/brand/logo.svg` (neel tile, default), `public/brand/logo-ink.svg`, `public/brand/lockup.svg`.
   In React use `BrandMark` / `BrandLockup` from `src/components/marketing/brand.tsx` (tones: neel, ink, paper).
-- **Wordmark**: Newsreader, "Sutra" roman + "Ledger" italic.
+- **Wordmark**: Newsreader, "Stake" roman + "thread" italic (in the app: semibold + regular).
 - **Colour**: paper `#f6f4ef`, ink `#1d1b17`, neel `#3a49c0` (actions, links), marigold `#d98b1f` (labels, knots, deadlines). Use the tokens in `globals.css`, never raw hex, so dark mode follows.
 - **Texture**: `.ledger-paper` (ruled lines + marigold margin rule). Use it once per page at most; `.ledger-paper-soft` clears the centre for text.
 - **Section labels**: mono, uppercase, a short marigold rule before the text (`SectionLabel`).

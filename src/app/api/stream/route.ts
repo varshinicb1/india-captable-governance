@@ -40,7 +40,7 @@ export async function GET(req: Request) {
       const welcome: GovernanceEvent = {
         id: `conn-${Date.now()}`,
         type: "connected",
-        summary: "Connected to SutraLedger live governance stream",
+        summary: "Connected to Stakethread live governance stream",
         actor: "system",
         ts: new Date().toISOString(),
       };

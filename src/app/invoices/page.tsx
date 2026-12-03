@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ACCOUNTING_APP } from "@/lib/site";
 import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
 import { listInvoices } from "@/lib/ops/extended-store";
 import { fmtMoney } from "@/lib/ops/templates";
@@ -26,8 +27,8 @@ export default async function InvoicesArchivePage({ searchParams }: { searchPara
     <RetiredBooks
       title="Earlier invoices"
       capitalHref={slug ? `/capital/${slug}` : "/capital"}
-      accountingUrl={process.env.NEXT_PUBLIC_ACCOUNTING_APP_URL ?? ""}
-      accountingName={process.env.NEXT_PUBLIC_ACCOUNTING_APP_NAME ?? ""}
+      accountingUrl={ACCOUNTING_APP.url}
+      accountingName={ACCOUNTING_APP.name}
       rows={invoices.map((i) => ({
         id: i.id,
         date: i.issueDate,

@@ -19,7 +19,7 @@ export function GoogleLogo({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 export function notifyAuthChanged() {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("sutraledger-auth-changed"));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("stakethread-auth-changed"));
 }
 
 type Mode = "login" | "register" | "forgot" | "mfa";
@@ -148,7 +148,7 @@ export function AuthSecurityConsole({
   };
 
   const titles: Record<Mode, [string, string]> = {
-    login: ["Sign in to SutraLedger", "Welcome back."],
+    login: ["Sign in to Stakethread", "Welcome back."],
     register: [
       inviteToken ? "Create your account to join" : "Create your account",
       inviteToken ? "You've been invited. Set up your login to accept." : "Cap tables, registers and compliance for Indian companies.",
@@ -166,7 +166,7 @@ export function AuthSecurityConsole({
       footer={
         mode === "login" ? (
           <>
-            New to SutraLedger?{" "}
+            New to Stakethread?{" "}
             <button type="button" onClick={() => go("register")} className="font-semibold text-fg hover:underline cursor-pointer">
               Create an account
             </button>

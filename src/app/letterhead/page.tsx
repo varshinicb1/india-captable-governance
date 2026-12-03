@@ -7,7 +7,7 @@ import { LetterheadStudio } from "@/components/ops/letterhead-studio";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Letterhead · SutraLedger",
+  title: "Letterhead · Stakethread",
   description:
     "Design your company letterhead: colours matched to your logo, 14 layouts, CIN and GSTIN checks, signature and seal.",
 };

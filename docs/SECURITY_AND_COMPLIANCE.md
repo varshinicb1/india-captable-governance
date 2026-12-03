@@ -1,6 +1,6 @@
 # Security and compliance
 
-How SutraLedger protects company data, and how that maps to OWASP Top 10 (2021) and India's Digital Personal Data Protection Act, 2023 (DPDP Act). Everything here uses free software or free tiers.
+How Stakethread protects company data, and how that maps to OWASP Top 10 (2021) and India's Digital Personal Data Protection Act, 2023 (DPDP Act). Everything here uses free software or free tiers.
 
 ## File storage
 

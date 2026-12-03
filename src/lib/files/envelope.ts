@@ -17,6 +17,7 @@ const TAG_BYTES = 16;
 
 function fileKey(startupId: string, versionId: string): Buffer {
   const companyKey = deriveStartupKey(startupId);
+  // "sutraledger:" pre-dates the rename; it is a key-derivation label, so it must not change.
   return Buffer.from(crypto.hkdfSync("sha256", companyKey, Buffer.from(versionId, "utf8"), Buffer.from("sutraledger:file:v1", "utf8"), 32));
 }
 

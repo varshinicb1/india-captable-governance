@@ -8,7 +8,7 @@ import { ComplianceCalendar } from "@/components/ops/compliance-calendar";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "India & US Statutory Compliance Calendar — SutraLedger OS",
+  title: "India & US Statutory Compliance Calendar — Stakethread",
   description:
     "Track India ROC/GST/EPF/TDS/POSH and US IRS 83(b)/Delaware Franchise/1120/1099-NEC filing deadlines with penalty alerts.",
 };

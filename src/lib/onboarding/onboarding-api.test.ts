@@ -32,7 +32,7 @@ async function register(email: string, organisationName: string, accountType: "c
     }),
   );
   expect(res.status).toBe(201);
-  return requester(readCookie(res, "sutraledger_session")!);
+  return requester(readCookie(res, "stakethread_session")!);
 }
 async function myCompanyId(who: ReturnType<typeof requester>) {
   // Opening any operations page provisions the organisation's own company.

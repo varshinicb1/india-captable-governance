@@ -64,8 +64,8 @@ export async function createInvitation(
   const acceptUrl = `${appBaseUrl(req)}/auth/invite?token=${encodeURIComponent(token)}`;
   const { delivered } = await sendEmail({
     to: email,
-    subject: `${params.invitedBy.name} invited you to ${params.startupName ?? params.firmName} on SutraLedger`,
-    text: `${params.invitedBy.name} invited you to join ${where} on SutraLedger as ${roleLabel(params.role)}.\n\nThe invitation works for 7 days. Use this email address (${email}) when you sign in or create your account.`,
+    subject: `${params.invitedBy.name} invited you to ${params.startupName ?? params.firmName} on Stakethread`,
+    text: `${params.invitedBy.name} invited you to join ${where} on Stakethread as ${roleLabel(params.role)}.\n\nThe invitation works for 7 days. Use this email address (${email}) when you sign in or create your account.`,
     action: { label: "Accept invitation", url: acceptUrl },
   });
   return { invitation: invitation!, delivered, acceptUrl };

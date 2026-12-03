@@ -1,9 +1,9 @@
-# SutraLedger — India Cap-Table & Secretarial Governance
+# Stakethread — India Cap-Table & Secretarial Governance
 
 > **Synthetic Demo & Illustrative Modeling Platform — Not Legal, Tax, or Secretarial Advice.**
 > All seeded companies, CIN-format placeholders, stakeholders, valuations, cap tables, secretarial drafts, and data-room documents are **fictional synthetic demo data**. All secretarial outputs (board notices, board/shareholder resolutions, minutes skeletons, and MCA checklists) are **unexecuted drafts** requiring mandatory review by a qualified Company Secretary (CS), Chartered Accountant (CA), or corporate lawyer. Nothing in this application executes corporate actions or submits MCA21 / RBI / FEMA filings.
 
-SutraLedger is an India-first cap-table, dilution/waterfall simulator, and secretarial-governance platform built for **multi-client CA/CS practices** and **startup founders**—hardened with defense-in-depth cryptography, tamper-evident hash-chained auditing, read-replica circuit breakers, real-time SSE streaming, and a Spotlight (`⌘K`) Apple-inspired workspace. It runs zero-config locally on embedded **PGlite** and scales to Multi-AZ PostgreSQL 16 + PgBouncer in production.
+Stakethread is an India-first cap-table, dilution/waterfall simulator, and secretarial-governance platform built for **multi-client CA/CS practices** and **startup founders**—hardened with defense-in-depth cryptography, tamper-evident hash-chained auditing, read-replica circuit breakers, real-time SSE streaming, and a Spotlight (`⌘K`) Apple-inspired workspace. It runs zero-config locally on embedded **PGlite** and scales to Multi-AZ PostgreSQL 16 + PgBouncer in production.
 
 ---
 

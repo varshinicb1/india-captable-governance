@@ -30,7 +30,7 @@ const jetBrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: SITE.title, template: "%s · SutraLedger" },
+  title: { default: SITE.title, template: "%s · Stakethread" },
   description: SITE.description,
   applicationName: SITE.name,
   keywords: [...SITE.keywords],
@@ -101,7 +101,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* Apply the saved theme before first paint, so dark mode never flashes white */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("sutraledger-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("stakethread-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
           }}
         />
       </head>

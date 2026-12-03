@@ -2,7 +2,7 @@
 // to the OpenNext build of the Next.js app (`npm run cf:build` writes .open-next/worker.js).
 // @ts-expect-error: generated at build time
 import handler from "../.open-next/worker.js";
-import { isAllowedMethod, isScannerPath } from "./edge-filter";
+import { isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
 import { cronToken } from "../src/lib/notifications/cron-token";
 
 interface Env {
@@ -36,11 +36,11 @@ async function runReminders(env: Env): Promise<void> {
 
 export default {
   async fetch(request: Request, env: Env, ctx: unknown) {
-    // Page views on the old workers.dev address move to the custom domain. API calls and form posts keep
-    // working there, so nothing in flight breaks.
+    // Page views on old addresses (workers.dev and the pre-rename sutraledger.mldynamic.com) move to the
+    // canonical domain. API calls, webhooks and form posts keep working there, so nothing in flight breaks.
     const url = new URL(request.url);
     const canonical = env.CANONICAL_HOST?.trim();
-    if (canonical && url.hostname.endsWith(".workers.dev") && (request.method === "GET" || request.method === "HEAD") && !url.pathname.startsWith("/api/")) {
+    if (canonical && isLegacyHost(url.hostname, canonical) && (request.method === "GET" || request.method === "HEAD") && !url.pathname.startsWith("/api/")) {
       url.hostname = canonical;
       url.port = "";
       url.protocol = "https:";

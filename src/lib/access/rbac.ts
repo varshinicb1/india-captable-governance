@@ -1,5 +1,5 @@
 /**
- * Role-based access control for SutraLedger.
+ * Role-based access control for Stakethread.
  *
  * Two scopes:
  *  - Organisation (a CA/CS practice, or a startup's own workspace) — stored in `org_memberships`.

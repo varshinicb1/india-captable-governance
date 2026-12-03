@@ -79,8 +79,8 @@ export async function DELETE(req: Request) {
     });
     await sendEmail({
       to: originalEmail,
-      subject: "Your SutraLedger account was deleted",
-      text: `Hi ${originalName},\n\nYour SutraLedger account and personal details have been deleted. Company records you contributed to (such as statutory registers) stay with those companies as the law requires.`,
+      subject: "Your Stakethread account was deleted",
+      text: `Hi ${originalName},\n\nYour Stakethread account and personal details have been deleted. Company records you contributed to (such as statutory registers) stay with those companies as the law requires.`,
     });
     const res = NextResponse.json({ ok: true });
     res.headers.set("set-cookie", clearSessionCookie());

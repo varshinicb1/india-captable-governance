@@ -272,7 +272,7 @@ Entity: ${company.companyName} (${company.jurisdiction} · ${company.currency})
    • Monthly Payroll Disbursed: ${fmtMoney(grossPayroll, company.currency)} (${emps.length} active employees)
    • Partner Commissions Swept: ${fmtMoney(settledTotal, company.currency)} (${pendingComms.length} payout(s))
 
-Generated & hash-chained by SutraLedger Autonomous Close Engine.`,
+Generated & hash-chained by Stakethread Autonomous Close Engine.`,
         createdBy: "Month-End Close Engine",
       });
       steps.push({

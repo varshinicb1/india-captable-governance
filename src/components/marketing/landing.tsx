@@ -182,7 +182,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 Who owns your company, <em className="text-accent">and the paperwork</em> that proves it.
               </h1>
               <p className="mt-6 max-w-xl text-[16.5px] leading-relaxed text-fg-secondary sm:text-[18px]">
-                SutraLedger keeps your cap table, ESOP pool and statutory registers in one audited ledger, and turns every
+                Stakethread keeps your cap table, ESOP pool and statutory registers in one audited ledger, and turns every
                 allotment or transfer into a filing pack your CS can review in minutes.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -208,7 +208,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
         </section>
 
         {/* Forms ribbon */}
-        <section aria-label="Forms SutraLedger prepares" className="border-y border-line bg-surface py-5">
+        <section aria-label="Forms Stakethread prepares" className="border-y border-line bg-surface py-5">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 sm:flex-row sm:items-center sm:gap-8 sm:px-8">
             <p className="shrink-0 text-[12.5px] text-fg-muted">Speaks fluent MCA, FEMA and Delaware</p>
             <div className="marquee relative min-w-0 flex-1 overflow-hidden">

@@ -17,7 +17,7 @@ describe("API session gate", () => {
     expect(blocked.status).toBe(401);
     const open = proxy(new NextRequest("http://localhost/api/health/live"));
     expect(open.status).toBe(200);
-    const withCookie = proxy(new NextRequest("http://localhost/api/startups", { headers: { cookie: "sutraledger_session=x" } }));
+    const withCookie = proxy(new NextRequest("http://localhost/api/startups", { headers: { cookie: "stakethread_session=x" } }));
     expect(withCookie.status).toBe(200);
   });
 });

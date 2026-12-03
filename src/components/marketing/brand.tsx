@@ -10,7 +10,7 @@ const TONES: Record<MarkTone, { top: string; bottom: string; rim: string; thread
 };
 
 /**
- * The SutraLedger mark: one continuous thread (sutra) running across three ledger lines
+ * The Stakethread mark: one continuous thread running across three ledger lines
  * to form an S, tied off with a marigold knot, on a glass tile. Same mark as public/brand/logo.svg.
  */
 export function BrandMark({
@@ -59,14 +59,14 @@ export function BrandMark({
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`text-[18px] font-semibold leading-none tracking-[-0.03em] text-fg ${className}`}>
-      Sutra<span className="font-normal text-fg-secondary">Ledger</span>
+      Stake<span className="font-normal text-fg-secondary">thread</span>
     </span>
   );
 }
 
 export function BrandLockup({ href = "/", size = 28 }: { href?: string; size?: number }) {
   return (
-    <Link href={href} className="group inline-flex items-center gap-2.5 rounded-md" aria-label="SutraLedger home">
+    <Link href={href} className="group inline-flex items-center gap-2.5 rounded-md" aria-label="Stakethread home">
       <BrandMark size={size} className="transition-transform duration-300 ease-out group-hover:-rotate-6" />
       <Wordmark />
     </Link>

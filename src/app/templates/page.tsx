@@ -22,7 +22,7 @@ async function loadProfiles(userId: string): Promise<CompanyProfile[]> {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Templates · SutraLedger",
+  title: "Templates · Stakethread",
   description:
     "Ready-to-sign documents for Indian companies: NDAs, MoUs, advisor, commission and revenue share agreements, offer letters, board and shareholder resolutions, notices, minutes and policies.",
 };

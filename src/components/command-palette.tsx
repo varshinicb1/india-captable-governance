@@ -265,7 +265,7 @@ export function CommandPalette({
 
         <div className="px-4 py-2 border-t border-line flex items-center justify-between text-xs text-fg-muted">
           <span>↑↓ Navigate · ↵ Open</span>
-          <span>SutraLedger · ⌘K</span>
+          <span>Stakethread · ⌘K</span>
         </div>
       </div>
     </div>

@@ -48,9 +48,9 @@ function renderHtml(msg: EmailMessage): string {
     : "";
   return `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0f172a">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-<p style="font-weight:700;font-size:18px;margin:0 0 24px">SutraLedger</p>
+<p style="font-weight:700;font-size:18px;margin:0 0 24px">Stakethread</p>
 <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px 24px">${paragraphs}${button}</div>
-<p style="font-size:12px;color:#64748b;margin:20px 0 0">You received this because of activity on your SutraLedger account. If this wasn't you, you can ignore this email.</p>
+<p style="font-size:12px;color:#64748b;margin:20px 0 0">You received this because of activity on your Stakethread account. If this wasn't you, you can ignore this email.</p>
 <p style="font-size:11px;color:#94a3b8;margin:12px 0 0;line-height:1.5">${escapeHtml(COMPANY.legalName)} · CIN ${escapeHtml(COMPANY.cin)}<br>${escapeHtml(REGISTERED_OFFICE_ONE_LINE)}<br>Questions or complaints: ${escapeHtml(COMPANY.email.support)} · Grievance Officer: ${escapeHtml(COMPANY.email.legal)}</p>
 </div></body></html>`;
 }
@@ -79,7 +79,7 @@ export async function sendEmail(msg: EmailMessage): Promise<{ delivered: boolean
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM?.trim() || "SutraLedger <no-reply@sutraledger.in>",
+        from: process.env.EMAIL_FROM?.trim() || "Stakethread <no-reply@stakethread.mldynamic.com>",
         to: [msg.to],
         subject: msg.subject,
         text,

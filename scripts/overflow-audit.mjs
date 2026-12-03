@@ -181,7 +181,7 @@ async function main() {
     const context = await browser.newContext({ storageState, colorScheme: theme === "dark" ? "dark" : "light", reducedMotion: "reduce" });
     await context.addInitScript((t) => {
       try {
-        localStorage.setItem("sutraledger-theme", t);
+        localStorage.setItem("stakethread-theme", t);
       } catch {}
     }, theme);
     const page = await context.newPage();

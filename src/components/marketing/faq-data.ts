@@ -1,12 +1,12 @@
 /** Shared by the FAQ section and its FAQPage JSON-LD, so the two never drift. */
 export const FAQ: Array<{ q: string; a: string }> = [
   {
-    q: "Does SutraLedger replace my CA or company secretary?",
+    q: "Does Stakethread replace my CA or company secretary?",
     a: "No. It does the record-keeping and the assembly so your CA or CS can spend their time reviewing, not retyping. Every draft and filing pack is prepared for a qualified professional to check before anything is filed.",
   },
   {
     q: "Can I bring my existing cap table?",
-    a: "Yes. Upload it as Excel or CSV, or start from our template. SutraLedger maps your columns, flags rows that don't reconcile, and shows a preview before anything is saved.",
+    a: "Yes. Upload it as Excel or CSV, or start from our template. Stakethread maps your columns, flags rows that don't reconcile, and shows a preview before anything is saved.",
   },
   {
     q: "Which forms and registers does it prepare?",

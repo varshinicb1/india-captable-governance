@@ -636,10 +636,10 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
                   </thead>
                   <tbody className="align-top">
                     {[
-                      ["sutraledger_session", "Cookie, strictly necessary", "Keeps you signed in", "Until you sign out, up to 12 hours"],
-                      ["sutraledger_mfa_pending", "Cookie, strictly necessary", "Holds a sign-in while you enter your 6-digit code", "A few minutes"],
-                      ["sutraledger_google_oauth", "Cookie, strictly necessary", "Protects Sign in with Google from forgery", "A few minutes"],
-                      ["sutraledger-theme and other UI settings", "Browser storage", "Remembers light or dark mode, dismissed tips and tours", "Until you clear it"],
+                      ["stakethread_session", "Cookie, strictly necessary", "Keeps you signed in", "Until you sign out, up to 12 hours"],
+                      ["stakethread_mfa_pending", "Cookie, strictly necessary", "Holds a sign-in while you enter your 6-digit code", "A few minutes"],
+                      ["stakethread_google_oauth", "Cookie, strictly necessary", "Protects Sign in with Google from forgery", "A few minutes"],
+                      ["stakethread-theme and other UI settings", "Browser storage", "Remembers light or dark mode, dismissed tips and tours", "Until you clear it"],
                     ].map(([n, t, w, h]) => (
                       <tr key={n} className="border-b border-line/60">
                         <td className="py-2 pr-3 font-mono">{n}</td>

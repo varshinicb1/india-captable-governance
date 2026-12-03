@@ -1,6 +1,6 @@
 # Hosting on Cloudflare (free plan)
 
-Live at **https://sutraledger.mldynamic.com**.
+Live at **https://stakethread.mldynamic.com**.
 
 The Next.js app runs directly in a Cloudflare Worker using [OpenNext](https://opennext.js.org/cloudflare).
 There is no container, so it fits the **Workers Free** plan. Data lives in a **Neon** Postgres database

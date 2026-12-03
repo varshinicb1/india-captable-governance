@@ -61,7 +61,7 @@ export function ProductPreview() {
           <span className="h-2.5 w-2.5 rounded-full bg-fg-faint/50" />
         </span>
         <span className="min-w-0 truncate rounded-md bg-surface px-2.5 py-1 font-mono text-[11px] text-fg-muted">
-          app.sutraledger{active.path}
+          stakethread.mldynamic.com{active.path}
         </span>
       </div>
 

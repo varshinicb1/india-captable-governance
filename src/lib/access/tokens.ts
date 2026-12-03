@@ -57,7 +57,7 @@ export async function sendVerificationEmail(req: Request, user: { id: string; em
   const token = await issueAuthToken(user.id, "email_verify");
   return sendEmail({
     to: user.email,
-    subject: "Confirm your email for SutraLedger",
+    subject: "Confirm your email for Stakethread",
     text: `Hi ${user.name},\n\nPlease confirm this is your email address. The link works for 48 hours.`,
     action: { label: "Confirm email", url: `${appBaseUrl(req)}/auth/verify?token=${encodeURIComponent(token)}` },
   });
@@ -67,7 +67,7 @@ export async function sendPasswordResetEmail(req: Request, user: { id: string; e
   const token = await issueAuthToken(user.id, "password_reset");
   return sendEmail({
     to: user.email,
-    subject: "Reset your SutraLedger password",
+    subject: "Reset your Stakethread password",
     text: `Hi ${user.name},\n\nSomeone asked to reset the password for this account. The link works for 30 minutes and only once. If it wasn't you, ignore this email and your password stays the same.`,
     action: { label: "Choose a new password", url: `${appBaseUrl(req)}/auth/reset?token=${encodeURIComponent(token)}` },
   });
@@ -81,13 +81,13 @@ export async function sendEmailChangeConfirmation(
   const token = await issueAuthToken(user.id, "email_change", { newEmail });
   await sendEmail({
     to: user.email,
-    subject: "Your SutraLedger email is being changed",
+    subject: "Your Stakethread email is being changed",
     text: `Hi ${user.name},\n\nWe received a request to change your sign-in email to ${newEmail}. If this wasn't you, change your password and sign out of all devices from Account settings.`,
   });
   return sendEmail({
     to: newEmail,
-    subject: "Confirm your new email for SutraLedger",
-    text: `Hi ${user.name},\n\nConfirm that you want to use this address to sign in to SutraLedger. The link works for 1 hour.`,
+    subject: "Confirm your new email for Stakethread",
+    text: `Hi ${user.name},\n\nConfirm that you want to use this address to sign in to Stakethread. The link works for 1 hour.`,
     action: { label: "Confirm new email", url: `${appBaseUrl(req)}/auth/verify?token=${encodeURIComponent(token)}&kind=email_change` },
   });
 }
@@ -96,6 +96,6 @@ export async function sendSecurityNotice(user: { email: string; name: string }, 
   return sendEmail({
     to: user.email,
     subject: `Security notice: ${what}`,
-    text: `Hi ${user.name},\n\n${what} on your SutraLedger account just now. If this was you, there's nothing to do. If not, reset your password right away and sign out of all devices from Account settings.`,
+    text: `Hi ${user.name},\n\n${what} on your Stakethread account just now. If this was you, there's nothing to do. If not, reset your password right away and sign out of all devices from Account settings.`,
   });
 }

@@ -44,6 +44,8 @@ export function getEncryptionPosture(): KeyPosture {
 /** Derives a deterministic 256-bit data encryption key (DEK) isolated per startup via HKDF-SHA256. */
 export function deriveStartupKey(startupId: string): Buffer {
   const { key: masterKey } = resolveMasterKey();
+  // These "sutraledger:" labels pre-date the Stakethread rename. They are key-derivation inputs: changing
+  // them would make every stored record undecryptable, so they stay as they are.
   const salt = crypto.createHash("sha256").update(`sutraledger:salt:${startupId}`).digest();
   const info = Buffer.from(`sutraledger:dek:v1:${startupId}`, "utf8");
   const derived = crypto.hkdfSync("sha256", masterKey, salt, info, 32);

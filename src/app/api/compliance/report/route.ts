@@ -19,13 +19,13 @@ export async function GET(req: Request) {
         status: 200,
         headers: {
           "content-type": "application/json; charset=utf-8",
-          "content-disposition": `attachment; filename="sutraledger-governance-dpdp-pack.json"`,
+          "content-disposition": `attachment; filename="stakethread-governance-dpdp-pack.json"`,
         },
       });
     }
 
     const lines: string[] = [
-      `# SutraLedger — Governance, Secretarial & DPDP Readiness Pack`,
+      `# Stakethread — Governance, Secretarial & DPDP Readiness Pack`,
       ``,
       `> **${snap.disclaimer}**`,
       ``,
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       status: 200,
       headers: {
         "content-type": "text/markdown; charset=utf-8",
-        "content-disposition": `attachment; filename="sutraledger-governance-dpdp-pack.md"`,
+        "content-disposition": `attachment; filename="stakethread-governance-dpdp-pack.md"`,
       },
     });
   } catch (err) {

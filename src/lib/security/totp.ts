@@ -43,7 +43,7 @@ export function generateTotpSecret(): string {
   return base32Encode(crypto.randomBytes(20));
 }
 
-export function buildOtpAuthUri(email: string, secret: string, issuer = "SutraLedger India"): string {
+export function buildOtpAuthUri(email: string, secret: string, issuer = "Stakethread"): string {
   const label = encodeURIComponent(`${issuer}:${email}`);
   const params = new URLSearchParams({
     secret,
