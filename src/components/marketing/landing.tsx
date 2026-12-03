@@ -295,7 +295,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </ul>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link href="/pricing" className="btn bg-[#f3efe7] text-[#1d1b17] hover:bg-white">
-                  Firm plans from {firmPriceInr} a month for 10 clients
+                  Firm plans from {firmPriceInr} a month for 5 clients
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
                 <span className="text-[12.5px] text-[#a39c90]">Plus 18% GST. Extra clients from ₹99 each</span>
