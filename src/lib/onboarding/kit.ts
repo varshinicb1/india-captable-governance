@@ -158,14 +158,25 @@ export function renderKitDocument(spec: KitDocSpec, tpl: TemplateDef, ctx: Rende
   }
   const { text, missing } = renderTemplate(tpl.body, { ...ctx, ...values });
   const labels = new Map(tpl.fields.map((f) => [f.key, f.label]));
+  let filled = fillBlanks(text, missing);
+  let stillMissing = missing;
+  // A CA/CS firm (or a company not yet incorporated) has no CIN: drop the empty CIN mentions instead of
+  // leaving a blank line the reader can't fill.
+  if (missing.includes("company.cin")) {
+    filled = filled
+      .replace(new RegExp(`\\s*\\((?:CIN|LLPIN)[: ]+${BLANK}\\)`, "g"), "")
+      .replace(new RegExp(`,?\\s*(?:with |having )?(?:CIN|LLPIN)[: ]+${BLANK}`, "g"), "")
+      .replace(new RegExp(`^(?:CIN|LLPIN): ${BLANK}\\n`, "gm"), "");
+    if (!new RegExp(`(?:CIN|LLPIN)[: ]+${BLANK}`).test(filled)) stillMissing = missing.filter((m) => m !== "company.cin");
+  }
   return {
     templateId: tpl.id,
     title: spec.title ?? tpl.title,
     why: spec.why,
     group: spec.group,
     docCategory: tpl.docCategory,
-    text: fillBlanks(text, missing),
-    toFill: [...new Set(missing.map((m) => labels.get(m) ?? labels.get(m.split("_")[0]!) ?? humanise(m)))],
+    text: filled,
+    toFill: [...new Set(stillMissing.map((m) => labels.get(m) ?? labels.get(m.split("_")[0]!) ?? humanise(m)))],
   };
 }
 

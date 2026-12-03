@@ -385,7 +385,7 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
                 title: `Engagement letter: ${c.name}`,
                 why: "Ready to send to the client for signature.",
                 group: "Firm",
-                values: () => ({ cpName: c.name, cpType: "company", cpId: c.cin }),
+                values: (): Record<string, string> => ({ cpName: c.name, cpType: "Company", ...(c.cin ? { cpId: c.cin } : {}) }),
               },
               engagement,
               ctx,
@@ -481,7 +481,7 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
       <header className="space-y-3">
         <p className="eyebrow text-xs font-medium uppercase tracking-wider text-fg-muted">{kind === "practice" ? "Set up your firm" : "Set up your company"}</p>
         <h1 className="page-title text-fg text-balance">
-          {phase === "done" ? `${lh.companyName}'s kit is ready` : kind === "practice" ? "Three steps to your firm's branded kit" : "Three steps to your company's branded kit"}
+          {phase === "done" ? `Your kit for ${lh.companyName} is ready` : kind === "practice" ? "Three steps to your firm's branded kit" : "Three steps to your company's branded kit"}
         </h1>
         <p className="text-sm text-fg-secondary max-w-[64ch]">
           {phase === "done"
@@ -742,6 +742,7 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
           calendar={calendar}
           startupSlug={startupSlug}
           clients={addedClients}
+          notAdded={Object.values(clientState).filter((c) => c.status === "error")}
           sealRef={sealRef}
           busy={zipBusy}
           onZip={downloadZip}
@@ -881,6 +882,7 @@ function KitReady(props: {
   calendar: CalendarItem[];
   startupSlug: string | null;
   clients: Array<{ name: string; slug: string; opsCompanyId: string }>;
+  notAdded: ClientRow[];
   sealRef: React.RefObject<HTMLDivElement | null>;
   busy: string | null;
   onZip: () => void;
@@ -889,7 +891,8 @@ function KitReady(props: {
   onPreview: (d: KitDocument) => void;
   signatureBlock: string;
 }) {
-  const { kind, lh, docs, members, calendar, startupSlug, clients, sealRef, busy } = props;
+  const { kind, lh, docs, members, calendar, startupSlug, clients, notAdded, sealRef, busy } = props;
+  const planLimited = notAdded.some((c) => /plan|upgrade|billing|trial/i.test(c.note));
   const q = `?company=${encodeURIComponent(lh.id)}`;
   const groups = [...new Set(docs.map((d) => d.group))];
   const seal = sealPropsFromDesign(lh.design, lh);
@@ -899,7 +902,7 @@ function KitReady(props: {
       <div className="surface-card flex flex-col gap-3 rounded-2xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           <p className="text-sm font-medium text-fg">
-            {docs.length} documents, your letterhead, seal and calendar{clients.length ? `, and ${clients.length} clients` : ""}.
+            {docs.length} documents, your letterhead, seal and calendar{clients.length ? `, and ${clients.length} ${clients.length === 1 ? "client" : "clients"}` : ""}.
           </p>
           <p className="text-xs text-fg-muted">
             {toFillCount ? `${toFillCount} documents have a few blanks for things only you know, like a new hire's name. ` : ""}Saved to your vault as drafts.
@@ -914,6 +917,35 @@ function KitReady(props: {
           </button>
         </div>
       </div>
+
+      {notAdded.length > 0 && (
+        <div className="rounded-2xl border border-due/40 bg-due-soft p-4 space-y-2" role="status">
+          <p className="flex items-start gap-2 text-sm font-medium text-fg">
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-due" />
+            <span className="min-w-0">
+              {notAdded.length} {notAdded.length === 1 ? "client wasn't" : "clients weren't"} added
+              {planLimited ? " because your plan has reached its client limit." : "."}
+            </span>
+          </p>
+          <ul className="space-y-0.5 pl-6 text-xs text-fg-secondary">
+            {notAdded.slice(0, 6).map((c) => (
+              <li key={c.name} className="break-words">
+                {c.name}: {c.note}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2 pl-6">
+            {planLimited && (
+              <Link href="/billing" className="btn btn-primary btn-sm">
+                See plans
+              </Link>
+            )}
+            <Link href="/import" className="btn btn-secondary btn-sm">
+              Add them later
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="surface-card rounded-2xl border border-line p-4 space-y-3 lg:col-span-2 min-w-0">

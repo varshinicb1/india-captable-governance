@@ -100,6 +100,18 @@ describe("company kit", () => {
     expect(offer.toFill.length).toBeGreaterThan(0);
   });
 
+  it("writes a CA/CS firm's engagement letters without empty CIN blanks", () => {
+    const firm = { ...lh, companyName: "Sharma & Associates", cin: "" };
+    const fctx = buildTemplateContext(firm, org);
+    const pin: KitInput = { kind: "practice", founders: [] };
+    for (const spec of kitFor(pin)) {
+      const d = renderKitDocument(spec, load(spec.templateId), fctx, pin);
+      expect(d.text, spec.templateId).not.toMatch(/CIN[: ]+_{4}/);
+      expect(d.toFill).not.toContain("Cin");
+      expect(leftoverTokens(d.text)).toEqual([]);
+    }
+  });
+
   it("drops the founders' agreement for a single founder", () => {
     const solo = kitFor({ kind: "founder", founders: [input.founders[0]!] });
     expect(solo.some((d) => d.templateId === "founders-agreement")).toBe(false);

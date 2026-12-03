@@ -169,7 +169,7 @@ async function provisionOpsCompany(firmId: string): Promise<string> {
   const db = await getDb();
   const firm = rowsOf(await db.execute(sql`SELECT "name" FROM "firms" WHERE "id" = ${firmId}::uuid LIMIT 1`))[0];
   const name = String(firm?.name ?? "My company");
-  const company = await createCompany({ companyName: name, domain: "example.in", jurisdiction: "IN" });
+  const company = await createCompany({ companyName: name, domain: "", jurisdiction: "IN" });
   await db.execute(sql`
     UPDATE "company_letterheads" SET "firm_id" = ${firmId}::uuid, "domain" = '', "cin" = '', "gstin" = '',
       "registered_address" = '', "email" = '', "phone" = '', "website" = '', "signatory_name" = '', "footer_note" = ''

@@ -430,7 +430,7 @@ export async function createCompany(input: {
 }): Promise<CompanyLetterhead> {
   await ensureOpsTables();
   const db = await getDb();
-  const slugBase = input.domain
+  const slugBase = (input.domain || input.companyName.replace(/\b(private|pvt|limited|ltd|llp)\b\.?/gi, ""))
     .replace(/^https?:\/\//i, "")
     .replace(/\.[a-z]+$/i, "")
     .replace(/[^a-z0-9]+/gi, "-")
