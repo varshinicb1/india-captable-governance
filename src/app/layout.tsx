@@ -110,7 +110,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
             {children}
           </TopNav>
-          <GuidedTour appName={SITE.name} />
+          <GuidedTour appName={SITE.name} authenticated={initialAuthenticated} />
           <PwaClient authenticated={initialAuthenticated} />
         </ThemeProvider>
       </body>

@@ -6,11 +6,14 @@ import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Building2, Briefcase, Check, Loader2, Sparkles, X } from "lucide-react";
 import { OrbitMascot } from "./OrbitMascot";
 import { resolveSteps, type TourKind, type TourStep } from "@/lib/onboarding/tours";
+import { canAutoStartTour } from "@/lib/brand/public-routes";
 
 export type { TourStep } from "@/lib/onboarding/tours";
 
 interface GuidedTourProps {
   appName: string;
+  /** Signed in at page load. The tour only starts on its own for signed-in users. */
+  authenticated?: boolean;
 }
 
 interface SampleInfo {
@@ -33,10 +36,6 @@ const SEEN_KEY = "onboarding:tour-seen:v4";
 const PROGRESS_KEY = "onboarding:tour-progress:v4";
 const PAD = 6;
 const CARD_W = 400;
-
-/** Pages that never show the tour (public site, sign-in, shared data rooms). */
-const isAppPage = (p: string) =>
-  p !== "/" && !p.startsWith("/auth") && !p.startsWith("/onboarding") && !p.startsWith("/share") && !["/pricing", "/terms", "/privacy-policy", "/refund-policy", "/shipping-policy", "/cookie-policy", "/contact"].includes(p);
 
 function readStore(key: string): string | null {
   try {
@@ -76,7 +75,7 @@ const kindFromOrg = (orgKind: string): TourKind => (orgKind === "company" ? "fou
  *
  * Skippable at every step, resumable, and replayable from the ? button (event "orbit:open-tour").
  */
-export function GuidedTour({ appName }: GuidedTourProps) {
+export function GuidedTour({ appName, authenticated = false }: GuidedTourProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [phase, setPhase] = React.useState<Phase>("closed");
@@ -133,7 +132,7 @@ export function GuidedTour({ appName }: GuidedTourProps) {
     const onOpen = () => void openChooser();
     window.addEventListener("orbit:open-tour", onOpen);
     let timer: number | undefined;
-    if (phase === "closed" && isAppPage(pathname) && !readStore(SEEN_KEY)) {
+    if (phase === "closed" && canAutoStartTour(pathname, authenticated) && !readStore(SEEN_KEY)) {
       timer = window.setTimeout(() => void openChooser(), 700);
     }
     return () => {
@@ -142,7 +141,7 @@ export function GuidedTour({ appName }: GuidedTourProps) {
     };
     // Only re-check when the page changes; `phase` is read for the guard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, openChooser]);
+  }, [pathname, openChooser, authenticated]);
 
   const close = React.useCallback(
     (markSeen = true) => {

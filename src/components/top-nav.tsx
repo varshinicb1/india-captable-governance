@@ -42,6 +42,7 @@ import { NotificationBell } from "./notifications/notification-bell";
 import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
 import { notifyAuthChanged } from "./auth-security-console";
+import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
 
 export interface NavStartupItem {
   slug: string;
@@ -56,16 +57,6 @@ interface NavUser {
   avatarUrl?: string | null;
 }
 
-const PUBLIC_INFO_ROUTES = new Set([
-  "/pricing",
-  "/terms",
-  "/privacy-policy",
-  "/refund-policy",
-  "/shipping-policy",
-  "/cookie-policy",
-  "/contact",
-  "/switch-from-pulley",
-]);
 
 export function TopNav({
   startups,
