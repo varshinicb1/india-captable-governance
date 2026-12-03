@@ -80,7 +80,7 @@ TOTAL MONTHLY GROSS PAYROLL:      ₹${totalGross.toLocaleString("en-IN")}
 TOTAL STATUTORY (EPF + PT + TDS): ₹${totalDeductions.toLocaleString("en-IN")}
 TOTAL NET BANK DISBURSAL:         ₹${totalNet.toLocaleString("en-IN")}
 
-Posted automatically to SutraLedger Finance & Profit Ledger (${tx.id}).`;
+Posted automatically to Stakethread Finance & Profit Ledger (${tx.id}).`;
 
     const vaultDoc = await createOpsDocument({
       companyId: letterhead.id,

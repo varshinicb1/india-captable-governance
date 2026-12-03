@@ -36,7 +36,7 @@ async function register(email: string, accountType: "company" | "practice", orga
     }),
   );
   expect(res.status).toBe(201);
-  return requester(readCookie(res, "sutraledger_session")!);
+  return requester(readCookie(res, "stakethread_session")!);
 }
 
 type SampleBody = { kind: string; samples: { slug: string; name: string; opsCompanyId: string }[]; remaining: number };

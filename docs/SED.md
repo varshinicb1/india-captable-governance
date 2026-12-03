@@ -1,7 +1,7 @@
-# Security Engineering Design (SED) — SutraLedger
+# Security Engineering Design (SED) — Stakethread
 
 ## 1. Threat Model & Trust Boundaries
-SutraLedger handles sensitive corporate governance data (equity registers, confidential CA/CS draft review remarks, and simulated diligence rooms). Its security architecture assumes untrusted client networks, potential credential-stuffing bots, cross-origin browser requests, and database-level read exposure.
+Stakethread handles sensitive corporate governance data (equity registers, confidential CA/CS draft review remarks, and simulated diligence rooms). Its security architecture assumes untrusted client networks, potential credential-stuffing bots, cross-origin browser requests, and database-level read exposure.
 
 ## 2. Cryptographic Controls at Rest (`src/lib/security/crypto.ts`)
 - **Algorithm**: Envelope **AES-256-GCM** with 96-bit cryptographically random IVs (`crypto.randomBytes(12)`) and 128-bit authentication tags.

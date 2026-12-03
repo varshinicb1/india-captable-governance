@@ -13,7 +13,7 @@ interface ThemeContextValue {
   toggle: (origin?: { clientX: number; clientY: number } | unknown) => void;
 }
 
-const STORAGE_KEY = "sutraledger-theme";
+const STORAGE_KEY = "stakethread-theme";
 const listeners = new Set<() => void>();
 
 function emitChange() {

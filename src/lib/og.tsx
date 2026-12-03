@@ -32,7 +32,7 @@ export async function renderSocialCard(size: { width: number; height: number }) 
               <circle cx="46.8" cy="18.5" r="4" fill="#f5b43c" />
             </svg>
             <div style={{ display: "flex", fontFamily: "Newsreader", fontSize: 42, color: "#1d1b17", letterSpacing: -1 }}>
-              Sutra<span style={{ fontStyle: "italic" }}>Ledger</span>
+              Stake<span style={{ fontStyle: "italic" }}>thread</span>
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>

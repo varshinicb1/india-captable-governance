@@ -256,7 +256,7 @@ export async function getComplianceSnapshot(scope?: DataScope) {
     return {
       generatedAt: now.toISOString(),
       disclaimer:
-        "This is a summary of technical readiness and draft status. It is not legal, secretarial, tax or regulatory advice. SutraLedger does not file MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA (FC-GPR) forms for you; a qualified CS, CA or lawyer must review every filing.",
+        "This is a summary of technical readiness and draft status. It is not legal, secretarial, tax or regulatory advice. Stakethread does not file MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA (FC-GPR) forms for you; a qualified CS, CA or lawyer must review every filing.",
       encryption: {
         ...encryption,
         encryptedReviewNotes,

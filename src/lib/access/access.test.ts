@@ -48,7 +48,7 @@ async function register(email: string, name: string, extra: Record<string, unkno
       body: JSON.stringify({ email, name, password: "Str0ngPassphrase!", acceptTerms: true, ...extra }),
     }),
   );
-  return { res, cookie: readCookie(res, "sutraledger_session") };
+  return { res, cookie: readCookie(res, "stakethread_session") };
 }
 
 /** Captures the link printed by the dev mailer, which is how tests receive "emails". */

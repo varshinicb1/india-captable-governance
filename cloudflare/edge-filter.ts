@@ -14,3 +14,11 @@ const ALLOWED_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"
 export function isAllowedMethod(method: string): boolean {
   return ALLOWED_METHODS.has(method.toUpperCase());
 }
+
+/** Addresses the app used before (workers.dev, and sutraledger.mldynamic.com before the Stakethread rename). */
+const LEGACY_HOSTS = new Set(["sutraledger.mldynamic.com"]);
+
+export function isLegacyHost(hostname: string, canonical: string): boolean {
+  if (!canonical || hostname === canonical) return false;
+  return hostname.endsWith(".workers.dev") || LEGACY_HOSTS.has(hostname);
+}

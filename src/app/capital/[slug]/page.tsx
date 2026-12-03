@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ACCOUNTING_APP } from "@/lib/site";
 import { redirect } from "next/navigation";
 import { requirePageStartupAccess } from "@/lib/access/server";
 import { getInstruments, getLedgerData } from "@/lib/queries";
@@ -58,8 +59,8 @@ export default async function CapitalPage({ params }: { params: Promise<{ slug: 
       holders={holders}
       series={series}
       canWrite={ctx.permissions.has("captable:write")}
-      accountingUrl={process.env.NEXT_PUBLIC_ACCOUNTING_APP_URL ?? ""}
-      accountingName={process.env.NEXT_PUBLIC_ACCOUNTING_APP_NAME ?? ""}
+      accountingUrl={ACCOUNTING_APP.url}
+      accountingName={ACCOUNTING_APP.name}
     />
   );
 }

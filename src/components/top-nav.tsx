@@ -99,10 +99,10 @@ export function TopNav({
         .catch(() => {});
     };
     loadUser();
-    window.addEventListener("sutraledger-auth-changed", loadUser);
+    window.addEventListener("stakethread-auth-changed", loadUser);
     return () => {
       active = false;
-      window.removeEventListener("sutraledger-auth-changed", loadUser);
+      window.removeEventListener("stakethread-auth-changed", loadUser);
     };
   }, [pathname]);
 
@@ -144,7 +144,7 @@ export function TopNav({
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
-    activeSection?.label ?? (pathname === "/account" ? "Account & security" : pathname === "/settings/team" ? "Team & roles" : pathname === "/pricing" || pathname.startsWith("/billing") ? "Plan & billing" : "SutraLedger");
+    activeSection?.label ?? (pathname === "/account" ? "Account & security" : pathname === "/settings/team" ? "Team & roles" : pathname === "/pricing" || pathname.startsWith("/billing") ? "Plan & billing" : "Stakethread");
 
   const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
     { label: "Record money in", hint: "Against a share issue", href: `/capital/${activeSlug}`, icon: Landmark, tone: "bg-pos-soft text-pos" },
@@ -168,11 +168,11 @@ export function TopNav({
         aria-label="Primary"
         className="no-print glass hidden lg:flex fixed top-3 bottom-3 left-3 z-30 w-[232px] flex-col rounded-[26px] p-3"
       >
-        <Link href="/dashboard" aria-label="SutraLedger home" className="flex items-center gap-2.5 px-2 pt-1 pb-5">
+        <Link href="/dashboard" aria-label="Stakethread home" className="flex items-center gap-2.5 px-2 pt-1 pb-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo.svg" alt="" className="h-9 w-9" />
           <span className="text-[16px] font-semibold tracking-[-0.03em] text-fg">
-            Sutra<span className="font-normal text-fg-secondary">Ledger</span>
+            Stake<span className="font-normal text-fg-secondary">thread</span>
           </span>
         </Link>
         <nav className="flex flex-col gap-0.5">
@@ -272,7 +272,7 @@ export function TopNav({
       <div className="flex min-h-screen flex-col lg:pl-[256px]">
         <header className="no-print glass-topbar sticky top-0 z-20">
           <div className="h-16 px-4 sm:px-8 flex items-center gap-3">
-            <Link href="/dashboard" aria-label="SutraLedger home" className="lg:hidden shrink-0">
+            <Link href="/dashboard" aria-label="Stakethread home" className="lg:hidden shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/logo.svg" alt="" className="h-9 w-9 rounded-xl" />
             </Link>

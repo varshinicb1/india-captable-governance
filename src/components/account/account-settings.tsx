@@ -193,12 +193,12 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
   const downloadCodes = () => {
     if (!recoveryCodes) return;
     const blob = new Blob(
-      [`SutraLedger recovery codes for ${user.email}\nEach code works once. Keep them somewhere safe.\n\n${recoveryCodes.join("\n")}\n`],
+      [`Stakethread recovery codes for ${user.email}\nEach code works once. Keep them somewhere safe.\n\n${recoveryCodes.join("\n")}\n`],
       { type: "text/plain" },
     );
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "sutraledger-recovery-codes.txt";
+    a.download = "stakethread-recovery-codes.txt";
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -257,7 +257,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
       {welcome && (
         <Card className="p-5 border-line">
           <p className="text-[13px] text-fg">
-            Welcome to SutraLedger. Two quick steps keep your company records safe: confirm your email, and turn on two-step verification below.
+            Welcome to Stakethread. Two quick steps keep your company records safe: confirm your email, and turn on two-step verification below.
           </p>
         </Card>
       )}
@@ -354,7 +354,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           <form onSubmit={confirmEnroll} className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-5 items-start">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={enroll.qr} alt="QR code to add SutraLedger to your authenticator app" className="h-44 w-44 rounded-lg border border-line bg-white p-1" />
+              <img src={enroll.qr} alt="QR code to add Stakethread to your authenticator app" className="h-44 w-44 rounded-lg border border-line bg-white p-1" />
               <div className="space-y-2 text-[13px] text-fg-secondary min-w-0">
                 <p>1. Scan this QR code with your authenticator app.</p>
                 <p>

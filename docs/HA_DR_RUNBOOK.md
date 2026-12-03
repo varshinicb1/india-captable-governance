@@ -1,4 +1,4 @@
-# High Availability & Disaster Recovery Runbook — SutraLedger
+# High Availability & Disaster Recovery Runbook — Stakethread
 
 ## 1. Architecture & Redundancy Targets
 - **Compute Tier**: Stateless Next.js 16 standalone Node.js pods (`deploy/k8s/deployment.yaml`), minimum 3 replicas spread across availability zones (`topologySpreadConstraints` + `podAntiAffinity`), HPA scaling up to 15 replicas, `PodDisruptionBudget` maintaining `minAvailable: 2`.
@@ -17,7 +17,7 @@
 ## 3. Incident Response Procedures
 
 ### A. Read-Replica Degradation
-1. Confirm `sutraledger_circuit_breaker_state{name="db-read-replica"} == 2` (OPEN) in `/api/metrics` or `/api/health/ready`.
+1. Confirm `stakethread_circuit_breaker_state{name="db-read-replica"} == 2` (OPEN) in `/api/metrics` or `/api/health/ready`.
 2. Application automatically serves reads from primary DB; verify primary CPU & PgBouncer pool saturation.
 3. Restore replica replication lag; circuit breaker automatically transitions `OPEN -> HALF_OPEN -> CLOSED` after cooldown once probe succeeds.
 

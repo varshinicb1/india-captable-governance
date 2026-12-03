@@ -2,8 +2,8 @@ import { ArrowUpRight, BookOpen } from "lucide-react";
 
 /**
  * A quiet pointer to the sister accounting product. Bookkeeping, GST invoices and payroll are
- * deliberately not part of this app. The link comes from NEXT_PUBLIC_ACCOUNTING_APP_URL; until it is
- * set we offer a "tell me when" contact link instead of a dead button.
+ * deliberately not part of this app. The link is ACCOUNTING_APP in lib/site (MyCA); if it is ever
+ * blank we offer a "tell me when" contact link instead of a dead button.
  */
 export function AccountingUpsell({ url, name, className }: { url: string; name: string; className?: string }) {
   const appName = name.trim() || "our accounting app";
@@ -21,7 +21,7 @@ export function AccountingUpsell({ url, name, className }: { url: string; name: 
         </p>
       </div>
       {live ? (
-        <a href={url} target="_blank" rel="noopener" className="btn btn-secondary btn-sm shrink-0">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm shrink-0">
           Try {name.trim() || "it"}
           <ArrowUpRight className="h-3.5 w-3.5" />
         </a>

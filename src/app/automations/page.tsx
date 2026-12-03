@@ -13,7 +13,7 @@ import { AutomationsHub } from "@/components/ops/automations-hub";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Automations · SutraLedger",
+  title: "Automations · Stakethread",
   description:
     "Run new-hire onboarding, US–India transfer pricing, month-end close and diligence fixes in a few clicks.",
 };

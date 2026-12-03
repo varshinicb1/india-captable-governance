@@ -271,8 +271,8 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     const prom = await metricsGet(new Request("http://localhost/api/metrics"));
     expect(prom.status).toBe(200);
     const promText = await prom.text();
-    expect(promText).toContain("sutraledger_uptime_seconds");
-    expect(promText).toContain("sutraledger_audit_chain_length");
+    expect(promText).toContain("stakethread_uptime_seconds");
+    expect(promText).toContain("stakethread_audit_chain_length");
 
     expect((await complianceStatusGet(new Request("http://localhost/api/compliance/status"))).status).toBe(401);
     const compStatus = await complianceStatusGet(authed("http://localhost/api/compliance/status"));

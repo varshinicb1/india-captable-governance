@@ -8,7 +8,7 @@ import { BoardroomHub } from "@/components/ops/boardroom-hub";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Boardroom, Resolutions & Minute Book — SutraLedger OS",
+  title: "Boardroom, Resolutions & Minute Book — Stakethread",
   description:
     "Manage India Companies Act Board Meetings and US Delaware DGCL §141(f) Written Consents with signed minutes and audit logging.",
 };

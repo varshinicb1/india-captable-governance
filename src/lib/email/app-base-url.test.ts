@@ -14,7 +14,7 @@ describe("appBaseUrl", () => {
 
   it("falls back to the canonical site URL, never the request's Host", () => {
     vi.stubEnv("APP_BASE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://sutraledger.mldynamic.com");
-    expect(appBaseUrl(forged)).toBe("https://sutraledger.mldynamic.com");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://stakethread.mldynamic.com");
+    expect(appBaseUrl(forged)).toBe("https://stakethread.mldynamic.com");
   });
 });

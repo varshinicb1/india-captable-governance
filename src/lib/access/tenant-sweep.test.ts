@@ -92,7 +92,7 @@ describe("Cross-tenant route sweep", () => {
       }),
     );
     expect(reg.status).toBe(201);
-    const outsider = requester(readCookie(reg, "sutraledger_session")!);
+    const outsider = requester(readCookie(reg, "stakethread_session")!);
 
     const failures: string[] = [];
     const check = async (label: string, run: () => Promise<Response>) => {

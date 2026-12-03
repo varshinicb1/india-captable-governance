@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedMethod, isScannerPath } from "./edge-filter";
+import { isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
 
 describe("edge filter", () => {
   it("blocks common scanner paths", () => {
@@ -48,5 +48,18 @@ describe("edge filter", () => {
     expect(isAllowedMethod("post")).toBe(true);
     expect(isAllowedMethod("TRACE")).toBe(false);
     expect(isAllowedMethod("CONNECT")).toBe(false);
+  });
+});
+
+describe("isLegacyHost", () => {
+  const canonical = "stakethread.mldynamic.com";
+  it("redirects the pre-rename domain and workers.dev", () => {
+    expect(isLegacyHost("sutraledger.mldynamic.com", canonical)).toBe(true);
+    expect(isLegacyHost("india-captable-governance.cbvarshini1.workers.dev", canonical)).toBe(true);
+  });
+  it("leaves the canonical host and unknown hosts alone", () => {
+    expect(isLegacyHost(canonical, canonical)).toBe(false);
+    expect(isLegacyHost("localhost", canonical)).toBe(false);
+    expect(isLegacyHost("sutraledger.mldynamic.com", "")).toBe(false);
   });
 });

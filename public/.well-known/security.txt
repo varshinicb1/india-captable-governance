@@ -1,7 +1,7 @@
-# Security contact for SutraLedger, operated by M L Dynamic Solutions Private Limited, Hyderabad
+# Security contact for Stakethread, operated by M L Dynamic Solutions Private Limited, Hyderabad
 Contact: mailto:legal@mldynamic.com
 Contact: tel:+919393977222
 Expires: 2027-12-31T23:59:59Z
 Preferred-Languages: en, hi, te
-Policy: https://sutraledger.mldynamic.com/contact
-Canonical: https://sutraledger.mldynamic.com/.well-known/security.txt
+Policy: https://stakethread.mldynamic.com/contact
+Canonical: https://stakethread.mldynamic.com/.well-known/security.txt

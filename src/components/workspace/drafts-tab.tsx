@@ -169,7 +169,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
   return (
     <div className="space-y-6">
       <NoticeBanner tone="amber" title="Drafts need review by a qualified CA, CS or lawyer" className="no-print">
-        Everything here is an unsigned draft, not legal or tax advice. SutraLedger does not hold meetings, allot securities, or file MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA forms for you.
+        Everything here is an unsigned draft, not legal or tax advice. Stakethread does not hold meetings, allot securities, or file MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA forms for you.
       </NoticeBanner>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

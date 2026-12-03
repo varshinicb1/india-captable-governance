@@ -6,7 +6,7 @@ import { CapTableImport } from "@/components/import/cap-table-import";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Import a cap table — SutraLedger",
+  title: "Import a cap table — Stakethread",
   description: "Bring a client's cap table in from Excel, CSV or a Carta, Pulley or Qapita export in minutes.",
 };
 

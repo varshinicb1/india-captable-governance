@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     return new NextResponse(JSON.stringify(body, null, 2), {
       headers: {
         "content-type": "application/json",
-        "content-disposition": `attachment; filename="sutraledger-my-data.json"`,
+        "content-disposition": `attachment; filename="stakethread-my-data.json"`,
         "cache-control": "no-store",
       },
     });

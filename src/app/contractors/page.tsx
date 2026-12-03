@@ -8,7 +8,7 @@ import { ContractorsHub } from "@/components/ops/contractors-hub";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Contractors, Vendors & IP Compliance — SutraLedger OS",
+  title: "Contractors, Vendors & IP Compliance — Stakethread",
   description:
     "Manage India 194J/194C & US W-9/1099-NEC contractors, PIIA work-for-hire IP status, and 1-click payouts into Finance.",
 };

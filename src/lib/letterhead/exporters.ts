@@ -114,7 +114,7 @@ export async function exportPdf(node: HTMLElement, paper: "A4" | "Letter", filen
     if (i > 0) pdf.addPage();
     pdf.addImage(slice.toDataURL("image/jpeg", 0.93), "JPEG", 0, 0, pageW, slice.height / pxPerMm, undefined, "FAST");
   }
-  pdf.setProperties({ title: filename.replace(/\.pdf$/, ""), creator: "SutraLedger" });
+  pdf.setProperties({ title: filename.replace(/\.pdf$/, ""), creator: "Stakethread" });
   pdf.save(filename);
 }
 
@@ -365,7 +365,7 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
   }
 
   const doc = new d.Document({
-    creator: "SutraLedger",
+    creator: "Stakethread",
     title: opts.title || `${lh.companyName} letterhead`,
     styles: { default: { document: { run: { font: fonts.body, size: 21 } } } },
     sections: [

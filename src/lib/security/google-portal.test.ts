@@ -94,7 +94,7 @@ describe("Google OAuth 2.0 PKCE & signed state verification", () => {
       const location = liveRes.headers.get("location") ?? "";
       expect(location).toContain("https://accounts.google.com/o/oauth2/v2/auth");
       expect(location).toContain("code_challenge_method=S256");
-      expect(liveRes.headers.get("set-cookie")).toContain("sutraledger_google_oauth=");
+      expect(liveRes.headers.get("set-cookie")).toContain("stakethread_google_oauth=");
     } finally {
       delete process.env.GOOGLE_CLIENT_ID;
       delete process.env.GOOGLE_CLIENT_SECRET;
@@ -116,8 +116,8 @@ describe("End-to-end demo sign-in, /api/auth/me, profile, backup password and lo
     const demoJson = (await demoRes.json()) as { authenticated: boolean; user: { email: string; authProvider: string } };
     expect(demoJson.authenticated).toBe(true);
     expect(demoJson.user.authProvider).toBe("google-sandbox");
-    const cookie = readCookie(demoRes, "sutraledger_session") ?? "";
-    expect(cookie).toContain("sutraledger_session=");
+    const cookie = readCookie(demoRes, "stakethread_session") ?? "";
+    expect(cookie).toContain("stakethread_session=");
 
     // 2. /api/auth/me shows the organisation role and its permissions.
     const meRes = await authMeGet(new Request("http://localhost:3012/api/auth/me", { headers: { cookie } }));

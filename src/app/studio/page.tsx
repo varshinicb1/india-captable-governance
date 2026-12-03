@@ -8,7 +8,7 @@ import { DocumentStudio } from "@/components/ops/document-studio";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "HR, CS & Legal Document Studio (India & US) — SutraLedger OS",
+  title: "HR, CS & Legal Document Studio (India & US) — Stakethread",
   description:
     "22+ India & US compliance templates (Offer Letters, Paystubs, PAS-3, DGCL §141(f), IRS 83(b), POSH Act, Intercompany IP, NDAs, MoUs) on watermarked official corporate letterhead.",
 };

@@ -12,7 +12,7 @@ export default function GlobalError({
   return (
     <ServiceRecovery
       mode="error"
-      productName="SutraLedger"
+      productName="Stakethread"
       digest={error.digest}
       onRetry={reset}
     />

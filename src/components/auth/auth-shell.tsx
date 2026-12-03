@@ -24,7 +24,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
         <div className="flex flex-col items-center text-center mb-6">
           <Link href="/" className="h-10 w-10 rounded-xl overflow-hidden shadow-xs mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo.svg" alt="SutraLedger" className="h-10 w-10 object-cover" />
+            <img src="/brand/logo.svg" alt="Stakethread" className="h-10 w-10 object-cover" />
           </Link>
           <h1 className="page-title text-fg">{title}</h1>
           {subtitle && <p className="text-[13px] text-fg-muted mt-1.5 max-w-[340px]">{subtitle}</p>}

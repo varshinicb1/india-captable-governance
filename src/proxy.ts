@@ -104,7 +104,7 @@ export function proxy(req: NextRequest) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
   if (isProtected) {
-    const sessionCookie = req.cookies.get("sutraledger_session")?.value;
+    const sessionCookie = req.cookies.get("stakethread_session")?.value;
     if (!sessionCookie) {
       const loginUrl = req.nextUrl.clone();
       loginUrl.pathname = "/auth";
@@ -126,7 +126,7 @@ export function proxy(req: NextRequest) {
       );
     }
 
-    if (!isPublicApi(pathname) && !req.cookies.get("sutraledger_session")?.value && !hasMetricsToken(req, pathname)) {
+    if (!isPublicApi(pathname) && !req.cookies.get("stakethread_session")?.value && !hasMetricsToken(req, pathname)) {
       metrics.incSecurityBlock("unauthenticated_api");
       metrics.incHttp(pathname, 401);
       return attachCommon(

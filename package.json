@@ -16,7 +16,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "rm -rf .data && tsx scripts/seed.ts",
     "billing:comp": "tsx scripts/billing-comp.ts",
-    "cf:build": "CF_WORKERS_BUILD=1 NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://sutraledger.mldynamic.com} opennextjs-cloudflare build",
+    "cf:build": "CF_WORKERS_BUILD=1 NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://stakethread.mldynamic.com} opennextjs-cloudflare build",
     "cf:migrate": "DB_DRIVER=neon-http NODE_USE_ENV_PROXY=1 tsx scripts/cf-migrate.ts",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy"

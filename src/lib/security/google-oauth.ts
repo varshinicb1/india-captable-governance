@@ -8,7 +8,7 @@ import { DEMO_GOOGLE_PROFILES, type DemoGoogleProfile } from "./google-profiles"
 
 export { DEMO_GOOGLE_PROFILES, type DemoGoogleProfile };
 
-export const GOOGLE_OAUTH_COOKIE = "sutraledger_google_oauth";
+export const GOOGLE_OAUTH_COOKIE = "stakethread_google_oauth";
 const OAUTH_STATE_TTL_SEC = 600; // 10 minutes
 
 function getOAuthSigningSecret(): Buffer {
