@@ -18,7 +18,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "How much does it cost?",
-    a: "Free for one company. CA and CS firms use Practice Pro for up to 25 client companies, billed in INR with a GST invoice, or in USD by card. See the pricing page for current plans.",
+    a: "Free for one company. Funded startups pay yearly, and CA and CS firms pay ₹500 a month for each client company, or ₹250 above 50. Prices are in rupees plus GST, with a GST invoice. See the pricing page for details.",
   },
   {
     q: "How is our data protected?",

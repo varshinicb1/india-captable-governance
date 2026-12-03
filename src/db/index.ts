@@ -54,6 +54,19 @@ async function createPrimary(autoSeed: boolean): Promise<Db> {
     const { neon } = await import("@neondatabase/serverless");
     const { drizzle } = await import("drizzle-orm/neon-http");
     const db = drizzle(neon(process.env.DATABASE_URL), { schema }) as unknown as Db;
+    // The HTTP driver can't run interactive transactions. For those, open a short-lived
+    // WebSocket pool (a Worker can't reuse one across requests), run the transaction, close it.
+    const url = process.env.DATABASE_URL;
+    (db as unknown as { transaction: unknown }).transaction = async (fn: (tx: unknown) => Promise<unknown>) => {
+      const { Pool } = await import("@neondatabase/serverless");
+      const { drizzle: drizzleWs } = await import("drizzle-orm/neon-serverless");
+      const pool = new Pool({ connectionString: url });
+      try {
+        return await drizzleWs(pool, { schema }).transaction(fn as never);
+      } finally {
+        await pool.end();
+      }
+    };
     if (!onWorkers) {
       const { migrate } = await import("drizzle-orm/neon-http/migrator");
       await migrate(db as never, { migrationsFolder: resolveMigrationsFolder() });

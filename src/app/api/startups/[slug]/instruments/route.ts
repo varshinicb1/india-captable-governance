@@ -7,6 +7,7 @@ import { instrumentInputSchema } from "@/lib/validation";
 import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
+import { gateNewStakeholder } from "@/lib/billing/gates";
 import { creationEvent, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
@@ -26,6 +27,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     }
 
     const d = parsed.data;
+    const blocked = await gateNewStakeholder(startup, d.holder);
+    if (blocked) return blocked;
     const vestedShares =
       d.kind === "esop_grant" || d.kind === "phantom"
         ? Math.min(d.shares, d.vestedShares)

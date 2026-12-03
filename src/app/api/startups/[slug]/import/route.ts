@@ -9,6 +9,7 @@ import { encryptOptionalField } from "@/lib/security/crypto";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { creationEvent, deleteLedgerFor, ensureLedger, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
+import { gateStakeholderTotal } from "@/lib/billing/gates";
 
 /**
  * Commits a reviewed cap table import. The browser parses and previews the file; this route re-validates every
@@ -31,6 +32,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       );
     }
     const { rows, mode, fileName, format } = parsed.data;
+    const blocked = await gateStakeholderTotal(startup, rows.map((r) => r.holder), mode === "replace");
+    if (blocked) return blocked;
 
     const actor = g.ctx.actor;
     const batchId = crypto.randomUUID();

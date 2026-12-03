@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, validateSessionToken } from "@/lib/security/auth";
 import { Landing } from "@/components/marketing/landing";
 import { FAQ } from "@/components/marketing/faq-data";
-import { SUTRA_PLANS } from "@/lib/billing/plans";
+import { PLANS, PLAN_ORDER } from "@/lib/billing/catalog";
 import { SITE, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,6 @@ export const metadata: Metadata = {
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 function structuredData() {
-  const pro = SUTRA_PLANS.find((p) => p.id === "pro");
   return [
     {
       "@context": "https://schema.org",
@@ -49,14 +48,14 @@ function structuredData() {
       url: SITE_URL,
       description: SITE.description,
       publisher: { "@id": `${SITE_URL}/#organization` },
-      offers: SUTRA_PLANS.map((p) => ({
+      offers: PLAN_ORDER.map((code) => ({
         "@type": "Offer",
-        name: p.name,
-        price: p.monthlyInr,
+        name: PLANS[code].name,
+        price: PLANS[code].basePricePaise / 100,
         priceCurrency: "INR",
         url: `${SITE_URL}/pricing`,
       })),
-      ...(pro ? { featureList: pro.features.join("; ") } : {}),
+      featureList: PLANS.firm.highlights.join("; "),
     },
     {
       "@context": "https://schema.org",
@@ -76,7 +75,6 @@ export default async function HomePage() {
   if (await validateSessionToken(token).catch(() => null)) {
     redirect("/dashboard");
   }
-  const pro = SUTRA_PLANS.find((p) => p.id === "pro");
   return (
     <>
       <script
@@ -84,7 +82,7 @@ export default async function HomePage() {
         // JSON.stringify output escaped for safe embedding in a script tag
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }}
       />
-      <Landing proPriceInr={inr(pro?.annualMonthlyInr ?? 3999)} />
+      <Landing firmPriceInr={inr(PLANS.firm.basePricePaise / 100)} />
     </>
   );
 }

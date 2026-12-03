@@ -7,6 +7,7 @@ import { linkState, ROLE_META } from "@/lib/queries";
 import { createLinkSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
+import { gateNewDataRoomLink } from "@/lib/billing/gates";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -23,6 +24,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         { status: 400 },
       );
     }
+
+    const blocked = await gateNewDataRoomLink(startup);
+    if (blocked) return blocked;
 
     const d = parsed.data;
     // 192 bits of randomness; the token is the only credential a recipient holds.

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gateNewCompany } from "@/lib/billing/gates";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getFirmOverview } from "@/lib/queries";
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
     const db = await getDb();
     const [firm] = await db.select().from(schema.firms).where(eq(schema.firms.id, g.ctx.firmId!)).limit(1);
     if (!firm) return NextResponse.json({ error: "No organisation selected." }, { status: 409 });
+    const blocked = await gateNewCompany(firm.id);
+    if (blocked) return blocked;
 
     const base = slugify(d.name);
     let slug = base;

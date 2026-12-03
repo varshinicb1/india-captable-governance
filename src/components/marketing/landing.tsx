@@ -115,7 +115,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function Landing({ proPriceInr }: { proPriceInr: string }) {
+export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-fg">
       <a
@@ -295,10 +295,10 @@ export function Landing({ proPriceInr }: { proPriceInr: string }) {
               </ul>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link href="/pricing" className="btn bg-[#f3efe7] text-[#1d1b17] hover:bg-white">
-                  Practice Pro from {proPriceInr}/month
+                  Firm plan from {firmPriceInr} per company a month
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
-                <span className="text-[12.5px] text-[#a39c90]">Billed annually, up to 25 client companies</span>
+                <span className="text-[12.5px] text-[#a39c90]">Plus GST. Cheaper above 50 client companies</span>
               </div>
             </article>
           </div>
