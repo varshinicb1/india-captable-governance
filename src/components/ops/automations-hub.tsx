@@ -236,13 +236,13 @@ export function AutomationsHub({
                 value={hireName}
                 onChange={(e) => setHireName(e.target.value)}
                 placeholder="Candidate name"
-                className="col-span-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs"
+                className="field col-span-2"
               />
               <input
                 value={hireRole}
                 onChange={(e) => setHireRole(e.target.value)}
                 placeholder="Role"
-                className="col-span-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs"
+                className="field col-span-2"
               />
               <input
                 type="number"

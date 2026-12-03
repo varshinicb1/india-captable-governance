@@ -1,6 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { isPlanCode, type PlanCode } from "./catalog";
+import { canonicalPlanCode, type PlanCode } from "./catalog";
 
 /**
  * Billing persistence. Tables are created with idempotent DDL on first use (the
@@ -161,7 +161,7 @@ function mapOrg(r: Record<string, unknown>): BillingOrg {
     stateCode: r.state_code ? String(r.state_code) : null,
     address: String(r.address ?? ""),
     trialUsed: Boolean(r.trial_used),
-    compPlan: isPlanCode(r.comp_plan) ? r.comp_plan : null,
+    compPlan: r.comp_plan ? canonicalPlanCode(r.comp_plan) : null,
     compCompanies: r.comp_companies === null || r.comp_companies === undefined ? null : Number(r.comp_companies),
     compUntil: toDate(r.comp_until),
     compReason: r.comp_reason ? String(r.comp_reason) : null,
@@ -269,7 +269,7 @@ function mapSub(r: Record<string, unknown>): SubRow {
   return {
     id: String(r.id),
     orgId: String(r.org_id),
-    planCode: (isPlanCode(r.plan_code) ? r.plan_code : "free") as PlanCode,
+    planCode: canonicalPlanCode(r.plan_code) as PlanCode,
     companies: Number(r.companies ?? 1),
     quantity: Number(r.quantity ?? 1),
     status: String(r.status) as SubStatus,
@@ -432,7 +432,7 @@ function mapDoc(r: Record<string, unknown>): BillingDocument {
     relatedDocumentId: r.related_document_id ? String(r.related_document_id) : null,
     rzpPaymentId: r.rzp_payment_id ? String(r.rzp_payment_id) : null,
     rzpRefundId: r.rzp_refund_id ? String(r.rzp_refund_id) : null,
-    planCode: (isPlanCode(r.plan_code) ? r.plan_code : "free") as PlanCode,
+    planCode: canonicalPlanCode(r.plan_code) as PlanCode,
     companies: Number(r.companies ?? 1),
     description: String(r.description),
     periodStart: toDate(r.period_start),

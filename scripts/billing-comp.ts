@@ -1,7 +1,7 @@
 /**
  * Give an organisation complimentary access, e.g. a design-partner firm.
  *
- *   npx tsx scripts/billing-comp.ts <firm-id> <free|startup|growth|firm> [companies] [months]
+ *   npx tsx scripts/billing-comp.ts <firm-id> <starter|growth|scale|group_*|practice|practice_pro|practice_scale> [companies] [months]
  *   npx tsx scripts/billing-comp.ts <firm-id> none        # remove the comp
  *
  * Runs against DATABASE_URL (or the local PGlite database). There is deliberately

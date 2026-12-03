@@ -5,7 +5,7 @@ LOAN AGREEMENT
 
 This Loan Agreement is made on {{effectiveDate|date}} BETWEEN
 
-**{{lender}}**, {{#if lender_din}}holding DIN {{lender_din}}, {{/if}}residing at {{lender_address|or:[address]}} (the "**Lender**");
+**{{lender}}**, {{#if lender_din}}holding DIN {{lender_din}}, {{/if}}residing at {{lender_address}} (the "**Lender**");
 
 AND
 

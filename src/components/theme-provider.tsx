@@ -9,7 +9,8 @@ type Theme = "light" | "dark";
 
 interface ThemeContextValue {
   theme: Theme;
-  toggle: () => void;
+  /** Pass the click event to have the new theme wipe in as a circle from the pointer. */
+  toggle: (origin?: { clientX: number; clientY: number } | unknown) => void;
 }
 
 const STORAGE_KEY = "sutraledger-theme";
@@ -50,11 +51,29 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  const toggle = () => {
+  const toggle = (origin?: unknown) => {
     const next: Theme = theme === "light" ? "dark" : "light";
-    window.localStorage.setItem(STORAGE_KEY, next);
-    document.documentElement.classList.toggle("dark", next === "dark");
-    emitChange();
+    const apply = () => {
+      window.localStorage.setItem(STORAGE_KEY, next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+      emitChange();
+    };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!doc.startViewTransition || reduced) {
+      apply();
+      return;
+    }
+    // Reveal the new appearance as a circle growing from where the person clicked (or the centre).
+    const o = origin as { clientX?: number; clientY?: number } | undefined;
+    const x = typeof o?.clientX === "number" && o.clientX > 0 ? o.clientX : window.innerWidth / 2;
+    const y = typeof o?.clientY === "number" && o.clientY > 0 ? o.clientY : window.innerHeight / 2;
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const root = document.documentElement.style;
+    root.setProperty("--vt-x", `${x}px`);
+    root.setProperty("--vt-y", `${y}px`);
+    root.setProperty("--vt-r", `${r}px`);
+    doc.startViewTransition(apply);
   };
 
   return (

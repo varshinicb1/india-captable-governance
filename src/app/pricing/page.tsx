@@ -4,10 +4,11 @@ import { PricingView } from "@/components/billing/PricingView";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "SutraLedger is free for one company. Funded startups pay yearly, and CA and CS firms pay ₹500 a month per client company (₹250 above 50), with a GST invoice for every payment.",
+    "3 days free with every feature. Then ₹399 a month for one company, ₹999 for groups and ₹1,499 for CA and CS firms with 5 clients. Prices plus 18% GST, with a GST tax invoice for every payment.",
   alternates: { canonical: "/pricing" },
 };
 
-export default function PricingPage() {
-  return <PricingView />;
+export default async function PricingPage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
+  const f = (await searchParams).for;
+  return <PricingView initialFamily={f === "group" || f === "practice" ? f : "company"} />;
 }

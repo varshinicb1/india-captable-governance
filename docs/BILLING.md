@@ -1,17 +1,30 @@
 # Subscription billing
 
-SutraLedger bills organisations (a CA/CS firm or a startup's own workspace) through
-Razorpay Subscriptions. All prices are in rupees and exclusive of GST.
+Organisations (a CA/CS firm, a group, or a startup's own workspace) are billed monthly through
+Razorpay Subscriptions. All prices are in rupees per month, **before 18% GST**. GST is added at
+checkout and shown on every tax invoice (CGST + SGST inside the seller's state, IGST outside).
 
-| Plan    | Who it's for          | Price                                                   | Billed  |
-| ------- | --------------------- | ------------------------------------------------------- | ------- |
-| Free    | Founders              | ₹0, 1 company, 25 stakeholders                           | never   |
-| Startup | Funded startups       | ₹40,000                                                  | yearly  |
-| Growth  | Series A and later    | ₹1,50,000, up to 3 group companies                       | yearly  |
-| Firm    | CA and CS practices   | ₹500 per client company, ₹250 for each company above 50  | monthly |
+**Free trial:** every new workspace gets 3 days of every feature (up to 10 companies, 10 team
+members), with no card. Workspaces created before launch (4 Dec 2026) count their 3 days from launch.
+When the trial ends without a plan, the workspace is **read-only**: everything stays visible and
+exportable, but any write answers 402 until a plan is chosen. Picking a plan during the trial
+authorises the payment method and charges nothing until the trial ends.
 
-Plans, limits and features live in `src/lib/billing/catalog.ts`. Change prices there;
-the matching Razorpay plans are created automatically the next time someone checks out.
+| Family            | Plan            | Price / month (+GST)             | Includes                                                         |
+| ----------------- | --------------- | -------------------------------- | ---------------------------------------------------------------- |
+| One company       | Starter         | ₹399 (₹471 with GST)             | Cap table, ESOPs, registers, calendar, MCA packs, data room; 100 stakeholders, 3 team |
+|                   | Growth          | ₹999 (₹1,179)                    | + waterfall, FEMA, investor reporting, audit export; 10 team     |
+|                   | Scale           | ₹2,499 (₹2,949)                  | + client/investor portal, bulk actions, priority support; unlimited team |
+| Several companies | Group Starter   | ₹999 (₹1,179)                    | Starter features, up to 3 companies, 5 team                      |
+|                   | Group Growth    | ₹2,499 (₹2,949)                  | Growth features, up to 5 companies, 15 team                      |
+|                   | Group Scale     | ₹4,999 (₹5,899)                  | Scale features, up to 10 companies, unlimited team               |
+| CA / CS firms     | Practice        | ₹1,499 for 5 clients, +₹199 each  | Main features, 5 team                                           |
+|                   | Practice Pro    | ₹4,999 for 25 clients, +₹149 each | Every feature except priority support, 15 team                  |
+|                   | Practice Scale  | ₹9,999 for 75 clients, +₹99 each  | Every feature, unlimited team                                   |
+
+Plans, limits and features live in `src/lib/billing/catalog.ts`. Change prices there; a matching
+Razorpay plan is created automatically for each price point on its first checkout. Old plan codes
+(`startup`, `firm`) are read as `starter` and `practice`.
 
 ## Setting it up
 
@@ -31,13 +44,14 @@ Test cards and UPI IDs: https://razorpay.com/docs/payments/payments/test-card-up
 
 ## How it works
 
-- **Trials.** Every paid plan has a 14-day trial, once per organisation, no card needed. Subscribing
-  during a trial authorises the payment method now and starts billing when the trial ends.
+- **Trials.** Automatic, 3 days from workspace creation (see above). There is no "start trial" step;
+  `POST /api/billing/trial` answers 409 `trial_automatic`. A workspace that has paid once never gets
+  the trial back after cancelling.
 - **Checkout.** `POST /api/billing/checkout` creates a Razorpay subscription; the browser opens
   Razorpay Checkout; `POST /api/billing/confirm` verifies the checkout signature
   (`HMAC(payment_id|subscription_id, key_secret)`) and syncs the subscription.
-- **Firm pricing.** One Razorpay plan of ₹250 + GST per unit. A client company is 2 units up to 50
-  companies and 1 unit above that, so `quantity = 2n` for n ≤ 50, else `n + 50`.
+- **Practice pricing.** Base price covers the included clients; each extra client adds a fixed amount.
+  Each total is its own Razorpay plan (quantity 1), keyed `plan:period:amount-with-GST`.
 - **Plan changes.** Razorpay can't change the plan of card or UPI subscriptions in India, so a change
   creates a new subscription:
   - Upgrades start immediately. Once the new subscription is authorised, the old one is cancelled
@@ -47,8 +61,8 @@ Test cards and UPI IDs: https://razorpay.com/docs/payments/payments/test-card-up
     cancel at the end of the cycle.
 - **Renewals and dunning.** Razorpay charges renewals and retries failed payments, emailing the
   customer. While it retries (`pending`), access continues and the billing page links to
-  Razorpay's page to update the payment method. When retries run out (`halted`), the organisation
-  falls back to Free limits. Data is never deleted.
+  Razorpay's page to update the payment method. When retries run out (`halted`), the workspace
+  becomes read-only until it pays. Data is never deleted.
 - **Cancellation** keeps access until the end of the paid period. Trials end immediately.
 - **Webhooks** are verified with the webhook secret over the raw body, deduplicated by
   `X-Razorpay-Event-Id`, processed in a transaction, and ignored if older than the last event
@@ -58,9 +72,13 @@ Test cards and UPI IDs: https://razorpay.com/docs/payments/payments/test-card-up
   otherwise. The buyer's GSTIN is validated including its check digit, and its state is the place
   of supply. Invoices are printable at `/billing/documents/<id>` and only visible to the
   organisation's members.
-- **Plan limits.** `src/lib/billing/gates.ts` returns a 402 response when an action would exceed
-  the plan (new company, stakeholder, data room link, or a paid feature). Existing data stays
-  visible and editable.
+- **Plan limits.** Three layers, all answering 402 with `upgradeTo`:
+  1. `requirePermission` (`src/lib/access/guard.ts`) blocks every write permission while the
+     workspace is read-only (trial over, cancelled or halted).
+  2. `src/lib/billing/gates.ts` blocks going over a limit: companies, stakeholders, data room links,
+     team seats (org members + open invitations; company-only roles are free).
+  3. `gateFeature` blocks paid features, e.g. FEMA filing packs below Growth / Practice Pro.
+  Existing data always stays visible and exportable.
 - **Who can change billing.** `billing:manage` (owners and billing admins) for checkout,
   cancellation and billing details; `billing:read` to view. See `src/lib/billing/context.ts`.
 
@@ -69,9 +87,9 @@ Test cards and UPI IDs: https://razorpay.com/docs/payments/payments/test-card-up
 Design partners can be given a plan for free from the server:
 
 ```
-npm run billing:comp -- <firm-id> firm 40 6     # Firm plan, 40 companies, 6 months
+npm run billing:comp -- <firm-id> practice_pro 40 6   # Practice Pro, 40 clients, 6 months
 npm run billing:comp -- <firm-id> none          # remove
 ```
 
-The seeded synthetic demo firm gets the Firm plan automatically outside production
+The seeded synthetic demo firm gets Practice Scale automatically outside production
 (`BILLING_DEMO_COMP=on` turns that on in production too).

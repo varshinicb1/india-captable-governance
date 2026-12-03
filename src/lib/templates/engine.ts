@@ -334,7 +334,9 @@ function parseBody(body: string): Node[] {
   return root;
 }
 
-function renderNodes(nodes: Node[], ctx: RenderContext, missing: Set<string>): string {
+type BlankFn = (path: string) => string;
+
+function renderNodes(nodes: Node[], ctx: RenderContext, missing: Set<string>, blank?: BlankFn): string {
   let out = "";
   for (const n of nodes) {
     if (n.kind === "text") out += n.text;
@@ -344,12 +346,12 @@ function renderNodes(nodes: Node[], ctx: RenderContext, missing: Set<string>): s
       for (const f of filters) v = applyFilter(v, f);
       if (!v.trim()) {
         missing.add(path!.trim());
-        v = `[${path!.trim()}]`;
+        v = blank ? blank(path!.trim()) : `[${path!.trim()}]`;
       }
       out += v;
     } else {
       const ok = evalCondition(n.cond, ctx) !== n.negate;
-      out += renderNodes(ok ? n.yes : n.no, ctx, missing);
+      out += renderNodes(ok ? n.yes : n.no, ctx, missing, blank);
     }
   }
   return out;
@@ -361,12 +363,58 @@ export interface RenderResult {
   missing: string[];
 }
 
-export function renderTemplate(body: string, ctx: RenderContext): RenderResult {
+/**
+ * Render a body. Missing values become `[path]`, or, when `labels` is given, a `[[blank:Label]]` marker that the
+ * preview shows as a highlighted gap and exports print as a fill-in line.
+ */
+export function renderTemplate(body: string, ctx: RenderContext, labels?: Record<string, string>): RenderResult {
   const missing = new Set<string>();
-  const raw = renderNodes(parseBody(body), ctx, missing);
+  const blank = labels ? (p: string) => `[[blank:${(labels[p] ?? humanizePath(p)).replace(/[[\]|]/g, "")}]]` : undefined;
+  const raw = renderNodes(parseBody(body), ctx, missing, blank);
   // Collapse the blank lines left behind by conditional blocks.
   const text = raw.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
   return { text, missing: [...missing] };
+}
+
+export const CONTEXT_LABELS: Record<string, string> = {
+  "company.name": "Company name",
+  "company.cin": "Company CIN",
+  "company.llpin": "LLPIN",
+  "company.gstin": "Company GSTIN",
+  "company.pan": "Company PAN",
+  "company.tan": "Company TAN",
+  "company.address": "Registered office address",
+  "company.city": "City",
+  "company.state": "State",
+  "company.email": "Company email",
+  "company.phone": "Company phone",
+  "company.website": "Website",
+  "signatory.name": "Signatory name",
+  "signatory.title": "Signatory designation",
+  "signatory.din": "Signatory DIN",
+  "directors": "Directors",
+  "boardChair": "Chairperson",
+};
+
+/** Friendly name for a placeholder path: "company.cin" -> "Company CIN", "cpName" -> "Cp name". */
+const PERSON_LABELS: Record<string, string> = { title: "designation", din: "DIN", email: "email", address: "address", pan: "PAN" };
+
+/** Labels for every value a template can ask for, so a gap shows as "Advisor's name" rather than [advisorName]. */
+export function templateLabels(tpl: Pick<TemplateDef, "fields">): Record<string, string> {
+  const out: Record<string, string> = { ...CONTEXT_LABELS };
+  for (const f of tpl.fields) {
+    const label = f.label.replace(/\s*\(.*?\)\s*$/, "");
+    out[f.key] = label;
+    if (f.type === "person") for (const [s, l] of Object.entries(PERSON_LABELS)) out[`${f.key}_${s}`] = `${label} ${l}`;
+  }
+  return out;
+}
+
+export function humanizePath(path: string): string {
+  if (CONTEXT_LABELS[path]) return CONTEXT_LABELS[path]!;
+  const last = path.split(".").pop() ?? path;
+  const words = last.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** Every placeholder path a body references (for validation). */

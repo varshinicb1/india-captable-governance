@@ -1,6 +1,6 @@
 # Hosting on Cloudflare (free plan)
 
-Live at **https://india-captable-governance.cbvarshini1.workers.dev**.
+Live at **https://sutraledger.mldynamic.com**.
 
 The Next.js app runs directly in a Cloudflare Worker using [OpenNext](https://opennext.js.org/cloudflare).
 There is no container, so it fits the **Workers Free** plan. Data lives in a **Neon** Postgres database

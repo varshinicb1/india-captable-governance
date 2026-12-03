@@ -105,4 +105,13 @@ describe("onboarding API", () => {
     // Nothing invented: no placeholder email or phone.
     expect(companies.companies.every((c) => !/example\.in|0000 0000|PTC000001/.test(JSON.stringify(c)))).toBe(true);
   });
+
+  it("lets a CA/CS firm on the free trial add at least three clients (CSV import goes one per request)", async () => {
+    const firm = await register("cs@iyer.example", "Iyer Corporate Advisors", "practice");
+    const add = (name: string) => clientPost(firm("http://localhost/api/onboarding/client", { method: "POST", headers: json, body: JSON.stringify({ name }) }));
+    for (const name of ["Alpha Labs Private Limited", "Beta Foods Private Limited", "Gamma Motors Private Limited", "Delta Retail Private Limited"]) {
+      const r = await add(name);
+      expect(r.status, `${name}: ${await r.clone().text()}`).toBe(201);
+    }
+  });
 });

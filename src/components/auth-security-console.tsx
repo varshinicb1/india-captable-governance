@@ -323,7 +323,7 @@ export function AuthSecurityConsole({
             <PasswordChecklist password={password} />
           </div>
           <label className="flex items-start gap-2 text-xs text-fg-secondary">
-            <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 accent-[var(--brand,#4338ca)]" required />
+            <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5" required />
             <span>
               I agree to the{" "}
               <Link href="/terms" className="underline hover:text-fg" target="_blank">Terms</Link> and{" "}
