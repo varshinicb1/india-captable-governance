@@ -6,6 +6,8 @@
   "compatibility_date": "2026-11-26",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
+  // Run the Worker near the Neon database (Singapore): pages make many small queries.
+  "placement": { "region": "aws:ap-southeast-1" },
   "preview_urls": false,
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://india-captable-governance.cbvarshini1.workers.dev"
