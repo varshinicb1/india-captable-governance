@@ -88,6 +88,15 @@ export function buildShareholdingPattern(instruments: Instrument[], profiles: Pa
     // ESOP grants held by employees are options, not shares: they belong in the pool line, not the share count.
     const optionShares = h.fdShares - h.issuedShares;
     const cat = categorise(h.holderType, profile);
+    if (cat !== "esop_pool" && h.issuedShares === 0) {
+      // Option holders with no shares only appear in the pool line.
+      if (optionShares > 0) {
+        const pool = acc.get("esop_pool") ?? { holders: new Set<string>(), issued: 0, fd: 0 };
+        pool.fd += optionShares;
+        acc.set("esop_pool", pool);
+      }
+      continue;
+    }
     const a = acc.get(cat) ?? { holders: new Set<string>(), issued: 0, fd: 0 };
     if (h.issuedShares > 0 || cat === "esop_pool") a.holders.add(h.holder);
     a.issued += cat === "esop_pool" ? 0 : h.issuedShares;

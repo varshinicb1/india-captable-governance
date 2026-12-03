@@ -8,7 +8,7 @@ import { getCompanyFilings } from "@/lib/filings/queue";
 
 export const dynamic = "force-dynamic";
 
-const VALID_TABS = new Set(["captable", "registers", "filings", "round", "waterfall", "drafts", "dataroom"]);
+const VALID_TABS = new Set(["captable", "registers", "filings", "round", "waterfall", "drafts", "dataroom", "reports"]);
 
 export default async function StartupPage({
   params,
