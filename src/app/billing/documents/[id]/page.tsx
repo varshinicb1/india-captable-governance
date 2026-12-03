@@ -8,7 +8,7 @@ import { billingDb, getDocument } from "@/lib/billing/service";
 import { PrintButton } from "@/components/billing/print-button";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Invoice · SutraLedger", robots: { index: false } };
+export const metadata: Metadata = { title: "Invoice", robots: { index: false } };
 
 const d = (x: Date | null) => (x ? x.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
 

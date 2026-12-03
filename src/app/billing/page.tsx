@@ -6,7 +6,7 @@ import { isPlanCode, normalizeCompanyCount } from "@/lib/billing/catalog";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Plans and billing · SutraLedger" };
+export const metadata: Metadata = { title: "Plans and billing", robots: { index: false } };
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ plan?: string; companies?: string }> }) {
   const sp = await searchParams;

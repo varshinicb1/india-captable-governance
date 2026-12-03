@@ -75,10 +75,10 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
           <section className="space-y-2">
             <h2 className="text-base font-semibold opacity-100">2. Subscriptions, Pricing &amp; Taxes</h2>
             <p>
-              Paid plans are billed in advance on a monthly or annual cycle in INR (via Razorpay,
-              subject to 18% GST for Indian businesses) or USD (via Stripe). Subscriptions renew
-              automatically unless canceled prior to the end of the current billing period from your
-              Account Portal or Pricing dashboard.
+              Paid plans are billed in advance on a monthly or annual cycle in INR through Razorpay,
+              plus 18% GST, with a GST tax invoice for every payment. Subscriptions renew
+              automatically unless cancelled before the end of the current billing period from the
+              Plans and billing page.
             </p>
           </section>
           <section className="space-y-2">
@@ -116,7 +116,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
               profile details (name, email, OAuth identifier), workspace records you create, billing
               metadata (plan tier, invoice records, optional GSTIN), and security audit telemetry.
               Payment card and UPI credentials are processed directly by PCI-DSS compliant gateways
-              (Razorpay / Stripe) and are never stored on our servers.
+              (Razorpay) and are never stored on our servers.
             </p>
           </section>
           <section className="space-y-2">
@@ -143,8 +143,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
             <h2 className="text-base font-semibold opacity-100">4. Data Retention &amp; Sub-processors</h2>
             <p>
               We do not sell personal data. Infrastructure and payment sub-processors are strictly
-              limited to cloud hosting (Google Cloud Platform) and payment processing (Razorpay /
-              Stripe).
+              limited to cloud hosting (Google Cloud Platform) and payment processing (Razorpay).
             </p>
           </section>
         </div>

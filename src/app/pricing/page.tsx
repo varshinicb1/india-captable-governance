@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { PricingView } from "@/components/billing/PricingView";
 
 export const metadata: Metadata = {
-  title: "Pricing · SutraLedger",
+  title: "Pricing",
   description:
-    "Rupee pricing for SutraLedger: free for founders, yearly plans for funded startups, and per-company monthly pricing for CA and CS firms. GST invoices, Razorpay payments.",
+    "SutraLedger is free for one company. Funded startups pay yearly, and CA and CS firms pay ₹500 a month per client company (₹250 above 50), with a GST invoice for every payment.",
+  alternates: { canonical: "/pricing" },
 };
 
 export default function PricingPage() {

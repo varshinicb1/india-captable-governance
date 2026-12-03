@@ -545,3 +545,22 @@ export async function saveGatewayPlan(db: Executor, key: string, planId: string)
   `);
   return (await getGatewayPlan(db, key)) ?? planId;
 }
+
+/**
+ * Runs `fn` in a transaction when the driver supports one. Neon's HTTP driver (used on
+ * Cloudflare Workers) has no interactive transactions, so there `fn` runs statement by
+ * statement. Billing stays correct without one because every step that must happen once
+ * is guarded by a unique index or an atomic UPDATE ... RETURNING claim.
+ */
+export async function withTx<T>(db: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
+  let started = false;
+  try {
+    return await db.transaction(async (tx) => {
+      started = true;
+      return fn(tx as unknown as Db);
+    });
+  } catch (err) {
+    if (!started && err instanceof Error && /no transactions support/i.test(err.message)) return fn(db);
+    throw err;
+  }
+}

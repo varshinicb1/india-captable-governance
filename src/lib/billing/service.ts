@@ -54,6 +54,7 @@ import {
   setWebhookOutcome,
   updateDocumentRefund,
   updateOrgProfile,
+  withTx,
   type BillingDocument,
   type BillingOrg,
   type Executor,
@@ -210,7 +211,7 @@ export async function startTrial(actor: BillingActor, planCode: PlanCode, compan
   if (state.current) throw new BillingError("You already have an active plan.", 409, "already_subscribed");
   const n = normalizeCompanyCount(planCode, companies);
   const id = newId("bsub");
-  await conn.transaction(async (tx) => {
+  await withTx(conn, async (tx) => {
     if (!(await claimTrial(tx, actor.orgId))) {
       throw new BillingError("Your organisation has already used its free trial.", 409, "trial_used");
     }
@@ -451,7 +452,7 @@ export async function applyGatewayUpdate(
   payment: RzpPayment | null,
   opts: { charged?: boolean } = {},
 ): Promise<boolean> {
-  return conn.transaction(async (tx) => {
+  return withTx(conn, async (tx) => {
     const row = (await getSubByGatewayId(tx, entity.id, true)) ?? (await getSub(tx, subId));
     if (!row) return false;
     if (payment && opts.charged && payment.status === "captured") {
@@ -570,7 +571,7 @@ async function refundUnused(conn: Db, old: SubRow, next: SubRow) {
   const docId = newId("bdoc");
   const now = new Date();
   let created = false;
-  await conn.transaction(async (tx) => {
+  await withTx(conn, async (tx) => {
     const fy = financialYear(now);
     const seq = await nextSequence(tx, `credit_note:${fy}`);
     try {
@@ -699,7 +700,7 @@ export async function handleWebhook(rawBody: string, signature: string | null, e
   const refund = event.payload?.refund?.entity;
 
   let settleId: string | null = null;
-  const outcome = await conn.transaction(async (tx) => {
+  const outcome = await withTx(conn, async (tx) => {
     if (!(await claimWebhookEvent(tx, eventId, type, sub?.id ?? null))) return "duplicate";
     if (type.startsWith("refund.") && refund) {
       const doc = await getDocumentByRefund(tx, refund.id);
@@ -722,7 +723,7 @@ export async function handleWebhook(rawBody: string, signature: string | null, e
       if (settleId) await settlePlanChange(conn, settleId);
     } catch (err) {
       // Release the event id so Razorpay's retry is processed again.
-      await conn.transaction(async (tx) => {
+      await withTx(conn, async (tx) => {
         await tx.execute(sql`DELETE FROM "billing_webhook_log" WHERE "event_id" = ${eventId}`);
       });
       logger.error("Billing webhook processing failed", { type, eventId, error: err instanceof Error ? err.message : String(err) });

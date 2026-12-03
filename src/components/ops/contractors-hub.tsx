@@ -101,12 +101,10 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
           <h1
             className="page-title text-fg"
           >
-            Contractors, Vendors &amp; IP Compliance
+            Contractors
           </h1>
           <p className="text-xs text-fg-muted mt-0.5">
-            {isUs
-              ? "US Form W-9 / 1099-NEC tracking, PIIA work-for-hire IP verification & 1-click vendor payouts."
-              : "India Section 194J / 194C TDS tracking, IP assignment verification & 1-click payouts."}
+            {isUs ? "W-9s, IP agreements and payouts." : "TDS, IP agreements and payouts."}
           </p>
         </div>
         <button
@@ -142,7 +140,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       {/* Contractors Table */}
       <section className="surface-card rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <BriefcaseBusiness className="h-4 w-4 text-[#047857]" />
+          <BriefcaseBusiness className="h-4 w-4 text-brand" />
           <h2 className="text-base font-semibold text-fg">
             Contractor &amp; Vendor Roster ({contractors.length})
           </h2>
@@ -172,12 +170,12 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                   </td>
                   <td className="py-3.5 px-3">
                     {c.ipAssigned ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-pos/12 text-pos dark:text-pos px-2 py-0.5 text-xs font-medium">
                         <CheckCircle2 className="h-3 w-3" />
                         PIIA Signed
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-due/15 text-due dark:text-due px-2 py-0.5 text-xs font-medium">
                         <ShieldAlert className="h-3 w-3" />
                         IP Missing
                       </span>
@@ -189,7 +187,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                     <Link
                       href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=legal-consultant-ip`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand transition"
                     >
                       <FileText className="h-3 w-3" />
                       Draft PIIA
@@ -257,7 +255,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting} className="rounded-md bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
+                <button type="submit" disabled={submitting} className="rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold cursor-pointer">
                   {submitting ? "Adding…" : "Add Contractor"}
                 </button>
               </div>

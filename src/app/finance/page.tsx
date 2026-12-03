@@ -44,7 +44,7 @@ export default async function FinancePage({
   };
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Finance Ledger…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Finance Ledger…</div>}>
       <FinanceLedger
         key={activeCompany.id}
         activeCompany={activeCompany}
