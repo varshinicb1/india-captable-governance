@@ -199,6 +199,8 @@ describe("Organisation isolation and role enforcement", () => {
           owner("http://localhost/api/org/invitations", { method: "POST", headers: json, body: JSON.stringify({ email, role }) }),
         );
         expect(r.status, await r.clone().text()).toBe(201);
+        // No email provider in tests: the inviter gets a link to send themselves.
+        expect(((await r.clone().json()) as { shareLink?: string }).shareLink).toMatch(/\/auth\/invite\?token=/);
       });
       const token = new URL(link).searchParams.get("token");
       const { res, cookie } = await register(email, name, { inviteToken: token });

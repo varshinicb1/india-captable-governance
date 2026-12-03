@@ -179,13 +179,22 @@ export function TeamSettings({
       body.startupId = inviteCompany;
       if (inviteRole === "employee" && inviteHolder.trim()) body.holderName = inviteHolder.trim();
     }
-    const r = await postJson<{ delivered?: boolean }>("/api/org/invitations", body);
+    const r = await postJson<{ delivered?: boolean; shareLink?: string }>("/api/org/invitations", body);
     setSendingInvite(false);
     if (!r.ok) return setInviteErr(r.json.error ?? "Couldn't send the invitation.");
     setInviteOpen(false);
     setInviteEmail("");
     setInviteHolder("");
-    toast.success(r.json.delivered ? "Invitation sent" : "Invitation created. Email isn't set up yet, so share the sign-up link from the server log.");
+    if (r.json.delivered) toast.success("Invitation sent");
+    else if (r.json.shareLink) {
+      const link = r.json.shareLink;
+      const copied = await navigator.clipboard?.writeText(link).then(() => true, () => false);
+      toast.success(copied ? "Invitation link copied. Send it to them on WhatsApp or email." : "Invitation created. Copy the link and send it to them.", {
+        description: "It only works for the email address you entered, for 7 days.",
+        duration: 15000,
+        action: { label: "Copy link", onClick: () => void navigator.clipboard?.writeText(link) },
+      });
+    } else toast.success("Invitation created.");
     void load();
   };
 
@@ -407,7 +416,10 @@ export function TeamSettings({
       {companies.length > 0 && <CompanyAccess companies={companies} />}
 
       <Card className="p-6 space-y-4">
-        <h2 className="text-[15px] font-semibold text-fg">What each role can do</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[15px] font-semibold text-fg">What each role can do</h2>
+          <a href="/settings/roles" className="btn btn-secondary btn-sm">Full access table</a>
+        </div>
         <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
           {ORG_ROLES.map((r) => (
             <div key={r}>

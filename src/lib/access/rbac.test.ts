@@ -166,3 +166,23 @@ describe("department roles", () => {
     for (const r of COMPANY_ROLES) expect(COMPANY_ROLE_LABELS[r].description.length).toBeGreaterThan(20);
   });
 });
+
+describe("role guide", async () => {
+  const { roleGuide } = await import("./role-guide");
+  const byRole = Object.fromEntries(roleGuide().map((r) => [r.role, r.levels]));
+  it("matches what the server enforces", () => {
+    expect(byRole.owner!.billing).toBe("manage");
+    expect(byRole.hr!.hr).toBe("edit");
+    expect(byRole.hr!.finance).toBe("none");
+    expect(byRole.finance!.finance).toBe("edit");
+    expect(byRole.finance!.hr).toBe("none");
+    expect(byRole.finance!.captable).toBe("view");
+    expect(byRole.legal!.legal).toBe("edit");
+    expect(byRole.company_secretary!.board).toBe("edit");
+    expect(byRole.viewer!.finance).toBe("view");
+    expect(byRole.employee!.captable).toBe("own");
+    expect(byRole.auditor!.audit).toBe("view");
+    expect(byRole.client_user!.documents).toBe("edit");
+    expect(byRole.investor!.hr).toBe("none");
+  });
+});
