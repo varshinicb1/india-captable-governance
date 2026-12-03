@@ -8,20 +8,36 @@ import "./rive-runtime";
  * Dhaagu, the Stakethread mascot: a spool of ink thread with a marigold topknot.
  * (The file keeps its old Orbit name so every caller follows without changes.)
  *
- * Engines, best first:
- *  - Rive (public/mascot/dhaagu.riv), only when the layout lists "dhaagu" in <body data-rive>.
- *  - Animated SVG (public/mascot/dhaagu/<pose>-animated.svg): CSS keyframes inside the file,
- *    no runtime, about 4 KB gzipped, and it stops for reduced motion. Used on the public site
- *    (engine="svg") so the free-plan Rive splash never shows there.
- * Source art: design/mascot/dhaagu.py. Rive project: design/rive/dhaagu/.
+ * Engines:
+ *  - Film (default): the 3D Dhaagu rendered in Blender (design/mascot/3d/). Each pose is a short
+ *    seamless animated WebP loop (public/mascot/dhaagu3d/loop-<pose>.webp, about 100-200 KB, lazy),
+ *    with a still WebP for reduced motion. Static files only, nothing added to the Worker bundle.
+ *  - Rive (public/mascot/dhaagu.riv): only with engine="rive" and when the layout lists "dhaagu" in
+ *    <body data-rive> (RIVE_ENABLED=1). It still carries the older flat art and the free-plan splash.
+ * Pass `look` to show one of the 14 expressions as a still (for example "done" or "facepalm").
  */
 export type OrbitPose = "idle" | "wave" | "point" | "think" | "cheer" | "sleep";
 export type DhaaguPose = OrbitPose;
+export type DhaaguLook =
+  | "hello"
+  | "happy"
+  | "point"
+  | "think"
+  | "panic"
+  | "smug"
+  | "cool"
+  | "celebrate"
+  | "love"
+  | "sleepy"
+  | "facepalm"
+  | "ca-mode"
+  | "done"
+  | "sad";
 
 const POSES: OrbitPose[] = ["idle", "wave", "point", "think", "cheer", "sleep"];
 
-/** Animated SVG per pose (static stickers for other expressions live next to them). */
-const SVG_FOR_POSE: Record<OrbitPose, string> = {
+/** The expression each animated pose is built from (its still is the reduced-motion frame). */
+const LOOK_FOR_POSE: Record<OrbitPose, DhaaguLook> = {
   idle: "happy",
   wave: "hello",
   point: "point",
@@ -29,6 +45,9 @@ const SVG_FOR_POSE: Record<OrbitPose, string> = {
   cheer: "celebrate",
   sleep: "sleepy",
 };
+
+export const dhaaguStill = (look: DhaaguLook) => `/mascot/dhaagu3d/${look}.webp`;
+export const dhaaguLoop = (pose: OrbitPose) => `/mascot/dhaagu3d/loop-${pose}.webp`;
 
 /** Rive file contract: artboard "Dhaagu", state machine "DhaaguStateMachine", number input "pose" (index into POSES). */
 export const DHAAGU_RIVE = {
@@ -48,8 +67,10 @@ interface OrbitMascotProps {
   float?: boolean;
   onClick?: () => void;
   ariaLabel?: string;
-  /** "svg" (or the older "lottie") skips Rive, whose free-plan files open with a splash. */
-  engine?: "auto" | "svg" | "lottie";
+  /** A still expression instead of the animated pose. */
+  look?: DhaaguLook;
+  /** "rive" opts into the Rive file; every other value plays the 3D film loops. */
+  engine?: "auto" | "svg" | "lottie" | "rive";
 }
 
 const noopSubscribe = () => () => {};
@@ -90,8 +111,9 @@ export function OrbitMascot({
   onClick,
   ariaLabel = "Dhaagu, your Stakethread guide",
   engine = "auto",
+  look,
 }: OrbitMascotProps) {
-  const hasRive = useHasRiveFile() && engine === "auto";
+  const hasRive = useHasRiveFile() && engine === "rive" && !look;
   const [riveFailed, setRiveFailed] = React.useState(false);
   const interactiveProps = onClick
     ? {
@@ -119,19 +141,20 @@ export function OrbitMascot({
       {hasRive && !riveFailed ? (
         <RiveDhaagu pose={pose} size={size} onError={() => setRiveFailed(true)} />
       ) : (
-        // The SVG animates itself (bob, blink, pose move), so no JS runs for it.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={pose}
-          src={`/mascot/dhaagu/${SVG_FOR_POSE[pose]}-animated.svg`}
-          alt=""
-          width={size}
-          height={size}
-          draggable={false}
-          decoding="async"
-          loading="lazy"
-          className="orbit-pose h-full w-full object-contain"
-        />
+        // Rendered 3D Dhaagu: an animated WebP loop, or a still for reduced motion and fixed looks.
+        <picture key={look ?? pose} className="contents">
+          {!look && <source media="(prefers-reduced-motion: reduce)" srcSet={dhaaguStill(LOOK_FOR_POSE[pose])} />}
+          <img
+            src={look ? dhaaguStill(look) : dhaaguLoop(pose)}
+            alt=""
+            width={size}
+            height={size}
+            draggable={false}
+            decoding="async"
+            loading="lazy"
+            className="orbit-pose h-full w-full object-contain"
+          />
+        </picture>
       )}
     </div>
   );

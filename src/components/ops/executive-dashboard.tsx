@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   BadgeIndianRupee,
-  CalendarClock,
   CheckCircle2,
   CircleAlert,
   FileSignature,
@@ -23,6 +22,7 @@ import { fmtMoney } from "@/lib/ops/templates";
 import { fmtInrCompact } from "@/lib/format";
 import { cn } from "@/components/ui/primitives";
 import { CompanySwitcher } from "./company-switcher";
+import { OrbitMascot } from "@/components/brand/OrbitMascot";
 
 export interface ReadinessCheck {
   label: string;
@@ -192,14 +192,13 @@ export function ExecutiveDashboard({
 
       {/* 1. The verdict: am I okay? Read first, top-left. */}
       <section className="surface-card p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center gap-4">
-        <div
-          className={cn(
-            "h-11 w-11 shrink-0 rounded-[14px] grid place-items-center shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]",
-            verdict.tone === "late" ? "bg-late-soft text-late" : verdict.tone === "due" ? "bg-due-soft text-due" : "bg-pos-soft text-pos",
-          )}
-        >
-          {verdict.tone === "late" ? <CircleAlert className="h-5 w-5" /> : verdict.tone === "due" ? <CalendarClock className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
-        </div>
+        {/* Dhaagu reads the verdict with you: panic when fines are running, pointing when things are due, cheering when clear. */}
+        <OrbitMascot
+          look={verdict.tone === "late" ? "panic" : verdict.tone === "due" ? "point" : "celebrate"}
+          size={76}
+          className="-my-2 self-start sm:self-center"
+          ariaLabel={verdict.tone === "late" ? "Dhaagu worried about fines" : verdict.tone === "due" ? "Dhaagu pointing at what is due" : "Dhaagu cheering"}
+        />
         <div className="min-w-0 flex-1">
           <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.03em] text-fg leading-tight">{verdict.title}</h1>
           <p className="mt-1 text-[14px] text-fg-secondary">{verdict.line}</p>

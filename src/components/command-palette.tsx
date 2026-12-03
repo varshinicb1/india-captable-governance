@@ -257,7 +257,7 @@ export function CommandPalette({
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               {/* Static image on purpose: the palette must stay instant */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mascot/dhaagu/think.svg" alt="" width={64} height={64} />
+              <img src="/mascot/dhaagu3d/think.webp" alt="" width={72} height={72} />
               <p className="text-sm text-fg-muted">Nothing matches “{query}”. Try a company name or a screen.</p>
             </div>
           ) : (
