@@ -1,3 +1,4 @@
+// Source for src/app/apple-icon.png (served as a static file so the Worker skips next/og).
 import { ImageResponse } from "next/og";
 
 export const size = { width: 180, height: 180 };
