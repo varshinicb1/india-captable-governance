@@ -50,6 +50,16 @@ const PACKS: Record<PackCode, PackSummary> = {
     features: { filings: true, foreignInvestment: false, secretarialDesk: false, registers: true, certificates: true, stampDuty: true, payroll: false },
     load: () => import("./gb").then((m) => m.default),
   },
+  "us-de": {
+    code: "us-de",
+    country: "US",
+    name: "United States: Delaware",
+    tier: "beta",
+    version: "0.1.0",
+    locale: { currency: "USD", numberLocale: "en-US", compact: "western", dateOrder: "mdy", timeZone: "America/New_York", languages: ["en"], fiscalYearStart: { month: 1, day: 1 } },
+    features: { filings: true, foreignInvestment: false, secretarialDesk: false, registers: true, certificates: true, stampDuty: false, payroll: false },
+    load: () => import("./us-de").then((m) => m.default),
+  },
 };
 
 /** Default for every existing company and for anyone who doesn't choose: India, so nothing changes for them. */
