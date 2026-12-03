@@ -429,7 +429,7 @@ export function FinanceLedger({
                 onClick={() => setFilter(key)}
                 className={`rounded-lg px-3 py-1 font-medium transition cursor-pointer ${
                   filter === key
-                    ? "bg-surface dark:bg-accent text-fg dark:text-white shadow-2xs"
+                    ? "bg-surface dark:bg-surface-subtle text-fg dark:text-white shadow-2xs"
                     : "text-fg-muted hover:text-fg"
                 }`}
               >

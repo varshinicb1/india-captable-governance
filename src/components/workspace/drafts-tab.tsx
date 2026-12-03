@@ -338,7 +338,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               </div>
 
               {/* Carta / Pulley-Style Guided 4-Step Governance Milestone Stepper */}
-              <div className="no-print rounded-xl border border-line bg-surface-subtle/80 dark:bg-accent px-4 py-4 space-y-3">
+              <div className="no-print rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle px-4 py-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold uppercase tracking-[0.08em] text-fg-muted">
                     Secretarial Review Workflow
@@ -371,7 +371,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                               done
                                 ? "bg-accent border-accent text-white dark:text-canvas"
                                 : current
-                                  ? "bg-surface dark:bg-accent border-accent text-accent ring-4 ring-brand/12 dark:ring-brand/15"
+                                  ? "bg-surface dark:bg-surface-subtle border-accent text-accent ring-4 ring-brand/12 dark:ring-brand/15"
                                   : "bg-surface border-black/[0.12] dark:border-white/[0.12] text-fg-muted"
                             }`}
                           >

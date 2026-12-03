@@ -258,7 +258,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           </Card>
 
           {result.warnings.length > 0 && (
-            <div className="rounded-xl border border-line bg-surface-subtle/80 dark:bg-accent p-4 space-y-1">
+            <div className="rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle p-4 space-y-1">
               <p className="text-xs font-semibold flex items-center gap-1.5 text-fg">
                 <AlertCircle className="h-3.5 w-3.5 text-accent" /> Model Notes &amp; Edge Cases
               </p>

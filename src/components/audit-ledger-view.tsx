@@ -91,7 +91,7 @@ export function AuditLedgerView({
       </div>
 
       {verification.valid ? (
-        <div className="rounded-xl border border-line border-l-2 border-l-accent bg-surface-subtle/90 dark:bg-accent px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-xl border border-line border-l-2 border-l-accent bg-surface-subtle/90 dark:bg-surface-subtle px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="h-5 w-5 text-accent shrink-0 mt-0.5" />
             <div className="space-y-0.5 min-w-0">

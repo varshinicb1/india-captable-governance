@@ -156,7 +156,7 @@ export function EquityDonutChart({
               className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
                 isHot
                   ? "border-accent bg-brand/6 dark:bg-brand/10"
-                  : "border-line bg-surface-subtle/70 dark:bg-accent"
+                  : "border-line bg-surface-subtle/70 dark:bg-surface-subtle"
               }`}
             >
               <div className="flex items-center justify-between gap-2">

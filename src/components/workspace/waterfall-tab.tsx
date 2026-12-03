@@ -135,7 +135,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
         </div>
 
         {/* Continuous Recharts AreaChart Exit Waterfall Payout Curve */}
-        <div className="rounded-2xl border border-line bg-surface-subtle/60 dark:bg-accent p-4 sm:p-5 space-y-3">
+        <div className="rounded-2xl border border-line bg-surface-subtle/60 dark:bg-surface-subtle p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-fg">
@@ -219,7 +219,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
       </div>
 
       {result.warnings.length > 0 && (
-        <div className="rounded-xl border border-line bg-surface-subtle/80 dark:bg-accent p-4 space-y-1">
+        <div className="rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle p-4 space-y-1">
           <p className="text-xs font-semibold flex items-center gap-1.5">
             <AlertCircle className="h-3.5 w-3.5 text-accent" /> Waterfall Notes
           </p>
