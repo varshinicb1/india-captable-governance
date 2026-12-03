@@ -63,6 +63,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/sign/",
   // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
   "/api/notifications/cron",
+  // One-click unsubscribe from emails: a signed per-user token, and it can only turn email alerts off.
+  "/api/notifications/unsubscribe",
 ];
 
 export function isPublicApi(pathname: string): boolean {

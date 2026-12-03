@@ -113,9 +113,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
       if (!lim.allowed) return NextResponse.json({ error: "Too many codes requested. Try again later." }, { status: 429, headers: NO_STORE });
       const otp = await issueOtp(s, m);
       await sendEmail({
+        kind: "esign_code",
         to: s.signer.email,
-        subject: `Your signing code: ${otp}`,
-        text: `Your one-time code to sign "${s.envelope.title}" is ${otp}.\n\nIt expires in 10 minutes. Don't share it with anyone: it proves the signature is yours.`,
+        subject: "Your Stakethread signing code",
+        heading: "Your signing code",
+        text: `Enter this code to sign "${s.envelope.title}". It expires in 10 minutes.\n\nDon't share it with anyone, including the sender: it proves the signature is yours.`,
+        code: otp,
+        preheader: "Your one-time signing code (expires in 10 minutes)",
       });
       return NextResponse.json({ ok: true, sentTo: s.signer.email }, { headers: NO_STORE });
     }

@@ -8,7 +8,7 @@ import { getCompanyFilings } from "@/lib/filings/queue";
 import { listComplianceDeadlines } from "@/lib/ops/extended-store";
 import { listCompanies } from "@/lib/ops/store";
 import { logger } from "@/lib/logger";
-import { appBaseUrlFromEnv, isEmailConfigured, sendEmail } from "@/lib/email/mailer";
+import { appBaseUrlFromEnv, isEmailConfigured, sendEmail, type OptionalKind } from "@/lib/email/mailer";
 import { SITE } from "@/lib/site";
 import {
   dropPushSubscription,
@@ -16,6 +16,7 @@ import {
   insertNotifications,
   listPushSubscriptions,
   markDelivered,
+  markDeliveryTried,
   touchPushSubscription,
   type NewNotification,
   type NotificationRow,
@@ -114,6 +115,22 @@ export async function collectDeadlines(userId: string): Promise<DeadlineSource[]
   return out;
 }
 
+/** Which email category a batch of alerts belongs to (decides the footer and unsubscribe wording). */
+export function emailKindFor(fresh: Array<{ kind: string }>): OptionalKind {
+  const kinds = new Set(fresh.map((n) => n.kind));
+  if ([...kinds].every((k) => k === "deadline")) return "reminder";
+  if (kinds.size === 1 && kinds.has("investor_update")) return "investor_update";
+  if ([...kinds].every((k) => k === "document_request")) return "document_request";
+  return kinds.has("deadline") ? "reminder" : "activity";
+}
+
+function subjectFor(kind: OptionalKind, fresh: NotificationRow[], late: number): string {
+  if (late > 0) return `${late} overdue item${late === 1 ? "" : "s"} need you · ${SITE.name}`;
+  if (fresh.length === 1) return `${fresh[0]!.title} · ${SITE.name}`;
+  const noun = kind === "reminder" ? "reminders" : kind === "document_request" ? "document requests" : "updates";
+  return `${fresh.length} ${noun} · ${SITE.name}`;
+}
+
 /** Sends new notifications out by email and push, per the user's preferences. Never throws. */
 export async function deliver(userId: string, fresh: NotificationRow[]): Promise<void> {
   if (fresh.length === 0) return;
@@ -127,14 +144,19 @@ export async function deliver(userId: string, fresh: NotificationRow[]): Promise
       const row = (Array.isArray(user) ? user : (user as { rows: Record<string, unknown>[] }).rows)[0];
       if (row?.email && row.email_verified_at) {
         const base = appBaseUrlFromEnv();
-        const lines = fresh.slice(0, 10).map((n) => `• ${n.title}${n.body ? `\n  ${n.body}` : ""}`);
-        const more = fresh.length > 10 ? `\n\n…and ${fresh.length - 10} more in the app.` : "";
         const late = fresh.filter((n) => n.severity === "late").length;
+        const kind = emailKindFor(fresh);
         const res = await sendEmail({
+          kind,
+          userId,
+          prefsChecked: true,
           to: String(row.email),
-          subject: late > 0 ? `${late} overdue item${late === 1 ? "" : "s"} need you · ${SITE.name}` : `${fresh.length} reminder${fresh.length === 1 ? "" : "s"} · ${SITE.name}`,
-          text: `Hi ${String(row.name ?? "").split(" ")[0] || "there"},\n\n${lines.join("\n\n")}${more}\n\nYou can change which reminders you get under Account → Notifications.`,
-          action: { label: "Open your alerts", url: `${base}${fresh[0]!.url}` },
+          mood: late > 0 ? "panic" : kind === "investor_update" ? "celebrate" : "point",
+          subject: subjectFor(kind, fresh, late),
+          heading: late > 0 ? `${late} overdue item${late === 1 ? "" : "s"} need you` : kind === "reminder" ? "Coming up" : "New on Stakethread",
+          text: `Hi ${String(row.name ?? "").split(" ")[0] || "there"},${fresh.length > 10 ? `\n\nHere are the first 10 of ${fresh.length}. The rest are in the app.` : ""}`,
+          items: fresh.slice(0, 10).map((n) => ({ title: n.title, detail: n.body || undefined, late: n.severity === "late" })),
+          action: { label: "Open in Stakethread", url: `${base}${fresh[0]!.url.startsWith("/") ? fresh[0]!.url : "/dashboard"}` },
         });
         if (res.delivered) await markDelivered(fresh.map((n) => n.id), "email");
       }
@@ -193,9 +215,15 @@ export async function notifyCompanyMembers(input: {
       const perms = r.scope === "org" ? (isOrgRole(role) ? orgPermissions(role) : null) : isCompanyRole(role) ? companyPermissions(role) : null;
       if (perms?.has(input.perm)) recipients.add(uid);
     }
+    // Everyone gets the in-app alert; the first few get email/push now and the daily job sends the rest
+    // (each send is several subrequests, and Workers allows 50 per call on the free plan).
+    let n = 0;
     for (const uid of [...recipients].slice(0, 50)) {
       const fresh = await insertNotifications(uid, [input.notification]);
-      await deliver(uid, fresh);
+      if (fresh.length && n++ < 3) {
+        await markDeliveryTried(uid, fresh.map((f) => f.id));
+        await deliver(uid, fresh);
+      }
     }
   } catch (err) {
     logger.warn("Activity notification failed", { error: err instanceof Error ? err.message : String(err) });

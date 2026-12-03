@@ -72,12 +72,18 @@ export async function consumeAuthToken(token: string, purpose: AuthTokenPurpose)
   return row ?? null;
 }
 
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || "there";
+
 export async function sendVerificationEmail(req: Request, user: { id: string; email: string; name: string }) {
   const token = await issueAuthToken(user.id, "email_verify");
   return sendEmail({
+    kind: "verify_email",
     to: user.email,
+    userId: user.id,
+    mood: "hello",
     subject: "Confirm your email for Stakethread",
-    text: `Hi ${user.name},\n\nPlease confirm this is your email address. The link works for 48 hours.`,
+    heading: `Welcome, ${firstName(user.name)}`,
+    text: "Please confirm this is your email address so we can send you reset links, signing codes and deadline reminders.\n\nThe link works for 48 hours.",
     action: { label: "Confirm email", url: `${appBaseUrl(req)}/auth/verify?token=${encodeURIComponent(token)}` },
   });
 }
@@ -85,9 +91,13 @@ export async function sendVerificationEmail(req: Request, user: { id: string; em
 export async function sendPasswordResetEmail(req: Request, user: { id: string; email: string; name: string }) {
   const token = await issueAuthToken(user.id, "password_reset");
   return sendEmail({
+    kind: "password_reset",
     to: user.email,
+    userId: user.id,
+    mood: "think",
     subject: "Reset your Stakethread password",
-    text: `Hi ${user.name},\n\nSomeone asked to reset the password for this account. The link works for 30 minutes and only once. If it wasn't you, ignore this email and your password stays the same.`,
+    heading: "Choose a new password",
+    text: `Hi ${firstName(user.name)},\n\nSomeone asked to reset the password for this account. The link works for 30 minutes and only once.\n\nIf it wasn't you, ignore this email and your password stays the same.`,
     action: { label: "Choose a new password", url: `${appBaseUrl(req)}/auth/reset?token=${encodeURIComponent(token)}` },
   });
 }
@@ -99,22 +109,30 @@ export async function sendEmailChangeConfirmation(
 ) {
   const token = await issueAuthToken(user.id, "email_change", { newEmail });
   await sendEmail({
+    kind: "security",
     to: user.email,
+    userId: user.id,
     subject: "Your Stakethread email is being changed",
-    text: `Hi ${user.name},\n\nWe received a request to change your sign-in email to ${newEmail}. If this wasn't you, change your password and sign out of all devices from Account settings.`,
+    text: `Hi ${firstName(user.name)},\n\nWe received a request to change your sign-in email to ${newEmail}.\n\nIf this wasn't you, change your password and sign out of all devices from Account settings.`,
   });
   return sendEmail({
+    kind: "email_change",
     to: newEmail,
+    userId: user.id,
     subject: "Confirm your new email for Stakethread",
-    text: `Hi ${user.name},\n\nConfirm that you want to use this address to sign in to Stakethread. The link works for 1 hour.`,
+    text: `Hi ${firstName(user.name)},\n\nConfirm that you want to use this address to sign in to Stakethread. The link works for 1 hour.`,
     action: { label: "Confirm new email", url: `${appBaseUrl(req)}/auth/verify?token=${encodeURIComponent(token)}&kind=email_change` },
   });
 }
 
-export async function sendSecurityNotice(user: { email: string; name: string }, what: string) {
+export async function sendSecurityNotice(user: { email: string; name: string; id?: string }, what: string) {
   return sendEmail({
+    kind: "security",
     to: user.email,
+    userId: user.id,
+    mood: "cool",
     subject: `Security notice: ${what}`,
-    text: `Hi ${user.name},\n\n${what} on your Stakethread account just now. If this was you, there's nothing to do. If not, reset your password right away and sign out of all devices from Account settings.`,
+    heading: what,
+    text: `Hi ${firstName(user.name)},\n\nThis happened on your Stakethread account just now. If it was you, there's nothing to do.\n\nIf not, reset your password right away and sign out of all devices from Account settings.`,
   });
 }

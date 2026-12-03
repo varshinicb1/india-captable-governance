@@ -85,6 +85,8 @@ export function ensureNotificationTables(): Promise<void> {
         "last_ok_at" timestamptz
       )`);
     await db.execute(sql`CREATE INDEX IF NOT EXISTS "push_subscriptions_user_idx" ON "push_subscriptions" ("user_id")`);
+    // Set once email/push delivery has been tried, so the daily catch-up never picks the same alert twice.
+    await db.execute(sql`ALTER TABLE "user_notifications" ADD COLUMN IF NOT EXISTS "delivery_tried_at" timestamptz`);
   })().catch((e) => {
     ready = null;
     throw e;
@@ -164,6 +166,47 @@ export function safeUrl(url: string): string {
   // Browsers read "/\\host" like "//host", so a backslash after the slash is off-site too.
   if (!url.startsWith("/") || url.startsWith("//") || url.startsWith("/\\") || /[\r\n\t]/.test(url)) return "/dashboard";
   return url.slice(0, 300);
+}
+
+/**
+ * Alerts from the last day and a half that went out on no channel yet (e.g. the 16th+ investor of a
+ * company, or mail held back by the daily budget), grouped by user. Deadline reminders are excluded:
+ * the sweep handles those. Each user's rows are only ever their own.
+ */
+export async function pendingDeliveries(limitUsers: number): Promise<Array<{ userId: string; rows: NotificationRow[] }>> {
+  await ensureNotificationTables();
+  const db = await getDb();
+  const rows = rowsOf(
+    await db.execute(sql`
+      SELECT n."user_id", n."id", n."kind", n."title", n."body", n."url", n."severity", n."created_at", n."read_at"
+      FROM "user_notifications" n
+      WHERE n."user_id" IN (
+        SELECT DISTINCT "user_id" FROM "user_notifications"
+        WHERE "emailed_at" IS NULL AND "pushed_at" IS NULL AND "delivery_tried_at" IS NULL AND "kind" <> 'deadline' AND "kind" <> 'test'
+          AND "created_at" > now() - interval '36 hours'
+        LIMIT ${Math.min(Math.max(limitUsers, 1), 50)}
+      )
+      AND n."emailed_at" IS NULL AND n."pushed_at" IS NULL AND n."delivery_tried_at" IS NULL AND n."kind" <> 'deadline' AND n."kind" <> 'test'
+      AND n."created_at" > now() - interval '36 hours'
+      ORDER BY n."created_at" DESC`),
+  );
+  const byUser = new Map<string, NotificationRow[]>();
+  for (const r of rows) {
+    const uid = String(r.user_id);
+    const list = byUser.get(uid) ?? [];
+    if (list.length < 10) list.push(mapRow(r));
+    byUser.set(uid, list);
+  }
+  return [...byUser.entries()].map(([userId, list]) => ({ userId, rows: list }));
+}
+
+/** Records that delivery was attempted (whatever the outcome), so catch-up skips these alerts. */
+export async function markDeliveryTried(userId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  await db.execute(
+    sql`UPDATE "user_notifications" SET "delivery_tried_at" = now() WHERE "user_id" = ${userId}::uuid AND "id" IN (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`,
+  );
 }
 
 export async function markDelivered(ids: string[], channel: "email" | "push"): Promise<void> {
