@@ -3,7 +3,17 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { ensureContrastOnWhite, mix, readableOn } from "@/lib/letterhead/color";
-import { resolveMark, resolveSignatory, sanitizeDesign, type IdKey, type LetterheadDesign } from "@/lib/letterhead/design";
+import {
+  DEFAULT_PLACEMENT,
+  placeFromAddress,
+  resolveMark,
+  resolveSigners,
+  sanitizeDesign,
+  type IdKey,
+  type LetterheadDesign,
+  type Placement,
+  type Signatory,
+} from "@/lib/letterhead/design";
 import { CompanySeal, sealPropsFromDesign } from "./company-seal";
 import { OfficeStamp } from "./office-stamp";
 import { FONT_STACKS, LETTERHEAD_FONT_VARS } from "./letterhead-fonts";
@@ -144,21 +154,27 @@ export function LetterheadSheet({
       </span>
     );
 
-  const renderName = ({ size = 22, color, upper = false, weight, className: cn = "" }: { size?: number; color?: string; upper?: boolean; weight?: number; className?: string }) => (
-    <h2
-      className={`leading-[1.15] ${cn}`}
-      style={{
-        ...headingStyle,
-        fontSize: size,
-        fontWeight: weight ?? headingStyle.fontWeight,
-        color: color ?? ink,
-        textTransform: upper ? "uppercase" : undefined,
-        letterSpacing: upper ? "0.06em" : headingStyle.letterSpacing,
-      }}
-    >
-      {lh.companyName}
-    </h2>
-  );
+  // The company name follows the layout, with the person's own colour, size, weight and spacing on top.
+  const renderName = ({ size = 22, color, upper = false, weight, className: cn = "" }: { size?: number; color?: string; upper?: boolean; weight?: number; className?: string }) => {
+    const baseTracking = upper ? "0.06em" : String(headingStyle.letterSpacing ?? "0em");
+    const extra = (design.nameTracking ?? 0) / 100;
+    return (
+      <h2
+        className={`leading-[1.15] ${cn}`}
+        data-lh-name=""
+        style={{
+          ...headingStyle,
+          fontSize: Math.round(size * ((design.nameScale ?? 100) / 100) * 10) / 10,
+          fontWeight: design.nameWeight || (weight ?? headingStyle.fontWeight),
+          color: design.nameColor || color || ink,
+          textTransform: upper ? "uppercase" : undefined,
+          letterSpacing: extra ? `calc(${baseTracking} + ${extra}em)` : baseTracking,
+        }}
+      >
+        {lh.companyName}
+      </h2>
+    );
+  };
 
   const renderFormer = ({ color = "#6b7178" }: { color?: string }) =>
     design.formerName ? (
@@ -698,6 +714,217 @@ export function LetterheadSheet({
       break;
     }
 
+    case "crest":
+      header = (
+        <header className="text-center pb-5">
+          <div className="flex justify-center mb-3">{renderLogo({ size: Math.round(logoPx * 1.6) })}</div>
+          {renderName({ size: 22, upper: true })}
+          <div className="flex items-center justify-center gap-3 mt-2.5">
+            <span className="h-px w-16" style={{ backgroundColor: primary }} />
+            {lh.tagline ? renderTagline({ color: "#5b636b", className: "uppercase tracking-[0.16em] text-[9px]" }) : <span className="h-1.5 w-1.5 rotate-45" style={{ backgroundColor: primary }} />}
+            <span className="h-px w-16" style={{ backgroundColor: primary }} />
+          </div>
+          {renderFormer({})}
+        </header>
+      );
+      footer = (
+        <div className="text-center space-y-1 pt-3" style={{ borderTop: `1px solid ${mix(primary, "#ffffff", 0.55)}` }}>
+          {renderAddress({ className: "text-center" })}
+          <p className="text-[9.5px] text-[#4a525a]">{contactLines.join("   ·   ")}</p>
+          {renderIdsInline({ sep: "  ·  " })}
+        </div>
+      );
+      break;
+
+    case "banner": {
+      const onBanner = readableOn(primary);
+      header = (
+        <header className="-mx-[var(--pad)] -mt-[var(--padt)] mb-2">
+          <div className="px-[var(--pad)] py-6 flex items-center gap-4" style={{ backgroundColor: primary, color: onBanner }}>
+            {renderLogo({ chip: true, tone: "light", size: Math.round(logoPx * 0.85) })}
+            <div className="min-w-0">
+              {renderName({ size: 22, color: onBanner })}
+              {renderTagline({ color: mix(onBanner, primary, 0.2), className: "mt-0.5" })}
+              {renderFormer({ color: mix(onBanner, primary, 0.3) })}
+            </div>
+          </div>
+          <div className="px-[var(--pad)] py-2 flex flex-wrap justify-between gap-x-6 gap-y-1 text-[10px]" style={{ backgroundColor: tint, color: "#3a424a" }}>
+            {contactLines.map((c) => (
+              <span key={c}>{c}</span>
+            ))}
+          </div>
+        </header>
+      );
+      footer = (
+        <div className="flex items-end justify-between gap-6 pt-3" style={{ borderTop: `2px solid ${primary}` }}>
+          {renderAddress({})}
+          {renderIdsStack({})}
+        </div>
+      );
+      break;
+    }
+
+    case "ledger":
+      decor = <div className="absolute inset-y-0 left-[34px] w-px" style={{ backgroundColor: secondary, opacity: 0.8 }} />;
+      header = (
+        <header className="pb-4">
+          <div className="flex items-start justify-between gap-6">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {renderLogo({})}
+              <div className="min-w-0">
+                {renderName({ size: 21 })}
+                {renderTagline({ className: "mt-0.5" })}
+                {renderFormer({})}
+              </div>
+            </div>
+            <div className="text-right shrink-0">{renderIdsStack({})}</div>
+          </div>
+          <div className="mt-4 space-y-[3px]">
+            <div className="h-px" style={{ backgroundColor: primary }} />
+            <div className="h-px" style={{ backgroundColor: mix(primary, "#ffffff", 0.6) }} />
+          </div>
+        </header>
+      );
+      footer = (
+        <div className="grid grid-cols-2 gap-6 text-[9.5px] text-[#4a525a]">
+          <div className="pt-2" style={{ borderTop: `1px solid ${mix(primary, "#ffffff", 0.6)}` }}>
+            {renderAddress({ label: true })}
+          </div>
+          <div className="pt-2 text-right" style={{ borderTop: `1px solid ${mix(primary, "#ffffff", 0.6)}` }}>
+            {contactLines.map((c) => (
+              <p key={c} className="leading-[1.55]">{c}</p>
+            ))}
+          </div>
+          <div className="col-span-2 -mt-3">{renderIdsInline({ color: "#6b7178", sep: "  ·  " })}</div>
+        </div>
+      );
+      break;
+
+    case "rail":
+      contentPadRight = padX + 140;
+      decor = (
+        <aside
+          className="absolute inset-y-0 right-0 w-[170px] px-5 text-[9.5px] leading-[1.6] space-y-4"
+          style={{ backgroundColor: tint, borderLeft: `3px solid ${primary}`, paddingTop: compact ? 110 : 140, color: "#3a424a" }}
+        >
+          {contactLines.length > 0 && (
+            <div>
+              <p className="font-semibold mb-1" style={{ color: accentText }}>Contact</p>
+              {contactLines.map((c) => (
+                <p key={c} className="break-all">{c}</p>
+              ))}
+            </div>
+          )}
+          {lh.registeredAddress && (
+            <div>
+              <p className="font-semibold mb-1" style={{ color: accentText }}>Registered office</p>
+              <p>{lh.registeredAddress}</p>
+            </div>
+          )}
+          {design.corporateAddress && (
+            <div>
+              <p className="font-semibold mb-1" style={{ color: accentText }}>Corporate office</p>
+              <p>{design.corporateAddress}</p>
+            </div>
+          )}
+          {ids.length > 0 && (
+            <div>
+              <p className="font-semibold mb-1" style={{ color: accentText }}>Registration</p>
+              {ids.map((r) => (
+                <p key={r.key} className="break-all" style={{ fontFamily: "var(--font-mono)" }}>
+                  <span className="opacity-60">{r.label}</span> {r.value}
+                </p>
+              ))}
+            </div>
+          )}
+        </aside>
+      );
+      header = (
+        <header className="flex items-center gap-4 pb-5" style={{ borderBottom: `1px solid ${mix(primary, "#ffffff", 0.7)}` }}>
+          {renderLogo({})}
+          <div className="min-w-0">
+            {renderName({ size: 22 })}
+            {renderTagline({ className: "mt-0.5" })}
+            {renderFormer({})}
+          </div>
+        </header>
+      );
+      footer = <div className="text-[9.5px] text-[#6b7178]">{lh.footerNote || lh.companyName}</div>;
+      break;
+
+    case "duotone":
+      decor = (
+        <div className="absolute top-0 inset-x-0 flex h-[10px]">
+          <span className="flex-[7]" style={{ backgroundColor: primary }} />
+          <span className="flex-[3]" style={{ backgroundColor: secondary }} />
+        </div>
+      );
+      header = (
+        <header className="grid grid-cols-[1fr_auto] gap-6 pb-5" style={{ borderBottom: `1px solid ${mix(primary, "#ffffff", 0.7)}` }}>
+          <div className="flex items-center gap-3.5 min-w-0">
+            {renderLogo({})}
+            <div className="min-w-0">
+              {renderName({ size: 21 })}
+              {renderTagline({ className: "mt-0.5" })}
+              {renderFormer({})}
+            </div>
+          </div>
+          {renderContactStack({ align: "right" })}
+        </header>
+      );
+      footer = (
+        <div className="space-y-2">
+          <div className="flex h-[3px]">
+            <span className="flex-[7]" style={{ backgroundColor: primary }} />
+            <span className="flex-[3]" style={{ backgroundColor: secondary }} />
+          </div>
+          <div className="flex items-start justify-between gap-6">
+            {renderAddress({ label: true })}
+            {renderIdsStack({})}
+          </div>
+        </div>
+      );
+      break;
+
+    case "formal": {
+      const side = Math.round(logoPx * 1.1);
+      header = (
+        <header className="pb-3">
+          <div className="flex items-center gap-4">
+            <div className="shrink-0" style={{ width: side }}>{renderLogo({ size: side })}</div>
+            <div className="flex-1 min-w-0 text-center">
+              {renderName({ size: 22, upper: true, weight: 700 })}
+              {renderTagline({ color: "#5b636b", className: "mt-0.5 italic" })}
+              {renderFormer({})}
+              {lh.registeredAddress && (
+                <p className="mt-1.5 text-[10px] text-[#3a424a]">
+                  <span className="font-semibold">Regd. Office: </span>
+                  {lh.registeredAddress}
+                </p>
+              )}
+              {design.corporateAddress && (
+                <p className="text-[10px] text-[#3a424a]">
+                  <span className="font-semibold">Corp. Office: </span>
+                  {design.corporateAddress}
+                </p>
+              )}
+              {renderIdsInline({ color: "#3a424a", sep: "  |  ", className: "mt-0.5" })}
+              {contactLines.length > 0 && <p className="text-[10px] text-[#3a424a] mt-0.5">{contactLines.join("  |  ")}</p>}
+            </div>
+            <div className="shrink-0" style={{ width: side }} />
+          </div>
+          <div className="mt-3" style={{ height: 4, borderTop: `2px solid ${primary}`, borderBottom: `1px solid ${primary}` }} />
+        </header>
+      );
+      footer = (
+        <div className="text-center text-[9.5px] text-[#4a525a] pt-2 space-y-0.5" style={{ borderTop: `1px solid ${primary}` }}>
+          <p>{[lh.registeredAddress, ...contactLines].filter(Boolean).join("   ·   ")}</p>
+          {lh.footerNote && <p className="text-[#6b7178]">{lh.footerNote}</p>}
+        </div>
+      );
+      break;
+    }
+
     default:
       /* executive */
       decor = <div className="absolute top-0 inset-x-0 h-[6px]" style={{ backgroundColor: primary }} />;
@@ -728,12 +955,27 @@ export function LetterheadSheet({
   }
 
   /* --------------------------- Signature & seal --------------------------- */
-  const signer = resolveSignatory(design, lh, signatoryId);
+  const signers = resolveSigners(design, lh, signatoryId);
+  const signer = signers[0]!;
+  const sealPlace = design.sealPlace ?? DEFAULT_PLACEMENT;
+  const markPlace = design.markPlace ?? DEFAULT_PLACEMENT;
+  // Nudge, turn and resize without moving anything else on the page.
+  const placed = (p: Placement, node: ReactNode, key?: string) => (
+    <div
+      key={key}
+      className="shrink-0 relative z-20"
+      data-lh-placed={key}
+      style={{ transform: p.x || p.y || p.rotate ? `translate(${p.x}px, ${p.y}px) rotate(${p.rotate}deg)` : undefined, transformOrigin: "center" }}
+    >
+      {node}
+    </div>
+  );
+  const sealBase = design.sealStyle === "stamp" ? 78 : design.sealStyle === "oval" ? 84 : 96;
   const seal = (
     <CompanySeal
       {...sealPropsFromDesign(design, lh)}
       style={design.sealStyle}
-      size={design.sealStyle === "stamp" ? 78 : design.sealStyle === "oval" ? 84 : 96}
+      size={Math.round((sealBase * sealPlace.scale) / 100)}
       realistic
       className="opacity-[0.88] mix-blend-multiply"
     />
@@ -749,44 +991,65 @@ export function LetterheadSheet({
       companyName={lh.companyName}
       date={markDate}
       role={design.sealRole === "Authorised Signatory" ? undefined : design.sealRole}
-      height={mark.shape === "word" ? 46 : 96}
+      height={Math.round(((mark.shape === "word" ? 46 : 96) * markPlace.scale) / 100)}
       realistic
       className="opacity-[0.86] mix-blend-multiply"
     />
   ) : null;
   const markInRow = markEl && mark?.shape !== "word";
+  const place = design.signPlace || placeFromAddress(lh.registeredAddress);
 
-  // Draws the saved signature of whichever signatory matches the name (inline signatures in templates).
-  const signatureFor = (signerName: string, signerTitle: string) => {
-    const key = signerName.trim().toLowerCase();
-    const match = (design.signatories ?? []).find((s) => s.name.trim().toLowerCase() === key) ?? (key === signer.name.trim().toLowerCase() ? signer : null);
+  // One signature block: "For <company>", the signature image at the person's size, name, role, date and place.
+  const signBlock = (signerName: string, signerTitle: string, match: Signatory | null, key?: string) => {
+    const k = (match?.scale ?? 100) / 100;
     const imageUrl = match?.signatureDataUrl ?? null;
     return (
-    <div className="flex items-end gap-6 mt-8">
-      <div className="relative">
+      <div key={key} className="relative" data-lh-sign="">
         {design.showSeal && design.sealStyle === "stamp" ? null : <p className="text-[10.5px] text-[#3a424a]">For {lh.companyName}</p>}
-        <div className="h-[54px] flex items-end">
+        <div className="flex items-end" style={{ height: Math.round(54 * k) }}>
           {imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl} alt={`Signature of ${signerName}`} className="max-h-[50px] max-w-[180px] object-contain mix-blend-multiply" />
+            <img
+              src={imageUrl}
+              alt={`Signature of ${signerName}`}
+              className="object-contain mix-blend-multiply"
+              style={{ maxHeight: Math.round(50 * k), maxWidth: Math.round(180 * k) }}
+            />
           )}
         </div>
         <div className="w-44 border-t border-black/30 pt-1">
           <p className="text-[11px] font-semibold" style={{ color: ink }}>{signerName || "Authorised Signatory"}</p>
           <p className="text-[10px] text-[#5b636b]">{signerTitle || "Director"}</p>
+          {design.signShowDate && <p className="text-[10px] text-[#5b636b] mt-0.5">Date: ____________</p>}
+          {design.signShowPlace && <p className="text-[10px] text-[#5b636b]">Place: {place || "____________"}</p>}
         </div>
       </div>
-      {design.showSeal && <div className="shrink-0 -mb-2">{seal}</div>}
-      {markInRow && <div className="shrink-0 -mb-1">{markEl}</div>}
-    </div>
+    );
+  };
+  const justify = { left: "justify-start", spread: "justify-between", right: "justify-end" }[design.signAlign ?? "left"];
+
+  // Draws the saved signature of whichever signatory matches the name (inline signatures in templates).
+  const signatureFor = (signerName: string, signerTitle: string) => {
+    const key = signerName.trim().toLowerCase();
+    const match = (design.signatories ?? []).find((s) => s.name.trim().toLowerCase() === key) ?? (key === signer.name.trim().toLowerCase() ? signer : null);
+    return (
+      <div className={`flex flex-wrap items-end gap-6 mt-8 ${justify}`}>
+        {signBlock(signerName, signerTitle, match)}
+        {design.showSeal && placed(sealPlace, <div className="-mb-2">{seal}</div>, "seal")}
+        {markInRow && placed(markPlace, <div className="-mb-1">{markEl}</div>, "mark")}
+      </div>
     );
   };
   const signature = design.showSignatory ? (
-    signatureFor(signer.name, signer.title)
+    <div data-lh-signrow="" className={`flex flex-wrap items-end gap-x-8 gap-y-6 mt-8 ${justify}`}>
+      {signers.map((sg, i) => signBlock(sg.name, sg.title, sg, `${sg.id}-${i}`))}
+      {design.showSeal && placed(sealPlace, <div className="-mb-2">{seal}</div>, "seal")}
+      {markInRow && placed(markPlace, <div className="-mb-1">{markEl}</div>, "mark")}
+    </div>
   ) : design.showSeal || markInRow ? (
-    <div className="mt-8 flex items-end gap-6">
-      {design.showSeal && seal}
-      {markInRow && markEl}
+    <div data-lh-signrow="" className={`mt-8 flex flex-wrap items-end gap-6 ${justify}`}>
+      {design.showSeal && placed(sealPlace, seal, "seal")}
+      {markInRow && placed(markPlace, markEl, "mark")}
     </div>
   ) : null;
 
@@ -860,7 +1123,7 @@ export function LetterheadSheet({
           <div className="flex-1 relative">
             {markEl && !markInRow && (
               <div className={`absolute right-0 ${documentTitle ? "top-12" : "top-1"} z-10 pointer-events-none`}>
-                {markEl}
+                {placed(markPlace, markEl, "mark")}
               </div>
             )}
             {documentTitle && (

@@ -264,7 +264,7 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
         showIds: { ...lh.design.showIds, pan: Boolean(derivedPan) },
         showSeal: true,
         sealStyle: lh.design.sealStyle || "round",
-        signatories: [{ id: "sig1", name: signer.name.trim(), title: signer.designation.trim() || "Director", signatureDataUrl: null }],
+        signatories: [{ id: "sig1", name: signer.name.trim(), title: signer.designation.trim() || "Director", signatureDataUrl: null, scale: 100 }],
         defaultSignatoryId: "sig1",
       };
       const tagline =
