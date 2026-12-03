@@ -8,7 +8,7 @@ import { DueDateExtensionsLazy as DueDateExtensions } from "@/components/filings
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Due-date extensions — Stakethread",
+  title: "Due-date extensions",
   description: "Move a statutory due date once when the MCA or CBDT extends it, and every company's calendar follows.",
 };
 

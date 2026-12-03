@@ -8,6 +8,7 @@ import { createLinkSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { gateNewDataRoomLink } from "@/lib/billing/gates";
+import { setAllowDownload } from "@/lib/dataroom/store";
 
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -51,6 +52,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       })
       .returning();
 
+    const allowDownload = (body as { allowDownload?: unknown })?.allowDownload !== false;
+    if (!allowDownload) await setAllowDownload(created!.id, startup.id, false);
+
     const actor = g.ctx.actor;
 
     await appendAuditEntry({
@@ -61,7 +65,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       resourceType: "share_link",
       resourceId: created!.id,
       summary: `Created ${roleLabel} data-room link for "${d.recipientLabel}" (${d.expiresInDays}d) on ${startup.name}`,
-      metadata: { role: d.role, expiresAt: expiresAt.toISOString(), scopedDocument: Boolean(d.documentId) },
+      metadata: { role: d.role, expiresAt: expiresAt.toISOString(), scopedDocument: Boolean(d.documentId), allowDownload },
       silentRealtime: true,
     });
     // Strictly omit raw share token from SSE broadcast
@@ -72,7 +76,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       actor,
     });
 
-    return NextResponse.json({ link: { ...created!, state: linkState(created!) } }, { status: 201 });
+    return NextResponse.json({ link: { ...created!, state: linkState(created!), allowDownload } }, { status: 201 });
   } catch (err) {
     return serverError(err, "Failed to create share link");
   }

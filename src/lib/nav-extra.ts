@@ -76,6 +76,8 @@ export const EXTRA_COMMANDS: ExtraCommand[] = [
   { label: "Help & glossary", hint: "What CCPS, FC-GPR, ROFR and other terms mean", href: "/help", keywords: ["help", "meaning", "explain", "faq"] },
   { label: "System status", hint: "Is Stakethread up right now?", href: "/status", keywords: ["uptime", "down", "outage", "slow"] },
   // G1 to G7: add one line per palette action below this comment.
+  { label: "Security & API", hint: "Require 2FA, allowed networks, API keys, webhooks", href: "/settings/security", keywords: ["2fa", "mfa", "ip", "allowlist", "api", "webhook", "keys"] },
+  { label: "Add deadlines to my calendar", hint: "Google, Outlook or Apple Calendar link", href: "/account", group: "Do it now", keywords: ["ics", "calendar", "subscribe", "google calendar", "outlook"] },
   { label: "Request documents from clients", hint: "Ask many clients at once, with reminders", href: "/practice?tab=clients", group: "Do it now", keywords: ["chase", "papers", "kyc"], when: "practice" },
   { label: "Add clients from CINs", hint: "Paste CINs or upload a CSV", href: "/practice?tab=onboard", group: "Do it now", keywords: ["onboard", "import", "cin"], when: "practice" },
   { label: "Log a UDIN", hint: "Certificate register for the firm", href: "/practice?tab=udin", group: "Do it now", keywords: ["udin", "certificate"], when: "practice" },

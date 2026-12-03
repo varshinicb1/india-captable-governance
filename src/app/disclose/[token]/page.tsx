@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DisclosureFormLazy } from "@/components/filings/lazy";
 
 export const metadata: Metadata = {
-  title: "Director disclosure — Stakethread",
+  title: "Director disclosure",
   robots: { index: false, follow: false },
 };
 

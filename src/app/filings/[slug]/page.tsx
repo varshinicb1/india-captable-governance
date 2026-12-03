@@ -9,7 +9,7 @@ import { SecretarialDeskLazy as SecretarialDesk } from "@/components/filings/laz
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Secretarial desk — Stakethread",
+  title: "Secretarial desk",
   description: "Directors, DIR-3 KYC, DSC expiry, late fees, annual filings, FEMA and beneficial-owner checks for one company.",
 };
 

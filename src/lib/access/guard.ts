@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getActiveSessionFromRequest, type SessionPayload } from "@/lib/security/auth";
+import { enforceOrgPolicy } from "@/lib/security/org-policy";
 import {
   ensureUserHasWorkspace,
   getOrgRole,
@@ -118,6 +119,8 @@ export async function requirePermission(
     if (!allowed(access.permissions)) {
       return deny(403, "Your role doesn't allow this action for this company.", "forbidden");
     }
+    const policyBlock = await enforceOrgPolicy(access.startup.firmId, user, req);
+    if (policyBlock) return { ok: false, response: policyBlock };
     if (!options.skipPlanCheck) {
       const blocked = await planBlocksWrite(access.startup.firmId, perm, Boolean(options.anyOf));
       if (blocked) return { ok: false, response: blocked };
@@ -143,6 +146,8 @@ export async function requirePermission(
   const permissions = orgPermissions(orgRole);
   if (!firmId || !orgRole) return deny(403, "You're not a member of this organisation.", "forbidden");
   if (!allowed(permissions)) return deny(403, "Your role doesn't allow this action.", "forbidden");
+  const policyBlock = await enforceOrgPolicy(firmId, user, req);
+  if (policyBlock) return { ok: false, response: policyBlock };
   if (!options.skipPlanCheck) {
     const blocked = await planBlocksWrite(firmId, perm, Boolean(options.anyOf));
     if (blocked) return { ok: false, response: blocked };

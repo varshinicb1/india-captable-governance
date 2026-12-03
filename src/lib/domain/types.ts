@@ -6,7 +6,11 @@ export type InstrumentKind =
   | "esop_pool"
   | "esop_grant"
   | "phantom"
-  | "rev_share";
+  | "rev_share"
+  /** Share warrant: right to subscribe equity at the strike (equity-settled, in fully diluted). */
+  | "warrant"
+  /** Stock appreciation rights, cash-settled: like phantom units, outside ownership. */
+  | "sar";
 
 export interface Instrument {
   id: string;

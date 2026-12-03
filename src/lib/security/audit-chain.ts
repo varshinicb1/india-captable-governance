@@ -188,6 +188,10 @@ export async function appendAuditEntry(
       .returning();
 
     metrics.incAuditAppend();
+    if (inserted?.startupId && process.env.WEBHOOKS_DISABLED !== "1") {
+      // Outgoing webhooks for the company's organisation, after the response (never blocks the write).
+      void import("./webhooks").then(({ dispatchAuditEntry, runInBackground }) => runInBackground(() => dispatchAuditEntry(inserted))).catch(() => undefined);
+    }
     if (!input.silentRealtime) {
       publishGovernanceEvent({
         type: "audit.appended",

@@ -30,7 +30,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     const blocked = await gateNewStakeholder(startup, d.holder);
     if (blocked) return blocked;
     const vestedShares =
-      d.kind === "esop_grant" || d.kind === "phantom"
+      d.kind === "esop_grant" || d.kind === "phantom" || d.kind === "sar"
         ? Math.min(d.shares, d.vestedShares)
         : d.kind === "esop_pool"
           ? 0

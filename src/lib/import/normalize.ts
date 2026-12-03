@@ -313,6 +313,8 @@ const DEFAULT_SERIES: Record<InstrumentKind, string> = {
   esop_grant: "ESOP",
   phantom: "Phantom",
   rev_share: "Revenue share",
+  warrant: "Warrants",
+  sar: "SARs",
 };
 
 function cleanSeriesFromHeader(header: string, kind: InstrumentKind): string {

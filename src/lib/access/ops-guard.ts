@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { POLICY_HEADER } from "@/lib/security/org-policy";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { DEMO_SEED_EMAIL } from "@/db/access-ddl";
@@ -105,6 +106,7 @@ export async function requireOpsAccess(
   }
   const scoped = await requirePermission(req, perm, { firmId }, { anyOf: true });
   if (!scoped.ok) {
+    if (scoped.response.headers.get(POLICY_HEADER)) return scoped;
     return { ok: false, response: NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 }) };
   }
   return { ok: true, ctx: { ...scoped.ctx, companyId: targetId } };
