@@ -135,17 +135,17 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       </div>
 
       {/* Executive Kinetic Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6 [&>*]:min-w-0">
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Founders (fully diluted)</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-accent">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-accent">
             <KineticPct value={founderTotalPct} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted">{founderHoldings.length} founding holders</p>
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Investors (fully diluted)</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-fg">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticPct value={investorTotalPct} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
@@ -154,7 +154,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">ESOP Pool Health</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-fg">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticPct value={cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0} decimals={1} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
@@ -163,7 +163,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Implied Founder Value</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-fg">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticInrCompact value={(startup.latestValuationInr * founderTotalPct) / 100} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
@@ -300,9 +300,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 <p className="text-xl font-semibold mt-1">
                   <KineticInrCompact value={quickModel.postMoneyInr} />
                 </p>
-                <p className="text-xs text-fg-muted flex flex-wrap gap-x-1">
-                  <span>+<KineticInt value={quickModel.poolTopUpShares} /></span>
-                  <span>ESOP</span>
+                <p className="text-[11px] sm:text-xs text-fg-muted">
+                  +<KineticInt value={quickModel.poolTopUpShares} /> ESOP
                 </p>
               </div>
             </div>

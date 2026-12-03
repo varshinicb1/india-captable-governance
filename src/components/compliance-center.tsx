@@ -171,7 +171,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="p-6 space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium text-fg-muted flex items-center gap-1.5">
               <KeyRound className="h-3.5 w-3.5 text-accent" />
               Encryption at Rest
@@ -189,7 +189,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         </Card>
 
         <Card className="p-6 space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium text-fg-muted flex items-center gap-1.5">
               {snap.auditChain.valid ? (
                 <ShieldCheck className="h-3.5 w-3.5 text-accent" />
@@ -210,7 +210,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         </Card>
 
         <Card className="p-6 space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium text-fg-muted flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-accent" />
               Auth &amp; Edge Controls
