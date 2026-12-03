@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "./theme-provider";
 import type { NavStartupItem } from "./top-nav";
-import { EXTRA_COMMANDS, EXTRA_NAV_PAGES, resolveHref } from "@/lib/nav-extra";
+import { EXTRA_COMMANDS, EXTRA_NAV_PAGES, resolveHref, visibleTo, type NavContext } from "@/lib/nav-extra";
 
 interface CommandItem {
   id: string;
@@ -37,11 +37,13 @@ interface CommandItem {
 export function CommandPalette({
   startups,
   activeSlug,
+  navCtx = null,
   open,
   onOpenChange,
 }: {
   startups: NavStartupItem[];
   activeSlug: string;
+  navCtx?: NavContext | null;
   open: boolean;
   onOpenChange: (next: boolean) => void;
 }) {
@@ -121,9 +123,11 @@ export function CommandPalette({
 
     // Screens and actions registered by other feature groups (src/lib/nav-extra.ts).
     for (const p of EXTRA_NAV_PAGES) {
+      if (!visibleTo(p.when, navCtx)) continue;
       list.push({ id: `extra-nav-${p.href}`, group: "Go to", label: p.label, hint: p.hint ?? "", icon: "studio", run: () => go(resolveHref(p.href, activeSlug)) });
     }
     for (const c of EXTRA_COMMANDS) {
+      if (!visibleTo(c.when, navCtx)) continue;
       list.push({
         id: `extra-cmd-${c.href}-${c.label}`,
         group: c.group ?? "Go to",
@@ -155,7 +159,7 @@ export function CommandPalette({
     }
 
     return list;
-  }, [startups, activeSlug, router, onOpenChange, theme, toggle]);
+  }, [startups, activeSlug, navCtx, router, onOpenChange, theme, toggle]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

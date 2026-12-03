@@ -43,7 +43,7 @@ import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
 import { notifyAuthChanged } from "./auth-security-console";
 import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
-import { extraPagesFor, type NavSectionId } from "@/lib/nav-extra";
+import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
 
 export interface NavStartupItem {
   slug: string;
@@ -78,6 +78,7 @@ export function TopNav({
   const [isMobile, setIsMobile] = useState(false);
   const [navUser, setNavUser] = useState<NavUser | null>(null);
   const [isAuthed, setIsAuthed] = useState<boolean>(initialAuthenticated);
+  const [navCtx, setNavCtx] = useState<NavContext | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1023px)");
@@ -91,11 +92,21 @@ export function TopNav({
     let active = true;
     const loadUser = () => {
       fetch("/api/auth/me", { cache: "no-store" })
-        .then((r) => (r.ok ? (r.json() as Promise<{ authenticated: boolean; user: NavUser | null }>) : null))
+        .then((r) =>
+          r.ok
+            ? (r.json() as Promise<{
+                authenticated: boolean;
+                user: NavUser | null;
+                activeOrganisation?: { kind?: string } | null;
+                companies?: unknown[];
+              }>)
+            : null,
+        )
         .then((j) => {
           if (!active || !j) return;
           setIsAuthed(Boolean(j.authenticated));
           setNavUser(j.authenticated ? j.user : null);
+          setNavCtx(j.authenticated ? { orgKind: j.activeOrganisation?.kind ?? null, hasCompany: (j.companies?.length ?? 0) > 0 } : null);
         })
         .catch(() => {});
     };
@@ -140,7 +151,7 @@ export function TopNav({
     router.refresh();
   };
 
-  const sections = buildSections(activeSlug);
+  const sections = buildSections(activeSlug, navCtx);
   const [today, equity, , capital] = sections as [NavSection, NavSection, NavSection, NavSection];
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
@@ -484,7 +495,7 @@ export function TopNav({
         </Drawer.Portal>
       </Drawer.Root>
 
-      <CommandPalette startups={startups} activeSlug={activeSlug} open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette startups={startups} activeSlug={activeSlug} navCtx={navCtx} open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }
@@ -506,9 +517,9 @@ interface NavSection {
 
 const exact = (path: string) => (p: string) => p === path;
 
-function buildSections(slug: string): NavSection[] {
+function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
   // Other feature groups add pages through src/lib/nav-extra.ts instead of editing this file.
-  return baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug)] }));
+  return baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)] }));
 }
 
 function baseSections(slug: string): NavSection[] {

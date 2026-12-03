@@ -19,6 +19,26 @@ export interface ExtraNavPage {
   match?: string;
   /** Shown in the command palette under the label. */
   hint?: string;
+  /**
+   * Who sees it in the sidebar (pages must still check access themselves):
+   * "practice" = active organisation is a CA/CS practice; "client" = user belongs to any company.
+   * Leave out to show it to everyone.
+   */
+  when?: NavAudience;
+}
+
+export type NavAudience = "practice" | "client";
+
+/** What the nav knows about the signed-in user, from /api/auth/me. */
+export interface NavContext {
+  orgKind: string | null;
+  hasCompany: boolean;
+}
+
+export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null): boolean {
+  if (!when) return true;
+  if (!ctx) return false;
+  return when === "practice" ? ctx.orgKind === "practice" : ctx.hasCompany;
 }
 
 export interface ExtraCommand {
@@ -29,6 +49,7 @@ export interface ExtraCommand {
   group?: "Do it now" | "Go to";
   /** Extra words people might type, e.g. ["esop", "vesting"]. */
   keywords?: string[];
+  when?: NavAudience;
 }
 
 export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
@@ -43,8 +64,12 @@ export function resolveHref(href: string, slug: string): string {
   return href.replaceAll("{slug}", slug);
 }
 
-export function extraPagesFor(section: NavSectionId, slug: string): { label: string; href: string; match: (p: string) => boolean }[] {
-  return EXTRA_NAV_PAGES.filter((p) => p.section === section).map((p) => {
+export function extraPagesFor(
+  section: NavSectionId,
+  slug: string,
+  ctx: NavContext | null,
+): { label: string; href: string; match: (p: string) => boolean }[] {
+  return EXTRA_NAV_PAGES.filter((p) => p.section === section && visibleTo(p.when, ctx)).map((p) => {
     const href = resolveHref(p.href, slug);
     const prefix = resolveHref(p.match ?? p.href.split("?")[0]!, slug);
     return { label: p.label, href, match: (path: string) => path === prefix || path.startsWith(`${prefix}/`) };
