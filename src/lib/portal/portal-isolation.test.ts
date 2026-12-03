@@ -1,0 +1,182 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { getDb } from "@/db";
+import { readCookie, requester, signIn } from "@/test/session";
+import { POST as registerPost } from "@/app/api/auth/register/route";
+import { GET as startupGet } from "@/app/api/startups/[slug]/route";
+import { POST as createInstrument } from "@/app/api/startups/[slug]/instruments/route";
+import { POST as invitePost } from "@/app/api/org/invitations/route";
+import { GET as portalGet } from "@/app/api/portal/[slug]/route";
+import { POST as acceptGrant } from "@/app/api/portal/[slug]/grants/[id]/accept/route";
+import { GET as acceptancesGet } from "@/app/api/portal/[slug]/acceptances/route";
+
+/**
+ * Employee portal isolation: an ESOP holder sees only their own grants, can accept only their own
+ * grants, and sees nothing of other holders, other companies or the admin acceptance list.
+ */
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-portal-test-"));
+const SLUG = "kaveri-agritech";
+const json = { "content-type": "application/json" };
+
+beforeAll(async () => {
+  process.env.PGLITE_DIR = tmpDir;
+  delete process.env.DATABASE_URL;
+  delete process.env.RESEND_API_KEY;
+  const g = globalThis as unknown as { __db?: unknown };
+  delete g.__db;
+  await getDb();
+}, 60_000);
+
+afterAll(() => {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+const p = (slug: string) => ({ params: Promise.resolve({ slug }) });
+const pg = (slug: string, id: string) => ({ params: Promise.resolve({ slug, id }) });
+
+async function captureEmailLink(run: () => Promise<unknown>): Promise<string> {
+  const spy = vi.spyOn(console, "info").mockImplementation(() => undefined);
+  try {
+    await run();
+    const printed = spy.mock.calls.map((c) => String(c[0])).join("\n");
+    const match = printed.match(/https?:\/\/\S+/g);
+    if (!match) throw new Error("No link was emailed");
+    return match[match.length - 1]!;
+  } finally {
+    spy.mockRestore();
+  }
+}
+
+async function inviteAndRegister(
+  owner: ReturnType<typeof requester>,
+  startupId: string,
+  email: string,
+  name: string,
+  role: string,
+  holderName?: string,
+) {
+  const link = await captureEmailLink(async () => {
+    const r = await invitePost(
+      owner("http://localhost/api/org/invitations", {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ email, role, startupId, ...(holderName ? { holderName } : {}) }),
+      }),
+    );
+    expect(r.status, await r.clone().text()).toBe(201);
+  });
+  const token = new URL(link).searchParams.get("token");
+  const res = await registerPost(
+    new Request("http://localhost/api/auth/register", {
+      method: "POST",
+      headers: { ...json, "x-forwarded-for": `10.7.${Math.floor(Math.random() * 250)}.3` },
+      body: JSON.stringify({ email, name, password: "Str0ngPassphrase!", acceptTerms: true, inviteToken: token }),
+    }),
+  );
+  expect(res.status, await res.clone().text()).toBe(201);
+  return requester(readCookie(res, "stakethread_session")!);
+}
+
+interface PortalBody {
+  view: null | {
+    holder: string;
+    equity: { grants: { id: string; series: string; granted: number }[]; shares: unknown[] };
+    acceptance: Record<string, { state: string; termsHash: string }>;
+  };
+}
+
+describe("Employee portal isolation", () => {
+  it("shows each holder only their own grants and lets them accept only those", async () => {
+    const owner = requester(await signIn());
+    const company = (await (await startupGet(owner(`http://localhost/api/startups/${SLUG}`), p(SLUG))).json()) as {
+      startup: { id: string };
+    };
+    const startupId = company.startup.id;
+
+    // A second, named grant so there are two holders to keep apart.
+    const created = await createInstrument(
+      owner(`http://localhost/api/startups/${SLUG}/instruments`, {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({
+          holder: "Asha Iyer",
+          holderType: "employee",
+          kind: "esop_grant",
+          series: "ESOP 2022",
+          shares: 12000,
+          strikeInr: 10,
+          issueDate: "2025-04-01",
+        }),
+      }),
+      p(SLUG),
+    );
+    expect(created.status, await created.clone().text()).toBe(201);
+
+    const engg = await inviteAndRegister(owner, startupId, "dev@kaveri.example", "Dev Patil", "employee", "Core Engineering ESOPs");
+    const asha = await inviteAndRegister(owner, startupId, "asha@kaveri.example", "Asha Iyer", "employee", "Asha Iyer");
+    const unlinked = await inviteAndRegister(owner, startupId, "nolink@kaveri.example", "No Link", "employee");
+
+    // 1. Each holder sees only their own grant; nobody else's names leak.
+    const devRes = await portalGet(engg(`http://localhost/api/portal/${SLUG}`), p(SLUG));
+    expect(devRes.status).toBe(200);
+    const devText = await devRes.text();
+    const dev = JSON.parse(devText) as PortalBody;
+    expect(dev.view?.holder).toBe("Core Engineering ESOPs");
+    expect(dev.view?.equity.grants).toHaveLength(1);
+    expect(dev.view?.equity.shares).toHaveLength(0);
+    for (const other of ["Asha Iyer", "Rohan Deshmukh", "Meera Subramanian", "Malnad Seed Syndicate", "Vikramaditya Rao"]) {
+      expect(devText).not.toContain(other);
+    }
+
+    const ashaView = (await (await portalGet(asha(`http://localhost/api/portal/${SLUG}`), p(SLUG))).json()) as PortalBody;
+    expect(ashaView.view?.equity.grants.map((g) => g.granted)).toEqual([12000]);
+    const ashaGrant = ashaView.view!.equity.grants[0]!;
+    const devGrant = dev.view!.equity.grants[0]!;
+    expect(ashaGrant.id).not.toBe(devGrant.id);
+
+    // 2. A membership with no holder link sees nothing at all.
+    const none = (await (await portalGet(unlinked(`http://localhost/api/portal/${SLUG}`), p(SLUG))).json()) as PortalBody;
+    expect(none.view).toBeNull();
+
+    // 3. Dev cannot accept Asha's grant, even with her terms hash.
+    const ashaHash = ashaView.view!.acceptance[ashaGrant.id]!.termsHash;
+    const steal = await acceptGrant(
+      engg(`http://localhost/api/portal/${SLUG}/grants/${ashaGrant.id}/accept`, {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ typedName: "Dev Patil", agree: true, termsHash: ashaHash }),
+      }),
+      pg(SLUG, ashaGrant.id),
+    );
+    expect(steal.status).toBe(404);
+    expect(await steal.text()).not.toContain("Asha");
+
+    // 4. Own grant: wrong name, stale terms, then success, then idempotent.
+    const devHash = dev.view!.acceptance[devGrant.id]!.termsHash;
+    const url = `http://localhost/api/portal/${SLUG}/grants/${devGrant.id}/accept`;
+    const post = (body: unknown) => acceptGrant(engg(url, { method: "POST", headers: json, body: JSON.stringify(body) }), pg(SLUG, devGrant.id));
+    expect((await post({ typedName: "Somebody Else", agree: true, termsHash: devHash })).status).toBe(400);
+    expect((await post({ typedName: "Dev Patil", agree: false, termsHash: devHash })).status).toBe(400);
+    expect((await post({ typedName: "Dev Patil", agree: true, termsHash: "0".repeat(64) })).status).toBe(409);
+    expect((await post({ typedName: "Dev Patil", agree: true, termsHash: devHash })).status).toBe(201);
+    expect((await post({ typedName: "dev  patil", agree: true, termsHash: devHash })).status).toBe(200);
+
+    const after = (await (await portalGet(engg(`http://localhost/api/portal/${SLUG}`), p(SLUG))).json()) as PortalBody;
+    expect(after.view!.acceptance[devGrant.id]!.state).toBe("accepted");
+    const ashaAfter = (await (await portalGet(asha(`http://localhost/api/portal/${SLUG}`), p(SLUG))).json()) as PortalBody;
+    expect(ashaAfter.view!.acceptance[ashaGrant.id]!.state).toBe("pending");
+
+    // 5. Employees can't read the admin list or another company; the owner can.
+    expect((await acceptancesGet(engg(`http://localhost/api/portal/${SLUG}/acceptances`), p(SLUG))).status).toBe(403);
+    expect((await portalGet(engg("http://localhost/api/portal/nilgiri-health-labs"), p("nilgiri-health-labs"))).status).toBe(404);
+    const admin = (await (await acceptancesGet(owner(`http://localhost/api/portal/${SLUG}/acceptances`), p(SLUG))).json()) as {
+      grants: { holder: string; state: string; hasPortalUser: boolean }[];
+    };
+    const byHolder = Object.fromEntries(admin.grants.map((g) => [g.holder, g]));
+    expect(byHolder["Core Engineering ESOPs"]).toMatchObject({ state: "accepted", hasPortalUser: true });
+    expect(byHolder["Asha Iyer"]).toMatchObject({ state: "pending", hasPortalUser: true });
+  }, 120_000);
+});
