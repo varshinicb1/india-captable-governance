@@ -15,7 +15,7 @@
         <Node x="128" y="84" rotation="0.06" name="FrontSheet" id="4:20">
             <Shape x="22" y="-36" name="Seal" id="4:21">
                 <Ellipse width="16" height="16" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFD98B1F" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFF2A516" name="Color"/></Fill>
             </Shape>
             <Shape name="Lines" id="4:22">
                 <Rectangle x="-8" y="-12" width="44" height="5" cornerRadiusTL="2.5" name="L1"/>
@@ -26,24 +26,24 @@
             </Shape>
             <Shape x="-14" y="-34" name="Title" id="4:23">
                 <Rectangle width="32" height="7" cornerRadiusTL="3.5" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FF4A57CF" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FF56677A" name="Color"/></Fill>
             </Shape>
             <Shape name="Paper" id="4:24">
                 <Rectangle width="80" height="100" cornerRadiusTL="9" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFFFFDF9" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFFBFAF8" name="Color"/></Fill>
                 <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="668C877E" name="Color"/></Stroke>
             </Shape>
         </Node>
         <Node x="106" y="92" rotation="-0.14" name="BackSheet" id="4:25">
             <Shape name="Paper" id="4:26">
                 <Rectangle width="80" height="100" cornerRadiusTL="9" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFEFEBE2" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFECE9E2" name="Color"/></Fill>
                 <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="4D8C877E" name="Color"/></Stroke>
             </Shape>
         </Node>
         <Shape x="120" y="154" name="Shadow" id="4:27">
             <Ellipse width="120" height="10" name="Path"/>
-            <Fill name="Fill"><SolidColor colorValue="1F1D1B17" name="Color"/></Fill>
+            <Fill name="Fill"><SolidColor colorValue="1F0D151D" name="Color"/></Fill>
         </Shape>
 
         <LinearAnimation loopValue="loop" duration="180" name="Float" id="4:6">
@@ -88,11 +88,11 @@
         <Node x="120" y="84" name="Centre" id="4:120">
             <Shape x="0" y="-18" name="Head" id="4:121">
                 <Ellipse width="34" height="34" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FF4A57CF" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FF56677A" name="Color"/></Fill>
             </Shape>
             <Shape x="0" y="26" name="Body" id="4:122">
                 <Rectangle width="60" height="40" cornerRadiusTL="20" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FF4A57CF" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FF56677A" name="Color"/></Fill>
             </Shape>
         </Node>
         <!-- Left person -->
@@ -111,26 +111,26 @@
             <Shape x="0" y="-14" name="Plus" id="4:141">
                 <PointsPath isClosed="false" name="H"><StraightVertex x="-6" y="0"/><StraightVertex x="6" y="0"/></PointsPath>
                 <PointsPath isClosed="false" name="V"><StraightVertex x="0" y="-6"/><StraightVertex x="0" y="6"/></PointsPath>
-                <Stroke thickness="2.5" cap="round" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                <Stroke thickness="2.5" cap="round" name="Stroke"><SolidColor colorValue="FFF2A516" name="Color"/></Stroke>
             </Shape>
             <Shape x="0" y="-14" name="Ring" id="4:142">
                 <Ellipse width="26" height="26" name="Path"/>
                 <Stroke thickness="2" name="Stroke">
-                    <SolidColor colorValue="FFD98B1F" name="Color"/>
+                    <SolidColor colorValue="FFF2A516" name="Color"/>
                     <DashPath name="Dash"><Dash length="4" name="D"/><Dash length="3" name="G"/></DashPath>
                 </Stroke>
             </Shape>
             <Shape x="0" y="20" name="Body" id="4:143">
                 <Rectangle width="46" height="32" cornerRadiusTL="16" name="Path"/>
                 <Stroke thickness="2" name="Stroke">
-                    <SolidColor colorValue="99D98B1F" name="Color"/>
+                    <SolidColor colorValue="99F2A516" name="Color"/>
                     <DashPath name="Dash"><Dash length="4" name="D"/><Dash length="3" name="G"/></DashPath>
                 </Stroke>
             </Shape>
         </Node>
         <Shape x="120" y="140" name="Shadow" id="4:144">
             <Ellipse width="170" height="10" name="Path"/>
-            <Fill name="Fill"><SolidColor colorValue="1F1D1B17" name="Color"/></Fill>
+            <Fill name="Fill"><SolidColor colorValue="1F0D151D" name="Color"/></Fill>
         </Shape>
 
         <LinearAnimation loopValue="loop" duration="150" name="Bob" id="4:106">
@@ -174,11 +174,11 @@
             <!-- Bars grow from their baseline (originY=1) -->
             <Shape x="22" y="36" name="Bar3" id="4:221">
                 <Rectangle width="14" height="40" originY="1" cornerRadiusTL="3" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFD98B1F" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFF2A516" name="Color"/></Fill>
             </Shape>
             <Shape x="2" y="36" name="Bar2" id="4:222">
                 <Rectangle width="14" height="40" originY="1" cornerRadiusTL="3" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FF4A57CF" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FF56677A" name="Color"/></Fill>
             </Shape>
             <Shape x="-18" y="36" name="Bar1" id="4:223">
                 <Rectangle width="14" height="40" originY="1" cornerRadiusTL="3" name="Path"/>
@@ -197,13 +197,13 @@
             </Shape>
             <Shape name="Paper" id="4:226">
                 <Rectangle width="150" height="100" cornerRadiusTL="12" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFFFFDF9" name="Color"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFFBFAF8" name="Color"/></Fill>
                 <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="668C877E" name="Color"/></Stroke>
             </Shape>
         </Node>
         <Shape x="120" y="152" name="Shadow" id="4:227">
             <Ellipse width="150" height="10" name="Path"/>
-            <Fill name="Fill"><SolidColor colorValue="1F1D1B17" name="Color"/></Fill>
+            <Fill name="Fill"><SolidColor colorValue="1F0D151D" name="Color"/></Fill>
         </Shape>
 
         <LinearAnimation loopValue="loop" duration="180" name="Bars" id="4:206">
@@ -247,11 +247,11 @@
         <Node x="136" y="78" name="Magnifier" id="4:320">
             <Shape name="Handle" id="4:321">
                 <PointsPath isClosed="false" name="Path"><StraightVertex x="19" y="19"/><StraightVertex x="36" y="36"/></PointsPath>
-                <Stroke thickness="8" cap="round" name="Stroke"><SolidColor colorValue="FF4A57CF" name="Color"/></Stroke>
+                <Stroke thickness="8" cap="round" name="Stroke"><SolidColor colorValue="FF56677A" name="Color"/></Stroke>
             </Shape>
             <Shape name="Rim" id="4:322">
                 <Ellipse width="44" height="44" name="Path"/>
-                <Stroke thickness="6" name="Stroke"><SolidColor colorValue="FF4A57CF" name="Color"/></Stroke>
+                <Stroke thickness="6" name="Stroke"><SolidColor colorValue="FF56677A" name="Color"/></Stroke>
             </Shape>
             <Shape name="Glass" id="4:323">
                 <Ellipse width="40" height="40" name="Path"/>
@@ -274,7 +274,7 @@
         </Node>
         <Shape x="122" y="160" name="Shadow" id="4:325">
             <Ellipse width="120" height="8" name="Path"/>
-            <Fill name="Fill"><SolidColor colorValue="1A1D1B17" name="Color"/></Fill>
+            <Fill name="Fill"><SolidColor colorValue="1A0D151D" name="Color"/></Fill>
         </Shape>
 
         <LinearAnimation loopValue="loop" duration="210" name="Scan" id="4:306">

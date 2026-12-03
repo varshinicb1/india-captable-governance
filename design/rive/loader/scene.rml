@@ -14,11 +14,11 @@
         <!-- The pen: an indigo dot that writes each ledger line -->
         <Shape x="40" y="58" name="Dot" id="1:30">
             <Ellipse width="12" height="12" name="Path"/>
-            <Fill name="Fill"><SolidColor colorValue="FF4A57CF" name="Color"/></Fill>
+            <Fill name="Fill"><SolidColor colorValue="FF56677A" name="Color"/></Fill>
         </Shape>
         <Shape x="40" y="58" opacity="0.35" name="DotHalo" id="1:31">
             <Ellipse width="22" height="22" name="Path"/>
-            <Fill name="Fill"><SolidColor colorValue="554A57CF" name="Color"/></Fill>
+            <Fill name="Fill"><SolidColor colorValue="5556677A" name="Color"/></Fill>
         </Shape>
 
         <!-- Written lines -->
@@ -40,7 +40,7 @@
             <Shape name="Line3" id="1:23">
                 <PointsPath isClosed="false" name="Path"><StraightVertex x="40" y="102"/><StraightVertex x="96" y="102"/></PointsPath>
                 <Stroke thickness="6" cap="round" name="Stroke">
-                    <SolidColor colorValue="FFD98B1F" name="Color"/>
+                    <SolidColor colorValue="FFF2A516" name="Color"/>
                     <TrimPath start="0" end="0" name="Trim" id="1:26"/>
                 </Stroke>
             </Shape>
