@@ -71,6 +71,15 @@ export interface Overview {
   udins: UdinEntry[];
   branding: Branding;
   referrals: Array<{ id: string; email: string; name: string; createdAt: string; joined: boolean }>;
+  directors: Director[];
+}
+export interface Director {
+  startupId: string;
+  name: string;
+  din: string | null;
+  designation: string;
+  kycLastFiled: string | null;
+  dscExpiry: string | null;
 }
 
 export const todayIso = () => {
