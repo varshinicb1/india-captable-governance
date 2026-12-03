@@ -35,7 +35,7 @@ jobs:
       - name: Scan for committed secrets
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
-          ./gitleaks git --redact --no-banner --log-opts="--all" .
+          ./gitleaks git --redact --no-banner --verbose --log-opts="--all" .
 
   # Free static analysis (Semgrep OSS rules). CodeQL code scanning needs GitHub Advanced
   # Security on a private repository, which is a paid add-on, so it is not used here.
