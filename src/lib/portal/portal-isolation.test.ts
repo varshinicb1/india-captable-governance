@@ -11,6 +11,7 @@ import { POST as invitePost } from "@/app/api/org/invitations/route";
 import { GET as portalGet } from "@/app/api/portal/[slug]/route";
 import { POST as acceptGrant } from "@/app/api/portal/[slug]/grants/[id]/accept/route";
 import { GET as acceptancesGet } from "@/app/api/portal/[slug]/acceptances/route";
+import { DELETE as updatesDelete, GET as updatesGet, POST as updatesPost } from "@/app/api/portal/[slug]/updates/route";
 
 /**
  * Employee portal isolation: an ESOP holder sees only their own grants, can accept only their own
@@ -178,5 +179,41 @@ describe("Employee portal isolation", () => {
     const byHolder = Object.fromEntries(admin.grants.map((g) => [g.holder, g]));
     expect(byHolder["Core Engineering ESOPs"]).toMatchObject({ state: "accepted", hasPortalUser: true });
     expect(byHolder["Asha Iyer"]).toMatchObject({ state: "pending", hasPortalUser: true });
+  }, 120_000);
+
+  it("shows an investor only their own holdings and lets only admins publish updates", async () => {
+    const owner = requester(await signIn());
+    const company = (await (await startupGet(owner(`http://localhost/api/startups/${SLUG}`), p(SLUG))).json()) as { startup: { id: string } };
+    const investor = await inviteAndRegister(owner, company.startup.id, "lp@malnad.example", "Lata Prabhu", "investor", "Malnad Seed Syndicate");
+    const employee = await inviteAndRegister(owner, company.startup.id, "emp2@kaveri.example", "Emp Two", "employee", "Core Engineering ESOPs");
+
+    const res = await portalGet(investor(`http://localhost/api/portal/${SLUG}`), p(SLUG));
+    const text = await res.text();
+    const body = JSON.parse(text) as PortalBody;
+    expect(body.view?.holder).toBe("Malnad Seed Syndicate");
+    expect(body.view?.equity.grants).toHaveLength(0);
+    expect(body.view?.equity.shares.length).toBeGreaterThan(0);
+    for (const other of ["Rohan Deshmukh", "Core Engineering", "Vikramaditya Rao"]) expect(text).not.toContain(other);
+
+    const update = { period: "November 2026", title: "First enterprise customer", highlights: "Signed Agro Co.", asks: "", metrics: [{ label: "MRR", value: "₹12 L" }] };
+    const post = (who: ReturnType<typeof requester>) =>
+      updatesPost(who(`http://localhost/api/portal/${SLUG}/updates`, { method: "POST", headers: json, body: JSON.stringify(update) }), p(SLUG));
+    expect((await post(investor)).status).toBe(403);
+    expect((await post(employee)).status).toBe(403);
+    const created = await post(owner);
+    expect(created.status).toBe(201);
+    const { update: saved } = (await created.json()) as { update: { id: string } };
+
+    const list = (await (await updatesGet(investor(`http://localhost/api/portal/${SLUG}/updates`), p(SLUG))).json()) as { updates: { title: string }[] };
+    expect(list.updates.map((u) => u.title)).toContain("First enterprise customer");
+    // Employees see their own grants only, not the investor updates.
+    expect((await updatesGet(employee(`http://localhost/api/portal/${SLUG}/updates`), p(SLUG))).status).toBe(403);
+    // Another company's updates are not reachable.
+    expect((await updatesGet(investor("http://localhost/api/portal/nilgiri-health-labs/updates"), p("nilgiri-health-labs"))).status).toBe(404);
+    // Only admins can remove one.
+    const del = (who: ReturnType<typeof requester>) =>
+      updatesDelete(who(`http://localhost/api/portal/${SLUG}/updates?id=${saved.id}`, { method: "DELETE" }), p(SLUG));
+    expect((await del(investor)).status).toBe(403);
+    expect((await del(owner)).status).toBe(200);
   }, 120_000);
 });

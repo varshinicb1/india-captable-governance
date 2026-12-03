@@ -5,13 +5,15 @@ import { CheckCircle2, Clock, RefreshCw, UserPlus } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { requirePageStartupAccess } from "@/lib/access/server";
 import { companyGrantStatus } from "@/lib/portal/store";
+import { listUpdates } from "@/lib/portal/updates";
+import { UpdateComposer } from "@/components/portal/update-composer";
 import { Badge, Card } from "@/components/ui/primitives";
 import { OrbitNote } from "@/components/brand/OrbitMascot";
 import { fmtInr, fmtNum } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Employee portal and grant acceptance — Stakethread",
+  title: "Employee and investor portal — Stakethread",
   description: "Which option grants employees have accepted online, and who still needs an invite.",
 };
 
@@ -25,10 +27,12 @@ export default async function PortalAdminPage({ params }: { params: Promise<{ sl
   const startup = ctx.startup!;
   const db = await getDb();
   const members = await db
-    .select({ holderName: schema.companyMemberships.holderName })
+    .select({ holderName: schema.companyMemberships.holderName, role: schema.companyMemberships.role })
     .from(schema.companyMemberships)
     .where(eq(schema.companyMemberships.startupId, startup.id));
   const grants = await companyGrantStatus(startup, members.flatMap((m) => (m.holderName ? [m.holderName] : [])));
+  const updates = await listUpdates(startup.id);
+  const investors = members.filter((m) => m.role === "investor").length;
   const accepted = grants.filter((g) => g.state === "accepted").length;
   const notInvited = grants.filter((g) => !g.hasPortalUser).length;
 
@@ -36,7 +40,7 @@ export default async function PortalAdminPage({ params }: { params: Promise<{ sl
     <div className="page space-y-8">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="space-y-2 max-w-2xl">
-          <p className="eyebrow">Employee portal · {startup.name}</p>
+          <p className="eyebrow">Employee and investor portal · {startup.name}</p>
           <h1 className="page-title text-fg">Option grants and acceptance</h1>
           <p className="text-[15px] text-fg-secondary">
             Employees see their own grants, vesting and an estimated value at <span className="font-medium text-fg">My equity</span>, and accept
@@ -102,6 +106,8 @@ export default async function PortalAdminPage({ params }: { params: Promise<{ sl
           </ul>
         )}
       </Card>
+
+      <UpdateComposer slug={startup.slug} investors={investors} updates={updates} />
     </div>
   );
 }
