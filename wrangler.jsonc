@@ -12,6 +12,8 @@
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://india-captable-governance.cbvarshini1.workers.dev"
   },
+  // Daily deadline reminders at 08:00 IST (02:30 UTC). Cron triggers are included in the free plan.
+  "triggers": { "crons": ["30 2 * * *"] },
   "observability": {
     "enabled": true
   },

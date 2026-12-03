@@ -7,6 +7,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
 import { GuidedTour } from "@/components/brand/GuidedTour";
+import { PwaClient } from "@/components/pwa/pwa-client";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
 import { SITE, SITE_URL } from "@/lib/site";
@@ -48,6 +49,7 @@ export const metadata: Metadata = {
     title: SITE.title,
     description: SITE.description,
   },
+  appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
 };
 
@@ -98,6 +100,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {children}
           </TopNav>
           <GuidedTour appName={SITE.name} />
+          <PwaClient authenticated={initialAuthenticated} />
         </ThemeProvider>
       </body>
     </html>

@@ -14,6 +14,11 @@ export function isEmailConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY?.trim());
 }
 
+/** Base URL for links in emails sent outside a request (cron, background alerts). */
+export function appBaseUrlFromEnv(): string {
+  return (process.env.APP_BASE_URL?.trim() || process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+}
+
 /**
  * Base URL for links in emails. APP_BASE_URL is preferred so a forged Host header can never point a
  * password-reset link at someone else's site.
