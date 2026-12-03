@@ -55,7 +55,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     if (p.kind === "exercise") {
       const grant = view.equity.grants.find((x) => x.id === p.grantId);
       if (!grant) return NextResponse.json({ error: "Grant not found.", code: "not_found" }, { status: 404 });
-      if (p.options > grant.exercisable) {
+      const pending = (await listRequests(g.ctx.startup!.id, view.holder))
+        .filter((r) => r.status === "submitted" && r.payload?.kind === "exercise" && r.payload.grantId === grant.id)
+        .reduce((a, r) => a + (r.payload?.kind === "exercise" ? r.payload.options : 0), 0);
+      if (pending + p.options > grant.exercisable) {
+        if (pending > 0) {
+          return NextResponse.json({ error: `You already asked to exercise ${pending.toLocaleString("en-IN")} options from this grant. Cancel that request or wait for the company's reply.` }, { status: 400 });
+        }
         return NextResponse.json({ error: `You can exercise up to ${grant.exercisable.toLocaleString("en-IN")} vested options from this grant.` }, { status: 400 });
       }
       summary = `Exercise ${p.options.toLocaleString("en-IN")} options (${grant.series}) at ${inr(grant.strikeInr)}: ${inr(p.options * grant.strikeInr)} to pay`;
