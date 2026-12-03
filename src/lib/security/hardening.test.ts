@@ -47,11 +47,12 @@ describe("Envelope AES-256-GCM + HKDF-SHA256 + AAD binding", () => {
     expect(() => decryptSecret(ct, "startup-B", "rec-1")).toThrow();
     // Same startup, different recordId must fail (AAD mismatch)
     expect(() => decryptSecret(ct, "startup-A", "rec-2")).toThrow();
-    // Flip a character in the ciphertext payload
+    // Flip one bit of the ciphertext payload. (Editing a base64 character directly can land in
+    // the padding bits, which decoders ignore, so it would sometimes not change the bytes at all.)
     const parts = ct.split(":");
-    const last = parts[4]!;
-    const flipped = `${last.slice(0, -2)}${last.endsWith("A") ? "B" : "A"}=`;
-    const tampered = `${parts.slice(0, 4).join(":")}:${flipped}`;
+    const bytes = Buffer.from(parts[4]!, "base64");
+    bytes[bytes.length - 1]! ^= 0x01;
+    const tampered = `${parts.slice(0, 4).join(":")}:${bytes.toString("base64")}`;
     expect(() => decryptSecret(tampered, "startup-A", "rec-1")).toThrow();
   });
 });
