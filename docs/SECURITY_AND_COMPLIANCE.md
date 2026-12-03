@@ -70,8 +70,8 @@ Secrets are scanned on every push with gitleaks. To report a vulnerability, see 
 | Nightly encrypted database backup (30 days) | `.github/workflows/db-backup.yml` |
 
 Known limits on free plans: `script-src` still allows `'unsafe-inline'` because Next.js only
-supports nonces on fully dynamic pages; CodeQL and GitHub secret scanning need GitHub Advanced
-Security on a private repository (paid), so Semgrep and gitleaks run instead; Neon's free plan
+supports nonces on fully dynamic pages; GitHub secret scanning and push protection are on while the repository is public
+(free for public repositories); Semgrep and gitleaks (full history) also run in CI and keep working once it is private again; Neon's free plan
 keeps 6 hours of point-in-time history, so the nightly backup covers anything older.
 
 ## Backups
