@@ -69,12 +69,76 @@ export interface Signatory {
   signatureDataUrl: string | null;
 }
 
-export const SEAL_STYLES = ["round", "stamp", "emboss"] as const;
+export const SEAL_STYLES = ["round", "classic", "oval", "stamp", "emboss"] as const;
 export type SealStyle = (typeof SEAL_STYLES)[number];
 export const SEAL_INKS = ["brand", "blue", "red", "black"] as const;
 export type SealInk = (typeof SEAL_INKS)[number];
 
 export const MAX_SIGNATORIES = 10;
+
+/** Role printed on the signatory stamp. Quick picks; the person can also type their own. */
+export const SEAL_ROLES = [
+  "Authorised Signatory",
+  "Director",
+  "Managing Director",
+  "Whole-time Director",
+  "Company Secretary",
+  "Chief Financial Officer",
+  "Designated Partner",
+  "Partner",
+  "Proprietor",
+] as const;
+
+/* ------------------------------------------------------------------ */
+/* Office stamps: the rubber stamps an Indian office keeps on the desk  */
+/* ------------------------------------------------------------------ */
+
+export type MarkShape = "word" | "dated" | "certify";
+export type MarkInk = "red" | "blue" | "green" | "black" | "brand";
+export type MarkGroup = "Confidentiality" | "Copies" | "Accounts" | "Approvals" | "Legal" | "GST invoices";
+
+export interface MarkPreset {
+  id: string;
+  label: string;
+  /** Second line under the main word, if any. */
+  sub?: string;
+  shape: MarkShape;
+  ink: MarkInk;
+  group: MarkGroup;
+  /** One line on when to use it, shown in the picker. */
+  hint: string;
+}
+
+export const MARK_PRESETS: MarkPreset[] = [
+  { id: "confidential", label: "CONFIDENTIAL", shape: "word", ink: "red", group: "Confidentiality", hint: "Board papers, salary letters, term sheets" },
+  { id: "private", label: "STRICTLY PRIVATE", sub: "& CONFIDENTIAL", shape: "word", ink: "red", group: "Confidentiality", hint: "Letters for the addressee's eyes only" },
+  { id: "internal", label: "FOR INTERNAL USE", sub: "ONLY", shape: "word", ink: "blue", group: "Confidentiality", hint: "Policies and notes that stay inside the company" },
+  { id: "draft", label: "DRAFT", shape: "word", ink: "red", group: "Copies", hint: "Agreements and minutes still being reviewed" },
+  { id: "copy", label: "COPY", shape: "word", ink: "blue", group: "Copies", hint: "Office copy of a letter that went out" },
+  { id: "original", label: "ORIGINAL", shape: "word", ink: "blue", group: "Copies", hint: "The signed original of a document" },
+  { id: "duplicate", label: "DUPLICATE", shape: "word", ink: "blue", group: "Copies", hint: "A re-issued certificate or receipt" },
+  { id: "certified", label: "CERTIFIED TRUE COPY", shape: "certify", ink: "blue", group: "Copies", hint: "Board resolutions for banks, ROC and auditors" },
+  { id: "paid", label: "PAID", shape: "dated", ink: "green", group: "Accounts", hint: "Vendor bills and invoices that are settled" },
+  { id: "received", label: "RECEIVED", shape: "dated", ink: "blue", group: "Accounts", hint: "Inward letters and notices, with the date" },
+  { id: "entered", label: "ENTERED", sub: "IN BOOKS", shape: "dated", ink: "blue", group: "Accounts", hint: "Vouchers posted in the books of account" },
+  { id: "approved", label: "APPROVED", shape: "dated", ink: "green", group: "Approvals", hint: "Purchase orders, leave and expense claims" },
+  { id: "verified", label: "VERIFIED", shape: "dated", ink: "blue", group: "Approvals", hint: "KYC copies and documents checked against originals" },
+  { id: "rejected", label: "REJECTED", shape: "dated", ink: "red", group: "Approvals", hint: "Claims or bills sent back" },
+  { id: "cancelled", label: "CANCELLED", shape: "word", ink: "red", group: "Approvals", hint: "Invoices, cheques or orders that no longer apply" },
+  { id: "without-prejudice", label: "WITHOUT PREJUDICE", shape: "word", ink: "black", group: "Legal", hint: "Settlement offers that can't be used as an admission" },
+  { id: "under-protest", label: "PAID UNDER PROTEST", shape: "dated", ink: "red", group: "Legal", hint: "Tax or dues paid while disputing them" },
+  { id: "urgent", label: "URGENT", shape: "word", ink: "red", group: "Legal", hint: "Notices that need a reply quickly" },
+  { id: "gst-original", label: "ORIGINAL", sub: "FOR RECIPIENT", shape: "word", ink: "black", group: "GST invoices", hint: "First copy of a tax invoice (CGST Rule 48)" },
+  { id: "gst-duplicate", label: "DUPLICATE", sub: "FOR TRANSPORTER", shape: "word", ink: "black", group: "GST invoices", hint: "Second copy that travels with the goods" },
+  { id: "gst-triplicate", label: "TRIPLICATE", sub: "FOR SUPPLIER", shape: "word", ink: "black", group: "GST invoices", hint: "Third copy kept by the seller" },
+];
+
+export const MARK_INK_COLORS: Record<Exclude<MarkInk, "brand">, string> = {
+  red: "#b3202e",
+  blue: "#27408b",
+  green: "#1f7a4a",
+  black: "#1d1f22",
+};
 
 export interface LetterheadDesign {
   version: 1;
@@ -100,7 +164,23 @@ export interface LetterheadDesign {
   sealStyle: SealStyle;
   sealInk: SealInk;
   sealLogo: boolean;
+  /** Logo size inside the seal, in percent (60 to 140). */
+  sealLogoScale: number;
+  /** Seal wording. Empty means "use the company's own details". */
+  sealName: string;
+  sealCity: string;
+  sealRegLine: string;
+  sealShowReg: boolean;
+  sealCentre: string;
+  sealStampTop: string;
+  sealRole: string;
   showSignatory: boolean;
+  /** Office stamp printed on documents, or null for none. */
+  markId: string | null;
+  markLabel: string;
+  markSub: string;
+  markInk: MarkInk;
+  markDate: boolean;
 }
 
 export function defaultDesign(
@@ -135,7 +215,20 @@ export function defaultDesign(
     sealStyle: "round",
     sealInk: "brand",
     sealLogo: true,
+    sealLogoScale: 100,
+    sealName: "",
+    sealCity: "",
+    sealRegLine: "",
+    sealShowReg: true,
+    sealCentre: "",
+    sealStampTop: "For",
+    sealRole: "Authorised Signatory",
     showSignatory: true,
+    markId: null,
+    markLabel: "",
+    markSub: "",
+    markInk: "red",
+    markDate: true,
   };
 }
 
@@ -207,7 +300,20 @@ export function sanitizeDesign(
     sealStyle: oneOf(d.sealStyle, SEAL_STYLES, "round"),
     sealInk: d.sealInk === "stamp" ? "blue" : oneOf(d.sealInk, SEAL_INKS, "brand"),
     sealLogo: d.sealLogo !== false,
+    sealLogoScale: typeof d.sealLogoScale === "number" && Number.isFinite(d.sealLogoScale) ? Math.round(Math.min(140, Math.max(60, d.sealLogoScale))) : 100,
+    sealName: str(d.sealName, 80),
+    sealCity: str(d.sealCity, 24),
+    sealRegLine: str(d.sealRegLine, 32),
+    sealShowReg: d.sealShowReg !== false,
+    sealCentre: str(d.sealCentre, 24),
+    sealStampTop: typeof d.sealStampTop === "string" ? str(d.sealStampTop, 20) : base.sealStampTop,
+    sealRole: str(d.sealRole, 40) || base.sealRole,
     showSignatory: d.showSignatory !== false,
+    markId: d.markId === "custom" || MARK_PRESETS.some((m) => m.id === d.markId) ? (d.markId as string) : null,
+    markLabel: str(d.markLabel, 28),
+    markSub: str(d.markSub, 28),
+    markInk: oneOf(d.markInk, ["red", "blue", "green", "black", "brand"] as const, "red"),
+    markDate: d.markDate !== false,
   };
 }
 
@@ -245,4 +351,15 @@ export const SEAL_INK_COLORS: Record<Exclude<SealInk, "brand">, string> = {
 
 export function sealColor(design: LetterheadDesign): string {
   return design.sealInk === "brand" ? ensureContrastOnWhite(design.palette.primary, 4.5) : SEAL_INK_COLORS[design.sealInk];
+}
+
+/** The office stamp to print, with any edits applied, or null when none is chosen. */
+export function resolveMark(design: LetterheadDesign): { label: string; sub: string; shape: MarkShape; color: string } | null {
+  if (!design.markId) return null;
+  const preset = MARK_PRESETS.find((m) => m.id === design.markId);
+  const label = (design.markLabel || preset?.label || "").toUpperCase();
+  if (!label) return null;
+  const sub = (design.markSub || preset?.sub || "").toUpperCase();
+  const color = design.markInk === "brand" ? ensureContrastOnWhite(design.palette.primary, 4.5) : MARK_INK_COLORS[design.markInk];
+  return { label, sub, shape: preset?.shape ?? (design.markDate ? "dated" : "word"), color };
 }

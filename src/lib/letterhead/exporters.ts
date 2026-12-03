@@ -68,15 +68,19 @@ export function svgDataUrl(svg: SVGSVGElement): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup(svg))}`;
 }
 
-/** Download a seal as a transparent PNG (print quality) or as SVG. */
-export async function downloadSeal(svg: SVGSVGElement, companyName: string, format: "png" | "svg"): Promise<void> {
+/** Download a seal or office stamp as a transparent PNG (print quality) or as SVG. */
+export async function downloadSvgImage(svg: SVGSVGElement, baseName: string, format: "png" | "svg"): Promise<void> {
   if (format === "svg") {
-    downloadBlob(new Blob([svgMarkup(svg)], { type: "image/svg+xml" }), safeFileName(`${companyName} seal`, "svg"));
+    downloadBlob(new Blob([svgMarkup(svg)], { type: "image/svg+xml" }), safeFileName(baseName, "svg"));
     return;
   }
   const png = await toPng(svgDataUrl(svg), 1200);
-  if (!png) throw new Error("Couldn't render the seal.");
-  downloadBlob(new Blob([png.data as BlobPart], { type: "image/png" }), safeFileName(`${companyName} seal`, "png"));
+  if (!png) throw new Error("Couldn't render the image.");
+  downloadBlob(new Blob([png.data as BlobPart], { type: "image/png" }), safeFileName(baseName, "png"));
+}
+
+export function downloadSeal(svg: SVGSVGElement, companyName: string, format: "png" | "svg"): Promise<void> {
+  return downloadSvgImage(svg, `${companyName} seal`, format);
 }
 
 /* ------------------------------------------------------------------ */
@@ -137,6 +141,9 @@ export interface DocxOptions {
   signatoryId?: string | null;
   /** PNG data URL of the seal, when the seal should be printed. */
   sealPng?: string | null;
+  /** Office stamp (e.g. CONFIDENTIAL) as an image data URL, and where it goes. */
+  markPng?: string | null;
+  markPlacement?: "top" | "signature";
 }
 
 /**
@@ -162,6 +169,8 @@ export async function exportDocx(lh: CompanyLetterhead, opts: DocxOptions, filen
   const signer = resolveSignatory(design, lh, opts.signatoryId);
   const sig = signer.signatureDataUrl ? await toPng(signer.signatureDataUrl, 500) : null;
   const seal = opts.sealPng ? await toPng(opts.sealPng, 500) : null;
+  const mark = opts.markPng ? await toPng(opts.markPng, 600) : null;
+  const markTop = mark && opts.markPlacement !== "signature";
 
   const run = (text: string, o: Partial<{ bold: boolean; size: number; color: string; font: string; italics: boolean; caps: boolean }> = {}) =>
     new d.TextRun({ text, bold: o.bold, size: o.size ?? 18, color: o.color ?? grey, font: o.font ?? fonts.body, italics: o.italics, allCaps: o.caps });
@@ -276,6 +285,15 @@ export async function exportDocx(lh: CompanyLetterhead, opts: DocxOptions, filen
   });
 
   const bodyParas: Array<InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>> = [];
+  if (mark && markTop) {
+    bodyParas.push(
+      new d.Paragraph({
+        alignment: d.AlignmentType.RIGHT,
+        spacing: { after: 120 },
+        children: [new d.ImageRun({ type: "png", data: mark.data, transformation: fit(mark, 170, 48) })],
+      }),
+    );
+  }
   if (opts.title) {
     bodyParas.push(
       new d.Paragraph({
@@ -292,7 +310,8 @@ export async function exportDocx(lh: CompanyLetterhead, opts: DocxOptions, filen
     bodyParas.push(new d.Paragraph({ spacing: { after: 60, line: 300 }, children: [run(line, { size: 21, color: "1F262D" })] }));
   }
 
-  if (design.showSignatory || seal) {
+  const markInRow = mark && !markTop;
+  if (design.showSignatory || seal || markInRow) {
     const sigCell = [
       new d.Paragraph({ spacing: { before: 480 }, children: [run(`For ${lh.companyName}`, { size: 19, color: "3A424A" })] }),
       sig
@@ -316,7 +335,15 @@ export async function exportDocx(lh: CompanyLetterhead, opts: DocxOptions, filen
                 width: { size: 55, type: d.WidthType.PERCENTAGE },
                 borders: noBorders,
                 verticalAlign: d.VerticalAlign.BOTTOM,
-                children: [seal ? new d.Paragraph({ children: [new d.ImageRun({ type: "png", data: seal.data, transformation: fit(seal, 110, 110) })] }) : new d.Paragraph("")],
+                children: [
+                  new d.Paragraph({
+                    children: [
+                      ...(seal ? [new d.ImageRun({ type: "png", data: seal.data, transformation: fit(seal, 110, 110) })] : []),
+                      ...(seal && markInRow ? [new d.TextRun({ text: "    " })] : []),
+                      ...(markInRow ? [new d.ImageRun({ type: "png", data: mark.data, transformation: fit(mark, 160, 86) })] : []),
+                    ],
+                  }),
+                ],
               }),
             ],
           }),
