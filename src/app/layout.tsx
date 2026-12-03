@@ -7,6 +7,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
 import { GuidedTour } from "@/components/brand/GuidedTour";
+import { availableRiveNames } from "@/lib/brand/rive-files";
 import { PwaClient } from "@/components/pwa/pwa-client";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
@@ -67,8 +68,8 @@ export const dynamic = "force-dynamic";
 
 // Rive files are optional: each UI element upgrades from its static fallback as soon as its
 // .riv is added to /public. Listed on <body data-rive> so the client never requests a missing file.
-// On by default. The exports come from a free Rive workspace, so each artboard opens with a short
-// Rive splash. Set RIVE_ENABLED=0 to fall back to the splash-free Lottie versions.
+// Off unless RIVE_ENABLED=1: the exports come from a free Rive workspace, so each artboard opens
+// with a Rive splash. Off, every element plays its splash-free Lottie or animated SVG version.
 const RIVE_FILES: Record<string, string> = {
   orbit: "mascot/orbit.riv",
   dhaagu: "mascot/dhaagu.riv",
@@ -78,10 +79,9 @@ const RIVE_FILES: Record<string, string> = {
   "theme-toggle": "rive/theme-toggle.riv",
   hero: "rive/hero.riv",
 };
-const AVAILABLE_RIVE = (process.env.RIVE_ENABLED !== "0" ? Object.entries(RIVE_FILES) : [])
-  .filter(([, file]) => existsSync(path.join(process.cwd(), "public", file)))
-  .map(([name]) => name)
-  .join(" ");
+const AVAILABLE_RIVE = availableRiveNames(RIVE_FILES, process.env.RIVE_ENABLED, (file) =>
+  existsSync(path.join(process.cwd(), "public", file)),
+);
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Navigation only lists companies the signed-in user can open; signed-out visitors see none.
