@@ -7,7 +7,7 @@ import type { Instrument } from "@/lib/domain/types";
 import type { StartupRow } from "@/lib/queries";
 import { fmtInr2, fmtInrCompact, fmtPct, KIND_LABEL } from "@/lib/format";
 import { Badge, Card, Field, Input } from "@/components/ui/primitives";
-import { ExitWaterfallAreaChart, OwnershipSvgBar, type WaterfallCurvePoint } from "@/components/ui/equity-charts";
+import { ExitWaterfallAreaChart, OwnershipSvgBar, type WaterfallCurvePoint } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticMultiple, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {

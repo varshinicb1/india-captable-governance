@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { signSessionToken, SESSION_COOKIE_NAME } from "@/lib/security/auth";
+import { createUserSession, SESSION_COOKIE_NAME } from "@/lib/security/auth";
 import { inspectUpload, listZipEntries, retentionUntil, sanitizeFilename } from "./policy";
 import { decryptFileBytes, encryptFileBytes } from "./envelope";
 import { signFileClaim, verifyFileClaim } from "./signed-url";
@@ -141,9 +141,20 @@ describe("file vault API", () => {
     setObjectStoreForTests(store);
     const db = await getDb();
     const [user] = await db.select().from(schema.workspaceUsers).limit(1);
-    const base = { userId: user!.id, email: user!.email, name: user!.name, mfaVerified: true, sessionVersion: user!.sessionVersion };
-    editorCookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(signSessionToken({ ...base, role: "ca_cs" }))}`;
-    investorCookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(signSessionToken({ ...base, role: "investor" }))}`;
+    // Sessions are server-side now: create real session rows rather than bare signed tokens.
+    const session = async (role: string) =>
+      `${SESSION_COOKIE_NAME}=${encodeURIComponent(
+        (await createUserSession({ user: { ...user!, role }, mfaVerified: true, authMethod: "test" })).token,
+      )}`;
+    editorCookie = await session("ca_cs");
+    // Roles are read from the account, so the read-only case needs its own investor user.
+    const [inv] = await db
+      .insert(schema.workspaceUsers)
+      .values({ email: "investor.files@example.com", name: "Files Investor", role: "investor", passwordHash: "x", mfaEnabled: false, sessionVersion: 1 })
+      .returning();
+    investorCookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(
+      (await createUserSession({ user: inv!, mfaVerified: true, authMethod: "test" })).token,
+    )}`;
   }, 60_000);
 
   afterAll(() => {

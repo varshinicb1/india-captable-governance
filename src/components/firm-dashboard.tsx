@@ -17,7 +17,7 @@ import {
 import type { StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Card, Input } from "@/components/ui/primitives";
-import { OwnershipSvgBar } from "@/components/ui/equity-charts";
+import { OwnershipSvgBar } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt } from "@/components/ui/kinetic-number";
 
 export interface FirmClientSummary {

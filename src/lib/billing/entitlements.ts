@@ -80,7 +80,7 @@ async function isDemoOrg(orgId: string): Promise<boolean> {
   if (!enabled) return false;
   const db = await getDb();
   const [firm] = await db.select().from(schema.firms).where(eq(schema.firms.id, orgId)).limit(1);
-  if (!firm || !firm.name.includes("(Synthetic Demo)")) return false;
+  if (!firm || !/\((Synthetic Demo|Sample)\)$/.test(firm.name)) return false;
   const [oldest] = await db.select({ id: schema.firms.id }).from(schema.firms).orderBy(asc(schema.firms.name)).limit(1);
   return oldest?.id === orgId;
 }

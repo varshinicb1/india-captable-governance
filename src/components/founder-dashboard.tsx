@@ -14,7 +14,7 @@ import { ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import type { DraftRow, InstrumentRow, ShareLinkRow, StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Button, Card, NoticeBanner } from "@/components/ui/primitives";
-import { EquityDonutChart, OwnershipSvgBar } from "@/components/ui/equity-charts";
+import { EquityDonutChart, OwnershipSvgBar } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {

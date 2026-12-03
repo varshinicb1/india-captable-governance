@@ -34,7 +34,7 @@ import type { Instrument, InstrumentKind } from "@/lib/domain/types";
 import type { InstrumentRow, StartupRow } from "@/lib/queries";
 import { fmtInr, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL, KIND_LABEL } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, Select, Textarea } from "@/components/ui/primitives";
-import { EquityDonutChart } from "@/components/ui/equity-charts";
+import { EquityDonutChart } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct } from "@/components/ui/kinetic-number";
 
 interface Props {

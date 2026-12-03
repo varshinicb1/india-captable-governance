@@ -8,7 +8,7 @@ import type { Instrument } from "@/lib/domain/types";
 import type { StartupRow } from "@/lib/queries";
 import { fmtInr2, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL } from "@/lib/format";
 import { Badge, Card, Field, Input, NoticeBanner } from "@/components/ui/primitives";
-import { DilutionBarChart } from "@/components/ui/equity-charts";
+import { DilutionBarChart } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {
