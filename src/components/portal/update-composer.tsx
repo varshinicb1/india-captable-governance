@@ -81,7 +81,7 @@ export function UpdateComposer({ slug, investors, updates }: { slug: string; inv
           {metrics.map((m, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
               <Input aria-label="Metric" value={m.label} maxLength={60} onChange={(e) => setMetrics((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
-              <Input aria-label="Value" value={m.value} maxLength={60} placeholder="₹12 L" onChange={(e) => setMetrics((xs) => xs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
+              <Input aria-label="Value" value={m.value} maxLength={60} placeholder="Value" onChange={(e) => setMetrics((xs) => xs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
               <Button type="button" variant="ghost" size="sm" aria-label="Remove metric" onClick={() => setMetrics((xs) => xs.filter((_, j) => j !== i))}>
                 <X className="h-4 w-4" />
               </Button>
