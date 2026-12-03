@@ -36,6 +36,24 @@ function shortName(name: string, max: number): string {
   return upper.replace(/PRIVATE LIMITED$/, "PVT. LTD.").replace(/LIMITED$/, "LTD.").slice(0, max);
 }
 
+/** Split a long company name into two balanced lines at a word break. */
+function splitStampName(name: string): string[] {
+  if (name.length <= 22) return [name];
+  const words = name.split(" ");
+  let best: string[] = [name];
+  let bestWidth = name.length;
+  for (let i = 1; i < words.length; i += 1) {
+    const a = words.slice(0, i).join(" ");
+    const b = words.slice(i).join(" ");
+    const w = Math.max(a.length, b.length);
+    if (w < bestWidth) {
+      best = [a, b];
+      bestWidth = w;
+    }
+  }
+  return best;
+}
+
 /**
  * A company seal drawn entirely in SVG from the company's name, city and logo.
  * The logo is re-inked in the seal colour, so any logo works: dark parts print, white disappears.
@@ -55,7 +73,7 @@ export function CompanySeal({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [r, g, b] = hexToRgb01(color);
   // Re-ink: colour = seal ink; alpha = strong where the logo is dark or saturated, clear where it is white.
-  const inkMatrix = `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  -0.255 -0.858 -0.087 1.3 0`;
+  const inkMatrix = `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  -0.532 -1.788 -0.18 2.5 0`;
   const logo = showLogo && logoDataUrl;
   const cityText = (city || "INDIA").toUpperCase().slice(0, 18);
   const texture = realistic ? `url(#${uid}-grain)` : undefined;
@@ -74,8 +92,14 @@ export function CompanySeal({
   );
 
   if (style === "stamp") {
-    const name = shortName(companyName, 40);
-    const fs = name.length > 30 ? 8.6 : 10;
+    const name = shortName(companyName, 60);
+    const lines = splitStampName(name);
+    const left = logo ? 40 : 16;
+    const avail = 204 - left;
+    const cx = left + avail / 2;
+    const longest = Math.max(...lines.map((l) => l.length));
+    const fs = Math.min(11, avail / (longest * 0.7 + 1));
+    const nameTop = lines.length > 1 ? 37 : 43;
     return (
       <svg
         viewBox="0 0 220 110"
@@ -90,10 +114,15 @@ export function CompanySeal({
         <g filter={texture} fill={color} stroke={color}>
           <rect x="3" y="3" width="214" height="104" rx="10" fill="none" strokeWidth="2.4" />
           <rect x="8.5" y="8.5" width="203" height="93" rx="7" fill="none" strokeWidth="0.9" />
-          {logo && <image href={logoDataUrl!} x="16" y="17" width="20" height="20" filter={`url(#${uid}-ink)`} preserveAspectRatio="xMidYMid meet" />}
-          <text x={logo ? 122 : 110} y="31" textAnchor="middle" fontSize={fs} fontWeight="700" stroke="none" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="0.3">
-            For {name}
+          {logo && <image href={logoDataUrl!} x="14" y={nameTop - 17} width="22" height="22" filter={`url(#${uid}-ink)`} preserveAspectRatio="xMidYMid meet" />}
+          <text x={cx} y={nameTop - fs - 4} textAnchor="middle" fontSize="6.4" fontWeight="700" stroke="none" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="1.4">
+            FOR
           </text>
+          {lines.map((line, i) => (
+            <text key={i} x={cx} y={nameTop + i * (fs + 2.5)} textAnchor="middle" fontSize={fs} fontWeight="700" stroke="none" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="0.3">
+              {line}
+            </text>
+          ))}
           <line x1="40" y1="78" x2="180" y2="78" strokeWidth="0.6" strokeDasharray="2 2" />
           <text x="110" y="94" textAnchor="middle" fontSize="8.4" fontWeight="700" stroke="none" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="1.2">
             AUTHORISED SIGNATORY
@@ -107,6 +136,12 @@ export function CompanySeal({
   // Arc length is ~198 units; size the text so the whole name fits.
   const ringFs = Math.min(9.6, 198 / (name.length * 0.78 + 1));
   const inner = logo ? 25 : 27;
+  // With a registration number under it, the logo moves up and shrinks so the number sits inside the inner ring.
+  const showReg = Boolean(regNo) && style !== "emboss";
+  const logoBox = logo && showReg ? 31 : inner * 1.44;
+  const logoTop = logo && showReg ? 36.5 : 60 - inner * 0.72;
+  // Fit the number to the chord of the inner ring at its baseline (about 50 units wide).
+  const regFs = Math.min(3.6, 50 / (Math.max(1, regNo?.length ?? 0) * 0.72));
 
   // Serrated rosette edge for the embossed style.
   const teeth = 48;
@@ -159,10 +194,10 @@ export function CompanySeal({
             {style === "emboss" && <circle cx="60" cy="60" r={inner} fill="#ffffff" />}
             <image
               href={logoDataUrl!}
-              x={60 - inner * 0.72}
-              y={60 - inner * 0.72}
-              width={inner * 1.44}
-              height={inner * 1.44}
+              x={60 - logoBox / 2}
+              y={logoTop}
+              width={logoBox}
+              height={logoBox}
               preserveAspectRatio="xMidYMid meet"
               filter={`url(#${uid}-ink)`}
             />
@@ -177,8 +212,8 @@ export function CompanySeal({
             </text>
           </>
         )}
-        {regNo && style !== "emboss" && (
-          <text x="60" y={logo ? 60 + inner * 0.72 + 5.5 : 78} textAnchor="middle" fontSize="3.6" fill={color} fontFamily="Arial, Helvetica, sans-serif" letterSpacing="0.3">
+        {showReg && (
+          <text x="60" y={logo ? 74.5 : 78} textAnchor="middle" fontSize={regFs} fill={color} fontFamily="Arial, Helvetica, sans-serif" letterSpacing="0.15">
             {regNo}
           </text>
         )}
