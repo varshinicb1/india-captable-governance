@@ -1,0 +1,174 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+    }
+    #rd-card {
+      position: absolute;
+      left: 90px;
+      top: 170px;
+      width: 1020px;
+      height: 720px;
+      padding: 44px 50px;
+    }
+    #rd-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    #rd-company {
+      margin-top: 6px;
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    #rd-donut {
+      position: absolute;
+      left: 40px;
+      top: 150px;
+      width: 440px;
+      height: 440px;
+    }
+    #rd-center {
+      position: absolute;
+      left: 40px;
+      top: 150px;
+      width: 440px;
+      height: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #rd-center b {
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    #rd-center span {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    #rd-legend {
+      position: absolute;
+      left: 540px;
+      top: 190px;
+      width: 420px;
+    }
+    .rd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0;
+      border-bottom: 1.5px solid var(--line);
+      font-size: 30px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .rd-item i {
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      margin-right: 16px;
+      vertical-align: -2px;
+    }
+    .rd-item b {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    #rd-rounds {
+      position: absolute;
+      left: 50px;
+      right: 50px;
+      bottom: 44px;
+      display: flex;
+      gap: 12px;
+    }
+    .rd-r {
+      flex: 1;
+      text-align: center;
+      padding: 14px 0;
+      border-radius: 999px;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink-2);
+      background: var(--line);
+    }
+    .rd-r.on {
+      color: var(--ground);
+      background: var(--ink);
+    }
+  </style>
+  <div id="root" data-composition-id="rounds" data-width="1200" data-height="1000">
+    <div id="rd-step" class="step"><b>3</b>Every round, to the share</div>
+    <div id="rd-card" class="glass">
+      <div id="rd-title">Fully diluted ownership</div>
+      <div id="rd-company">Dhanu Climate Pvt Ltd</div>
+      <svg id="rd-donut" viewBox="0 0 440 440">
+        <circle cx="220" cy="220" r="170" fill="none" stroke="var(--line)" stroke-width="64" />
+        <g transform="rotate(-90 220 220)">
+          <circle id="rd-seg-f" cx="220" cy="220" r="170" fill="none" stroke="var(--c1)" stroke-width="64" stroke-dasharray="0 2000" />
+          <circle id="rd-seg-i" cx="220" cy="220" r="170" fill="none" stroke="var(--c3)" stroke-width="64" stroke-dasharray="0 2000" />
+          <circle id="rd-seg-e" cx="220" cy="220" r="170" fill="none" stroke="var(--c2)" stroke-width="64" stroke-dasharray="0 2000" />
+        </g>
+      </svg>
+      <div id="rd-center"><b id="rd-big" class="num">0%</b><span>founders</span></div>
+      <div id="rd-legend">
+        <div class="rd-item"><span><i style="background: var(--c1)"></i>Founders</span><b id="rd-f" class="num">0.00%</b></div>
+        <div class="rd-item"><span><i style="background: var(--c3)"></i>Investors</span><b id="rd-i" class="num">0.00%</b></div>
+        <div class="rd-item"><span><i style="background: var(--c2)"></i>ESOP pool</span><b id="rd-e" class="num">0.00%</b></div>
+      </div>
+      <div id="rd-rounds">
+        <div class="rd-r" id="rd-r0">Founded</div>
+        <div class="rd-r" id="rd-r1">Seed</div>
+        <div class="rd-r" id="rd-r2">ESOP pool</div>
+        <div class="rd-r" id="rd-r3">Series A</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const C = 2 * Math.PI * 170;
+    const st = { draw: 0, f: 100, i: 0, e: 0 };
+    const segF = document.getElementById("rd-seg-f");
+    const segI = document.getElementById("rd-seg-i");
+    const segE = document.getElementById("rd-seg-e");
+    const fmt = (v) => v.toFixed(2) + "%";
+    function render() {
+      const total = C * st.draw;
+      const lf = (total * st.f) / 100;
+      const li = (total * st.i) / 100;
+      const le = (total * st.e) / 100;
+      segF.setAttribute("stroke-dasharray", lf + " " + (C * 2));
+      segI.setAttribute("stroke-dasharray", li + " " + (C * 2));
+      segI.setAttribute("stroke-dashoffset", String(-lf));
+      segE.setAttribute("stroke-dasharray", le + " " + (C * 2));
+      segE.setAttribute("stroke-dashoffset", String(-(lf + li)));
+      document.getElementById("rd-f").textContent = fmt(st.f * st.draw);
+      document.getElementById("rd-i").textContent = fmt(st.i);
+      document.getElementById("rd-e").textContent = fmt(st.e);
+      document.getElementById("rd-big").textContent = (st.f * st.draw).toFixed(1) + "%";
+    }
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#rd-step", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.062);
+    tl.fromTo("#rd-card", { opacity: 0, scale: 0.96, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0.0);
+    // Founded: 1,10,00,000 shares, all founders
+    tl.fromTo(st, { draw: 0, f: 100, i: 0, e: 0 }, { draw: 1, duration: 0.55, ease: "power3.out", onUpdate: render }, 0.25);
+    tl.fromTo("#rd-r0", { className: "rd-r" }, { className: "rd-r on", duration: 0.01 }, 0.25);
+    // Seed: +30,00,000 CCPS to Kestrel
+    tl.to(st, { f: 78.57, i: 21.43, e: 0, duration: 0.45, ease: "power3.inOut", onUpdate: render }, 1.188);
+    tl.to("#rd-r1", { className: "rd-r on", duration: 0.01 }, 1.188);
+    // ESOP pool: +30,00,000 options
+    tl.to(st, { f: 64.71, i: 17.65, e: 17.65, duration: 0.45, ease: "power3.inOut", onUpdate: render }, 2.0);
+    tl.to("#rd-r2", { className: "rd-r on", duration: 0.01 }, 2.0);
+    // Series A: +15,00,000 CCPS to Northwind
+    tl.to(st, { f: 59.46, i: 24.32, e: 16.22, duration: 0.45, ease: "power3.inOut", onUpdate: render }, 2.812);
+    tl.to("#rd-r3", { className: "rd-r on", duration: 0.01 }, 2.812);
+    tl.to(["#rd-card", "#rd-step"], { opacity: 0, scale: 0.97, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 3.938);
+    render();
+    window.__timelines["rounds"] = tl;
+  </script>
+</template>

@@ -6,6 +6,7 @@ import { Landing } from "@/components/marketing/landing";
 import { FAQ } from "@/components/marketing/faq-data";
 import { PAID_PLANS, PLANS } from "@/lib/billing/catalog";
 import { SITE, SITE_URL } from "@/lib/site";
+import { FILM } from "@/components/marketing/film-data";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,17 @@ function structuredData() {
         url: `${SITE_URL}/pricing`,
       })),
       featureList: PLANS.practice_pro.highlights.join("; "),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      name: FILM.name,
+      description: FILM.description,
+      thumbnailUrl: [`${SITE_URL}${FILM.sources.light.poster}`],
+      contentUrl: `${SITE_URL}${FILM.sources.light.mp4}`,
+      uploadDate: "2026-12-03",
+      duration: `PT${FILM.duration}S`,
+      publisher: { "@id": `${SITE_URL}/#organization` },
     },
     {
       "@context": "https://schema.org",
