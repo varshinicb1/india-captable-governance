@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:overflow": "node scripts/overflow-audit.mjs",
+    "check:worker-size": "node scripts/worker-size.mjs",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "rm -rf .data && tsx scripts/seed.ts",
