@@ -1,5 +1,7 @@
 # Stakethread — India Cap-Table & Secretarial Governance
 
+> **Proprietary. All rights reserved.** This code is visible but not open source: see [LICENSE](LICENSE). No permission is granted to use, copy, modify or redistribute it. "Stakethread" and "Dhaagu" are trade marks of M L Dynamic Solutions Private Limited.
+
 > **Synthetic Demo & Illustrative Modeling Platform — Not Legal, Tax, or Secretarial Advice.**
 > All seeded companies, CIN-format placeholders, stakeholders, valuations, cap tables, secretarial drafts, and data-room documents are **fictional synthetic demo data**. All secretarial outputs (board notices, board/shareholder resolutions, minutes skeletons, and MCA checklists) are **unexecuted drafts** requiring mandatory review by a qualified Company Secretary (CS), Chartered Accountant (CA), or corporate lawyer. Nothing in this application executes corporate actions or submits MCA21 / RBI / FEMA filings.
 

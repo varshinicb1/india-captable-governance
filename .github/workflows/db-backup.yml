@@ -1,6 +1,6 @@
 name: Database backup
 
-# Nightly encrypted logical backup of the Neon database, kept as a private workflow artifact
+# Nightly encrypted logical backup of the Neon database, kept as a workflow artifact (private repository only)
 # for 30 days. Neon's free plan only keeps 6 hours of history for instant restore, so this is
 # the copy to restore from after a bad migration or deletion found later than that.
 #
@@ -19,6 +19,9 @@ permissions:
 
 jobs:
   backup:
+    # Workflow artifacts on a public repository can be downloaded by anyone with a GitHub
+    # account, so the backup only runs while the repository is private.
+    if: github.event.repository.private
     runs-on: ubuntu-latest
     container:
       image: postgres:17

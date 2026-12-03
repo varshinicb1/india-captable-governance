@@ -2,6 +2,7 @@
   "name": "india-captable-governance",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "predev": "node scripts/copy-rive-wasm.mjs",
     "dev": "next dev",
