@@ -20,7 +20,10 @@
     "cf:build": "CF_WORKERS_BUILD=1 NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://stakethread.mldynamic.com} opennextjs-cloudflare build",
     "cf:migrate": "DB_DRIVER=neon-http NODE_USE_ENV_PROXY=1 tsx scripts/cf-migrate.ts",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
-    "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy"
+    "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy",
+    "cf:rollback": "bash scripts/rollback.sh",
+    "backup:keygen": "tsx scripts/backup-keygen.ts",
+    "backup:restore": "NODE_USE_ENV_PROXY=1 tsx scripts/backup-restore.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

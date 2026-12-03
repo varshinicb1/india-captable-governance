@@ -18,3 +18,10 @@ public/rive/rive.wasm
 design/hyperframes/**/renders/
 design/hyperframes/**/.hyperframes/
 __pycache__/
+
+# Backup keys and downloaded backups must never be committed
+*.pem
+backups/
+*.json.gz.enc
+*.dump
+*.dump.gpg

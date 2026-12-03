@@ -20,8 +20,9 @@
     // Page views on the old addresses (workers.dev, sutraledger.mldynamic.com) are redirected here.
     "CANONICAL_HOST": "stakethread.mldynamic.com"
   },
-  // Daily deadline reminders at 08:00 IST (02:30 UTC). Cron triggers are included in the free plan.
-  "triggers": { "crons": ["30 2 * * *"] },
+  // Daily deadline reminders at 08:00 IST (02:30 UTC), and the nightly encrypted database backup to
+  // R2 at 02:30 IST (21:00 UTC, see cloudflare/backup.ts). Cron triggers are included in the free plan.
+  "triggers": { "crons": ["30 2 * * *", "0 21 * * *"] },
   "observability": {
     "enabled": true
   },
