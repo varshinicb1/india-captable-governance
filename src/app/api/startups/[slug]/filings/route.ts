@@ -6,6 +6,7 @@ import { filingStatusSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { getCompanyFilings } from "@/lib/filings/queue";
+import { gateFeature } from "@/lib/billing/gates";
 
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -31,6 +32,11 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
     }
     const d = parsed.data;
+    // FEMA reporting (RBI FIRMS forms) is a Growth feature; MCA packs are in every plan.
+    if (/^(FC-|FLA|ODI|ECB|FC_)/i.test(d.form)) {
+      const blocked = await gateFeature(startup.firmId, "femaWorkflows");
+      if (blocked) return blocked;
+    }
     const actor = g.ctx.actor;
     const db = await getDb();
     const t = schema.filingStatuses;

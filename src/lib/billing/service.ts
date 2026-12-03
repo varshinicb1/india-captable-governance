@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
-import { sql } from "drizzle-orm";
-import { getDb, type Db } from "@/db";
+import { eq, sql } from "drizzle-orm";
+import { getDb, schema, type Db } from "@/db";
 import { logger } from "@/lib/logger";
+import { SITE } from "@/lib/site";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import {
   annualValuePaise,
@@ -9,8 +10,7 @@ import {
   getPlan,
   normalizeCompanyCount,
   periodPricePaise,
-  PLANS,
-  TRIAL_DAYS,
+  trialEndsAt as trialEndFor,
   type PlanCode,
 } from "./catalog";
 import {
@@ -132,6 +132,8 @@ export interface BillingState {
   scheduled: SubRow | null;
   /** A halted subscription that needs a new payment method. */
   halted: SubRow | null;
+  /** End of the workspace's automatic free trial (full access, no card), or null if unknown. */
+  trialEndsAt: Date | null;
 }
 
 function isLiveTrial(s: SubRow, now: Date) {
@@ -142,21 +144,28 @@ function isScheduled(s: SubRow, now: Date) {
   return s.status === "authenticated" && Boolean(s.startAt && s.startAt > now);
 }
 
-export function deriveState(org: BillingOrg, subs: SubRow[], now = new Date()): BillingState {
+export function deriveState(org: BillingOrg, subs: SubRow[], now = new Date(), orgCreatedAt: Date | null = null): BillingState {
   const paid = subs.find((s) => LIVE_PAID.includes(s.status) && !isScheduled(s, now)) ?? null;
   const scheduled = subs.find((s) => isScheduled(s, now)) ?? null;
   const halted = paid ? null : (subs.find((s) => s.status === "halted") ?? null);
   // A trial ends early once the paid subscription that converts it has started billing.
   const superseded = (t: SubRow) => subs.some((s) => s.replacesSubId === t.id && s.currentStart !== null);
   const trial = paid || halted ? null : (subs.find((s) => isLiveTrial(s, now) && !superseded(s)) ?? null);
-  return { org, subs, current: paid ?? trial, scheduled, halted };
+  return { org, subs, current: paid ?? trial, scheduled, halted, trialEndsAt: orgCreatedAt ? trialEndFor(orgCreatedAt) : null };
 }
 
 export async function loadState(orgId: string, d?: Executor): Promise<BillingState> {
   const conn = d ?? (await db());
   const org = await ensureOrg(conn, orgId);
   const subs = await listSubs(conn, orgId);
-  return deriveState(org, subs);
+  return deriveState(org, subs, new Date(), await orgCreatedAt(orgId));
+}
+
+/** When the organisation was created; its automatic trial runs from then (or from launch day). */
+export async function orgCreatedAt(orgId: string): Promise<Date | null> {
+  const d = await getDb();
+  const [firm] = await d.select({ createdAt: schema.firms.createdAt }).from(schema.firms).where(eq(schema.firms.id, orgId)).limit(1);
+  return firm?.createdAt ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,32 +212,15 @@ function profileComplete(org: BillingOrg) {
 // ---------------------------------------------------------------------------
 // Trials
 
-export async function startTrial(actor: BillingActor, planCode: PlanCode, companies?: number) {
-  const plan = getPlan(planCode);
-  if (plan.trialDays <= 0) throw new BillingError("This plan has no trial.", 400, "no_trial");
-  const conn = await db();
-  const state = await loadState(actor.orgId, conn);
-  if (state.current) throw new BillingError("You already have an active plan.", 409, "already_subscribed");
-  const n = normalizeCompanyCount(planCode, companies);
-  const id = newId("bsub");
-  await withTx(conn, async (tx) => {
-    if (!(await claimTrial(tx, actor.orgId))) {
-      throw new BillingError("Your organisation has already used its free trial.", 409, "trial_used");
-    }
-    await insertSub(tx, {
-      id,
-      orgId: actor.orgId,
-      planCode,
-      companies: n,
-      quantity: 1,
-      status: "trialing",
-      changeKind: "new",
-      createdBy: actor.userId,
-      trialEndsAt: new Date(Date.now() + plan.trialDays * 86_400_000),
-    });
-  });
-  await audit(actor, "billing.trial_started", `Started a ${TRIAL_DAYS}-day ${plan.name} trial`, { planCode, companies: n });
-  return loadState(actor.orgId, conn);
+/**
+ * Trials start automatically when a workspace is created (see catalog.trialEndsAt),
+ * so there is nothing to start by hand. Kept so older clients get a clear answer.
+ */
+export async function startTrial(_actor: BillingActor, _planCode: PlanCode, _companies?: number): Promise<never> {
+  void _actor;
+  void _planCode;
+  void _companies;
+  throw new BillingError("Every new workspace already gets a free trial with full access. Choose a plan to continue after it.", 409, "trial_automatic");
 }
 
 // ---------------------------------------------------------------------------
@@ -248,7 +240,7 @@ export type ChangePreview = {
 };
 
 function planChange(state: BillingState, planCode: PlanCode, companies: number, now = new Date()) {
-  if (planCode === "free") throw new BillingError("To move to Free, cancel your plan instead.", 400, "invalid_plan");
+  if (planCode === "free" || planCode === "trial") throw new BillingError("Choose a paid plan.", 400, "invalid_plan");
   const cur = state.current;
   if (state.scheduled) {
     throw new BillingError("A plan change is already scheduled. Cancel it before choosing another plan.", 409, "change_scheduled");
@@ -271,6 +263,10 @@ function planChange(state: BillingState, planCode: PlanCode, companies: number, 
   if (cur?.status === "trialing" && cur.trialEndsAt && cur.trialEndsAt.getTime() - now.getTime() > 10 * 60_000) {
     // Don't charge during the trial: the subscription starts when the trial ends.
     return { kind: "new" as const, startAt: cur.trialEndsAt, replaces: cur };
+  }
+  if (!cur && !state.halted && state.trialEndsAt && state.trialEndsAt.getTime() - now.getTime() > 10 * 60_000) {
+    // Automatic trial: authorise the payment method now, first charge when the trial ends.
+    return { kind: "new" as const, startAt: state.trialEndsAt, replaces: null };
   }
   return { kind: "new" as const, startAt: null, replaces: cur ?? state.halted };
 }
@@ -299,10 +295,12 @@ function estimateCredit(old: SubRow, at = new Date()) {
   return unusedValuePaise(old.lastPaymentPaise, old.currentStart, old.currentEnd, at);
 }
 
-async function ensureGatewayPlan(conn: Executor, planCode: PlanCode): Promise<string> {
-  const plan = PLANS[planCode];
-  const { unitPaise } = gatewayPricing(planCode, 1);
+async function ensureGatewayPlan(conn: Executor, planCode: PlanCode, companies: number): Promise<string> {
+  const plan = getPlan(planCode);
+  const { unitPaise } = gatewayPricing(planCode, companies);
   const amount = withGst(unitPaise);
+  // One Razorpay plan per price point. Plans are immutable in Razorpay, so a price
+  // change in the catalogue simply creates a new one on the next checkout.
   const key = `${planCode}:${plan.period}:${amount}`;
   const cached = await getGatewayPlan(conn, key);
   if (cached) return cached;
@@ -317,11 +315,8 @@ async function ensureGatewayPlan(conn: Executor, planCode: PlanCode): Promise<st
     period: plan.period,
     amountPaise: amount,
     key,
-    name: planCode === "firm" ? "SutraLedger Firm (per billing unit)" : `SutraLedger ${plan.name}`,
-    description:
-      planCode === "firm"
-        ? "₹250 + GST per unit a month. Each client company is 2 units up to 50 companies, then 1 unit."
-        : `${plan.name} plan, billed ${plan.period}, GST included`,
+    name: plan.perCompany ? `${SITE.name} ${plan.name}, ${companies} clients` : `${SITE.name} ${plan.name}`,
+    description: `${plan.name} plan${plan.perCompany ? ` for ${companies} client companies` : ""}, billed ${plan.period}, 18% GST included`,
   });
   return saveGatewayPlan(conn, key, created.id);
 }
@@ -353,7 +348,7 @@ export async function startCheckout(actor: BillingActor, planCode: PlanCode, com
     if (s.rzpSubscriptionId) razorpay.cancelSubscription(s.rzpSubscriptionId, false).catch(() => {});
   }
 
-  const planId = await ensureGatewayPlan(conn, planCode);
+  const planId = await ensureGatewayPlan(conn, planCode, companies);
   const { quantity } = gatewayPricing(planCode, companies);
   const id = newId("bsub");
   const startAt = change.startAt && change.startAt > new Date() ? change.startAt : null;
@@ -502,8 +497,8 @@ async function recordInvoice(tx: Executor, row: SubRow, entity: RzpSubscription,
     planCode: row.planCode,
     companies: row.companies,
     description: plan.perCompany
-      ? `SutraLedger ${plan.name} plan, ${row.companies} client ${row.companies === 1 ? "company" : "companies"}, ${plan.period} subscription`
-      : `SutraLedger ${plan.name} plan, ${plan.period} subscription`,
+      ? `${SITE.name} ${plan.name} plan, ${row.companies} client ${row.companies === 1 ? "company" : "companies"}, ${plan.period} subscription`
+      : `${SITE.name} ${plan.name} plan, ${plan.period} subscription`,
     periodStart,
     periodEnd,
     taxablePaise: tax.taxablePaise,

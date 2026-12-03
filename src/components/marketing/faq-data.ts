@@ -18,7 +18,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "How much does it cost?",
-    a: "Free for one company. Funded startups pay yearly, and CA and CS firms pay ₹500 a month for each client company, or ₹250 above 50. Prices are in rupees plus GST, with a GST invoice. See the pricing page for details.",
+    a: "Every workspace gets 3 days free with every feature, no card needed. After that, one company starts at ₹399 a month, groups of companies at ₹999 a month, and CA and CS firms at ₹2,499 a month for 10 client companies. Prices are in rupees plus 18% GST, with a GST invoice for every payment. See the pricing page for details.",
   },
   {
     q: "How is our data protected?",
