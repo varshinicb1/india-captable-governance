@@ -125,7 +125,7 @@ export function renderEmailHtml(msg: EmailContent, opts: LayoutOptions): string 
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="bg" style="background:${C.canvas}"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px">
 <tr><td style="padding:0 6px 16px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td valign="middle"><img src="${escapeHtml(`${base}/email/logo.png`)}" width="28" height="28" alt="" style="display:block;border:0;border-radius:8px"></td>
+<td valign="middle"><img src="${escapeHtml(`${base}/email/logo.png`)}" width="28" height="28" alt="" style="display:block;border:0"></td>
 <td valign="middle" class="tx" style="padding-left:10px;font-size:16px;font-weight:700;letter-spacing:-0.2px;color:${C.ink}">Stakethread</td>
 </tr></table></td></tr>
 <tr><td class="card pad" style="background:${C.card};border:1px solid rgba(27,39,51,0.08);border-radius:22px;padding:30px 28px;box-shadow:0 1px 2px rgba(27,39,51,0.04),0 12px 32px rgba(27,39,51,0.06)">
