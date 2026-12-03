@@ -105,6 +105,8 @@ export function LetterheadSheet({
     "--lh-tint": tint,
     "--lh-accent-text": accentText,
     fontFamily: fonts.body,
+    // At least one page tall; longer documents grow. This needs overflow: clip on the sheet, not hidden:
+    // a scroll container loses aspect-ratio's automatic minimum height and cuts off at one page.
     aspectRatio: design.paper === "Letter" ? "216 / 279" : "210 / 297",
   } as CSSProperties;
 
@@ -747,7 +749,7 @@ export function LetterheadSheet({
 
   return (
     <article
-      className={`print-document letterhead-page relative bg-white text-[#1c2228] overflow-hidden flex flex-col rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.06),0_24px_60px_-28px_rgba(15,27,22,0.4)] ${LETTERHEAD_FONT_VARS} ${className}`}
+      className={`print-document letterhead-page relative bg-white text-[#1c2228] overflow-clip flex flex-col rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.06),0_24px_60px_-28px_rgba(15,27,22,0.4)] ${LETTERHEAD_FONT_VARS} ${className}`}
       style={{ ...vars, ["--pad" as string]: `${padX}px`, ["--padt" as string]: `${padT}px`, ["--padb" as string]: `${padB}px` }}
       data-template={style}
     >

@@ -159,8 +159,9 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
                 Plans &amp; Billing
               </Link>
               . Cancellation takes effect at the end of your current paid billing period, and you keep
-              full paid access until that date. Free trials can be cancelled at any time and are never
-              charged.
+              full paid access until that date. Every new workspace gets a 3-day free trial with no card,
+              which is never charged. If no plan is chosen when the trial ends, the workspace becomes
+              read-only: nothing is deleted, and you can still view and export all of it.
             </p>
           </section>
           <section className="space-y-2">

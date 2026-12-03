@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, validateSessionToken } from "@/lib/security/auth";
 import { Landing } from "@/components/marketing/landing";
 import { FAQ } from "@/components/marketing/faq-data";
-import { PLANS, PLAN_ORDER } from "@/lib/billing/catalog";
+import { PAID_PLANS, PLANS } from "@/lib/billing/catalog";
 import { SITE, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -48,14 +48,14 @@ function structuredData() {
       url: SITE_URL,
       description: SITE.description,
       publisher: { "@id": `${SITE_URL}/#organization` },
-      offers: PLAN_ORDER.map((code) => ({
+      offers: PAID_PLANS.map((code) => ({
         "@type": "Offer",
         name: PLANS[code].name,
         price: PLANS[code].basePricePaise / 100,
         priceCurrency: "INR",
         url: `${SITE_URL}/pricing`,
       })),
-      featureList: PLANS.firm.highlights.join("; "),
+      featureList: PLANS.practice_pro.highlights.join("; "),
     },
     {
       "@context": "https://schema.org",
@@ -82,7 +82,7 @@ export default async function HomePage() {
         // JSON.stringify output escaped for safe embedding in a script tag
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }}
       />
-      <Landing firmPriceInr={inr(PLANS.firm.basePricePaise / 100)} />
+      <Landing firmPriceInr={inr(PLANS.starter.basePricePaise / 100)} />
     </>
   );
 }

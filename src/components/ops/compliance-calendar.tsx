@@ -152,7 +152,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                       <button
                         type="button"
                         onClick={() => handleMarkFiled(item.id)}
-                        className="rounded-md border border-line bg-surface hover:bg-surface-subtle text-fg px-2.5 py-1 text-xs font-medium transition cursor-pointer"
+                        className="btn btn-secondary btn-sm"
                       >
                         Mark filed
                       </button>

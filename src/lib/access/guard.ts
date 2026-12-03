@@ -43,6 +43,21 @@ export interface AccessScope {
 export interface GuardOptions {
   /** Require a verified email (team management, billing, ownership changes). */
   requireVerifiedEmail?: boolean;
+  /** Skip the plan check for writes (only for actions that must work without a plan). */
+  skipPlanCheck?: boolean;
+}
+
+/**
+ * Once the free trial is over and no plan is active, a workspace is read-only: any write
+ * permission answers 402 with a pointer to billing. Reads and exports keep working.
+ */
+async function planBlocksWrite(firmId: string, perm: Permission | Permission[]): Promise<NextResponse | null> {
+  const { PLAN_WRITE_PERMISSIONS, checkWritable, getEntitlementsReadOnly, planBlockedResponse } = await import("@/lib/billing/entitlements");
+  const perms = Array.isArray(perm) ? perm : [perm];
+  // With several permissions the guard passes if any one is held, so only gate when all are writes.
+  if (!perms.every((p) => PLAN_WRITE_PERMISSIONS.has(p))) return null;
+  const block = checkWritable(await getEntitlementsReadOnly(firmId));
+  return block ? planBlockedResponse(block) : null;
 }
 
 const deny = (status: 401 | 403 | 404, error: string, code: string) =>
@@ -96,6 +111,10 @@ export async function requirePermission(
     if (!hasPermission(access.permissions, perm)) {
       return deny(403, "Your role doesn't allow this action for this company.", "forbidden");
     }
+    if (!options.skipPlanCheck) {
+      const blocked = await planBlocksWrite(access.startup.firmId, perm);
+      if (blocked) return { ok: false, response: blocked };
+    }
     const roleLabel = access.orgRole ?? access.companyRole ?? "member";
     return {
       ok: true,
@@ -117,6 +136,10 @@ export async function requirePermission(
   const permissions = orgPermissions(orgRole);
   if (!firmId || !orgRole) return deny(403, "You're not a member of this organisation.", "forbidden");
   if (!hasPermission(permissions, perm)) return deny(403, "Your role doesn't allow this action.", "forbidden");
+  if (!options.skipPlanCheck) {
+    const blocked = await planBlocksWrite(firmId, perm);
+    if (blocked) return { ok: false, response: blocked };
+  }
   return {
     ok: true,
     ctx: {

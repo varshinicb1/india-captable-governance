@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { createInvitation } from "@/lib/access/invitations";
 import { canAssignCompanyRole, canAssignOrgRole, COMPANY_ROLES, ORG_ROLES } from "@/lib/access/rbac";
+import { gateNewTeamMember } from "@/lib/billing/gates";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
@@ -42,6 +43,11 @@ export async function POST(req: Request) {
 
     if (!(await consumeRateLimit(`invite:${g.ctx.userId}`, 30, 60 * 60_000)).allowed) {
       return NextResponse.json({ error: "You've sent a lot of invitations. Try again in an hour." }, { status: 429 });
+    }
+
+    if (!d.startupId) {
+      const blocked = await gateNewTeamMember(g.ctx.firmId!);
+      if (blocked) return blocked;
     }
 
     const db = await getDb();

@@ -2,22 +2,36 @@ import { NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import {
+  annualValuePaise,
   cheapestPlanWith,
   FEATURE_LABELS,
   getPlan,
   hasFeature,
   LIMIT_LABELS,
   limitsFor,
-  PLAN_ORDER,
+  nextPlanFor,
+  TRIAL_COMPANIES,
   type FeatureKey,
   type LimitKey,
   type Limits,
   type PlanCode,
 } from "./catalog";
-import { deriveState, loadState, type BillingState } from "./service";
+import { deriveState, loadState, orgCreatedAt, type BillingState } from "./service";
 import { ensureBillingSchema, getOrg } from "./store";
 
 export type PlanSource = "free" | "trial" | "subscription" | "comp" | "demo";
+
+/** Write permissions that need a live plan (or trial). Reading and exporting never do. */
+export const PLAN_WRITE_PERMISSIONS = new Set([
+  "company:create",
+  "company:update",
+  "captable:write",
+  "drafts:write",
+  "documents:write",
+  "links:manage",
+  "filings:write",
+  "ops:write",
+]);
 
 export interface Entitlements {
   orgId: string;
@@ -28,6 +42,8 @@ export interface Entitlements {
   features: FeatureKey[];
   /** Payment failed and Razorpay is retrying. Access continues meanwhile. */
   pastDue: boolean;
+  /** The automatic trial is over and there is no plan: the workspace is read-only. */
+  readOnly: boolean;
   /** Payment retries ran out; the org fell back to Free until it pays. */
   halted: boolean;
   trialEndsAt: string | null;
@@ -37,7 +53,7 @@ export interface Entitlements {
 /** Pure: entitlements from billing state. */
 export function entitlementsFromState(state: BillingState, demo: boolean, now = new Date()): Entitlements {
   const org = state.org;
-  const base = { orgId: org.orgId, pastDue: false, halted: Boolean(state.halted), trialEndsAt: null, periodEnd: null };
+  const base = { orgId: org.orgId, pastDue: false, readOnly: false, halted: Boolean(state.halted), trialEndsAt: null, periodEnd: null };
   const make = (plan: PlanCode, companies: number, source: PlanSource, extra: Partial<Entitlements> = {}): Entitlements => ({
     ...base,
     plan,
@@ -63,10 +79,18 @@ export function entitlementsFromState(state: BillingState, demo: boolean, now = 
       }),
     );
   }
-  if (demo) candidates.push(make("firm", 25, "demo"));
-  if (candidates.length === 0) return make("free", 1, "free");
+  if (demo) candidates.push(make("practice_scale", 75, "demo"));
+  if (candidates.length === 0) {
+    // Automatic trial: full access for the first days of every workspace, no card.
+    // Once a workspace has paid, cancelling doesn't bring the trial back.
+    const everPaid = state.subs.some((x) => x.currentStart !== null);
+    if (state.trialEndsAt && state.trialEndsAt > now && !state.halted && !everPaid) {
+      return make("trial", TRIAL_COMPANIES, "trial", { trialEndsAt: state.trialEndsAt.toISOString() });
+    }
+    return make("free", 0, "free", { readOnly: true, trialEndsAt: state.trialEndsAt?.toISOString() ?? null });
+  }
   // When several apply (e.g. a design-partner comp and a paid plan), the richer one wins.
-  const rank = (e: Entitlements) => PLAN_ORDER.indexOf(e.plan) * 10_000 + e.companies;
+  const rank = (e: Entitlements) => annualValuePaise(e.plan, e.companies) + getPlan(e.plan).level;
   return candidates.sort((a, b) => rank(b) - rank(a))[0]!;
 }
 
@@ -97,7 +121,7 @@ export async function getEntitlementsReadOnly(orgId: string): Promise<Entitlemen
   const db = await getDb();
   await ensureBillingSchema(db);
   const org = await getOrg(db, orgId);
-  if (!org) return entitlementsFromState(deriveState(emptyOrg(orgId), []), await isDemoOrg(orgId));
+  if (!org) return entitlementsFromState(deriveState(emptyOrg(orgId), [], new Date(), await orgCreatedAt(orgId)), await isDemoOrg(orgId));
   return getEntitlements(orgId);
 }
 
@@ -119,7 +143,7 @@ function emptyOrg(orgId: string) {
 
 export interface PlanBlock {
   error: string;
-  code: "plan_limit" | "plan_feature";
+  code: "plan_limit" | "plan_feature" | "plan_required";
   plan: PlanCode;
   upgradeTo: PlanCode;
   limit?: number;
@@ -132,20 +156,20 @@ export function planBlockedResponse(block: PlanBlock) {
 
 /** Returns a block when creating one more `key` would exceed the plan; null when allowed. */
 export function checkLimit(ent: Entitlements, key: LimitKey, currentCount: number): PlanBlock | null {
+  if (ent.readOnly) return readOnlyBlock(ent);
   const limit = ent.limits[key];
   if (limit === null || currentCount < limit) return null;
-  const upgradeTo =
-    key === "companies" && ent.plan === "firm"
-      ? "firm"
-      : (PLAN_ORDER.find((p) => PLAN_ORDER.indexOf(p) > PLAN_ORDER.indexOf(ent.plan) && (limitsFor(p, limit + 1)[key] ?? Infinity) > limit) ?? "firm");
+  const plan = getPlan(ent.plan);
+  const upgradeTo = plan.perCompany && key === "companies" ? ent.plan : nextPlanFor(ent.plan, key, limit + 1);
   const label = LIMIT_LABELS[key].toLowerCase();
   return {
-    error:
-      ent.halted
-        ? `Your plan is paused because payment failed, so you're limited to ${limit} ${label}. Update your payment method on the billing page.`
-        : key === "companies" && ent.plan === "firm"
-          ? `Your Firm plan covers ${limit} client ${limit === 1 ? "company" : "companies"}. Add more on the billing page.`
-          : `The ${getPlan(ent.plan).name} plan allows ${limit} ${label}. Upgrade to ${getPlan(upgradeTo).name} for more.`,
+    error: ent.halted
+      ? `Your plan is paused because payment failed, so you're limited to ${limit} ${label}. Update your payment method on the billing page.`
+      : ent.source === "trial"
+        ? `The free trial covers ${limit} ${label}. Choose a plan to add more.`
+        : plan.perCompany && key === "companies"
+          ? `Your ${plan.name} plan covers ${limit} client ${limit === 1 ? "company" : "companies"}. Add more on the billing page.`
+          : `The ${plan.name} plan allows ${limit} ${label}. ${getPlan(upgradeTo).name} gives you more.`,
     code: "plan_limit",
     plan: ent.plan,
     upgradeTo,
@@ -153,9 +177,26 @@ export function checkLimit(ent: Entitlements, key: LimitKey, currentCount: numbe
   };
 }
 
+function readOnlyBlock(ent: Entitlements): PlanBlock {
+  return {
+    error: ent.halted
+      ? "Your plan is paused because payment failed, so this workspace is read-only. Update your payment method on the billing page to keep working."
+      : "This workspace is read-only because there's no active plan. Everything is still here. Choose a plan on the billing page to keep working.",
+    code: "plan_required",
+    plan: ent.plan,
+    upgradeTo: "starter",
+  };
+}
+
+/** Blocks any change while the workspace is read-only (trial over, no plan). */
+export function checkWritable(ent: Entitlements): PlanBlock | null {
+  return ent.readOnly ? readOnlyBlock(ent) : null;
+}
+
 export function checkFeature(ent: Entitlements, feature: FeatureKey): PlanBlock | null {
   if (hasFeature(ent.plan, feature)) return null;
-  const upgradeTo = cheapestPlanWith(feature);
+  if (ent.readOnly) return readOnlyBlock(ent);
+  const upgradeTo = cheapestPlanWith(feature, getPlan(ent.plan).family);
   return {
     error: `${FEATURE_LABELS[feature]} is part of the ${getPlan(upgradeTo).name} plan. Upgrade on the billing page to use it.`,
     code: "plan_feature",

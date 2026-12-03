@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, CreditCard, FileText, Loader2, Receipt } from "lucide-react";
+import { AlertTriangle, CreditCard, FileText, Loader2, Lock, Receipt } from "lucide-react";
 import { toast } from "sonner";
-import { LIMIT_LABELS, PLANS, TRIAL_DAYS, type LimitKey, type PlanCode } from "@/lib/billing/catalog";
+import { FAMILIES, gstPaise, LIMIT_LABELS, periodPricePaise, PLANS, rupees, TRIAL_DAYS, type LimitKey, type PaidPlanCode, type PlanCode } from "@/lib/billing/catalog";
+import { SITE } from "@/lib/site";
 import { formatInr, formatInrExact, GST_STATES } from "@/lib/billing/gst";
 import { Badge, Button, Field, Input, Modal, NoticeBanner, Select } from "@/components/ui/primitives";
-import { PlanCards } from "./plan-cards";
+import { ClientCountInput, FamilyTabs, GstSwitch, PlanCards, PricingStyles, type Family } from "./plan-cards";
 
 interface SubView {
   id: string;
@@ -37,6 +38,7 @@ interface Overview {
     plan: PlanCode;
     companies: number;
     source: "free" | "trial" | "subscription" | "comp" | "demo";
+    readOnly: boolean;
     limits: Record<LimitKey, number | null>;
     pastDue: boolean;
     halted: boolean;
@@ -46,7 +48,8 @@ interface Overview {
   current: SubView | null;
   scheduled: SubView | null;
   halted: SubView | null;
-  usage: { companies: number };
+  usage: { companies: number; teamMembers: number };
+  orgKind: "practice" | "company";
   documents: Array<{ id: string; kind: "invoice" | "credit_note"; number: string; description: string; totalPaise: number; status: string; issuedAt: string }>;
 }
 
@@ -101,19 +104,21 @@ function loadCheckout(): Promise<void> {
 export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan: PlanCode | null; initialCompanies: number }) {
   const [data, setData] = React.useState<Overview | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [companies, setCompanies] = React.useState(initialCompanies);
-  const [choice, setChoice] = React.useState<{ code: PlanCode; preview: Preview | null; error: string | null } | null>(null);
+  const [clients, setClients] = React.useState(initialCompanies);
+  const [family, setFamily] = React.useState<Family | null>(initialPlan && PLANS[initialPlan].family !== "none" ? (PLANS[initialPlan].family as Family) : null);
+  const [showGst, setShowGst] = React.useState(true);
+  const [choice, setChoice] = React.useState<{ code: PaidPlanCode; companies: number; preview: Preview | null; error: string | null } | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = React.useState(false);
   const [editingProfile, setEditingProfile] = React.useState(false);
   const opened = React.useRef(false);
+  const plansRef = React.useRef<HTMLElement | null>(null);
 
   const refresh = React.useCallback(async () => {
     try {
       const next = await api<Overview>("/api/billing/status");
       setData(next);
       setLoadError(null);
-      if (next.current?.planCode === "firm") setCompanies((c) => (opened.current ? c : next.current!.companies));
       return next;
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Couldn't load billing.");
@@ -121,13 +126,13 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
     }
   }, []);
 
-  const choose = React.useCallback(async (code: PlanCode, n: number) => {
-    setChoice({ code, preview: null, error: null });
+  const choose = React.useCallback(async (code: PaidPlanCode, n: number) => {
+    setChoice({ code, companies: n, preview: null, error: null });
     try {
-      const r = await api<{ preview: Preview }>("/api/billing/preview", { planCode: code, companies: n });
-      setChoice({ code, preview: r.preview, error: null });
+      const r = await api<{ preview: Preview }>("/api/billing/preview", { planCode: code, companies: PLANS[code].perCompany ? n : undefined });
+      setChoice({ code, companies: n, preview: r.preview, error: null });
     } catch (err) {
-      setChoice({ code, preview: null, error: err instanceof Error ? err.message : "Couldn't price this plan." });
+      setChoice({ code, companies: n, preview: null, error: err instanceof Error ? err.message : "Couldn't price this plan." });
     }
   }, []);
 
@@ -137,9 +142,12 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
       .then((d) => {
         if (!live) return;
         setData(d);
-        if (initialPlan && initialPlan !== "free" && d.canManage && !d.trialAvailable && !opened.current) {
+        const curCode = d.current?.planCode;
+        if (curCode && PLANS[curCode].perCompany) setClients(d.current!.companies);
+        setFamily((f) => f ?? (curCode && PLANS[curCode].family !== "none" ? (PLANS[curCode].family as Family) : d.orgKind === "practice" ? "practice" : "company"));
+        if (initialPlan && initialPlan !== "free" && initialPlan !== "trial" && d.canManage && !opened.current) {
           opened.current = true;
-          void choose(initialPlan, initialCompanies);
+          void choose(initialPlan as PaidPlanCode, initialCompanies);
         }
       })
       .catch((err: unknown) => live && setLoadError(err instanceof Error ? err.message : "Couldn't load billing."));
@@ -157,7 +165,7 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
       </div>
     );
   }
-  if (!data) {
+  if (!data || !family) {
     return (
       <div className="page flex items-center gap-2 text-sm text-fg-muted">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading billing…
@@ -168,19 +176,7 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
   const ent = data.entitlements;
   const cur = data.current;
   const profileReady = Boolean(data.profile.legalName && data.profile.billingEmail && data.profile.stateCode);
-
-  const startTrial = async (code: PlanCode) => {
-    setBusy(`trial:${code}`);
-    try {
-      await api("/api/billing/trial", { planCode: code, companies: code === "firm" ? companies : undefined });
-      toast.success(`Your ${TRIAL_DAYS}-day ${PLANS[code].name} trial has started.`);
-      await refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't start the trial.");
-    } finally {
-      setBusy(null);
-    }
-  };
+  const toPlans = () => plansRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const pay = async () => {
     if (!choice) return;
@@ -193,15 +189,15 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
       await loadCheckout();
       const { checkout } = await api<{
         checkout: { keyId: string; subscriptionId: string; description: string; prefill: { name: string; email: string } };
-      }>("/api/billing/checkout", { planCode: choice.code, companies: choice.code === "firm" ? companies : undefined });
+      }>("/api/billing/checkout", { planCode: choice.code, companies: PLANS[choice.code].perCompany ? choice.companies : undefined });
       const rzp = new window.Razorpay!({
         key: checkout.keyId,
         subscription_id: checkout.subscriptionId,
-        name: "SutraLedger",
+        name: SITE.name,
         description: checkout.description,
         prefill: { name: checkout.prefill.name, email: checkout.prefill.email },
         notes: { plan: choice.code },
-        theme: { color: getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#3a49c0" },
+        theme: { color: getComputedStyle(document.documentElement).getPropertyValue("--text-primary").trim() || "#1b2733" },
         modal: { ondismiss: () => setBusy(null) },
         handler: async (resp: RazorpayHandlerResponse) => {
           setBusy("confirm");
@@ -241,25 +237,38 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
     }
   };
 
-  const companyLimit = ent.limits.companies;
+  const shownPlan: PlanCode = ent.source === "free" ? "free" : ent.plan;
+  const planName = PLANS[shownPlan].name;
 
   return (
     <div className="page space-y-10">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-fg-muted">Account</p>
-          <h1 className="page-title text-fg">Plans and billing</h1>
-          <p className="text-sm text-fg-secondary max-w-2xl leading-relaxed">
-            Manage your plan, payment and GST invoices. Payments are processed by Razorpay; we never see or store card details.
+      <PricingStyles />
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1.5">
+          <h1 className="page-title text-fg">Plan and billing</h1>
+          <p className="text-[14px] text-fg-secondary max-w-2xl leading-relaxed">
+            Your plan, payments and GST invoices. Payments run through Razorpay; we never see your card.
           </p>
         </div>
-        {data.testMode && <Badge tone="amber">Razorpay test mode</Badge>}
+        {data.testMode && (
+          <span className="self-start sm:self-auto">
+            <Badge tone="amber">Razorpay test mode</Badge>
+          </span>
+        )}
       </header>
 
-      {/* Payment problems come first. */}
+      {/* What needs attention comes first. */}
+      {ent.readOnly && !ent.halted && (
+        <NoticeBanner tone="rose" title="Your free trial has ended">
+          The workspace is read-only, and everything in it is safe. Choose a plan to keep working.{" "}
+          <button type="button" onClick={toPlans} className="underline font-medium">
+            See plans
+          </button>
+        </NoticeBanner>
+      )}
       {ent.pastDue && cur && (
         <NoticeBanner tone="rose" title="Your last payment didn't go through">
-          Razorpay is retrying automatically and you still have full access. To avoid losing paid features,{" "}
+          Razorpay is retrying automatically and you still have full access. To avoid an interruption,{" "}
           {cur.paymentUrl ? (
             <a href={cur.paymentUrl} target="_blank" rel="noopener noreferrer" className="underline font-medium">
               update your payment method
@@ -272,7 +281,7 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
       )}
       {ent.halted && data.halted && (
         <NoticeBanner tone="rose" title={`Your ${data.halted.planName} plan is paused`}>
-          Every payment retry failed, so your workspace is on Free limits. Nothing has been deleted.{" "}
+          Every payment retry failed, so the workspace is read-only. Nothing has been deleted.{" "}
           {data.halted.paymentUrl ? (
             <a href={data.halted.paymentUrl} target="_blank" rel="noopener noreferrer" className="underline font-medium">
               Pay now to restore it
@@ -285,31 +294,32 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
       )}
       {!data.paymentsReady && data.canManage && (
         <NoticeBanner tone="blue" title="Online payments aren't switched on yet">
-          Trials work now. To take payments, add the Razorpay keys to the server environment (see docs/BILLING.md).
+          Plans can&apos;t be bought until the Razorpay keys are added to the server (see docs/BILLING.md).
         </NoticeBanner>
       )}
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <div className="surface-card rounded-2xl p-5 space-y-4 lg:col-span-2">
+        <div className="surface-card rounded-[22px] p-6 space-y-5 lg:col-span-2">
           <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
-              <p className="text-xs text-fg-muted">Current plan</p>
-              <p className="text-xl font-semibold tracking-tight text-fg">
-                {PLANS[ent.plan].name}
-                {ent.plan === "firm" && <span className="text-fg-muted font-normal"> · {ent.companies} client companies</span>}
+            <div className="space-y-1 min-w-0">
+              <p className="text-[12.5px] text-fg-muted">Current plan</p>
+              <p className="text-[24px] leading-tight font-semibold tracking-tight text-fg">
+                {planName}
+                {PLANS[shownPlan].perCompany && <span className="text-fg-muted font-normal text-[17px]"> · {ent.companies} clients</span>}
               </p>
             </div>
             <PlanStatusBadge data={data} />
           </div>
-          <p className="text-[13px] text-fg-secondary leading-relaxed">
+          {ent.source === "trial" && ent.trialEndsAt && <TrialMeter endsAt={ent.trialEndsAt} />}
+          <p className="text-[13.5px] text-fg-secondary leading-relaxed">
             <CurrentPlanLine data={data} />
           </p>
           {data.scheduled && (
-            <div className="rounded-xl border border-line bg-surface-subtle px-4 py-3 text-[13px] flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-2xl bg-surface-subtle px-4 py-3 text-[13px] flex flex-wrap items-center justify-between gap-3">
               <span className="text-fg-secondary">
                 {data.scheduled.planName}
-                {data.scheduled.planCode === "firm" ? ` for ${data.scheduled.companies} companies` : ""} starts on{" "}
-                {date(data.scheduled.startAt)} at {formatInr(data.scheduled.recurringPaise)} {PLANS[data.scheduled.planCode].period === "monthly" ? "a month" : "a year"}.
+                {PLANS[data.scheduled.planCode].perCompany ? ` for ${data.scheduled.companies} clients` : ""} starts on {date(data.scheduled.startAt)} at{" "}
+                {formatInr(data.scheduled.recurringPaise)} a month with GST.
               </span>
               {data.canManage && (
                 <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => cancel("scheduled")}>
@@ -318,65 +328,81 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
               )}
             </div>
           )}
-          {data.canManage && (cur || data.scheduled) && !(cur?.cancelAtPeriodEnd && !data.scheduled) && (
-            <div className="pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {data.canManage && (ent.source !== "subscription" || ent.readOnly) && (
+              <Button onClick={toPlans}>{ent.source === "trial" ? "Choose a plan" : "See plans"}</Button>
+            )}
+            {data.canManage && (cur || data.scheduled) && !(cur?.cancelAtPeriodEnd && !data.scheduled) && (
               <Button variant="ghost" size="sm" onClick={() => setConfirmCancel(true)} disabled={busy !== null}>
                 Cancel plan
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        <div className="surface-card rounded-2xl p-5 space-y-3">
-          <p className="text-xs text-fg-muted">Usage</p>
-          <UsageBar label={LIMIT_LABELS.companies} used={data.usage.companies} limit={companyLimit} />
-          <ul className="text-[13px] text-fg-secondary space-y-1 pt-1">
-            {(["stakeholdersPerCompany", "dataRoomLinksPerCompany", "teamMembers"] as LimitKey[]).map((k) => (
-              <li key={k} className="flex justify-between gap-3">
-                <span>{LIMIT_LABELS[k]}</span>
-                <span className="font-num tabular-nums text-fg">{ent.limits[k] === null ? "Unlimited" : ent.limits[k]}</span>
-              </li>
-            ))}
-          </ul>
+        <div className="surface-card rounded-[22px] p-6 space-y-4">
+          <p className="text-[12.5px] text-fg-muted">Usage</p>
+          <UsageBar label={LIMIT_LABELS.companies} used={data.usage.companies} limit={ent.limits.companies} readOnly={ent.readOnly} />
+          <UsageBar label={LIMIT_LABELS.teamMembers} used={data.usage.teamMembers} limit={ent.limits.teamMembers} readOnly={ent.readOnly} />
+          <div className="flex justify-between gap-3 text-[13px] pt-1">
+            <span className="text-fg-secondary">{LIMIT_LABELS.stakeholdersPerCompany}</span>
+            <span className="font-num tabular-nums text-fg">
+              {ent.limits.stakeholdersPerCompany === null ? "Unlimited" : ent.limits.stakeholdersPerCompany}
+            </span>
+          </div>
         </div>
       </section>
 
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Choose a plan</h2>
-          <Link href="/pricing" className="text-xs text-fg-muted underline">
-            Compare plans
-          </Link>
+      <section ref={plansRef} className="space-y-5 scroll-mt-24" aria-labelledby="plans-heading">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <h2 id="plans-heading" className="text-[20px] font-semibold tracking-tight text-fg">
+            {ent.source === "subscription" ? "Change plan" : "Choose a plan"}
+          </h2>
+          <FamilyTabs value={family} onChange={setFamily} />
         </div>
+        {family === "practice" && <ClientCountInput value={clients} onChange={setClients} />}
         <PlanCards
-          companies={companies}
-          onCompaniesChange={setCompanies}
-          currentPlan={ent.source === "subscription" || ent.source === "trial" ? ent.plan : ent.plan === "free" ? "free" : null}
-          renderAction={(code) => {
-            if (!data.canManage) return <p className="text-xs text-fg-muted">Ask an owner or billing admin to change the plan.</p>;
-            if (code === "free") return null;
-            const same = cur && cur.status !== "trialing" && cur.planCode === code && (code !== "firm" || cur.companies === companies) && !cur.cancelAtPeriodEnd;
+          family={family}
+          clients={clients}
+          showGst={showGst}
+          currentPlan={ent.source === "subscription" ? ent.plan : null}
+          renderAction={(code, companies) => {
+            if (!data.canManage) return <p className="text-[12.5px] text-fg-muted text-center">Ask an owner or billing admin to change the plan.</p>;
+            const live = cur && cur.status !== "trialing";
+            const same = live && cur.planCode === code && (!PLANS[code].perCompany || cur.companies === companies) && !cur.cancelAtPeriodEnd;
+            const label = same
+              ? "Your plan"
+              : live && cur.planCode === code
+                ? cur.cancelAtPeriodEnd
+                  ? "Renew"
+                  : "Change client count"
+                : live
+                  ? `Switch to ${PLANS[code].short}`
+                  : `Choose ${PLANS[code].short}`;
             return (
-              <div className="space-y-2">
-                <Button className="w-full" disabled={busy !== null || Boolean(same) || !data.paymentsReady} onClick={() => choose(code, companies)}>
-                  {same ? "Your plan" : cur && cur.status !== "trialing" && cur.planCode === code ? (cur.cancelAtPeriodEnd ? "Renew" : "Change companies") : `Choose ${PLANS[code].name}`}
-                </Button>
-                {data.trialAvailable && (
-                  <Button className="w-full" variant="secondary" disabled={busy !== null} onClick={() => startTrial(code)}>
-                    {busy === `trial:${code}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                    Start {TRIAL_DAYS}-day free trial
-                  </Button>
-                )}
-              </div>
+              <Button
+                className="w-full h-11 justify-center text-center"
+                variant={PLANS[code].level === 2 && !same ? "primary" : "secondary"}
+                disabled={busy !== null || Boolean(same) || !data.paymentsReady}
+                onClick={() => choose(code, companies)}
+              >
+                {label}
+              </Button>
             );
           }}
         />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <GstSwitch value={showGst} onChange={setShowGst} />
+          <Link href={`/pricing?for=${family}`} className="text-[12.5px] text-fg-muted underline">
+            Compare every feature
+          </Link>
+        </div>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-5">
-        <div className="surface-card rounded-2xl p-5 space-y-4 lg:col-span-2">
+        <div className="surface-card rounded-[22px] p-6 space-y-4 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-fg flex items-center gap-2">
+            <h2 className="text-[15px] font-semibold text-fg flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-fg-muted" /> Billing details
             </h2>
             {data.canManage && (
@@ -393,16 +419,16 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
               <Row k="Invoices sent to" v={data.profile.billingEmail} />
             </dl>
           ) : (
-            <p className="text-[13px] text-fg-muted">Add the name, state and GSTIN to print on your GST invoices. You need these before paying.</p>
+            <p className="text-[13px] text-fg-muted leading-relaxed">Add the legal name, state and GSTIN to print on your GST invoices. You need these before paying.</p>
           )}
         </div>
 
-        <div className="surface-card rounded-2xl p-5 space-y-4 lg:col-span-3">
-          <h2 className="text-base font-semibold text-fg flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-fg-muted" /> Invoices
+        <div className="surface-card rounded-[22px] p-6 space-y-4 lg:col-span-3">
+          <h2 className="text-[15px] font-semibold text-fg flex items-center gap-2">
+            <Receipt className="h-4 w-4 text-fg-muted" /> GST invoices
           </h2>
           {data.documents.length === 0 ? (
-            <p className="text-[13px] text-fg-muted">Your GST invoices will appear here after your first payment.</p>
+            <p className="text-[13px] text-fg-muted">Your GST tax invoices appear here after your first payment.</p>
           ) : (
             <div className="overflow-x-auto -mx-1">
               <table className="w-full text-left text-[13px]">
@@ -441,24 +467,17 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
         </div>
       </section>
 
-      <ChangeModal
-        choice={choice}
-        companies={companies}
-        busy={busy}
-        profileReady={profileReady}
-        onClose={() => setChoice(null)}
-        onPay={pay}
-      />
+      <ChangeModal choice={choice} busy={busy} profileReady={profileReady} onClose={() => setChoice(null)} onPay={pay} />
 
       <Modal open={confirmCancel} onOpenChange={setConfirmCancel} title="Cancel your plan?">
         <div className="space-y-4 text-[13px] text-fg-secondary">
           <p>
             {cur?.status === "trialing"
-              ? "Your trial ends now and the workspace moves to Free."
+              ? "Your trial ends now and the workspace becomes read-only."
               : cur?.status === "past_due" || data.halted
-                ? "The subscription stops now. The workspace moves to Free."
-                : `You keep ${cur ? PLANS[cur.planCode].name : "your plan"} until ${date(cur?.currentEnd ?? null)}. After that the workspace moves to Free and no further payments are taken.`}{" "}
-            Your companies and documents are kept.
+                ? "The subscription stops now and the workspace becomes read-only."
+                : `You keep ${cur ? PLANS[cur.planCode].name : "your plan"} until ${date(cur?.currentEnd ?? null)}. After that the workspace becomes read-only and no further payments are taken.`}{" "}
+            Your companies and documents are kept, and you can come back any time.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setConfirmCancel(false)}>
@@ -487,6 +506,33 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
   );
 }
 
+function TrialMeter({ endsAt }: { endsAt: string }) {
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const end = new Date(endsAt).getTime();
+  const total = TRIAL_DAYS * 86_400_000;
+  const left = Math.max(0, end - now);
+  const days = Math.floor(left / 86_400_000);
+  const hours = Math.floor((left % 86_400_000) / 3_600_000);
+  const pct = Math.min(100, Math.max(0, ((total - left) / total) * 100));
+  return (
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between text-[13px]">
+        <span className="text-fg font-medium">
+          {days > 0 ? `${days} day${days === 1 ? "" : "s"} ${hours} h left` : `${hours} hour${hours === 1 ? "" : "s"} left`}
+        </span>
+        <span className="text-fg-muted">Ends {new Date(endsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-surface-subtle overflow-hidden">
+        <div className="h-full rounded-full bg-fg transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-4">
@@ -507,68 +553,83 @@ function PlanStatusBadge({ data }: { data: Overview }) {
   const ent = data.entitlements;
   if (ent.halted) return <Badge tone="rose">Paused</Badge>;
   if (ent.pastDue) return <Badge tone="rose">Payment failed</Badge>;
-  if (ent.source === "trial") return <Badge tone="violet">Trial</Badge>;
+  if (ent.readOnly) return <Badge tone="rose">Read-only</Badge>;
+  if (ent.source === "trial") return <Badge tone="violet">Free trial</Badge>;
   if (ent.source === "comp") return <Badge tone="blue">Complimentary</Badge>;
   if (ent.source === "demo") return <Badge tone="neutral">Demo workspace</Badge>;
   if (data.current?.cancelAtPeriodEnd) return <Badge tone="amber">Ends {date(data.current.currentEnd)}</Badge>;
   if (ent.source === "subscription") return <Badge tone="emerald">Active</Badge>;
-  return <Badge tone="neutral">Free</Badge>;
+  return <Badge tone="neutral">No plan</Badge>;
 }
 
 function CurrentPlanLine({ data }: { data: Overview }) {
   const ent = data.entitlements;
   const cur = data.current;
-  if (ent.source === "trial") return <>Your free trial ends on {date(ent.trialEndsAt)}. Choose a plan to keep these features afterwards.</>;
+  if (ent.readOnly) return <>You can still view and export everything. Adding or changing anything needs a plan.</>;
+  if (ent.source === "trial") {
+    if (data.scheduled) return <>Every feature is on. Your chosen plan starts when the trial ends, and that&apos;s your first charge.</>;
+    return <>Every feature is on. Pick a plan before the trial ends to keep working without a break; you won&apos;t be charged until it ends.</>;
+  }
   if (ent.source === "comp") return <>Complimentary access{ent.periodEnd ? ` until ${date(ent.periodEnd)}` : ""}.</>;
-  if (ent.source === "demo") return <>This synthetic demo workspace has the Firm plan so you can try every feature.</>;
+  if (ent.source === "demo") return <>This synthetic demo workspace has every feature so you can try them all.</>;
   if (cur && ent.source === "subscription") {
-    const unit = PLANS[cur.planCode].period === "monthly" ? "a month" : "a year";
-    if (cur.cancelAtPeriodEnd) return <>Cancelled. You keep this plan until {date(cur.currentEnd)}, then the workspace moves to Free.</>;
-    if (cur.status === "authenticated") return <>Payment method authorised. Billing starts shortly at {formatInr(cur.recurringPaise)} {unit} including GST.</>;
+    if (cur.cancelAtPeriodEnd) return <>Cancelled. You keep this plan until {date(cur.currentEnd)}, then the workspace becomes read-only.</>;
+    const ex = periodPricePaise(cur.planCode, cur.companies);
+    if (cur.status === "authenticated") return <>Payment method authorised. Billing starts shortly at {formatInr(cur.recurringPaise)} a month with GST.</>;
     return (
       <>
-        {formatInr(cur.recurringPaise)} {unit} including GST. Renews automatically on {date(cur.currentEnd)}.
+        Next charge <span className="font-num tabular-nums text-fg font-medium">{formatInr(cur.recurringPaise)}</span> on {date(cur.currentEnd)} ({rupees(ex)} + {rupees(gstPaise(ex))} GST). Renews
+        monthly until you cancel.
       </>
     );
   }
-  return <>Free for one company and up to 25 stakeholders. Upgrade any time.</>;
+  return <>Choose a plan to start.</>;
 }
 
-function UsageBar({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+function UsageBar({ label, used, limit, readOnly }: { label: string; used: number; limit: number | null; readOnly?: boolean }) {
   const pct = limit === null ? 0 : Math.min(100, Math.round((used / Math.max(limit, 1)) * 100));
-  const over = limit !== null && used > limit;
+  const over = !readOnly && limit !== null && used > limit;
+  const full = !readOnly && limit !== null && used >= limit;
   return (
     <div className="space-y-1.5">
       <div className="flex justify-between text-[13px]">
         <span className="text-fg-secondary">{label}</span>
         <span className="font-num tabular-nums text-fg">
-          {used} / {limit === null ? "Unlimited" : limit}
+          {readOnly ? (
+            <span className="inline-flex items-center gap-1 text-fg-muted">
+              <Lock className="h-3 w-3" /> {used}
+            </span>
+          ) : (
+            <>
+              {used} / {limit === null ? "Unlimited" : limit}
+            </>
+          )}
         </span>
       </div>
-      {limit !== null && (
+      {limit !== null && !readOnly && (
         <div className="h-1.5 rounded-full bg-surface-subtle overflow-hidden">
-          <div className={over ? "h-full bg-rose-500" : "h-full bg-accent"} style={{ width: `${pct}%` }} />
+          <div className={over ? "h-full rounded-full bg-late" : "h-full rounded-full bg-fg"} style={{ width: `${pct}%` }} />
         </div>
       )}
-      {over && (
-        <p className="text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1">
-          <AlertTriangle className="h-3.5 w-3.5" /> Over your plan. Existing companies stay; you can&apos;t add new ones.
+      {over ? (
+        <p className="text-xs text-late flex items-center gap-1">
+          <AlertTriangle className="h-3.5 w-3.5" /> Over your plan. Existing ones stay; you can&apos;t add more.
         </p>
-      )}
+      ) : full ? (
+        <p className="text-xs text-fg-muted">At your plan&apos;s limit.</p>
+      ) : null}
     </div>
   );
 }
 
 function ChangeModal({
   choice,
-  companies,
   busy,
   profileReady,
   onClose,
   onPay,
 }: {
-  choice: { code: PlanCode; preview: Preview | null; error: string | null } | null;
-  companies: number;
+  choice: { code: PaidPlanCode; companies: number; preview: Preview | null; error: string | null } | null;
   busy: string | null;
   profileReady: boolean;
   onClose: () => void;
@@ -576,13 +637,14 @@ function ChangeModal({
 }) {
   const plan = choice ? PLANS[choice.code] : null;
   const p = choice?.preview;
-  const unit = plan?.period === "monthly" ? "a month" : "a year";
+  const ex = choice ? periodPricePaise(choice.code, choice.companies) : 0;
+  const family = plan ? FAMILIES.find((f) => f.family === plan.family)?.label : "";
   return (
     <Modal
       open={Boolean(choice)}
       onOpenChange={(o) => !o && onClose()}
-      title={plan ? `${p?.kind === "downgrade" ? "Switch" : p?.kind === "renewal" ? "Renew" : "Subscribe"} to ${plan.name}` : ""}
-      description={plan?.perCompany ? `${companies} client ${companies === 1 ? "company" : "companies"}` : plan?.buyer}
+      title={plan ? `${p?.kind === "downgrade" ? "Switch" : p?.kind === "renewal" ? "Renew" : p?.kind === "upgrade" ? "Upgrade" : "Subscribe"} to ${plan.name}` : ""}
+      description={plan ? (plan.perCompany ? `${family} · ${choice!.companies} client companies` : `${family} · ${plan.buyer}`) : undefined}
     >
       {choice?.error ? (
         <NoticeBanner tone="rose" title="Can't change to this plan">
@@ -593,31 +655,48 @@ function ChangeModal({
           <Loader2 className="h-4 w-4 animate-spin" /> Working out the price…
         </p>
       ) : (
-        <div className="space-y-5 text-[13px]">
-          <dl className="space-y-2">
-            <div className="flex justify-between">
-              <dt className="text-fg-secondary">Price</dt>
-              <dd className="font-num tabular-nums text-fg">
-                {formatInrExact(p.recurringPaise)} {unit}, GST included
-              </dd>
+        <div className="space-y-5 text-[13.5px]">
+          <dl className="rounded-2xl bg-surface-subtle p-4 space-y-2.5">
+            <div className="flex justify-between gap-4">
+              <dt className="text-fg-secondary">{plan!.name}, monthly</dt>
+              <dd className="font-num tabular-nums text-fg">{formatInrExact(ex)}</dd>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-4">
+              <dt className="text-fg-secondary">GST at 18%</dt>
+              <dd className="font-num tabular-nums text-fg">{formatInrExact(p.recurringPaise - ex)}</dd>
+            </div>
+            <div className="flex justify-between gap-4 pt-2.5 border-t border-line">
+              <dt className="text-fg font-medium">Each month</dt>
+              <dd className="font-num tabular-nums text-fg font-semibold">{formatInrExact(p.recurringPaise)}</dd>
+            </div>
+          </dl>
+          <dl className="space-y-2">
+            <div className="flex justify-between gap-4">
               <dt className="text-fg-secondary">Due today</dt>
               <dd className="font-num tabular-nums text-fg font-medium">{formatInrExact(p.dueTodayPaise)}</dd>
             </div>
+            {p.startsAt && (
+              <div className="flex justify-between gap-4">
+                <dt className="text-fg-secondary">First charge</dt>
+                <dd className="text-fg">{date(p.startsAt)}</dd>
+              </div>
+            )}
             {p.creditPaise > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-fg-secondary">Refund for unused time on your current plan</dt>
-                <dd className="font-num tabular-nums text-emerald-700 dark:text-emerald-400">−{formatInrExact(p.creditPaise)}</dd>
+              <div className="flex justify-between gap-4">
+                <dt className="text-fg-secondary">Refund for unused days on your current plan</dt>
+                <dd className="font-num tabular-nums text-pos">−{formatInrExact(p.creditPaise)}</dd>
               </div>
             )}
           </dl>
-          <p className="text-fg-muted leading-relaxed">
-            {p.kind === "upgrade" && "The new plan starts now. We cancel your current plan and refund its unused part to your original payment method within 5 to 7 working days."}
-            {p.kind === "downgrade" && `The new plan starts on ${date(p.startsAt)}, when your current paid period ends. You authorise the payment method now and aren't charged until then.`}
+          <p className="text-fg-muted leading-relaxed text-[12.5px]">
+            {p.kind === "upgrade" && "The new plan starts now. We cancel your current plan and refund its unused days to your original payment method within 5 to 7 working days, with a GST credit note."}
+            {p.kind === "downgrade" && `The new plan starts on ${date(p.startsAt)}, when the month you've paid for ends. You authorise the payment method now and aren't charged until then.`}
             {p.kind === "renewal" && `This plan starts on ${date(p.startsAt)}, when your current one ends.`}
-            {p.kind === "new" && (p.startsAt ? `Your trial continues. The first charge is on ${date(p.startsAt)}, when the trial ends.` : "You're charged now, then automatically each period until you cancel.")}{" "}
-            Razorpay may place a small refundable authorisation on your card.
+            {p.kind === "new" &&
+              (p.startsAt
+                ? `Your free trial carries on. You authorise UPI AutoPay or a card now, and the first charge is on ${date(p.startsAt)}.`
+                : "You're charged now, then automatically every month until you cancel.")}{" "}
+            Razorpay may place a small refundable authorisation. A GST tax invoice is emailed after each payment.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
@@ -695,7 +774,7 @@ function ProfileModal({
         <Field label="Send invoices to">
           <Input required type="email" maxLength={254} value={form.billingEmail} onChange={set("billingEmail")} autoComplete="email" />
         </Field>
-        {error && <p className="text-[13px] text-rose-600 dark:text-rose-400">{error}</p>}
+        {error && <p className="text-[13px] text-late">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
