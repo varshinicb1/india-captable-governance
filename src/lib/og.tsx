@@ -27,10 +27,9 @@ export async function renderSocialCard(size: { width: number; height: number }) 
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 80px 60px 140px", width: "100%" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <svg width="60" height="60" viewBox="0 0 64 64">
-              <rect width="64" height="64" rx="15" fill="#3a49c0" />
-              <path d="M13 20.5h38M13 32h38M13 43.5h38" stroke="rgba(255,255,255,0.3)" strokeWidth="2.6" strokeLinecap="round" />
-              <path d="M45 17.6C41.4 13.7 20.2 13.2 20.2 21.7c0 9 23.8 6.7 23.8 18.5 0 8.5-19.4 9.3-24.8 4.5" fill="none" stroke="#fff" strokeWidth="4.8" strokeLinecap="round" />
-              <circle cx="19.2" cy="44.7" r="3.7" fill="#f0b35a" />
+              <rect width="64" height="64" rx="18" fill="#1b2733" />
+              <path d="M46.8 18.5H24.6a6.75 6.75 0 0 0 0 13.5H39.4a6.75 6.75 0 0 1 0 13.5H17.2" fill="none" stroke="#f4f3ef" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="46.8" cy="18.5" r="4" fill="#f5b43c" />
             </svg>
             <div style={{ display: "flex", fontFamily: "Newsreader", fontSize: 42, color: "#1d1b17", letterSpacing: -1 }}>
               Sutra<span style={{ fontStyle: "italic" }}>Ledger</span>
@@ -40,7 +39,7 @@ export async function renderSocialCard(size: { width: number; height: number }) 
             <div style={{ display: "flex", flexDirection: "column", fontFamily: "Newsreader", fontSize: 74, lineHeight: 1.06, color: "#1d1b17", letterSpacing: -2 }}>
               <div style={{ display: "flex" }}>Who owns your company,</div>
               <div style={{ display: "flex" }}>
-                <span style={{ fontStyle: "italic", color: "#3a49c0", marginRight: 18 }}>and the paperwork</span>
+                <span style={{ fontStyle: "italic", color: "#1b2733", marginRight: 18 }}>and the paperwork</span>
                 <span>that proves it.</span>
               </div>
             </div>

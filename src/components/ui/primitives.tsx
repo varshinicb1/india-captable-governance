@@ -191,7 +191,7 @@ export function Modal({
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
-        <RadixDialog.Content className="dialog-content fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto [transform:translate(-50%,-50%)] rounded-2xl bg-surface border border-line p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] focus:outline-none">
+        <RadixDialog.Content className="dialog-content fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto [transform:translate(-50%,-50%)] rounded-2xl glass-solid border border-line p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] focus:outline-none">
           <div className="flex items-start justify-between gap-4 mb-5">
             <div>
               <RadixDialog.Title className="text-[17px] font-semibold tracking-[-0.015em] text-fg">

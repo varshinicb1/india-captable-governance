@@ -171,7 +171,7 @@ export function GuidedTour({ storageKey, appName, steps }: GuidedTourProps) {
         role="dialog"
         aria-modal="true"
         aria-label={`${appName} tour, step ${stepIdx + 1} of ${steps.length}`}
-        className="dialog-enter absolute left-0 top-0 rounded-2xl border border-line bg-surface shadow-[0_24px_64px_-16px_rgba(20,18,14,0.45)]"
+        className="dialog-enter absolute left-0 top-0 rounded-3xl glass-solid shadow-[0_24px_64px_-16px_rgba(20,18,14,0.45)]"
         style={{
           width: compact ? viewport.w - 24 : CARD_W,
           transform: `translate(${cardX}px, ${cardY}px)`,

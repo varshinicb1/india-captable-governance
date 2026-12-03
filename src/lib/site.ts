@@ -35,7 +35,7 @@ export const SITE = {
 } as const;
 
 export const BRAND_COLORS = {
-  neel: "#3a49c0",
+  neel: "#1b2733",
   ink: "#1d1b17",
   paper: "#f6f4ef",
   marigold: "#d98b1f",

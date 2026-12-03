@@ -600,7 +600,7 @@ export function PricingView({
             if (e.target === e.currentTarget) setSelectedPlan(null);
           }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter w-full max-w-md rounded-2xl border border-line bg-surface text-fg p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] space-y-5">
+          <div role="dialog" aria-modal="true" className="dialog-enter w-full max-w-md rounded-2xl border border-line glass-solid text-fg p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CreditCard className="h-4 w-4" style={{ color: accentHex }} />

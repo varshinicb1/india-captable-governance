@@ -443,7 +443,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
       <Drawer.Root direction="right" open={previewOpen} onOpenChange={setPreviewOpen}>
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs no-print" />
-          <Drawer.Content className="fixed inset-y-0 right-0 z-50 w-full max-w-3xl bg-surface border-l border-line shadow-2xl flex flex-col focus:outline-none">
+          <Drawer.Content className="fixed inset-y-0 right-0 z-50 w-full max-w-3xl glass-solid border-l border-line shadow-2xl flex flex-col focus:outline-none">
             {activeDraft && (
               <>
                 <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-4 no-print">
