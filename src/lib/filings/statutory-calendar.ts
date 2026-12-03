@@ -1,0 +1,228 @@
+/**
+ * Recurring statutory deadlines for an Indian private limited company, generated from the calendar.
+ *
+ * Event-driven filings (PAS-3, MGT-14, FC-GPR, SH-7, ...) come from the ledger in packs.ts. This file covers
+ * the dates that recur whatever the company does: TDS, GST, PF/ESI, advance tax, the ROC annual filings and a
+ * few half-yearly/annual returns. Every company gets them without typing anything in.
+ *
+ * Dates are the statutory defaults (as of December 2026). Government extensions are common, so each item says
+ * "standard due date" in its frequency and the calendar lets a CA/CS mark it filed or ignore it.
+ * Assumptions: financial year April-March; AGM held by 30 September; monthly (not QRMP) GST filer.
+ */
+
+export interface StatutoryItem {
+  /** Stable key: same deadline, same key, so re-generating never duplicates. */
+  key: string;
+  title: string;
+  authority: string;
+  frequency: string;
+  dueDate: string;
+  penaltyRisk: string;
+}
+
+export interface CalendarOptions {
+  /** Company has a GSTIN: include GSTR-1 / GSTR-3B. */
+  gst: boolean;
+  /** Company has employees on payroll: include PF / ESI. */
+  payroll: boolean;
+}
+
+const iso = (y: number, m: number, d: number) => {
+  // m is 1-12; clamp the day to the month's length (e.g. 31 June -> 30 June).
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${y}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "FY 2026-27" for a date in that financial year. */
+export function financialYear(y: number, m: number): string {
+  const start = m >= 4 ? y : y - 1;
+  return `FY ${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+/**
+ * All recurring deadlines whose due date falls between `from` and `to` (inclusive, ISO dates).
+ * Pure and deterministic, so it is easy to test and safe to call on every page load.
+ */
+export function statutoryDeadlines(from: string, to: string, opts: CalendarOptions): StatutoryItem[] {
+  const out: StatutoryItem[] = [];
+  const [fy, fm] = [Number(from.slice(0, 4)), Number(from.slice(5, 7))];
+  const [ty, tm] = [Number(to.slice(0, 4)), Number(to.slice(5, 7))];
+
+  // Walk every due month in the window, starting one month early so "previous month" items are covered.
+  for (let y = fy, m = fm - 1; y < ty || (y === ty && m <= tm); m++) {
+    if (m < 1) {
+      m += 12;
+      y -= 1;
+    }
+    if (m > 12) {
+      m -= 12;
+      y += 1;
+    }
+    const prev = m === 1 ? 12 : m - 1;
+    const prevY = m === 1 ? y - 1 : y;
+    const period = `${MONTHS[prev - 1]} ${prevY}`;
+
+    // TDS deposit: 7th of the next month; March's tax is due 30 April.
+    out.push({
+      key: `tds-pay-${prevY}-${prev}`,
+      title: `Deposit TDS deducted in ${period}`,
+      authority: "Income Tax (TDS)",
+      frequency: "Monthly (7th) · standard due date",
+      dueDate: prev === 3 ? iso(y, 4, 30) : iso(y, m, 7),
+      penaltyRisk: "Interest 1.5% a month from deduction date (s.201(1A))",
+    });
+
+    if (opts.gst) {
+      out.push({
+        key: `gstr1-${prevY}-${prev}`,
+        title: `GSTR-1 for ${period}`,
+        authority: "GSTN",
+        frequency: "Monthly (11th) · standard due date",
+        dueDate: iso(y, m, 11),
+        penaltyRisk: "₹50/day late fee (₹20/day for nil returns)",
+      });
+      out.push({
+        key: `gstr3b-${prevY}-${prev}`,
+        title: `GSTR-3B and GST payment for ${period}`,
+        authority: "GSTN",
+        frequency: "Monthly (20th) · standard due date",
+        dueDate: iso(y, m, 20),
+        penaltyRisk: "₹50/day late fee + 18% a year interest on tax due",
+      });
+    }
+
+    if (opts.payroll) {
+      out.push({
+        key: `epf-esi-${prevY}-${prev}`,
+        title: `PF and ESI contributions for ${period}`,
+        authority: "EPFO / ESIC",
+        frequency: "Monthly (15th) · standard due date",
+        dueDate: iso(y, m, 15),
+        penaltyRisk: "12% a year interest + damages up to 25% (s.7Q, s.14B)",
+      });
+    }
+
+    // Quarterly TDS returns (24Q salaries, 26Q others).
+    const tdsReturn: Record<number, { q: string; fyStart: number }> = {
+      7: { q: "Q1 (Apr-Jun)", fyStart: y },
+      10: { q: "Q2 (Jul-Sep)", fyStart: y },
+      1: { q: "Q3 (Oct-Dec)", fyStart: y - 1 },
+      5: { q: "Q4 (Jan-Mar)", fyStart: y - 1 },
+    };
+    if (tdsReturn[m]) {
+      const { q, fyStart } = tdsReturn[m]!;
+      out.push({
+        key: `tds-return-${fyStart}-${m}`,
+        title: `TDS returns 24Q / 26Q for ${q} ${financialYear(fyStart, 4)}`,
+        authority: "Income Tax (TDS)",
+        frequency: "Quarterly · standard due date",
+        dueDate: iso(y, m, 31),
+        penaltyRisk: "₹200/day late fee up to the TDS amount (s.234E)",
+      });
+    }
+
+    // Advance tax instalments: 15 Jun, 15 Sep, 15 Dec, 15 Mar.
+    const adv: Record<number, string> = { 6: "15%", 9: "45%", 12: "75%", 3: "100%" };
+    if (adv[m]) {
+      out.push({
+        key: `advance-tax-${y}-${m}`,
+        title: `Advance tax instalment (cumulative ${adv[m]})`,
+        authority: "Income Tax",
+        frequency: "Quarterly (15th) · standard due date",
+        dueDate: iso(y, m, 15),
+        penaltyRisk: "Interest 1% a month on the shortfall (s.234B, s.234C)",
+      });
+    }
+
+    const fyPrev = financialYear(y - 1, 4); // the FY that ended on 31 March of this calendar year
+    if (m === 4) {
+      out.push({
+        key: `msme1-${y}-h2`,
+        title: `MSME-1 for Oct ${y - 1} - Mar ${y} (only if MSME dues are over 45 days)`,
+        authority: "MCA / ROC",
+        frequency: "Half-yearly · standard due date",
+        dueDate: iso(y, 4, 30),
+        penaltyRisk: "Penalty up to ₹20,000 + ₹1,000/day (s.405)",
+      });
+    }
+    if (m === 6) {
+      out.push({
+        key: `dpt3-${y}`,
+        title: `DPT-3 return of deposits / outstanding loans (${fyPrev})`,
+        authority: "MCA / ROC",
+        frequency: "Annual (30 June) · standard due date",
+        dueDate: iso(y, 6, 30),
+        penaltyRisk: "₹100/day additional fee",
+      });
+      out.push({
+        key: `dir3kyc-${y}`,
+        title: "DIR-3 KYC for directors (now once every 3 years: check if due this year)",
+        authority: "MCA / ROC",
+        frequency: "Every 3 years (30 June) · from 31 Mar 2026",
+        dueDate: iso(y, 6, 30),
+        penaltyRisk: "₹5,000 fee to reactivate a deactivated DIN",
+      });
+    }
+    if (m === 9) {
+      out.push({
+        key: `agm-${y}`,
+        title: `Hold the AGM and adopt ${fyPrev} accounts`,
+        authority: "Companies Act",
+        frequency: "Annual (30 Sept) · standard due date",
+        dueDate: iso(y, 9, 30),
+        penaltyRisk: "Fine up to ₹1 lakh + ₹5,000/day (s.99)",
+      });
+    }
+    if (m === 10) {
+      out.push({
+        key: `adt1-${y}`,
+        title: "ADT-1 auditor appointment / ratification",
+        authority: "MCA / ROC",
+        frequency: "15 days after AGM · standard due date",
+        dueDate: iso(y, 10, 14),
+        penaltyRisk: "₹100/day additional fee",
+      });
+      out.push({
+        key: `aoc4-${y}`,
+        title: `AOC-4 financial statements (${fyPrev})`,
+        authority: "MCA / ROC",
+        frequency: "30 days after AGM · standard due date",
+        dueDate: iso(y, 10, 30),
+        penaltyRisk: "₹100/day per form (no upper cap)",
+      });
+      out.push({
+        key: `msme1-${y}-h1`,
+        title: `MSME-1 for Apr - Sep ${y} (only if MSME dues are over 45 days)`,
+        authority: "MCA / ROC",
+        frequency: "Half-yearly · standard due date",
+        dueDate: iso(y, 10, 31),
+        penaltyRisk: "Penalty up to ₹20,000 + ₹1,000/day (s.405)",
+      });
+      out.push({
+        key: `itr6-${y}`,
+        title: `Income tax return ITR-6 (${fyPrev}, audited company)`,
+        authority: "Income Tax",
+        frequency: "Annual (31 Oct) · standard due date",
+        dueDate: iso(y, 10, 31),
+        penaltyRisk: "₹5,000 late fee + 1% a month interest (s.234F, s.234A)",
+      });
+    }
+    if (m === 11) {
+      out.push({
+        key: `mgt7-${y}`,
+        title: `MGT-7 / MGT-7A annual return (${fyPrev})`,
+        authority: "MCA / ROC",
+        frequency: "60 days after AGM · standard due date",
+        dueDate: iso(y, 11, 29),
+        penaltyRisk: "₹100/day per form (no upper cap)",
+      });
+    }
+  }
+
+  const seen = new Set<string>();
+  return out
+    .filter((i) => i.dueDate >= from && i.dueDate <= to && !seen.has(i.key) && seen.add(i.key))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
+}

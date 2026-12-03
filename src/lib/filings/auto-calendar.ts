@@ -1,0 +1,67 @@
+import { sql } from "drizzle-orm";
+import { getDb } from "@/db";
+import { statutoryDeadlines } from "./statutory-calendar";
+
+/**
+ * Fills an Indian company's compliance calendar with its recurring statutory deadlines (TDS, GST, PF/ESI,
+ * advance tax, ROC annual filings), so a new company sees real dates without typing anything in.
+ *
+ * Rows get ids `auto_<company>_<key>`, so running this again only adds the next months' dates. Companies that
+ * already keep their own calendar (any non-auto row, e.g. the demo and sample companies) are left alone.
+ * Only future dates are added: we can't know what a new customer already filed.
+ */
+
+function rowsOf(res: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(res)) return res as Array<Record<string, unknown>>;
+  const r = (res as { rows?: unknown[] })?.rows;
+  return Array.isArray(r) ? (r as Array<Record<string, unknown>>) : [];
+}
+
+export const HORIZON_DAYS = 120;
+
+/** Today's date in India (deadlines are Indian calendar days). */
+export function todayInIndia(now = Date.now()): string {
+  return new Date(now + 330 * 60_000).toISOString().slice(0, 10);
+}
+
+const addDaysIso = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+// One refresh per company per day per isolate is plenty.
+const refreshed = new Map<string, string>();
+
+export async function ensureAutoCalendar(companyId: string): Promise<number> {
+  const today = todayInIndia();
+  if (refreshed.get(companyId) === today) return 0;
+  const db = await getDb();
+  const company = rowsOf(
+    await db.execute(sql`SELECT "jurisdiction", "gstin" FROM "company_letterheads" WHERE "id" = ${companyId} LIMIT 1`),
+  )[0];
+  if (!company || String(company.jurisdiction) !== "IN") {
+    refreshed.set(companyId, today);
+    return 0;
+  }
+  const manual = rowsOf(
+    await db.execute(sql`SELECT 1 FROM "ops_compliance_deadlines" WHERE "company_id" = ${companyId} AND "id" NOT LIKE 'auto\_%' LIMIT 1`),
+  );
+  if (manual.length > 0) {
+    refreshed.set(companyId, today);
+    return 0;
+  }
+  const staff = rowsOf(await db.execute(sql`SELECT 1 FROM "hr_employees" WHERE "company_id" = ${companyId} LIMIT 1`));
+  const items = statutoryDeadlines(today, addDaysIso(today, HORIZON_DAYS), {
+    gst: String(company.gstin ?? "").trim().length === 15,
+    payroll: staff.length > 0,
+  });
+  if (items.length === 0) return 0;
+  const soon = addDaysIso(today, 7);
+  const values = items.map(
+    (i) =>
+      sql`(${`auto_${companyId}_${i.key}`.slice(0, 200)}, ${companyId}, ${i.title}, ${i.authority}, ${i.frequency}, ${i.dueDate}, ${i.penaltyRisk}, ${i.dueDate <= soon ? "due_soon" : "upcoming"})`,
+  );
+  const res = await db.execute(sql`
+    INSERT INTO "ops_compliance_deadlines" ("id", "company_id", "title", "authority", "frequency", "due_date", "penalty_risk", "status")
+    VALUES ${sql.join(values, sql`, `)}
+    ON CONFLICT ("id") DO NOTHING RETURNING "id"`);
+  refreshed.set(companyId, today);
+  return rowsOf(res).length;
+}

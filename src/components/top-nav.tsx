@@ -37,6 +37,8 @@ import {
 } from "lucide-react";
 import { useTheme } from "./theme-provider";
 import { cn } from "./ui/primitives";
+import { NotificationBell } from "./notifications/notification-bell";
+import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
 import { notifyAuthChanged } from "./auth-security-console";
 
@@ -131,6 +133,8 @@ export function TopNav({
   const activeSlug = activeStartup?.slug ?? "dhanu-climate";
 
   const quickSignOut = async () => {
+    // A shared computer shouldn't keep getting this account's alerts after sign-out.
+    await disablePushOnThisDevice().catch(() => {});
     await fetch("/api/auth/logout", { method: "POST" });
     setNavUser(null);
     setIsAuthed(false);
@@ -290,6 +294,7 @@ export function TopNav({
             </div>
 
             <div className="ml-auto flex items-center gap-2 shrink-0">
+              {isAuthed && <NotificationBell />}
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
