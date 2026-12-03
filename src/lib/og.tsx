@@ -1,7 +1,7 @@
-// Renders the social card. The live site serves the PNGs in src/app/ (opengraph-image.png,
-// twitter-image.png) so the Worker bundle skips next/og's 1.4 MB WASM renderer. To change the card,
-// re-add an opengraph-image.tsx that calls renderSocialCard, run `npm run build`, and copy
-// .next/server/app/opengraph-image.body over the PNGs.
+// Renders the social card. The live site serves public/og/stakethread-card.png (set in layout.tsx
+// metadata) so the Worker bundle skips next/og's 1.4 MB WASM renderer and the inlined PNG. To change
+// the card, add a temporary opengraph-image.tsx that calls renderSocialCard, run `npm run build`,
+// copy .next/server/app/opengraph-image.body over the PNG, then delete the .tsx again.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
