@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -81,6 +82,8 @@ describe("Workload", () => {
 });
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-firm-"));
+// A throwaway passphrase made fresh on each run, so no fixed credential-like value sits in the repo.
+const TEST_PASSPHRASE = `Firm-Test-${crypto.randomUUID()}`;
 const json = { "content-type": "application/json" };
 const noParams = { params: Promise.resolve({}) };
 const slugP = (slug: string) => ({ params: Promise.resolve({ slug }) });
@@ -91,7 +94,7 @@ async function register(email: string, name: string, organisationName: string) {
     new Request("http://localhost/api/auth/register", {
       method: "POST",
       headers: { ...json, "cf-connecting-ip": `192.0.2.${Math.floor(Math.random() * 200) + 20}` },
-      body: JSON.stringify({ email, name, password: "Firm-Test-Passphrase-88", acceptTerms: true, organisationName }),
+      body: JSON.stringify({ email, name, password: TEST_PASSPHRASE, acceptTerms: true, organisationName }),
     }),
   );
   expect(res.status).toBe(201);
