@@ -246,6 +246,7 @@ def main():
     ap.add_argument("--size", type=int, default=1080)
     ap.add_argument("--samples", type=int, default=24)
     ap.add_argument("--range", default="")
+    ap.add_argument("--frames", default="", help="comma list of single frames to (re)render, e.g. after a voiceover change")
     ap.add_argument("--still", type=int, default=0, help="render one frame only (for checks)")
     a = ap.parse_args(argv)
     S = SHOTS[a.shot]
@@ -423,6 +424,12 @@ def main():
         scn.frame_set(a.still)
         scn.render.filepath = str(Path(a.out) / f"still-{a.shot}-{a.still:04d}.png")
         bpy.ops.render.render(write_still=True)
+        return
+    if a.frames:
+        for f in sorted({int(x) for x in a.frames.split(",") if x}):
+            scn.frame_set(f)
+            scn.render.filepath = str(Path(a.out) / f"{f:04d}.png")
+            bpy.ops.render.render(write_still=True)
         return
     if a.range:
         s0, s1 = map(int, a.range.split("-"))

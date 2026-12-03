@@ -207,7 +207,7 @@ async function runExtendedBootstrap(): Promise<void> {
     ["cal_in_1", "mldynamic", "Monthly TDS Remittance (Sec 192 Payroll & 194J Contractors)", "Income Tax India", "Monthly (7th)", "2026-12-07", "1.5% monthly interest + ₹200/day late fee", "due_soon"],
     ["cal_in_2", "mldynamic", "GSTR-1 Outward Supplies Return", "GSTN", "Monthly (11th)", "2026-12-11", "₹50/day late fee + ITC block for clients", "upcoming"],
     ["cal_in_3", "mldynamic", "EPF & ESIC Monthly Challan Remittance", "EPFO", "Monthly (15th)", "2026-12-15", "12% p.a. interest + up to 25% damages", "upcoming"],
-    ["cal_in_4", "mldynamic", "GSTR-3B Summary Return & Karnataka Professional Tax", "GSTN / KA PT", "Monthly (20th)", "2026-12-20", "18% p.a. interest on net GST liability", "upcoming"],
+    ["cal_in_4", "mldynamic", "GSTR-3B Summary Return & Telangana Professional Tax", "GSTN / TS PT", "Monthly (20th)", "2026-12-20", "18% p.a. interest on net GST liability", "upcoming"],
     ["cal_in_5", "mldynamic", "ROC Annual Filings (AOC-4 Financial Statements & MGT-7)", "MCA / ROC", "Annual", "2026-10-30", "₹100/day per form (no upper cap)", "filed"],
     ["cal_in_6", "mldynamic", "POSH Act Annual ICC Compliance Report (Sec 21)", "District Officer", "Annual (Jan 31)", "2027-01-31", "₹50,000 penalty; repeat offense risks license", "upcoming"],
     // USA (Vidyuth Labs, Inc.)

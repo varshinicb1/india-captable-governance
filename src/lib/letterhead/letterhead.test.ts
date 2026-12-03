@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio, ensureContrastOnWhite, hexToHsl, normalizeHex } from "./color";
 import { analyzeColorCounts, analyzePixels, hexesFromSvgDataUrl } from "./palette";
 import { checkCin, checkGstin, checkPan, checkUdyam, gstinCheckDigit, panFromGstin, section12Checklist } from "./india-ids";
-import { defaultDesign, resolveMark, resolveSignatory, sanitizeDesign, TEMPLATES, TEMPLATE_IDS } from "./design";
+import { defaultDesign, placeFromAddress, resolveMark, resolveSignatory, resolveSigners, sanitizeDesign, TEMPLATES, TEMPLATE_IDS } from "./design";
 
 function pixels(colors: Array<[number, number, number, number, number]>): Uint8ClampedArray {
   const out: number[] = [];
@@ -189,5 +189,48 @@ describe("emblem layout and watermark style", () => {
     expect(d.watermarkStyle).toBe("diagonal");
     expect(d.watermarkScale).toBe(80);
     expect(sanitizeDesign({ watermarkStyle: "centred", watermarkScale: 5 }).watermarkScale).toBe(30);
+  });
+});
+
+describe("letterhead builder controls", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  it("clamps seal and stamp placement and falls back to the default spot", () => {
+    const d = sanitizeDesign({ sealPlace: { x: 9999, y: -9999, scale: 5, rotate: 400 }, markPlace: "nonsense" });
+    expect(d.sealPlace).toEqual({ x: 220, y: -160, scale: 50, rotate: 45 });
+    expect(d.markPlace).toEqual({ x: 0, y: 0, scale: 100, rotate: 0 });
+  });
+
+  it("keeps company-name styling within range and only real colours", () => {
+    const d = sanitizeDesign({ nameColor: "red;}</style>", nameScale: 500, nameWeight: 650, nameTracking: -99 });
+    expect(d.nameColor).toBe("");
+    expect(d.nameScale).toBe(160);
+    expect(d.nameWeight).toBe(0);
+    expect(d.nameTracking).toBe(-5);
+    expect(sanitizeDesign({ nameColor: "#0A6", nameWeight: 800 })).toMatchObject({ nameColor: "#00aa66", nameWeight: 800 });
+  });
+
+  it("orders signature blocks, drops unknown or repeated signers, and caps them", () => {
+    const sigs = ["a", "b", "c", "d", "e"].map((id) => ({ id, name: id.toUpperCase(), title: "Director", signatureDataUrl: png, scale: 999 }));
+    const d = sanitizeDesign({ signatories: sigs, signerIds: ["c", "zz", "a", "c", "b", "d", "e"] });
+    expect(d.signerIds).toEqual(["c", "a", "b", "d"]);
+    expect(d.signatories[0]!.scale).toBe(200);
+    expect(resolveSigners(d, { signatoryName: "", signatoryTitle: "" }).map((s) => s.id)).toEqual(["c", "a", "b", "d"]);
+    // A document that names one signer gets just that person.
+    expect(resolveSigners(d, { signatoryName: "", signatoryTitle: "" }, "e").map((s) => s.id)).toEqual(["e"]);
+  });
+
+  it("falls back to the default signatory when nobody is picked", () => {
+    const d = sanitizeDesign({ signatories: [{ id: "a", name: "A", title: "Director" }] });
+    expect(resolveSigners(d, { signatoryName: "", signatoryTitle: "" }).map((s) => s.id)).toEqual(["a"]);
+    expect(d.signatories[0]!.scale).toBe(100);
+  });
+
+  it("offers the six new layouts", () => {
+    for (const id of ["crest", "banner", "ledger", "rail", "duotone", "formal"]) expect(TEMPLATE_IDS).toContain(id);
+    expect(TEMPLATES).toHaveLength(TEMPLATE_IDS.length);
+  });
+
+  it("reads the place from the registered office", () => {
+    expect(placeFromAddress("606, Gowra Fountainhead, Madhapur, Hyderabad, Telangana 500081, India")).toBe("Hyderabad");
   });
 });
