@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Link2, RefreshCw, Search, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Download, Link2, RefreshCw, Search, ShieldAlert } from "lucide-react";
 import type { AuditChainVerification } from "@/lib/security/audit-chain";
 import { Badge, Button, Card, Input, NoticeBanner } from "@/components/ui/primitives";
 
@@ -84,10 +84,18 @@ export function AuditLedgerView({
           </p>
         </div>
 
-        <Button onClick={reVerify} disabled={verifying}>
-          <RefreshCw className={`h-3.5 w-3.5 ${verifying ? "animate-spin" : ""}`} />
-          {verifying ? "Verifying Chain…" : "Re-Verify Chain"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <a href="/api/audit?export=csv" className="btn btn-secondary" title="Entries you can see, with their hashes and a chain check">
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </a>
+          <a href="/api/audit?export=json" className="btn btn-ghost" title="Full entries for independent verification">
+            JSON
+          </a>
+          <Button onClick={reVerify} disabled={verifying}>
+            <RefreshCw className={`h-3.5 w-3.5 ${verifying ? "animate-spin" : ""}`} />
+            {verifying ? "Verifying Chain…" : "Re-Verify Chain"}
+          </Button>
+        </div>
       </div>
 
       {verification.valid ? (

@@ -3,6 +3,7 @@ import { listVisibleAuditEntries } from "@/lib/access/audit-scope";
 import { requireSession } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { verifyAuditChain } from "@/lib/security/audit-chain";
+import { auditExport } from "@/lib/security/audit-export";
 import { listStartups } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   try {
+    if (new URL(req.url).searchParams.has("export")) return await auditExport(req);
     const g = await requireSession(req);
     if (!g.ok) return g.response;
     const url = new URL(req.url);
