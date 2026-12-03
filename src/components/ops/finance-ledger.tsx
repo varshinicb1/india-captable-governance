@@ -360,9 +360,9 @@ export function FinanceLedger({
                 {pendingCommissionTxs.map((tx) => (
                   <div
                     key={tx.id}
-                    className="rounded-md border border-due/25 bg-due/[0.05] p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-md border border-due/25 bg-due/[0.05] p-3.5 flex flex-wrap items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1 basis-40">
                       <p className="text-xs font-semibold text-fg truncate">
                         {tx.commissionAgent || "Channel Partner"}
                       </p>
@@ -411,10 +411,10 @@ export function FinanceLedger({
                 value={ledgerSearch}
                 onChange={(e) => setLedgerSearch(e.target.value)}
                 placeholder="Search party, ref, category…"
-                className="rounded-md border border-line bg-surface pl-8 pr-3 py-1.5 text-xs w-48"
+                className="rounded-md border border-line bg-surface pl-8 pr-3 py-1.5 text-xs w-48 max-w-full"
               />
             </div>
-            <div className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-xs">
+            <div className="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 text-xs">
             {(
               [
                 ["all", "All"],
@@ -427,7 +427,7 @@ export function FinanceLedger({
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`rounded-lg px-3 py-1 font-medium transition cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 sm:px-3 py-1 font-medium transition cursor-pointer ${
                   filter === key
                     ? "bg-surface dark:bg-surface-subtle text-fg dark:text-white shadow-2xs"
                     : "text-fg-muted hover:text-fg"

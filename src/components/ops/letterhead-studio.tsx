@@ -205,7 +205,7 @@ function ScaledPage({ paper, children, className = "", printTarget = false }: { 
 
 function Segmented<T extends string>({ value, options, onChange, size = "md" }: { value: T; options: Array<{ id: T; label: ReactNode }>; onChange: (v: T) => void; size?: "sm" | "md" }) {
   return (
-    <div className="inline-flex rounded-full p-0.5 bg-surface-subtle border border-line" role="tablist">
+    <div className="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] rounded-full p-0.5 bg-surface-subtle border border-line" role="tablist">
       {options.map((o) => {
         const active = o.id === value;
         return (
@@ -215,7 +215,7 @@ function Segmented<T extends string>({ value, options, onChange, size = "md" }: 
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.id)}
-            className={`rounded-full font-semibold transition-colors cursor-pointer ${size === "sm" ? "px-2.5 py-1 text-[11.5px]" : "px-3.5 py-1.5 text-xs"} ${
+            className={`shrink-0 whitespace-nowrap rounded-full font-semibold transition-colors cursor-pointer ${size === "sm" ? "px-2.5 py-1 text-[11.5px]" : "px-3 sm:px-3.5 py-1.5 text-xs"} ${
               active ? "bg-surface-solid text-fg shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_var(--glass-edge)]" : "text-fg-muted hover:text-fg"
             }`}
           >
@@ -764,9 +764,9 @@ export function LetterheadStudio({
                 </div>
                 {analysis && (
                   <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-3.5 py-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
                       <span className="text-xs text-fg-secondary shrink-0">In your logo</span>
-                      <span className="flex gap-1">
+                      <span className="flex flex-wrap gap-1">
                         {analysis.swatches.map((c) => (
                           <button
                             key={c}

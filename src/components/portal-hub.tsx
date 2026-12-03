@@ -692,8 +692,8 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                             className="rounded-xl border border-line p-3.5 flex items-center justify-between gap-3"
                           >
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                                <p className="min-w-0 max-w-full text-xs font-semibold truncate">{l.recipientLabel}</p>
                                 <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                               </div>
                               <p className="text-xs text-fg-muted truncate mt-0.5">

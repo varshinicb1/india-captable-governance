@@ -132,7 +132,7 @@ export function AutomationsHub({
             value={copilotPrompt}
             onChange={(e) => setCopilotPrompt(e.target.value)}
             placeholder="Try “close the month” or “fix diligence gaps”"
-            className="flex-1 h-9 rounded-lg border border-line bg-surface px-3 text-[13px] text-fg placeholder:text-fg-faint hover:border-line-strong focus:border-fg/40 focus:ring-3 focus:ring-fg/[0.07] focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow]"
+            className="flex-1 min-w-0 h-9 rounded-lg border border-line bg-surface px-3 text-[13px] text-fg placeholder:text-fg-faint hover:border-line-strong focus:border-fg/40 focus:ring-3 focus:ring-fg/[0.07] focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow]"
           />
           <button
             type="submit"

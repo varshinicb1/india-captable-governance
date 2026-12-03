@@ -192,7 +192,7 @@ export function TemplateLibrary({ letterhead, companies, org }: Props) {
           <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-muted flex items-center gap-1.5">
             <Star className="h-3.5 w-3.5" /> Most used
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {popular.slice(0, 8).map((t) => (
               <TemplateCard key={t.id} t={t} onOpen={() => open(t.id)} compact />
             ))}
@@ -253,7 +253,7 @@ function TemplateCard({ t, onOpen, compact = false }: { t: TemplateIndexEntry; o
           <FileText className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-fg leading-snug">{t.title}</p>
+          <p className="text-sm font-semibold text-fg leading-snug break-words hyphens-auto">{t.title}</p>
           {!compact && <p className="text-xs text-fg-secondary mt-1 line-clamp-2">{t.summary}</p>}
           {t.law && <p className="text-[11px] text-fg-muted mt-1.5 truncate">{t.law}</p>}
         </div>
@@ -424,14 +424,14 @@ function Composer({
   return (
     <div className="page max-w-[1320px] space-y-5">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start gap-3 min-w-0 flex-1 basis-[26rem]">
           <button type="button" onClick={onBack} className="btn btn-secondary btn-sm shrink-0" aria-label="Back to all templates">
             <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Templates</span>
           </button>
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold text-fg truncate">{tpl.title}</h1>
-            {tpl.law && <p className="text-xs text-fg-muted truncate">{tpl.law}</p>}
+            <h1 className="text-lg font-semibold leading-snug text-fg break-words">{tpl.title}</h1>
+            {tpl.law && <p className="text-xs text-fg-muted break-words">{tpl.law}</p>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -452,10 +452,10 @@ function Composer({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <section className="no-print xl:col-span-5 surface-card rounded-xl p-4 sm:p-5 space-y-4">
+        <section className="@container no-print min-w-0 xl:col-span-5 surface-card rounded-xl p-4 sm:p-5 space-y-4">
           <p className="text-sm text-fg-secondary">{tpl.summary}</p>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
             {requiredMissing.length ? (
               <span className="rounded-full bg-due/12 text-due px-2.5 py-1 font-medium whitespace-nowrap">
                 {requiredMissing.length} to fill in
@@ -465,10 +465,10 @@ function Composer({
                 <Sparkles className="h-3 w-3" /> Ready
               </span>
             )}
-            <span className="text-fg-muted">Company details, signatory and dates are already filled in.</span>
+            <span className="min-w-0 flex-1 basis-48 text-fg-muted">Company details, signatory and dates are already filled in.</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3.5 [&>*]:min-w-0">
             {basic.map((f, i) => (
               <FieldInput
                 key={f.key}
@@ -494,7 +494,7 @@ function Composer({
                 More options ({advanced.length})
               </button>
               {showAdvanced && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3">
+                <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3.5 [&>*]:min-w-0 mt-3">
                   {advanced.map((f) => (
                     <FieldInput
                       key={f.key}
@@ -537,7 +537,7 @@ function Composer({
           )}
         </section>
 
-        <section className="xl:col-span-7 xl:sticky xl:top-20 space-y-2">
+        <section className="min-w-0 xl:col-span-7 xl:sticky xl:top-20 space-y-2">
           <LetterheadSheet
             letterhead={letterhead}
             documentTitle={tpl.title}
@@ -572,27 +572,28 @@ function FieldInput({
   const id = `f-${field.key}`;
   const base =
     "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted outline-none focus:ring-2 focus:ring-brand/35";
-  const wide = field.type === "textarea";
+  // Long answers (e.g. "one 1-hour meeting a month and reasonable email…") get the full row instead of a cut-off half.
+  const wide = field.type === "textarea" || (field.default ?? "").length > 28 || (field.placeholder ?? "").length > 36;
   const label = (
-    <label htmlFor={id} className="block text-xs font-medium text-fg-secondary mb-1">
+    <label htmlFor={id} className="block text-xs font-medium leading-snug text-fg-secondary mb-1">
       {field.label}
       {field.required && <span className="text-due"> *</span>}
     </label>
   );
-  const help = field.help ? <p className="text-[11px] text-fg-muted mt-1">{field.help}</p> : null;
+  const help = field.help ? <p className="text-[11px] leading-snug text-fg-muted mt-1">{field.help}</p> : null;
 
   if (field.type === "toggle") {
     const on = !["", "no", "false", "0", "off"].includes(value.trim().toLowerCase());
     return (
-      <div className="sm:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
-        <span className="text-sm text-fg">{field.label}</span>
+      <div className="@lg:col-span-2 flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
+        <span className="min-w-0 text-sm text-fg">{field.label}</span>
         <button
           id={id}
           type="button"
           role="switch"
           aria-checked={on}
           onClick={() => onChange(on ? "no" : "yes")}
-          className={`relative h-6 w-10 rounded-full transition cursor-pointer ${on ? "bg-brand" : "bg-fg/20"}`}
+          className={`relative h-6 w-10 shrink-0 rounded-full transition cursor-pointer ${on ? "bg-brand" : "bg-fg/20"}`}
         >
           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
         </button>
@@ -604,7 +605,7 @@ function FieldInput({
     const opts = field.options ?? [];
     if (opts.length <= 3 && opts.every((o) => o.length <= 28)) {
       return (
-        <div className="sm:col-span-2">
+        <div className="@lg:col-span-2">
           <span className="block text-xs font-medium text-fg-secondary mb-1">{field.label}</span>
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={field.label}>
             {opts.map((o) => (
@@ -614,7 +615,7 @@ function FieldInput({
                 role="radio"
                 aria-checked={value === o}
                 onClick={() => onChange(o)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium border transition cursor-pointer ${
+                className={`max-w-full rounded-full px-3 py-1.5 text-left text-xs font-medium border transition cursor-pointer ${
                   value === o ? "bg-fg text-canvas border-transparent" : "border-line text-fg-secondary hover:text-fg"
                 }`}
               >
@@ -627,7 +628,7 @@ function FieldInput({
       );
     }
     return (
-      <div className="sm:col-span-2">
+      <div className="@lg:col-span-2">
         {label}
         <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={base}>
           {opts.map((o) => (
@@ -643,7 +644,7 @@ function FieldInput({
 
   if (field.type === "textarea") {
     return (
-      <div className="sm:col-span-2">
+      <div className="@lg:col-span-2">
         {label}
         <textarea
           id={id}
@@ -665,7 +666,7 @@ function FieldInput({
     const rest = org.filter((m) => !preferred.includes(m));
     const listId = `${id}-people`;
     return (
-      <div className={wide ? "sm:col-span-2" : ""}>
+      <div className={wide ? "@lg:col-span-2" : ""}>
         {label}
         <input
           id={id}
@@ -691,7 +692,7 @@ function FieldInput({
   const inputType = field.type === "date" ? "date" : "text";
   const mode = field.type === "money" || field.type === "number" || field.type === "percent" ? "decimal" : undefined;
   return (
-    <div className={wide ? "sm:col-span-2" : ""}>
+    <div className={wide ? "@lg:col-span-2" : ""}>
       {label}
       <div className="relative">
         {field.type === "money" && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted">₹</span>}

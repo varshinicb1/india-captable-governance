@@ -276,7 +276,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           </div>
 
           {quickModel && (
-            <div className="grid grid-cols-3 gap-4 rounded-xl bg-surface-subtle border border-line p-4 font-num">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 rounded-xl bg-surface-subtle border border-line p-3 sm:p-4 font-num [&>div]:min-w-0 [overflow-wrap:anywhere]">
               <div>
                 <p className="text-xs font-medium text-fg-muted">Founders Post</p>
                 <p className="text-xl font-semibold mt-1 text-accent">
@@ -300,8 +300,9 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 <p className="text-xl font-semibold mt-1">
                   <KineticInrCompact value={quickModel.postMoneyInr} />
                 </p>
-                <p className="text-xs text-fg-muted">
-                  +<KineticInt value={quickModel.poolTopUpShares} /> ESOP
+                <p className="text-xs text-fg-muted flex flex-wrap gap-x-1">
+                  <span>+<KineticInt value={quickModel.poolTopUpShares} /></span>
+                  <span>ESOP</span>
                 </p>
               </div>
             </div>
@@ -424,8 +425,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                     className="rounded-xl border border-line p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="min-w-0 max-w-full text-xs font-semibold truncate">{l.recipientLabel}</p>
                         <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                       </div>
                       <p className="text-xs text-fg-muted">
