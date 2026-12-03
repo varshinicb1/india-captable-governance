@@ -282,10 +282,12 @@ function GrantCard({
       <VestingChart points={g.timeline} granted={g.granted} today={new Date().toISOString().slice(0, 10)} vested={g.vestedAsOf} />
 
       {perShare > 0 && (
-        <p className="flex items-center gap-2 text-[13px] text-fg-secondary">
-          <TrendingUp className="h-4 w-4 text-pos" />
-          Vested options worth about <span className="font-medium text-fg">{fmtInrCompact(g.vestedGainInr)}</span> today; the whole grant about{" "}
-          <span className="font-medium text-fg">{fmtInrCompact(g.totalGainInr)}</span>.
+        <p className="flex items-start gap-2 text-[13px] text-fg-secondary">
+          <TrendingUp className="h-4 w-4 shrink-0 text-pos mt-0.5" />
+          <span>
+            Vested options worth about <span className="font-medium text-fg">{fmtInrCompact(g.vestedGainInr)}</span> today; the whole grant about{" "}
+            <span className="font-medium text-fg">{fmtInrCompact(g.totalGainInr)}</span>.
+          </span>
         </p>
       )}
 
@@ -377,48 +379,56 @@ function Term({ k, children }: { k: string; children: React.ReactNode }) {
   );
 }
 
-/** Step chart of cumulative vested options, drawn as plain SVG (no chart library in the Worker bundle). */
+/**
+ * Step chart of cumulative vested options, drawn as plain SVG (no chart library in the Worker bundle).
+ * Shapes stretch to the card width; labels are HTML so text keeps its size on every screen.
+ */
 function VestingChart({ points, granted, today, vested }: { points: VestPoint[]; granted: number; today: string; vested: number }) {
   if (points.length < 2) return null;
-  const W = 640;
-  const H = 140;
-  const pad = { l: 8, r: 8, t: 10, b: 22 };
+  const W = 1000;
+  const H = 120;
   const t0 = Date.parse(points[0]!.date);
   const t1 = Date.parse(points[points.length - 1]!.date);
   const span = Math.max(1, t1 - t0);
-  const x = (d: string) => pad.l + ((Date.parse(d) - t0) / span) * (W - pad.l - pad.r);
-  const y = (v: number) => H - pad.b - (v / Math.max(1, granted)) * (H - pad.t - pad.b);
-  let d = `M ${x(points[0]!.date)} ${y(0)}`;
+  const pct = (d: string) => Math.min(100, Math.max(0, ((Date.parse(d) - t0) / span) * 100));
+  const x = (d: string) => (pct(d) / 100) * W;
+  const y = (v: number) => H - 2 - (v / Math.max(1, granted)) * (H - 6);
+  let d = `M 0 ${y(0)}`;
   for (let i = 1; i < points.length; i += 1) {
     const p = points[i]!;
     d += ` H ${x(p.date)} V ${y(p.cumulative)}`;
   }
-  const area = `${d} V ${y(0)} Z`;
-  const tx = Math.min(W - pad.r, Math.max(pad.l, x(today)));
-  const years = new Set<string>();
-  const ticks = points.filter((p) => {
-    const yr = p.date.slice(0, 4);
-    if (years.has(yr)) return false;
-    years.add(yr);
-    return true;
-  });
+  const area = `${d} V ${H} H 0 Z`;
+  const todayPct = pct(today);
+  // One label per calendar year (1 Jan), so labels never crowd.
+  const firstYear = Number(points[0]!.date.slice(0, 4)) + 1;
+  const lastYear = Number(points[points.length - 1]!.date.slice(0, 4));
+  const years: number[] = [];
+  for (let yr = firstYear; yr <= lastYear; yr += 1) years.push(yr);
   return (
-    <figure className="space-y-1">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`Vesting timeline: ${vested} of ${granted} options vested`}>
-        <path d={area} fill="var(--brand-soft)" />
-        <path d={d} fill="none" stroke="var(--brand)" strokeWidth={2} strokeLinejoin="round" />
-        <line x1={tx} x2={tx} y1={pad.t} y2={H - pad.b} stroke="var(--text-muted)" strokeDasharray="3 3" />
-        <text x={Math.min(W - 40, tx + 4)} y={pad.t + 10} fontSize={11} fill="var(--text-muted)">
-          Today
-        </text>
-        {ticks.map((p) => (
-          <text key={p.date} x={x(p.date)} y={H - 6} fontSize={11} fill="var(--text-muted)" textAnchor="middle">
-            {p.date.slice(0, 4)}
-          </text>
-        ))}
-      </svg>
+    <figure className="space-y-1.5">
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-28 w-full" role="img" aria-label={`Vesting timeline: ${vested} of ${granted} options vested`}>
+          <path d={area} fill="var(--brand-soft)" />
+          <path d={d} fill="none" stroke="var(--brand)" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <div className="pointer-events-none absolute inset-y-0 border-l border-dashed border-fg-muted" style={{ left: `${todayPct}%` }}>
+          <span className={cn("absolute top-0 whitespace-nowrap text-[11px] text-fg-muted", todayPct > 85 ? "right-1" : "left-1")}>Today</span>
+        </div>
+      </div>
+      <div className="relative h-4 text-[11px] text-fg-muted">
+        {years.map((yr) => {
+          const left = pct(`${yr}-01-01`);
+          if (left < 4 || left > 96) return null;
+          return (
+            <span key={yr} className="absolute -translate-x-1/2 tabular-nums" style={{ left: `${left}%` }}>
+              {yr}
+            </span>
+          );
+        })}
+      </div>
       <figcaption className="flex items-center gap-1.5 text-xs text-fg-muted">
-        <CalendarClock className="h-3.5 w-3.5" /> Options vested over time
+        <CalendarClock className="h-3.5 w-3.5" /> Options vested over time, from {fmtDate(points[0]!.date)} to {fmtDate(points[points.length - 1]!.date)}
       </figcaption>
     </figure>
   );
