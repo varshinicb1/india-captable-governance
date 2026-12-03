@@ -16,7 +16,7 @@ export default function PricingPage() {
       headline="Free for one company. Priced per practice after that."
       subheadline="Founders start free. CA and CS firms pay one plan for their whole client list, in INR with a GST invoice you can claim input tax credit on, or in USD by card."
       defaultCurrency="INR"
-      accentHex="#3a49c0"
+      accentHex="#1b2733"
       plans={SUTRA_PLANS}
     />
   );

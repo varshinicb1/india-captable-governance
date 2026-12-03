@@ -21,7 +21,7 @@ export function HeroVisual() {
   return (
     <div className="relative mx-auto w-full max-w-[560px] pt-6 pb-10 sm:pb-14" aria-hidden>
       {/* Register of members, the paper underneath */}
-      <div className="absolute top-0 right-0 left-6 rotate-[2.2deg] rounded-xl border border-line bg-surface p-5 shadow-[0_30px_60px_-30px_rgba(46,38,24,0.35)] sm:left-14">
+      <div className="absolute top-0 right-0 left-6 rotate-[2.2deg] rounded-xl border border-line glass-solid p-5 shadow-[0_30px_60px_-30px_rgba(46,38,24,0.35)] sm:left-14">
         <div className="flex items-baseline justify-between border-b border-line-strong pb-2">
           <p className="font-editorial text-[15px] text-fg">Register of members</p>
           <p className="font-mono text-[10.5px] text-fg-muted">FORM MGT-1 · SEC 88</p>
@@ -39,7 +39,7 @@ export function HeroVisual() {
       </div>
 
       {/* Cap table card */}
-      <div className="relative mt-28 mr-6 rounded-2xl border border-line bg-surface p-5 shadow-[0_40px_80px_-32px_rgba(46,38,24,0.45)] sm:mt-32 sm:mr-14 sm:p-6 dark:shadow-[0_40px_80px_-32px_rgba(0,0,0,0.8)]">
+      <div className="relative mt-28 mr-6 rounded-2xl border border-line glass-solid p-5 shadow-[0_40px_80px_-32px_rgba(46,38,24,0.45)] sm:mt-32 sm:mr-14 sm:p-6 dark:shadow-[0_40px_80px_-32px_rgba(0,0,0,0.8)]">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-medium text-fg-muted">Cap table · fully diluted</p>
@@ -71,7 +71,7 @@ export function HeroVisual() {
       </div>
 
       {/* Filing pack chip */}
-      <div className="absolute right-0 bottom-0 flex items-center gap-3 rounded-xl border border-line bg-surface py-2.5 pr-4 pl-3 shadow-[0_18px_40px_-20px_rgba(46,38,24,0.5)] sm:right-2">
+      <div className="absolute right-0 bottom-0 flex items-center gap-3 rounded-xl border border-line glass-solid py-2.5 pr-4 pl-3 shadow-[0_18px_40px_-20px_rgba(46,38,24,0.5)] sm:right-2">
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--marigold)_16%,transparent)] text-[var(--marigold)]">
           <FileCheck2 className="h-[18px] w-[18px]" />
         </span>

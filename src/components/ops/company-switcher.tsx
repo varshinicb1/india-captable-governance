@@ -90,7 +90,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
         {menuOpen && (
           <div
             role="menu"
-            className="popover-enter absolute left-0 top-[calc(100%+6px)] z-40 w-72 origin-top-left rounded-xl border border-line bg-surface p-1.5 shadow-[0_16px_40px_-12px_rgba(46,38,24,0.25)]"
+            className="popover-enter absolute left-0 top-[calc(100%+6px)] z-40 w-72 origin-top-left rounded-xl border border-line glass-solid p-1.5 shadow-[0_16px_40px_-12px_rgba(46,38,24,0.25)]"
           >
             <p className="px-2.5 pt-1.5 pb-1 text-xs text-fg-muted">Switch entity</p>
             {companies.map((co) => {
