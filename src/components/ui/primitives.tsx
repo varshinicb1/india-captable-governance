@@ -162,7 +162,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1.5">
+    <label className="block min-w-0 space-y-1.5">
       <span className="block text-[13px] font-medium leading-4 text-fg-secondary">{label}</span>
       {children}
       {hint && <span className="block text-xs text-fg-muted">{hint}</span>}
