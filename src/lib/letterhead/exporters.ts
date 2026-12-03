@@ -88,8 +88,38 @@ export function downloadSeal(svg: SVGSVGElement, companyName: string, format: "p
 /* PDF                                                                  */
 /* ------------------------------------------------------------------ */
 
-/** Render the on-screen sheet to a print-resolution PDF (A4 or US Letter), splitting long documents over pages. */
-export async function exportPdf(node: HTMLElement, paper: "A4" | "Letter", filename: string): Promise<void> {
+/** Find a cut line near `y` that runs through white space, so a page break never slices a line of text. */
+function quietRow(ctx: CanvasRenderingContext2D, width: number, y: number, searchPx: number): number {
+  const top = Math.max(0, Math.floor(y - searchPx));
+  const h = Math.max(1, Math.floor(y) - top);
+  const data = ctx.getImageData(0, top, width, h).data;
+  // Skip the outer 6% each side: layout rails and colour bars run the full height.
+  const x0 = Math.floor(width * 0.06);
+  const x1 = Math.ceil(width * 0.94);
+  for (let row = h - 1; row >= 0; row -= 1) {
+    let ink = 0;
+    for (let x = x0; x < x1; x += 2) {
+      const i = (row * width + x) * 4;
+      // Text, signatures and stamps are dark; the faint watermark and tints are not.
+      const lum = 0.2126 * (data[i] ?? 255) + 0.7152 * (data[i + 1] ?? 255) + 0.0722 * (data[i + 2] ?? 255);
+      if (lum < 190) ink += 1;
+      if (ink > 1) break;
+    }
+    if (ink <= 1) return top + row;
+  }
+  return Math.floor(y);
+}
+
+export interface PdfOptions {
+  /** Short line printed at the top of page 2 onwards, e.g. "ML Dynamic Solutions Pvt Ltd · Offer letter (continued)". */
+  runningHead?: string;
+}
+
+/**
+ * Render the on-screen sheet to a print-resolution PDF (A4 or US Letter). Long documents are split over pages at
+ * white space, pages 2+ get a slim running head, and every page of a multi-page document says "Page X of Y".
+ */
+export async function exportPdf(node: HTMLElement, paper: "A4" | "Letter", filename: string, opts: PdfOptions = {}): Promise<void> {
   const [{ toCanvas }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
   const canvas = await toCanvas(node, {
     pixelRatio: 3,
@@ -102,19 +132,52 @@ export async function exportPdf(node: HTMLElement, paper: "A4" | "Letter", filen
   const pageH = pdf.internal.pageSize.getHeight();
   const pxPerMm = canvas.width / pageW;
   const pagePx = Math.floor(pageH * pxPerMm);
-  const pages = Math.max(1, Math.ceil((canvas.height - 2) / pagePx));
-  for (let i = 0; i < pages; i += 1) {
+  const src = canvas.getContext("2d");
+  const single = canvas.height - 2 <= pagePx;
+
+  // Space kept clear for the running head (top, pages 2+) and the page number (bottom).
+  const headMm = 14;
+  const footMm = 10;
+  const slices: Array<{ y: number; h: number; topMm: number }> = [];
+  if (single || !src) {
+    slices.push({ y: 0, h: Math.min(pagePx, canvas.height), topMm: 0 });
+  } else {
+    let y = 0;
+    while (y < canvas.height - 2) {
+      const topMm = slices.length ? headMm : 0;
+      const room = Math.floor((pageH - topMm - footMm) * pxPerMm);
+      let end = y + room;
+      if (end >= canvas.height) end = canvas.height;
+      else end = Math.max(y + Math.floor(room * 0.6), quietRow(src, canvas.width, end, room * 0.25));
+      slices.push({ y, h: end - y, topMm });
+      y = end;
+    }
+  }
+
+  slices.forEach((sl, i) => {
     const slice = document.createElement("canvas");
     slice.width = canvas.width;
-    slice.height = Math.min(pagePx, canvas.height - i * pagePx);
+    slice.height = sl.h;
     const ctx = slice.getContext("2d");
-    if (!ctx) break;
+    if (!ctx) return;
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, slice.width, slice.height);
-    ctx.drawImage(canvas, 0, i * pagePx, canvas.width, slice.height, 0, 0, canvas.width, slice.height);
+    ctx.drawImage(canvas, 0, sl.y, canvas.width, sl.h, 0, 0, canvas.width, sl.h);
     if (i > 0) pdf.addPage();
-    pdf.addImage(slice.toDataURL("image/jpeg", 0.93), "JPEG", 0, 0, pageW, slice.height / pxPerMm, undefined, "FAST");
-  }
+    pdf.addImage(slice.toDataURL("image/jpeg", 0.93), "JPEG", 0, sl.topMm, pageW, sl.h / pxPerMm, undefined, "FAST");
+    if (slices.length > 1) {
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.setTextColor(107, 113, 120);
+      if (i > 0 && opts.runningHead) {
+        pdf.text(opts.runningHead.slice(0, 110), 15, 9);
+        pdf.setDrawColor(210, 212, 215);
+        pdf.setLineWidth(0.2);
+        pdf.line(15, 11, pageW - 15, 11);
+      }
+      pdf.text(`Page ${i + 1} of ${slices.length}`, pageW - 15, pageH - 5, { align: "right" });
+    }
+  });
   pdf.setProperties({ title: filename.replace(/\.pdf$/, ""), creator: "Stakethread" });
   pdf.save(filename);
 }
@@ -253,6 +316,8 @@ export interface DocxOptions {
   markPlacement?: "top" | "signature";
   /** Leave out the trailing "For <company>" signature block (the body already has its own). */
   noSignatureBlock?: boolean;
+  /** Print the company seal or not, overriding the letterhead setting (e.g. never on payslips). */
+  showSeal?: boolean;
 }
 
 /**
@@ -284,7 +349,7 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
   const sigs = await Promise.all(signers.map((s) => (s.signatureDataUrl ? toPng(s.signatureDataUrl, 500) : Promise.resolve(null))));
   const sealPlace: Placement = design.sealPlace ?? DEFAULT_PLACEMENT;
   const markPlace: Placement = design.markPlace ?? DEFAULT_PLACEMENT;
-  const seal = opts.sealPng ? await toPng(opts.sealPng, 500) : null;
+  const seal = opts.sealPng && opts.showSeal !== false ? await toPng(opts.sealPng, 500) : null;
   const mark = opts.markPng ? await toPng(opts.markPng, 600) : null;
   const markTop = mark && opts.markPlacement !== "signature";
   const emblem = lh.templateStyle === "emblem";
@@ -473,8 +538,8 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
     ids.length ? [{ text: ids.join("  ·  ") }] : [],
     lh.footerNote ? [{ text: lh.footerNote }] : [],
   ].filter((l) => l.length > 0);
-  const footer = new d.Footer({
-    children: emblem
+  const footerParas = () =>
+    emblem
       ? emblemLines.map(
           (line, i) =>
             new d.Paragraph({
@@ -495,8 +560,7 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
           border: i === 0 ? { top: { style: d.BorderStyle.SINGLE, size: 6, color: hex(design.palette.primary), space: 6 } } : undefined,
           children: [run(line, { size: 14, font: line === ids.join("   ·   ") ? "Consolas" : fonts.body })],
         }),
-    ),
-  });
+    );
 
   /**
    * A seal or stamp that floats where the person moved it: anchored to its paragraph, nudged by the same
@@ -667,6 +731,47 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
     }
   }
 
+  const isDocument = Boolean(opts.body?.trim());
+  const wmParas = () =>
+    wm
+      ? [
+          new d.Paragraph({
+            children: [
+              new d.ImageRun({
+                type: "png",
+                data: wm.data,
+                transformation: (() => {
+                  const pagePx = letter ? 816 : 794;
+                  const side = Math.round(pagePx * (design.watermarkStyle === "centred" ? design.watermarkScale / 100 : 0.62));
+                  return { width: side, height: side };
+                })(),
+                floating: {
+                  horizontalPosition: { relative: d.HorizontalPositionRelativeFrom.PAGE, align: d.HorizontalPositionAlign.CENTER },
+                  verticalPosition: { relative: d.VerticalPositionRelativeFrom.PAGE, align: d.VerticalPositionAlign.CENTER },
+                  behindDocument: true,
+                  allowOverlap: true,
+                  wrap: { type: d.TextWrappingType.NONE },
+                },
+              }),
+            ],
+          }),
+        ]
+      : [];
+  const pageOf = (size: number) => new d.TextRun({ children: ["Page ", d.PageNumber.CURRENT, " of ", d.PageNumber.TOTAL_PAGES], size, color: grey, font: fonts.body });
+  // Page 2 onwards: company name and document title on one quiet line, with the page number.
+  const runningHead = new d.Paragraph({
+    tabStops: [{ type: d.TabStopType.RIGHT, position: (letter ? 12240 : 11906) - 2 * 1134 }],
+    border: { bottom: { style: d.BorderStyle.SINGLE, size: 4, color: "D2D4D7", space: 4 } },
+    children: [
+      run(`${lh.companyName}${opts.title ? ` · ${opts.title}` : ""} (continued)`, { size: 15 }),
+      new d.TextRun({ text: "\t" }),
+      pageOf(15),
+    ],
+  });
+  const footer = new d.Footer({ children: footerParas() });
+  // Documents keep the full footer (name, CIN, address) on every page and add the page number under it.
+  const footerWithPages = () => new d.Footer({ children: [...footerParas(), new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [pageOf(14)] })] });
+
   const doc = new d.Document({
     creator: "Stakethread",
     title: opts.title || `${lh.companyName} letterhead`,
@@ -674,43 +779,17 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
     sections: [
       {
         properties: {
+          titlePage: isDocument,
           page: {
             size: letter ? { width: 12240, height: 15840 } : { width: 11906, height: 16838 },
             margin: { top: 2268, bottom: 1700, left: 1134, right: 1134, header: 567, footer: 454 },
           },
         },
-        headers: {
-          default: new d.Header({
-            children: [
-              ...headerChildren,
-              ...(wm
-                ? [
-                    new d.Paragraph({
-                      children: [
-                        new d.ImageRun({
-                          type: "png",
-                          data: wm.data,
-                          transformation: (() => {
-                            const pagePx = letter ? 816 : 794;
-                            const side = Math.round(pagePx * (design.watermarkStyle === "centred" ? design.watermarkScale / 100 : 0.62));
-                            return { width: side, height: side };
-                          })(),
-                          floating: {
-                            horizontalPosition: { relative: d.HorizontalPositionRelativeFrom.PAGE, align: d.HorizontalPositionAlign.CENTER },
-                            verticalPosition: { relative: d.VerticalPositionRelativeFrom.PAGE, align: d.VerticalPositionAlign.CENTER },
-                            behindDocument: true,
-                            allowOverlap: true,
-                            wrap: { type: d.TextWrappingType.NONE },
-                          },
-                        }),
-                      ],
-                    }),
-                  ]
-                : []),
-            ],
-          }),
-        },
-        footers: { default: footer },
+        // A document (not the blank template) gets the full letterhead on page 1 only and a slim running head after.
+        headers: isDocument
+          ? { first: new d.Header({ children: [...headerChildren, ...wmParas()] }), default: new d.Header({ children: [runningHead, ...wmParas()] }) }
+          : { default: new d.Header({ children: [...headerChildren, ...wmParas()] }) },
+        footers: isDocument ? { first: footerWithPages(), default: footerWithPages() } : { default: footer },
         children: bodyParas,
       },
     ],

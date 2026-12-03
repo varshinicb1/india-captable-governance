@@ -729,7 +729,9 @@ export function LetterheadStudio({
     if (!node) return;
     setExporting("pdf");
     try {
-      await exportPdf(node, d.paper, safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead" : sample}`, "pdf"));
+      await exportPdf(node, d.paper, safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead" : sample}`, "pdf"), {
+        runningHead: `${form.companyName} · ${sampleDoc.title || "Letter"} (continued)`,
+      });
       toast.success("PDF downloaded.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't create the PDF.");

@@ -315,7 +315,9 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
     if (!node) return;
     setPdfBusy(true);
     try {
-      await exportPdf(node, letterhead.design.paper, safeFileName(activePreviewTitle, "pdf"));
+      await exportPdf(node, letterhead.design.paper, safeFileName(activePreviewTitle, "pdf"), {
+        runningHead: `${letterhead.companyName} · ${activePreviewTitle} (continued)`,
+      });
       toast.success("PDF downloaded.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't create the PDF.");

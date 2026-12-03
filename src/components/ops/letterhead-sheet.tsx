@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { ensureContrastOnWhite, mix, readableOn } from "@/lib/letterhead/color";
 import {
@@ -36,6 +36,42 @@ interface LetterheadSheetProps {
   className?: string;
   /** Which saved signatory signs this document (defaults to the company's default signatory). */
   signatoryId?: string | null;
+  /**
+   * Print the company seal on this document or not. Leave it out to follow the letterhead setting.
+   * Some papers carry the seal (share certificates, certified true copies), others never should (payslips).
+   */
+  showSeal?: boolean;
+}
+
+/**
+ * Keeps the sheet laid out at true paper width and scales it down to fit narrow screens, so the header never
+ * squeezes (a 390px phone used to crush the company name into one letter per line). At full width it does nothing.
+ */
+function FitToWidth({ pageWidth, children }: { pageWidth: number; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ k: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const measure = () => {
+      const k = o.clientWidth / pageWidth;
+      setFit(k < 0.995 ? { k, h: i.offsetHeight * k } : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(o);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, [pageWidth]);
+  return (
+    <div ref={outer} className="lh-fit-outer w-full min-w-0" style={fit ? { height: fit.h, overflow: "hidden" } : undefined}>
+      <div ref={inner} className="lh-fit-inner origin-top-left" style={fit ? { width: pageWidth, transform: `scale(${fit.k})` } : undefined}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function getInitials(name: string): string {
@@ -92,9 +128,11 @@ export function LetterheadSheet({
   className = "",
   signatoryId = null,
   renderBody,
+  showSeal,
 }: LetterheadSheetProps) {
   const lh = letterhead;
-  const design = lh.design ?? sanitizeDesign(null, lh.accentColor, lh.templateStyle);
+  const saved = lh.design ?? sanitizeDesign(null, lh.accentColor, lh.templateStyle);
+  const design = showSeal === undefined ? saved : { ...saved, showSeal };
   const style = lh.templateStyle || "executive";
   const { primary, secondary, ink, tint } = design.palette;
   const accentText = ensureContrastOnWhite(primary, 4.5);
@@ -1057,6 +1095,7 @@ export function LetterheadSheet({
   const padB = compact ? 22 : 32;
 
   return (
+    <FitToWidth pageWidth={design.paper === "Letter" ? 816 : 794}>
     <article
       className={`print-document letterhead-page relative bg-white text-[#1c2228] overflow-clip flex flex-col rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.06),0_24px_60px_-28px_rgba(15,27,22,0.4)] ${LETTERHEAD_FONT_VARS} ${className}`}
       style={{ ...vars, ["--pad" as string]: `${padX}px`, ["--padt" as string]: `${padT}px`, ["--padb" as string]: `${padB}px` }}
@@ -1156,6 +1195,7 @@ export function LetterheadSheet({
         </footer>
       </div>
     </article>
+    </FitToWidth>
   );
 }
 
