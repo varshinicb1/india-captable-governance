@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/primitives";
+import { passwordRules } from "@/lib/security/password-policy";
 
 /** Centered card layout shared by every sign-in, sign-up and account-recovery screen. */
 export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
@@ -69,6 +70,8 @@ export function PasswordInput({
   placeholder,
   id,
   label,
+  name,
+  invalid,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -77,6 +80,9 @@ export function PasswordInput({
   label: string;
   placeholder?: string;
   id?: string;
+  /** Helps password managers tell the new-password and confirm fields apart. */
+  name?: string;
+  invalid?: boolean;
 }) {
   const [show, setShow] = useState(false);
   return (
@@ -85,7 +91,14 @@ export function PasswordInput({
         id={id}
         type={show ? "text" : "password"}
         required
+        name={name}
         autoComplete={autoComplete}
+        // When the password is shown it becomes a text field, and phone keyboards would otherwise capitalise
+        // the first letter or "correct" words, quietly saving a different password from the one typed.
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-invalid={invalid || undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -104,22 +117,29 @@ export function PasswordInput({
   );
 }
 
-/** Live checklist mirroring the server's password policy, so people fix problems before submitting. */
-export function PasswordChecklist({ password }: { password: string }) {
+/** Live checklist built from the server's own password rules, so it can't pass a password the server rejects. */
+export function PasswordChecklist({ password, email }: { password: string; email?: string }) {
   if (!password) return null;
-  const rules = [
-    { ok: password.length >= 12, label: "At least 12 characters" },
-    { ok: /[a-z]/.test(password) && /[A-Z]/.test(password), label: "Upper and lower case letters" },
-    { ok: /[0-9]/.test(password), label: "At least one number" },
-  ];
+  const rules = passwordRules(password, { email }).filter((r) => !r.hideUntilFailed || !r.ok);
   return (
-    <ul className="space-y-0.5 text-xs">
+    <ul className="space-y-0.5 text-xs" aria-live="polite">
       {rules.map((r) => (
-        <li key={r.label} className={r.ok ? "text-emerald-700 dark:text-emerald-400" : "text-fg-muted"}>
-          {r.ok ? "✓" : "○"} {r.label}
+        <li key={r.id} className={r.ok ? "text-emerald-700 dark:text-emerald-400" : r.hideUntilFailed ? "text-rose-700 dark:text-rose-400" : "text-fg-muted"}>
+          {r.ok ? "✓" : r.hideUntilFailed ? "✕" : "○"} {r.hideUntilFailed ? r.error : r.label}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Shown under a confirm-password field once the person starts typing in it. */
+export function PasswordMatchHint({ password, confirm }: { password: string; confirm: string }) {
+  if (!confirm) return null;
+  const ok = password === confirm;
+  return (
+    <p aria-live="polite" className={ok ? "text-xs text-emerald-700 dark:text-emerald-400" : "text-xs text-rose-700 dark:text-rose-400"}>
+      {ok ? "✓ Passwords match" : "✕ Passwords don't match yet"}
+    </p>
   );
 }
 

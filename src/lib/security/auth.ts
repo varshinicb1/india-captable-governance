@@ -6,6 +6,7 @@ import { decryptSecret, encryptSecret } from "./crypto";
 import { normalizeLockoutKey } from "./lockout";
 import { checkLockoutShared as checkLockout, clearLockoutShared as clearLockout, consumeRateLimit, peekRateLimit, pruneThrottle, recordFailureShared as recordFailedAttempt } from "./throttle";
 import { verifyTotpCode } from "./totp";
+import { normalizePassword } from "./password-policy";
 
 const ACCOUNT_FAIL_PREFIX = "login-acct-fail:";
 export const ACCOUNT_FAIL_LIMIT = 20;
@@ -81,9 +82,10 @@ export function isDemoSignInEnabled(): boolean {
   return process.env.NODE_ENV !== "production";
 }
 
+/** Hashes the Unicode-normalised password, so it verifies whichever keyboard it's typed on later. */
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16);
-  const derived = crypto.scryptSync(password, salt, SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
+  const derived = crypto.scryptSync(normalizePassword(password), salt, SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
   return `scrypt:${SCRYPT_N}:${SCRYPT_R}:${SCRYPT_P}:${salt.toString("hex")}:${derived.toString("hex")}`;
 }
 
@@ -96,8 +98,15 @@ export function verifyPassword(password: string, stored: string): boolean {
   if (!Number.isFinite(N) || N > 1 << 20 || r > 32 || p > 16) return false;
   const salt = Buffer.from(parts[4]!, "hex");
   const expected = Buffer.from(parts[5]!, "hex");
-  const actual = crypto.scryptSync(password, salt, expected.length, { N, r, p });
-  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  const matches = (candidate: string) => {
+    const actual = crypto.scryptSync(candidate, salt, expected.length, { N, r, p });
+    return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  };
+  const normalized = normalizePassword(password);
+  if (matches(normalized)) return true;
+  // Hashes made before normalisation stored the raw text. Only non-ASCII passwords differ, so ASCII ones
+  // never pay for a second hash.
+  return normalized !== password && matches(password);
 }
 
 /** Whether a stored hash uses different parameters from the current ones and should be recomputed. */
@@ -108,7 +117,7 @@ export function passwordNeedsRehash(stored: string): boolean {
 
 /** Performs constant-work scrypt against a dummy hash so unknown emails take the same time as known emails. */
 export function runDummyPasswordWork(password: string): void {
-  const actual = crypto.scryptSync(password, DUMMY_SALT, SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
+  const actual = crypto.scryptSync(normalizePassword(password), DUMMY_SALT, SCRYPT_KEYLEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P });
   crypto.timingSafeEqual(actual, getDummyHash());
 }
 
@@ -495,18 +504,4 @@ export function safeRedirectPath(input: string | null | undefined, fallback = "/
   return input;
 }
 
-/** Password policy shared by register, reset and change. */
-export function passwordPolicyErrors(password: string, context: { email?: string; name?: string } = {}): string[] {
-  const errors: string[] = [];
-  if (password.length < 12) errors.push("Use at least 12 characters.");
-  if (password.length > 128) errors.push("Use at most 128 characters.");
-  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) errors.push("Mix upper and lower case letters.");
-  if (!/[0-9]/.test(password)) errors.push("Include at least one number.");
-  const lower = password.toLowerCase();
-  const local = context.email?.split("@")[0]?.toLowerCase();
-  if (local && local.length >= 4 && lower.includes(local)) errors.push("Don't include your email address.");
-  if (COMMON_PASSWORDS.some((c) => lower.includes(c))) errors.push("Avoid common words like 'password' or '123456'.");
-  return errors;
-}
-
-const COMMON_PASSWORDS = ["password", "123456", "qwerty", "letmein", "welcome", "admin123", "iloveyou", "sutraledger", "stakethread"];
+export { passwordPolicyErrors } from "./password-policy";

@@ -10,7 +10,7 @@ import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
   code: z.string().trim().min(6).max(16),
-  password: z.string().max(128).optional(),
+  password: z.string().max(512).optional(),
 });
 
 /** Turns two-factor off. Needs a current code (or recovery code) and, for password accounts, the password. */

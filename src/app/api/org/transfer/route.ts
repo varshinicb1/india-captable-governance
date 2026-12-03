@@ -10,7 +10,7 @@ import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
   userId: z.string().uuid(),
-  password: z.string().max(128).optional(),
+  password: z.string().max(512).optional(),
 });
 
 /** Makes another existing member the owner. The current owner becomes an admin. */

@@ -11,11 +11,13 @@ import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { POLICY_VERSIONS } from "@/lib/legal/company";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
+import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
   name: z.string().trim().min(2, "Enter your full name.").max(120),
-  password: z.string().min(1).max(128),
+  // The real limit (128 characters) is checked by the password policy, which counts emoji and accents as one.
+  password: z.string().min(1, "Choose a password.").max(512, PASSWORD_TOO_LONG_MESSAGE),
   accountType: z.enum(["practice", "company"]).default("practice"),
   organisationName: z.string().trim().max(160).optional(),
   inviteToken: z.string().trim().max(200).optional(),
@@ -28,6 +30,11 @@ export async function POST(req: Request) {
     if (!parsed.ok) return parsed.response;
     const d = parsed.data;
 
+    const policy = passwordPolicyErrors(d.password, { email: d.email, name: d.name });
+    if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });
+
+    // Count only attempts that pass the cheap checks above. Otherwise someone fixing a too-short password a few
+    // times (or a whole office behind one IP) used up the hourly allowance before creating any account.
     const rl = await consumeRateLimit(`register-ip:${clientIpFromRequest(req)}`, 10, 60 * 60_000);
     if (!rl.allowed) {
       return NextResponse.json(
@@ -35,9 +42,6 @@ export async function POST(req: Request) {
         { status: 429, headers: { "retry-after": String(rl.retryAfterSec) } },
       );
     }
-
-    const policy = passwordPolicyErrors(d.password, { email: d.email, name: d.name });
-    if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });
     if (await isBreachedPassword(d.password)) {
       return NextResponse.json({ error: BREACHED_PASSWORD_MESSAGE, details: { password: [BREACHED_PASSWORD_MESSAGE] } }, { status: 400 });
     }
