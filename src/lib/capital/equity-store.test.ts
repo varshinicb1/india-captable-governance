@@ -31,7 +31,7 @@ beforeAll(async () => {
     new Request("http://localhost/api/auth/register", {
       method: "POST",
       headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.91" },
-      body: JSON.stringify({ email: "outsider@equity-test.example", name: "Omar Outsider", password: "Equity-Test-Passphrase-82", acceptTerms: true, organisationName: "Other Firm" }),
+      body: JSON.stringify({ email: "outsider@equity-test.example", name: "Omar Outsider", password: "Str0ngPassphrase!", acceptTerms: true, organisationName: "Other Firm" }),
     }),
   );
   expect(reg.status).toBe(201);
