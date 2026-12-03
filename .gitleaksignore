@@ -6,3 +6,5 @@ e052c1611e6f6cf8b32819eaf0cebe2109b20248:src/lib/billing/billing.test.ts:generic
 1fbe74d69978d516b20fe4bfe6145aea12719c8a:src/lib/access/tenant-sweep.test.ts:generic-api-key:88
 # Test-only fixture password in the G7 security route tests (not a real credential)
 a6f8fd2ee9601b326ec18f421616bb932824afa1:src/lib/security/g7-routes.test.ts:generic-api-key:50
+# Test-only fixture password in the firm workspace isolation test (not a real credential)
+003d8eb205203617446e430440b054196cd916b5:src/lib/firm/firm.test.ts:generic-api-key:94

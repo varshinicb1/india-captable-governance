@@ -23,6 +23,15 @@ import {
 import { useTheme } from "./theme-provider";
 import type { NavStartupItem } from "./top-nav";
 import { EXTRA_COMMANDS, EXTRA_NAV_PAGES, resolveHref, visibleTo, type NavContext } from "@/lib/nav-extra";
+import { loadGlossary, searchGlossary, slugifyTerm, type GlossaryTerm } from "@/lib/help/glossary";
+
+interface SearchHit {
+  type: "company" | "person" | "document";
+  id: string;
+  label: string;
+  hint: string;
+  href: string;
+}
 
 interface CommandItem {
   id: string;
@@ -52,6 +61,30 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [glossary, setGlossary] = useState<GlossaryTerm[]>([]);
+  const [found, setFound] = useState<{ q: string; results: SearchHit[] }>({ q: "", results: [] });
+
+  // Global search (companies, people, data-room documents) for signed-in users, debounced.
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || !navCtx || q.length < 2) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal, cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ results: SearchHit[] }>) : { results: [] }))
+        .then((j) => setFound({ q, results: j.results }))
+        .catch(() => {});
+    }, 180);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [query, open, navCtx]);
+
+  // The glossary is a static file; fetch it the first time the palette opens.
+  useEffect(() => {
+    if (open && glossary.length === 0) void loadGlossary().then(setGlossary);
+  }, [open, glossary.length]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -121,6 +154,9 @@ export function CommandPalette({
       },
     ];
 
+    // Employees and investors only get their own screens (plus search, glossary and theme).
+    if (navCtx?.companyOnly) list.splice(0, list.length - 1);
+
     // Screens and actions registered by other feature groups (src/lib/nav-extra.ts).
     for (const p of EXTRA_NAV_PAGES) {
       if (!visibleTo(p.when, navCtx)) continue;
@@ -139,7 +175,7 @@ export function CommandPalette({
       });
     }
 
-    for (const s of startups) {
+    for (const s of navCtx?.companyOnly ? [] : startups) {
       list.push({
         id: `firm-${s.slug}`,
         group: "Companies",
@@ -164,14 +200,42 @@ export function CommandPalette({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items.slice(0, 12);
-    return items.filter(
+    const go = (href: string) => {
+      onOpenChange(false);
+      setQuery("");
+      router.push(href);
+    };
+    // "What is CCPS?" style questions: up to 3 glossary answers after the screens and actions.
+    const terms: CommandItem[] =
+      q.length >= 2
+        ? searchGlossary(glossary, q.replace(/^(what('s| is| are)|meaning of|define)\s+/, "").replace(/\?$/, ""))
+            .slice(0, 3)
+            .map((t) => ({
+              id: `term-${t.term}`,
+              group: "Meaning",
+              label: t.term,
+              hint: t.short,
+              icon: "audit" as const,
+              run: () => go(`/help?q=${encodeURIComponent(t.term)}#${slugifyTerm(t.term)}`),
+            }))
+        : [];
+    const matches = items.filter(
       (i) =>
         i.label.toLowerCase().includes(q) ||
         i.hint.toLowerCase().includes(q) ||
         i.group.toLowerCase().includes(q) ||
         (i.keywords?.toLowerCase().includes(q) ?? false),
     );
-  }, [items, query]);
+    const SEARCH_GROUP = { company: "Companies", person: "People", document: "Documents" } as const;
+    const SEARCH_ICON = { company: "firm", person: "founder", document: "dataroom" } as const;
+    const hits: CommandItem[] =
+      found.q === query.trim()
+        ? found.results
+            .filter((h) => !matches.some((m) => m.id === `firm-${h.href.split("/").pop()}` && h.type === "company"))
+            .map((h) => ({ id: `hit-${h.type}-${h.id}`, group: SEARCH_GROUP[h.type], label: h.label, hint: h.hint, icon: SEARCH_ICON[h.type], run: () => go(h.href) }))
+        : [];
+    return [...matches, ...hits, ...terms];
+  }, [items, query, glossary, found, onOpenChange, router]);
 
   const clampedIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1));
 
@@ -220,7 +284,7 @@ export function CommandPalette({
     >
       {/* Deliberately no open/close animation: a palette is opened hundreds of times a day. */}
       <div
-        className="w-full max-w-xl rounded-2xl bg-surface border border-line shadow-[0_24px_64px_-12px_rgba(0,0,0,0.3)] overflow-hidden"
+        className="glass-solid w-full max-w-xl rounded-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line">
@@ -244,8 +308,8 @@ export function CommandPalette({
                 filtered[clampedIndex]!.run();
               }
             }}
-            placeholder="What do you want to do? “pay TDS”, “add hire”…"
-            className="w-full bg-transparent text-sm text-fg placeholder:text-fg-muted focus:outline-none"
+            placeholder="Search people, documents, or ask…"
+            className="w-full bg-transparent text-sm text-fg placeholder:text-fg-muted outline-none focus:outline-none focus-visible:outline-none focus-visible:shadow-none"
           />
           <kbd className="rounded-md border border-line bg-surface-subtle px-1.5 py-px text-xs font-medium text-fg-muted">
             ESC
@@ -257,7 +321,7 @@ export function CommandPalette({
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               {/* Static image on purpose: the palette must stay instant */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mascot/dhaagu/think.svg" alt="" width={64} height={64} />
+              <img src="/mascot/dhaagu3d/think.webp" alt="" width={72} height={72} />
               <p className="text-sm text-fg-muted">Nothing matches “{query}”. Try a company name or a screen.</p>
             </div>
           ) : (
