@@ -4,20 +4,82 @@
   "summary": "You provide services to a client: scope, fees, GST, payment terms, IP, liability cap.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872 · CGST Act, 2017",
-  "tags": ["msa", "client", "services", "customer", "sow"],
+  "tags": [
+    "msa",
+    "client",
+    "services",
+    "customer",
+    "sow"
+  ],
   "popular": true,
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "services", "label": "Services you'll provide", "type": "textarea", "required": true, "placeholder": "One line per service" },
-    { "key": "fee", "label": "Fee", "type": "money", "required": true, "default": "100000" },
-    { "key": "feeBasis", "label": "Fee is", "type": "select", "options": ["per month", "fixed for the project", "per milestone", "per hour"] },
-    { "key": "paymentDays", "label": "Client pays within (days of invoice)", "type": "number", "default": "15" },
-    { "key": "ipOwner", "label": "Who owns the deliverables", "type": "select", "options": ["Client, on full payment", "Company (client gets a licence)"] },
-    { "key": "termMonths", "label": "Term (months)", "type": "number", "default": "12" },
-    { "key": "noticeDays", "label": "Either side can end it with (days' notice)", "type": "number", "default": "30", "advanced": true },
-    { "key": "lateInterest", "label": "Interest on late payment (% per year)", "type": "percent", "default": "18", "advanced": true }
-  ]
+    {
+      "key": "services",
+      "label": "Services you'll provide",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "One line per service"
+    },
+    {
+      "key": "fee",
+      "label": "Fee",
+      "type": "money",
+      "required": true,
+      "default": "100000"
+    },
+    {
+      "key": "feeBasis",
+      "label": "Fee is",
+      "type": "select",
+      "options": [
+        "per month",
+        "fixed for the project",
+        "per milestone",
+        "per hour"
+      ]
+    },
+    {
+      "key": "paymentDays",
+      "label": "Client pays within (days of invoice)",
+      "type": "number",
+      "default": "15"
+    },
+    {
+      "key": "ipOwner",
+      "label": "Who owns the deliverables",
+      "type": "select",
+      "options": [
+        "Client, on full payment",
+        "Company (client gets a licence)"
+      ]
+    },
+    {
+      "key": "termMonths",
+      "label": "Term (months)",
+      "type": "number",
+      "default": "12"
+    },
+    {
+      "key": "noticeDays",
+      "label": "Either side can end it with (days' notice)",
+      "type": "number",
+      "default": "30",
+      "advanced": true
+    },
+    {
+      "key": "lateInterest",
+      "label": "Interest on late payment (% per year)",
+      "type": "percent",
+      "default": "18",
+      "advanced": true
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 SERVICE AGREEMENT

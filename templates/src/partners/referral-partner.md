@@ -4,15 +4,49 @@
   "summary": "Someone introduces customers and earns a one-time or recurring referral fee.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872",
-  "tags": ["referral", "introducer", "finder's fee", "affiliate", "commission"],
+  "tags": [
+    "referral",
+    "introducer",
+    "finder's fee",
+    "affiliate",
+    "commission"
+  ],
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "feeType", "label": "Referral fee is", "type": "select", "options": ["a percentage of first-year revenue", "a fixed amount per customer"] },
-    { "key": "feePct", "label": "Percentage", "type": "percent", "default": "10", "showIf": "feeType=a percentage of first-year revenue" },
-    { "key": "feeFixed", "label": "Fixed amount per customer", "type": "money", "showIf": "feeType=a fixed amount per customer" },
-    { "key": "registrationDays", "label": "A referral stays valid for (days)", "type": "number", "default": "90" }
-  ]
+    {
+      "key": "feeType",
+      "label": "Referral fee is",
+      "type": "select",
+      "options": [
+        "a percentage of first-year revenue",
+        "a fixed amount per customer"
+      ]
+    },
+    {
+      "key": "feePct",
+      "label": "Percentage",
+      "type": "percent",
+      "default": "10",
+      "showIf": "feeType=a percentage of first-year revenue"
+    },
+    {
+      "key": "feeFixed",
+      "label": "Fixed amount per customer",
+      "type": "money",
+      "showIf": "feeType=a fixed amount per customer"
+    },
+    {
+      "key": "registrationDays",
+      "label": "A referral stays valid for (days)",
+      "type": "number",
+      "default": "90"
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 REFERRAL PARTNER AGREEMENT

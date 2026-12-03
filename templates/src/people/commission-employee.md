@@ -3,7 +3,7 @@
   "title": "Sales commission plan (for employees)",
   "summary": "Add commission or incentive pay to an employee's salary: rates, targets, when it is earned and paid, clawback.",
   "docCategory": "hr",
-  "law": "Labour codes (wages include commission)",
+  "law": "Code on Wages 2019 s.2(y): commission is excluded from wages but counts in the 50% test · Income-tax Act 2025 (taxable as salary)",
   "tags": ["commission", "incentive", "sales", "variable pay", "spiff", "quota"],
   "popular": true,
   "signing": "both",

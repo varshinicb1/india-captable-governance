@@ -3,15 +3,48 @@
   "title": "Engagement letter for a CA, CS or lawyer",
   "summary": "Appoint a professional firm for accounting, tax, secretarial or legal work with a clear fee and scope.",
   "docCategory": "legal",
-  "tags": ["engagement letter", "chartered accountant", "company secretary", "retainer", "professional"],
+  "tags": [
+    "engagement letter",
+    "chartered accountant",
+    "company secretary",
+    "retainer",
+    "professional"
+  ],
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "cpType", "default": "Partnership firm" },
-    { "key": "scope", "label": "Work covered", "type": "textarea", "required": true, "default": "Monthly bookkeeping and GST returns\nTDS returns\nROC annual filings (AOC-4, MGT-7A)\nIncome tax return and tax audit (if applicable)" },
-    { "key": "fee", "label": "Fee", "type": "money", "required": true },
-    { "key": "feeBasis", "label": "Fee is", "type": "select", "options": ["per month", "per year", "per assignment"] }
-  ]
+    {
+      "key": "cpType",
+      "default": "Partnership firm"
+    },
+    {
+      "key": "scope",
+      "label": "Work covered",
+      "type": "textarea",
+      "required": true,
+      "default": "Monthly bookkeeping and GST returns\nTDS returns\nROC annual filings (AOC-4, MGT-7A)\nIncome tax return and tax audit (if applicable)"
+    },
+    {
+      "key": "fee",
+      "label": "Fee",
+      "type": "money",
+      "required": true
+    },
+    {
+      "key": "feeBasis",
+      "label": "Fee is",
+      "type": "select",
+      "options": [
+        "per month",
+        "per year",
+        "per assignment"
+      ]
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 Date: {{effectiveDate|date}}

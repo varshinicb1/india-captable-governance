@@ -4,14 +4,33 @@
   "summary": "Makes sure everything an employee builds belongs to the company. Investors check for this in due diligence.",
   "docCategory": "legal",
   "law": "Copyright Act, 1957 (ss.17-19) · Patents Act, 1970 · Indian Contract Act, 1872 (s.27)",
-  "tags": ["piia", "ciia", "ip assignment", "confidentiality", "invention"],
+  "tags": [
+    "piia",
+    "ciia",
+    "ip assignment",
+    "confidentiality",
+    "invention"
+  ],
   "popular": true,
   "signing": "both",
-  "fieldSets": ["employee"],
+  "fieldSets": [
+    "employee"
+  ],
   "fields": [
-    { "key": "effectiveDate", "label": "Effective date", "type": "date", "default": "today" },
-    { "key": "priorInventions", "label": "Things they built before joining that they keep", "type": "textarea", "default": "None" }
-  ]
+    {
+      "key": "effectiveDate",
+      "label": "Effective date",
+      "type": "date",
+      "default": "today"
+    },
+    {
+      "key": "priorInventions",
+      "label": "Things they built before joining that they keep",
+      "type": "textarea",
+      "default": "None"
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 CONFIDENTIALITY AND INVENTION ASSIGNMENT AGREEMENT

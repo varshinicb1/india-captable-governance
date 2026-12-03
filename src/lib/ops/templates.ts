@@ -1,4 +1,16 @@
 import type { CompanyJurisdiction, CompanyLetterhead, OpsDocCategory } from "./store";
+import { buildPayslip, buildSalaryStructure, payslipText, salaryAnnexureText } from "@/lib/payroll/india";
+import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
+import { rupeesInWords } from "@/lib/templates/engine";
+
+/** City for courts / arbitration seat: the company's own registered office, never a hard-coded city. */
+function seatCity(lh: CompanyLetterhead): string {
+  return cityFromAddress(lh.registeredAddress) || "the city of the Company's registered office";
+}
+
+function where(lh: CompanyLetterhead) {
+  return { state: stateFromAddress(lh.registeredAddress), city: cityFromAddress(lh.registeredAddress) };
+}
 
 export type TemplateJurisdiction = CompanyJurisdiction | "BOTH";
 
@@ -24,19 +36,37 @@ export function fmtMoney(amount: number, currency: string = "INR"): string {
   return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 0 }).format(Math.round(amount));
 }
 
-export function computeIndianMonthlyPayroll(annualCtcInr: number) {
-  const monthlyGross = Math.round(annualCtcInr / 12);
-  const basic = Math.round(monthlyGross * 0.45);
-  const hra = Math.round(basic * 0.4);
-  const specialAllowance = Math.max(0, monthlyGross - basic - hra);
-  const employeePf = Math.min(1800, Math.round(basic * 0.12));
-  const profTax = monthlyGross >= 25000 ? 200 : 0;
-  const estTds = annualCtcInr > 1200000 ? Math.round(((annualCtcInr - 1200000) * 0.15) / 12) : 0;
-  const totalDeductions = employeePf + profTax + estTds;
-  const netPay = Math.max(0, monthlyGross - totalDeductions);
-  return { monthlyGross, basic, hra, specialAllowance, employeePf, profTax, estTds, totalDeductions, netPay };
+/**
+ * Monthly Indian payroll for one employee from annual CTC, using the cited rules in src/lib/payroll
+ * (PF on the ₹25,000 ceiling since 17 Sep 2026, ESI, State profession tax, new-regime TDS estimate).
+ * `state`/`city` default to the company's registered office.
+ */
+export function computeIndianMonthlyPayroll(annualCtcInr: number, where: { state?: string; city?: string } = {}) {
+  const s = buildSalaryStructure({ annualCtc: annualCtcInr, state: where.state, city: where.city });
+  const pick = (list: typeof s.earnings, key: string) => list.find((l) => l.key === key)?.monthly ?? 0;
+  const employeePf = pick(s.deductions, "employeePf");
+  const employeeEsi = pick(s.deductions, "employeeEsi");
+  const profTax = pick(s.deductions, "pt");
+  const estTds = pick(s.deductions, "tds");
+  const totalDeductions = employeePf + employeeEsi + profTax + estTds;
+  return {
+    monthlyGross: s.fixedGrossMonthly,
+    basic: pick(s.earnings, "basic"),
+    hra: pick(s.earnings, "hra"),
+    specialAllowance: pick(s.earnings, "special"),
+    employeePf,
+    employeeEsi,
+    profTax,
+    estTds,
+    employerPf: pick(s.employer, "employerPf"),
+    employerEsi: pick(s.employer, "employerEsi"),
+    totalDeductions,
+    netPay: s.fixedGrossMonthly - totalDeductions,
+    structure: s,
+  };
 }
 
+/** Rough US illustration only (flat rates). Real US payroll needs W-4 withholding tables and state rules. */
 export function computeUsMonthlyPayroll(annualSalaryUsd: number) {
   const monthlyGross = Math.round(annualSalaryUsd / 12);
   const federalTax = Math.round(monthlyGross * 0.18);
@@ -54,51 +84,53 @@ export const DOC_TEMPLATES: DocTemplateDef[] = [
     id: "hr-offer-letter",
     category: "hr",
     jurisdiction: "IN",
-    complianceTag: "India Shops & Est. · EPF · IP",
-    name: "Employment Offer & Appointment Letter (India)",
-    summary: "Complete Indian startup offer letter with CTC structure, ESOP grant, probation, notice & airtight IP clause.",
+    complianceTag: "OSH Code s.6 · PF ₹25,000 ceiling · Annexure A",
+    name: "Employment Offer Letter with Salary Structure (India)",
+    summary: "Offer letter with a real CTC breakup (Annexure A): basic at 50%, HRA by city, PF on the ₹25,000 ceiling, ESI, gratuity, State profession tax and a new-regime TDS estimate.",
     fields: [
-      { key: "employeeName", label: "Candidate Full Name", placeholder: "Rohan Kulkarni", defaultValue: "Rohan Kulkarni" },
-      { key: "designation", label: "Designation", placeholder: "Senior Full-Stack Engineer", defaultValue: "Senior Full-Stack Engineer" },
-      { key: "department", label: "Department", placeholder: "Engineering", defaultValue: "Engineering" },
-      { key: "annualCtc", label: "Annual CTC (INR)", placeholder: "2200000", defaultValue: "2200000" },
-      { key: "esopOptions", label: "ESOP Options", placeholder: "18000", defaultValue: "18000" },
-      { key: "joiningDate", label: "Joining Date", placeholder: "01 December 2026", defaultValue: "01 December 2026" },
+      { key: "employeeName", label: "Candidate full name", placeholder: "Rohan Kulkarni", defaultValue: "" },
+      { key: "designation", label: "Designation", placeholder: "Senior Full-Stack Engineer", defaultValue: "" },
+      { key: "department", label: "Department", placeholder: "Engineering", defaultValue: "" },
+      { key: "annualCtc", label: "Annual CTC (INR)", placeholder: "2200000", defaultValue: "1200000" },
+      { key: "esopOptions", label: "Stock options (0 if none)", placeholder: "0", defaultValue: "0" },
+      { key: "joiningDate", label: "Joining date", placeholder: "5 January 2027", defaultValue: "" },
+      { key: "probationMonths", label: "Probation (months)", placeholder: "3", defaultValue: "3" },
     ],
     render: (lh, v) => {
-      const ctc = Number(v.annualCtc || 1800000);
-      const pay = computeIndianMonthlyPayroll(ctc);
+      const ctc = Number(v.annualCtc || 0);
+      const s = buildSalaryStructure({ annualCtc: ctc, ...where(lh) });
+      const esop = Number(v.esopOptions || 0);
       return `Date: ${fmtDate()}
-To,
-${v.employeeName || "Candidate Name"}
+Place: ${seatCity(lh)}
 
-SUBJECT: OFFER OF EMPLOYMENT & APPOINTMENT — ${(v.designation || "Role").toUpperCase()}
+${v.employeeName || "[[blank:Candidate name]]"}
 
-Dear ${v.employeeName || "Candidate"},
+**Subject: Offer of employment as ${v.designation || "[[blank:Designation]]"}**
 
-We are pleased to offer you full-time employment with ${lh.companyName} ("the Company") as ${v.designation || "Team Member"} in the ${v.department || "Core"} department, effective ${v.joiningDate || fmtDate()}.
+Dear ${v.employeeName || "[[blank:Candidate name]]"},
 
-1. COMPENSATION & MONTHLY BREAKDOWN (ANNUAL CTC: ₹${ctc.toLocaleString("en-IN")})
-   • Basic Salary: ₹${pay.basic.toLocaleString("en-IN")} / month
-   • House Rent Allowance (HRA): ₹${pay.hra.toLocaleString("en-IN")} / month
-   • Special Allowance: ₹${pay.specialAllowance.toLocaleString("en-IN")} / month
-   • Monthly Gross: ₹${pay.monthlyGross.toLocaleString("en-IN")} / month
-   • Statutory Deductions (EPF + PT + Est. TDS): ₹${pay.totalDeductions.toLocaleString("en-IN")} / month
-   • Estimated Net Take-Home: ₹${pay.netPay.toLocaleString("en-IN")} / month
+We are pleased to offer you employment with ${lh.companyName} (the "Company") as ${v.designation || "[[blank:Designation]]"}${v.department ? ` in the ${v.department} team` : ""}, joining on ${v.joiningDate || "[[blank:Joining date]]"}.
 
-2. EMPLOYEE STOCK OPTIONS (ESOP)
-   Subject to Board approval under the Company's ESOP Plan, you will be granted ${Number(v.esopOptions || 0).toLocaleString("en-IN")} stock options vesting over 4 years with a 1-year cliff (25% at month 12, monthly thereafter).
+**1. Cost to company.** Your annual CTC is ₹${s.ctcAnnual.toLocaleString("en-IN")} (${rupeesInWords(s.ctcAnnual)}). Your fixed gross salary is ₹${s.fixedGrossMonthly.toLocaleString("en-IN")} a month. The structure, the employer contributions inside CTC and the estimated deductions are in Annexure A.
 
-3. PROBATION, CONFIDENTIALITY & INTELLECTUAL PROPERTY ASSIGNMENT
-   Your initial probation period is 3 months. All software, source code, models, designs, and inventions conceived during employment are irrevocably assigned worldwide to ${lh.companyName} under the Copyright Act, 1957 and Patents Act, 1970.
+**2. Statutory benefits.** Provident fund is deducted at 12% of basic up to the wage ceiling (₹25,000 a month since 17 September 2026) and the Company contributes an equal amount.${s.esiApplicable ? " You are covered by ESI (0.75% deducted, 3.25% paid by the Company)." : ""} Gratuity is payable as the law requires. Income tax is deducted under section 392 of the Income-tax Act, 2025.
+${esop ? `
+**3. Stock options.** Subject to approval by the Board under the Company's ESOP plan approved by the shareholders by special resolution, you will be granted ${esop.toLocaleString("en-IN")} options. Vesting (no earlier than one year from grant), exercise price and exit terms will be in your grant letter and the plan.
+` : ""}
+**${esop ? 4 : 3}. Probation.** ${v.probationMonths || 3} months. Your appointment letter, issued on joining as the OSH Code requires, will set out duties, hours, leave, notice and policies.
 
-4. NOTICE PERIOD & GOVERNING LAW
-   Post confirmation, either party may terminate employment with 30 days' written notice or basic salary in lieu thereof. Governed by the laws of India.
+**Conditions.** Satisfactory verification of your identity, education and past employment (which you consent to by accepting, under the Digital Personal Data Protection Act, 2023), genuine documents, and no obligation that prevents you from joining. You will sign the Company's Confidentiality and Invention Assignment Agreement on joining.
 
-For ${lh.companyName},
-${lh.signatoryName || "Authorized Signatory"} · ${lh.signatoryTitle || "Director"}`;
+Please sign a copy to accept.
+
+[[sign:${lh.signatoryName}|${lh.signatoryTitle || "Director"}]]
+
+Enclosure: Annexure A
+
+${salaryAnnexureText(s)}`;
     },
   },
+
   {
     id: "hr-us-offer-letter",
     category: "hr",
@@ -143,42 +175,52 @@ ${lh.companyName}`;
     id: "hr-payslip",
     category: "hr",
     jurisdiction: "IN",
-    complianceTag: "India EPF · PT · TDS",
-    name: "Monthly Salary Slip / Payroll Statement (India)",
-    summary: "Statutory India payslip with Basic, HRA, EPF (₹1,800 cap), Karnataka PT, Est. TDS & Net Payable.",
+    complianceTag: "Code on Wages · EPF · ESI · State PT · s.392 TDS",
+    name: "Monthly Wage Slip (India)",
+    summary: "Wage slip with paid days and loss of pay, PF on the ₹25,000 ceiling, ESI where applicable, profession tax for the company's State, TDS (actual or estimated) and net pay in words.",
     fields: [
-      { key: "employeeName", label: "Employee Name", placeholder: "Priya Nair", defaultValue: "Priya Nair" },
-      { key: "empCode", label: "Employee Code", placeholder: "MLDS-002", defaultValue: "MLDS-002" },
-      { key: "designation", label: "Designation", placeholder: "Head of People Operations", defaultValue: "Head of People Operations" },
-      { key: "payMonth", label: "Pay Period", placeholder: "November 2026", defaultValue: "November 2026" },
-      { key: "annualCtc", label: "Annual CTC (INR)", placeholder: "1800000", defaultValue: "1800000" },
+      { key: "employeeName", label: "Employee name", placeholder: "Priya Nair", defaultValue: "" },
+      { key: "empCode", label: "Employee code", placeholder: "EMP-002", defaultValue: "" },
+      { key: "designation", label: "Designation", placeholder: "Head of People Operations", defaultValue: "" },
+      { key: "uan", label: "UAN", placeholder: "100012345678", defaultValue: "" },
+      { key: "pan", label: "PAN", placeholder: "ABCPN1234K", defaultValue: "" },
+      { key: "payMonth", label: "Pay month (YYYY-MM)", placeholder: "2026-11", defaultValue: "" },
+      { key: "annualCtc", label: "Annual CTC (INR)", placeholder: "1800000", defaultValue: "" },
+      { key: "lopDays", label: "Loss-of-pay days", placeholder: "0", defaultValue: "0" },
+      { key: "tds", label: "Actual TDS (blank = estimate)", placeholder: "", defaultValue: "" },
     ],
     render: (lh, v) => {
-      const pay = computeIndianMonthlyPayroll(Number(v.annualCtc || 1800000));
-      return `SALARY SLIP FOR THE MONTH OF ${(v.payMonth || "NOVEMBER 2026").toUpperCase()}
+      const s = buildSalaryStructure({ annualCtc: Number(v.annualCtc || 0), ...where(lh) });
+      const m = /^(\d{4})-(\d{1,2})/.exec(v.payMonth || "");
+      const now = new Date();
+      const ps = buildPayslip({
+        structure: s,
+        year: m ? Number(m[1]) : now.getFullYear(),
+        month: m ? Number(m[2]) : now.getMonth() + 1,
+        lopDays: Number(v.lopDays || 0),
+        tds: v.tds?.trim() ? Number(v.tds) : undefined,
+      });
+      return `**Wage slip for ${ps.periodLabel}**
+${lh.companyName}${lh.registeredAddress ? `, ${lh.registeredAddress}` : ""}
 
-Employee Name: ${v.employeeName || "Employee"}        Employee ID: ${v.empCode || "MLDS-001"}
-Designation:   ${v.designation || "Role"}             Company:     ${lh.companyName}
-Issue Date:    ${fmtDate()}
+| Employee | ${v.employeeName || "[[blank:Employee name]]"} | Employee code | ${v.empCode || "[[blank:Employee code]]"} |
+|---|---|---|---|
+| Designation | ${v.designation || "[[blank:Designation]]"} | UAN | ${v.uan || "[[blank:UAN]]"} |
+| PAN | ${v.pan || "[[blank:PAN]]"} | Paid days | ${ps.paidDays} of ${ps.daysInPeriod} (loss of pay ${ps.lopDays}) |
 
-EARNINGS (INR)                                  DEDUCTIONS (INR)
-----------------------------------------------  ----------------------------------------------
-Basic Salary              ₹${pay.basic.toLocaleString("en-IN").padStart(12)}    Provident Fund (EPF)      ₹${pay.employeePf.toLocaleString("en-IN").padStart(10)}
-House Rent Allowance      ₹${pay.hra.toLocaleString("en-IN").padStart(12)}    Professional Tax (PT)     ₹${pay.profTax.toLocaleString("en-IN").padStart(10)}
-Special Allowance         ₹${pay.specialAllowance.toLocaleString("en-IN").padStart(12)}    Income Tax (Est. TDS)     ₹${pay.estTds.toLocaleString("en-IN").padStart(10)}
-----------------------------------------------  ----------------------------------------------
-GROSS EARNINGS            ₹${pay.monthlyGross.toLocaleString("en-IN").padStart(12)}    TOTAL DEDUCTIONS          ₹${pay.totalDeductions.toLocaleString("en-IN").padStart(10)}
+${payslipText(ps)}
 
-NET SALARY PAYABLE: ₹${pay.netPay.toLocaleString("en-IN")} (Credited via NEFT / IMPS)
+**Net pay: ₹${ps.net.toLocaleString("en-IN")}** (${rupeesInWords(ps.net)})
 
-This is a system-generated statutory payroll statement issued by ${lh.companyName}.`;
+${ps.employerContributions.length ? `Employer contributions (not deducted from pay): ${ps.employerContributions.map((c) => `${c.label} ₹${c.amount.toLocaleString("en-IN")}`).join("; ")}.\n\n` : ""}${v.tds?.trim() ? "Income tax deducted under section 392 of the Income-tax Act, 2025." : "Income tax is an estimate for tax year 2026-27 (new regime); the actual figure depends on the employee's declarations."} Computer-generated wage slip.`;
     },
   },
+
   {
     id: "hr-us-paystub",
     category: "hr",
     jurisdiction: "US",
-    complianceTag: "US W-2 · FICA · 401(k)",
+    complianceTag: "US illustration (flat rates)",
     name: "US Monthly Paystub / Earnings Statement",
     summary: "US W-2 earnings statement showing Gross Pay, Federal Income Tax, FICA (SS + Medicare), State Tax & 401(k).",
     fields: [
@@ -206,36 +248,41 @@ Regular Salary            $${pay.monthlyGross.toLocaleString("en-US").padStart(1
 ----------------------------------------------  ----------------------------------------------
 GROSS PAY                 $${pay.monthlyGross.toLocaleString("en-US").padStart(11)}    TOTAL WITHHOLDINGS        $${pay.totalDeductions.toLocaleString("en-US").padStart(9)}
 
-NET DIRECT DEPOSIT (ACH): $${pay.netPay.toLocaleString("en-US")}`;
+NET DIRECT DEPOSIT (ACH): $${pay.netPay.toLocaleString("en-US")}
+
+Illustration only: withholding uses flat rates, not IRS Publication 15-T tables, the employee's W-4, or state rules. Use a US payroll provider for real paystubs.`;
     },
   },
   {
     id: "hr-relieving-experience",
     category: "hr",
     jurisdiction: "IN",
-    complianceTag: "Full & Final · BGV Ready",
+    complianceTag: "Relieving · Experience · Code on Wages s.17(2)",
     name: "Relieving & Experience Certificate",
-    summary: "Formal full-and-final relieving letter and tenure verification certificate for background checks.",
+    summary: "Relieving letter and service certificate. States settlement status truthfully instead of always claiming it is complete.",
     fields: [
-      { key: "employeeName", label: "Employee Name", placeholder: "Siddharth Rao", defaultValue: "Siddharth Rao" },
-      { key: "designation", label: "Last Held Designation", placeholder: "Product Designer", defaultValue: "Product Designer" },
-      { key: "startDate", label: "Joining Date", placeholder: "10 Jan 2025", defaultValue: "10 Jan 2025" },
-      { key: "lastDay", label: "Last Working Day", placeholder: "28 Nov 2026", defaultValue: "28 Nov 2026" },
+      { key: "employeeName", label: "Employee name", placeholder: "Siddharth Rao", defaultValue: "" },
+      { key: "designation", label: "Last designation", placeholder: "Product Designer", defaultValue: "" },
+      { key: "startDate", label: "Joining date", placeholder: "10 January 2025", defaultValue: "" },
+      { key: "lastDay", label: "Last working day", placeholder: "28 November 2026", defaultValue: "" },
+      { key: "fnfDone", label: "Full and final paid? (yes/no)", placeholder: "no", defaultValue: "no" },
     ],
-    render: (lh, v) => `Date: ${fmtDate()}
+    render: (lh, v) => {
+      const done = /^y/i.test(v.fnfDone || "");
+      return `Date: ${fmtDate()}
 
-TO WHOMSOEVER IT MAY CONCERN
-RELIEVING & EXPERIENCE CERTIFICATE
+**TO WHOMSOEVER IT MAY CONCERN**
 
-This is to certify that ${v.employeeName || "Employee"} was employed full-time with ${lh.companyName} from ${v.startDate || "Start Date"} to ${v.lastDay || "End Date"} in the capacity of ${v.designation || "Role"}.
+This is to certify that ${v.employeeName || "[[blank:Employee name]]"} was employed with ${lh.companyName} from ${v.startDate || "[[blank:Joining date]]"} to ${v.lastDay || "[[blank:Last working day]]"}, and last held the position of ${v.designation || "[[blank:Designation]]"}.
 
-We confirm that ${v.employeeName || "the employee"} has been formally relieved from all duties and responsibilities effective close of business on ${v.lastDay || "End Date"}, all company assets have been returned, and Full & Final (F&F) settlement formalities have been duly completed.
+${v.employeeName || "The employee"} has been relieved of all duties with effect from the close of business on ${v.lastDay || "[[blank:Last working day]]"}. ${done ? "The full and final settlement has been paid." : "The full and final settlement will be paid as required by law; this letter is not conditional on it."}
 
-During their tenure, they demonstrated strong ownership, integrity, and professionalism. We wish them continued success.
+We wish them well.
 
-For ${lh.companyName},
-${lh.signatoryName || "Authorized Signatory"} · ${lh.signatoryTitle || "Director"}`,
+[[sign:${lh.signatoryName}|${lh.signatoryTitle || "Authorised Signatory"}]]`;
+    },
   },
+
   {
     id: "hr-appraisal-increment",
     category: "hr",
@@ -260,17 +307,20 @@ In recognition of your outstanding contributions to ${lh.companyName}, we are pl
 
 • Revised Title / Designation: ${v.newDesignation || "Senior Team Member"}
 • Revised Annual Compensation: ${fmtMoney(Number(v.revisedComp || 0), lh.currency)} per annum
-
+${lh.currency === "USD" ? "" : `
+The revised salary structure is in the annexure below.
+`}
 All other terms and conditions of your employment agreement remain unchanged. Thank you for helping build ${lh.companyName}.
 
-For ${lh.companyName},
-${lh.signatoryName || "Authorized Signatory"} · ${lh.signatoryTitle || "Director"}`,
+[[sign:${lh.signatoryName}|${lh.signatoryTitle || "Authorised Signatory"}]]
+${lh.currency === "USD" ? "" : `
+${salaryAnnexureText(buildSalaryStructure({ annualCtc: Number(v.revisedComp || 0), ...where(lh) }), { heading: "**Annexure: Revised salary structure**" })}`}`,
   },
   {
     id: "hr-posh-policy",
     category: "hr",
     jurisdiction: "IN",
-    complianceTag: "POSH Act, 2013 (Mandatory 10+)",
+    complianceTag: "POSH Act 2013 s.4 (10+ employees)",
     name: "POSH Act Compliance & ICC Policy Notice (India)",
     summary: "Mandatory Prevention of Sexual Harassment (POSH) workplace policy & Internal Complaints Committee charter.",
     fields: [
@@ -290,7 +340,13 @@ Effective Date: ${fmtDate()} · Entity: ${lh.companyName}
    • Confidential Reporting Channel: ${v.iccEmail || lh.email}
 
 3. INQUIRY & TIMELINES
-   Complaints must be submitted in writing within 3 months of the incident. The ICC shall complete its inquiry within 90 days in strict confidentiality and submit its annual report to the District Officer as required under Section 21 of the POSH Act.
+   A complaint is made in writing within 3 months of the incident (or the last incident), which the Committee may extend by a further 3 months for good reason (Section 9). The Committee completes its inquiry within 90 days (Section 11(4)), the employer acts on its report within 60 days (Section 13(4)), and the identity of the parties is kept confidential (Section 16).
+
+4. ANNUAL REPORT
+   The Committee prepares an annual report for the employer and the District Officer (Section 21), and the employer includes the number of cases in its annual report (Section 22). Companies also disclose POSH compliance in the Board's report under the Companies (Accounts) Rules, 2014.
+
+5. COMPOSITION
+   The Committee has a Presiding Officer who is a senior woman employee, at least two employees committed to the cause of women, and one external member from an NGO or person familiar with sexual harassment issues; at least half the members are women (Section 4). Members hold office for up to 3 years.
 
 Issued by Order of the Board,
 ${lh.signatoryName || "Director"} · ${lh.companyName}`,
@@ -317,12 +373,14 @@ Dear ${v.internName || "Intern"},
 
 We are delighted to invite you to join ${lh.companyName} as a ${v.role || "Engineering Intern"} for a duration of ${v.duration || "6 months"}.
 
-1. STIPEND: You will receive a monthly stipend of ${fmtMoney(Number(v.stipend || 0), lh.currency)}, disbursed at the end of each calendar month.
-2. CONFIDENTIALITY & IP: All code, research, datasets, and work product developed during your internship remain the exclusive intellectual property of ${lh.companyName}.
-3. COMPLETION CERTIFICATE: Upon successful completion, you will receive an official Internship Completion Certificate and consideration for a Pre-Placement Offer (PPO).
+1. STIPEND: You will receive a monthly stipend of ${fmtMoney(Number(v.stipend || 0), lh.currency)}, paid by the 7th of the following month. A stipend is taxable income and tax will be deducted at source where it applies. This is a training engagement, not employment, unless the Company issues you an appointment letter.
+2. CONFIDENTIALITY & IP: You will keep the Company's information confidential. You assign to ${lh.companyName}, worldwide and for the full term of protection, all rights in code, research, datasets and work product you create for the internship (sections 18 and 19, Copyright Act, 1957), and will sign any document needed to record this.
+3. COMPLETION CERTIFICATE: On completion you will receive an internship certificate. The Company may, at its discretion, consider you for a job offer; this letter is not a promise of employment.
+4. ENDING THE INTERNSHIP: Either side may end the internship with 7 days' written notice.
 
-For ${lh.companyName},
-${lh.signatoryName || "Authorized Signatory"} · ${lh.signatoryTitle || "Director"}`,
+[[sign:${lh.signatoryName}|${lh.signatoryTitle || "Authorised Signatory"}]]
+
+Accepted: ______________________________ ${v.internName || "Intern"}  Date: __________`,
   },
 
   // ==================== COMPANY SECRETARY / CORPSEC (7 TEMPLATES: INDIA & USA) ====================
@@ -330,29 +388,37 @@ ${lh.signatoryName || "Authorized Signatory"} · ${lh.signatoryTitle || "Directo
     id: "cs-board-allotment",
     category: "cs",
     jurisdiction: "IN",
-    complianceTag: "Companies Act Sec 42 & 62 · PAS-3",
-    name: "Board Resolution — Share Allotment (PAS-3)",
-    summary: "Companies Act, 2013 Section 42/62 Board Resolution for equity/CCPS allotment & Form PAS-3 filing.",
+    complianceTag: "Companies Act s.23, s.42, s.62 · PAS-3 · SH-1",
+    name: "Board Resolution — Allotment of Shares",
+    summary: "Board resolution allotting shares after the money is received, with the right route (private placement, rights or preferential), PAS-3 timing and SH-1 within two months.",
     fields: [
-      { key: "meetingDate", label: "Board Meeting Date", placeholder: "29 November 2026", defaultValue: "29 November 2026" },
-      { key: "allottee", label: "Allottee / Investor Name", placeholder: "Peak India Seed Fund I", defaultValue: "Peak India Seed Fund I" },
-      { key: "shareCount", label: "Number of Shares", placeholder: "10000", defaultValue: "10000" },
-      { key: "issuePrice", label: "Issue Price per Share (INR)", placeholder: "1250", defaultValue: "1250" },
+      { key: "meetingDate", label: "Board meeting date", placeholder: "29 November 2026", defaultValue: "" },
+      { key: "route", label: "Route (private placement / rights issue)", placeholder: "private placement", defaultValue: "private placement" },
+      { key: "srDate", label: "Date of members' special resolution (private placement)", placeholder: "15 November 2026", defaultValue: "" },
+      { key: "allottee", label: "Allottee name", placeholder: "Peak India Seed Fund I", defaultValue: "" },
+      { key: "shareClass", label: "Class of shares", placeholder: "equity shares of ₹10 each", defaultValue: "equity shares of ₹10 each" },
+      { key: "shareCount", label: "Number of shares", placeholder: "10000", defaultValue: "" },
+      { key: "issuePrice", label: "Issue price per share (INR, incl. premium)", placeholder: "1250", defaultValue: "" },
     ],
     render: (lh, v) => {
-      const total = Number(v.shareCount || 10000) * Number(v.issuePrice || 1250);
-      return `CERTIFIED TRUE COPY OF THE RESOLUTION PASSED AT THE MEETING OF THE BOARD OF DIRECTORS OF ${lh.companyName.toUpperCase()} HELD ON ${(v.meetingDate || fmtDate()).toUpperCase()} AT THE REGISTERED OFFICE OF THE COMPANY
+      const n = Number(v.shareCount || 0);
+      const price = Number(v.issuePrice || 0);
+      const total = n * price;
+      const rights = /right/i.test(v.route || "");
+      return `**CERTIFIED TRUE COPY OF THE RESOLUTION PASSED BY THE BOARD OF DIRECTORS OF ${lh.companyName.toUpperCase()} AT ITS MEETING HELD ON ${(v.meetingDate || "[[blank:Meeting date]]").toUpperCase()}**
 
-ITEM: ALLOTMENT OF EQUITY / COMPULSORILY CONVERTIBLE PREFERENCE SHARES
+**Allotment of ${v.shareClass || "shares"}**
 
-"RESOLVED THAT pursuant to Sections 42 and 62(1)(c) of the Companies Act, 2013 and the rules made thereunder, the Board of Directors hereby approves the allotment of ${Number(v.shareCount || 10000).toLocaleString("en-IN")} shares at an issue price of ₹${Number(v.issuePrice || 1250).toLocaleString("en-IN")} per share (aggregating to ₹${total.toLocaleString("en-IN")}) to ${v.allottee || "Investor"}.
+"RESOLVED THAT pursuant to ${rights ? "Section 62(1)(a)" : "Sections 42 and 62(1)(c)"} of the Companies Act, 2013 read with the Companies (Prospectus and Allotment of Securities) Rules, 2014 and the Companies (Share Capital and Debentures) Rules, 2014${rights ? "" : `, the special resolution passed by the members on ${v.srDate || "[[blank:Special resolution date]]"} and the offer letter in Form PAS-4`}, and the application money of ₹${total.toLocaleString("en-IN")} having been received in the Company's separate bank account${rights ? "" : " opened for this offer"}, the Board allots ${n.toLocaleString("en-IN")} ${v.shareClass || "shares"} at ₹${price.toLocaleString("en-IN")} per share (including premium) aggregating ₹${total.toLocaleString("en-IN")} to ${v.allottee || "[[blank:Allottee]]"}.
 
-RESOLVED FURTHER THAT any Director of the Company be authorized to file e-Form PAS-3 with the Registrar of Companies within 15 days of allotment as required by Section 42(8), issue share certificates in Form SH-1, and update the Register of Members in Form MGT-1."
+RESOLVED FURTHER THAT any Director be authorised to file the return of allotment in Form PAS-3 with the Registrar of Companies within ${rights ? "30 days of allotment (Section 39(4))" : "15 days of allotment (Section 42(8))"}, to issue share certificates in Form SH-1 within two months of allotment (Section 56(4)(a)) after paying the stamp duty due, and to enter the allottee in the Register of Members in Form MGT-1."
 
-CERTIFIED TRUE COPY · For ${lh.companyName} (CIN: ${lh.cin || "Pending"})
-${lh.signatoryName || "Director"} · ${lh.signatoryTitle || "Director"}
+Certified true copy
+For ${lh.companyName} (CIN: ${lh.cin || "[[blank:CIN]]"})
 
-[Mandatory Notice: Draft requires qualified Company Secretary / CA verification prior to MCA filing.]`;
+[[sign:${lh.signatoryName}|${lh.signatoryTitle || "Director"}]]
+
+Note: a preferential or private-placement issue needs a members' special resolution and, for a price above face value, a registered valuer's report (Rule 13). Money must be kept in a separate bank account until allotment and shares allotted within 60 days of receipt, or refunded (Section 42(6)). Allotment to a non-resident also needs FC-GPR on the FIRMS portal within 30 days. Have your Company Secretary check the full set before filing.`;
     },
   },
   {
@@ -430,30 +496,35 @@ Signature of Taxpayer: ___________________________   Date: ${fmtDate()}
     id: "cs-board-esop",
     category: "cs",
     jurisdiction: "IN",
-    complianceTag: "Companies Act · Form SH-6",
-    name: "Board Resolution — ESOP Option Grant (India)",
-    summary: "Formal Board approval granting ESOP options from the approved pool & updating Form SH-6.",
+    complianceTag: "Companies Act s.62(1)(b) · Rule 12 · SH-6",
+    name: "Board Resolution — ESOP Grant (India)",
+    summary: "Board (or compensation committee) grant of options under a plan the members approved by special resolution, with Rule 12 limits stated.",
     fields: [
-      { key: "grantee", label: "Employee Name", placeholder: "Rohan Kulkarni", defaultValue: "Rohan Kulkarni" },
-      { key: "options", label: "Options Granted", placeholder: "18000", defaultValue: "18000" },
-      { key: "exercisePrice", label: "Exercise Price (INR)", placeholder: "10", defaultValue: "10" },
-      { key: "vesting", label: "Vesting Schedule", placeholder: "4 years with 1-year cliff", defaultValue: "4 years with 1-year cliff" },
+      { key: "planName", label: "Plan name", placeholder: "ESOP 2026", defaultValue: "" },
+      { key: "srDate", label: "Date of members' special resolution approving the plan", placeholder: "1 October 2026", defaultValue: "" },
+      { key: "grantee", label: "Employee name", placeholder: "Rohan Kulkarni", defaultValue: "" },
+      { key: "options", label: "Options granted", placeholder: "18000", defaultValue: "" },
+      { key: "exercisePrice", label: "Exercise price per option (INR)", placeholder: "10", defaultValue: "" },
+      { key: "vesting", label: "Vesting schedule", placeholder: "25% after 12 months, then quarterly over 36 months", defaultValue: "" },
     ],
-    render: (lh, v) => `CERTIFIED TRUE COPY OF BOARD RESOLUTION — ESOP GRANT
-${lh.companyName.toUpperCase()} · CIN: ${lh.cin || "Pending"} · Date: ${fmtDate()}
+    render: (lh, v) => `**CERTIFIED TRUE COPY OF THE RESOLUTION PASSED BY THE BOARD OF DIRECTORS OF ${lh.companyName.toUpperCase()}**
+CIN: ${lh.cin || "[[blank:CIN]]"} · Date: ${fmtDate()}
 
-"RESOLVED THAT pursuant to the approved Employee Stock Option Plan of ${lh.companyName}, the Board hereby approves the grant of ${Number(v.options || 18000).toLocaleString("en-IN")} Employee Stock Options to ${v.grantee || "Employee"} at an exercise price of ₹${v.exercisePrice || "10"} per option, vesting over ${v.vesting || "4 years with 1-year cliff"}.
+**Grant of employee stock options**
 
-RESOLVED FURTHER THAT the Company Secretary / HR Head be authorized to issue the formal ESOP Grant Letter and record this grant in Form SH-6 (Register of Employee Stock Options)."
+"RESOLVED THAT pursuant to Section 62(1)(b) of the Companies Act, 2013, Rule 12 of the Companies (Share Capital and Debentures) Rules, 2014 and the ${v.planName || "[[blank:Plan name]]"} approved by the members by special resolution on ${v.srDate || "[[blank:Special resolution date]]"}, the Board grants ${Number(v.options || 0).toLocaleString("en-IN")} options to ${v.grantee || "[[blank:Employee]]"}, each to acquire one equity share at an exercise price of ₹${v.exercisePrice || "[[blank:Exercise price]]"}, vesting ${v.vesting || "[[blank:Vesting schedule]]"}, subject to a minimum vesting period of one year from grant (Rule 12(6)(a)).
 
-For ${lh.companyName},
-${lh.signatoryName || "Director"} · ${lh.signatoryTitle || "Director"}`,
+RESOLVED FURTHER THAT a grant letter be issued and the grant be entered in the Register of Employee Stock Options in Form SH-6 (Rule 12(10))."
+
+[[sign:${lh.signatoryName}|${lh.signatoryTitle || "Director"}]]
+
+Note: options cannot be granted to an independent director, or to a promoter or a director holding more than 10% of the equity (directly or through relatives or a body corporate), except in a DPIIT-recognised startup within 10 years of incorporation (Rule 12(1) proviso). Options are not transferable and cannot be pledged (Rule 12(8)). On exercise the perquisite is taxed as salary; eligible startups' employees may defer that tax (s.392(3), Income-tax Act 2025).`,
   },
   {
     id: "cs-board-director",
     category: "cs",
     jurisdiction: "IN",
-    complianceTag: "Companies Act Sec 161 · DIR-12",
+    complianceTag: "Companies Act s.161(1), s.170 · DIR-12",
     name: "Board Resolution — Appointment of Director (DIR-12)",
     summary: "Board Resolution appointing an Additional Director with DIN, Form DIR-2 consent & ROC e-Form DIR-12 authorization.",
     fields: [
@@ -466,7 +537,7 @@ ${lh.companyName.toUpperCase()} · CIN: ${lh.cin || "Pending"} · Date: ${fmtDat
 
 "RESOLVED THAT pursuant to Section 161(1) of the Companies Act, 2013 and the Articles of Association of the Company, ${v.directorName || "Appointee"} (DIN: ${v.din || "Pending"}), who has submitted consent in Form DIR-2 and declaration in Form DIR-8, be and is hereby appointed as Additional Director of ${lh.companyName} with effect from ${v.effectiveDate || fmtDate()}.
 
-RESOLVED FURTHER THAT any Director be authorized to file e-Form DIR-12 with the Registrar of Companies within 30 days and update the Register of Directors (MBP-1 / Sec 170)."
+RESOLVED FURTHER THAT the Additional Director shall hold office up to the date of the next annual general meeting or the last date on which it should have been held, whichever is earlier, and that any Director be authorised to file e-Form DIR-12 with the Registrar of Companies within 30 days and enter the appointment in the register of directors and key managerial personnel under Section 170 read with Rule 17. The appointee shall disclose interests in Form MBP-1 at the first Board meeting attended (Section 184(1))."
 
 For ${lh.companyName},
 ${lh.signatoryName || "Director"} · ${lh.signatoryTitle || "Director"}`,
@@ -479,7 +550,7 @@ ${lh.signatoryName || "Director"} · ${lh.signatoryTitle || "Director"}`,
     name: "Board Resolution — Corporate Bank Account",
     summary: "Standard bank account opening & authorized signatory resolution accepted by HDFC/ICICI/Mercury/SVB.",
     fields: [
-      { key: "bankName", label: "Bank Name & Branch", placeholder: "HDFC Bank, HSR Layout Bengaluru / Mercury", defaultValue: "HDFC Bank, HSR Layout Bengaluru" },
+      { key: "bankName", label: "Bank Name & Branch", placeholder: "Bank name and branch", defaultValue: "" },
       { key: "signatory", label: "Authorized Signatory", placeholder: "Aarav Deshmukh (Director)", defaultValue: "Aarav Deshmukh (Director)" },
     ],
     render: (lh, v) => `CERTIFIED TRUE COPY OF BOARD RESOLUTION — CORPORATE BANK ACCOUNT
@@ -494,25 +565,42 @@ ${lh.signatoryName || "Director"} · ${lh.signatoryTitle || "Director"}`,
     id: "cs-share-certificate",
     category: "cs",
     jurisdiction: "IN",
-    complianceTag: "Companies Act · Form SH-1",
-    name: "Equity Share Certificate Draft (Form SH-1)",
-    summary: "Formal Indian Equity Share Certificate layout with folio number, distinctive numbers & face value.",
+    complianceTag: "Companies Act s.46, s.56(4) · Form SH-1 · Stamp duty",
+    name: "Share Certificate (Form SH-1)",
+    summary: "SH-1 certificate with folio, class, face value and paid-up amount as fields (not fixed at ₹10), signed by two directors or a director and the CS.",
     fields: [
-      { key: "holderName", label: "Registered Shareholder Name", placeholder: "Aarav Deshmukh", defaultValue: "Aarav Deshmukh" },
-      { key: "certNo", label: "Certificate No.", placeholder: "SH-001", defaultValue: "SH-001" },
-      { key: "shares", label: "Number of Equity Shares", placeholder: "50000", defaultValue: "50000" },
-      { key: "distinctive", label: "Distinctive Numbers", placeholder: "000001 to 050000", defaultValue: "000001 to 050000" },
+      { key: "holderName", label: "Registered holder", placeholder: "Aarav Deshmukh", defaultValue: "" },
+      { key: "folio", label: "Folio number", placeholder: "001", defaultValue: "" },
+      { key: "certNo", label: "Certificate number", placeholder: "001", defaultValue: "" },
+      { key: "shareClass", label: "Class", placeholder: "Equity", defaultValue: "Equity" },
+      { key: "shares", label: "Number of shares", placeholder: "50000", defaultValue: "" },
+      { key: "faceValue", label: "Face value per share (₹)", placeholder: "10", defaultValue: "10" },
+      { key: "paidUp", label: "Amount paid up per share (₹)", placeholder: "10", defaultValue: "10" },
+      { key: "distinctive", label: "Distinctive numbers", placeholder: "000001 to 050000", defaultValue: "" },
+      { key: "boardDate", label: "Board resolution date", placeholder: "29 November 2026", defaultValue: "" },
     ],
-    render: (lh, v) => `FORM NO. SH-1 · EQUITY SHARE CERTIFICATE
-(Pursuant to Section 46(3) of the Companies Act, 2013 and Rule 5(2) of Companies (Share Capital and Debentures) Rules, 2014)
+    render: (lh, v) => `**FORM NO. SH-1 · SHARE CERTIFICATE**
+(Pursuant to Section 46(3) of the Companies Act, 2013 and Rule 5(2) of the Companies (Share Capital and Debentures) Rules, 2014)
 
-Company: ${lh.companyName.toUpperCase()} · CIN: ${lh.cin || "Pending"}
-Certificate No.: ${v.certNo || "SH-001"}   |   Issue Date: ${fmtDate()}
+${lh.companyName.toUpperCase()}
+CIN: ${lh.cin || "[[blank:CIN]]"}
+Registered office: ${lh.registeredAddress || "[[blank:Registered office]]"}
 
-THIS IS TO CERTIFY that ${v.holderName || "Shareholder"} is the Registered Holder of ${Number(v.shares || 50000).toLocaleString("en-IN")} Equity Shares of Face Value ₹10/- each, fully paid-up, bearing Distinctive Numbers ${v.distinctive || "000001 to 050000"}, subject to the Memorandum and Articles of Association of the Company.
+| Certificate No. | ${v.certNo || "[[blank:Certificate no.]]"} | Folio No. | ${v.folio || "[[blank:Folio no.]]"} |
+|---|---|---|---|
+| Class | ${v.shareClass || "Equity"} | Number of shares | ${Number(v.shares || 0).toLocaleString("en-IN")} |
+| Face value per share | ₹${v.faceValue || "[[blank:Face value]]"} | Paid up per share | ₹${v.paidUp || "[[blank:Paid up]]"} |
+| Distinctive numbers | ${v.distinctive || "[[blank:From]] to [[blank:To]]"} | Board resolution | ${v.boardDate || "[[blank:Date]]"} |
 
-Given under the authority of the Board of Directors of ${lh.companyName}:
-Director 1: ${lh.signatoryName || "Director"}        Director 2 / CS: ___________________________`,
+THIS IS TO CERTIFY that the person named in this certificate is the registered holder of the shares described above, subject to the Memorandum and Articles of Association of the Company.
+
+Given under the common seal of the Company (if any) on ${fmtDate()}.
+
+[[sign:${lh.signatoryName}|Director]]
+
+[[sign:|Director / Company Secretary]]
+
+Note: issue within two months of incorporation or allotment, and within one month of receiving a transfer (Section 56(4)). Two directors (or a director and the Company Secretary, where there is one) must sign (Rule 5(3)). Stamp duty on issue of shares is 0.005% of the consideration under the Indian Stamp Act, 1899 as amended in 2020, paid to your State (many States collect it through their e-stamping portal). Shares of a private company must be dematerialised before transfer or new issue once it stops being a small company (Rule 9B).`,
   },
 
   // ==================== LEGAL & COMMERCIAL AGREEMENTS (7 TEMPLATES: INDIA & USA) ====================
@@ -522,7 +610,7 @@ Director 1: ${lh.signatoryName || "Director"}        Director 2 / CS: __________
     jurisdiction: "BOTH",
     complianceTag: "Auto-Adapts India / Delaware Law",
     name: "Mutual Non-Disclosure Agreement (NDA)",
-    summary: "Bilateral confidentiality agreement automatically adapting governing law to India (Bengaluru) or Delaware (USA).",
+    summary: "Bilateral confidentiality agreement; governing law follows your company (India: courts at your registered office city; US: Delaware).",
     fields: [
       { key: "counterparty", label: "Counterparty Legal Name", placeholder: "Acme Enterprise Pvt Ltd / Corp", defaultValue: "Acme Enterprise Pvt Ltd" },
       { key: "purpose", label: "Business Purpose", placeholder: "Evaluation of enterprise AI & SaaS partnership", defaultValue: "Evaluation of enterprise AI & SaaS partnership" },
@@ -532,7 +620,7 @@ Director 1: ${lh.signatoryName || "Director"}        Director 2 / CS: __________
       const govLaw =
         lh.jurisdiction === "US"
           ? "Laws of the State of Delaware, United States (without regard to conflict-of-law principles); exclusive venue in Delaware / San Francisco courts."
-          : "Laws of India; exclusive jurisdiction of the courts at Bengaluru, Karnataka.";
+          : `Laws of India; exclusive jurisdiction of the courts at ${seatCity(lh)}.`;
       return `MUTUAL NON-DISCLOSURE AGREEMENT (NDA)
 
 This Mutual Non-Disclosure Agreement ("Agreement") is entered into on ${fmtDate()} between:
@@ -574,7 +662,7 @@ Executed on ${fmtDate()} between ${lh.companyName} ("Company") and ${v.partner |
 3. NON-EXCLUSIVITY & TERMINATION
    Valid for 12 months from execution; either party may terminate with 30 days' written notice. Commissions on already-closed deals remain payable.
 
-4. GOVERNING LAW: ${lh.jurisdiction === "US" ? "State of Delaware, USA." : "Laws of India; courts at Bengaluru, Karnataka."}
+4. GOVERNING LAW: ${lh.jurisdiction === "US" ? "State of Delaware, USA." : `Laws of India; courts at ${seatCity(lh)}.`}
 
 For ${lh.companyName}: ${lh.signatoryName || "Director"}
 For ${v.partner || "Partner"}: ___________________________`,
@@ -600,7 +688,7 @@ Provider: ${lh.companyName}   |   Client: ${v.client || "Client"}
 2. FEES & PAYMENT TERMS: Total contract value of ${fmtMoney(Number(v.contractValue || 0), lh.currency)}, payable Net-15 from invoice date.
 3. INTELLECTUAL PROPERTY: Provider retains all pre-existing platform IP and libraries; Client receives a paid-up license to deliverables upon full payment.
 4. LIMITATION OF LIABILITY: Neither party is liable for indirect or consequential damages; aggregate liability is capped at fees paid in the preceding 12 months.
-5. GOVERNING LAW: ${lh.jurisdiction === "US" ? "State of Delaware, USA." : "Laws of India; Bengaluru jurisdiction."}
+5. GOVERNING LAW: ${lh.jurisdiction === "US" ? "State of Delaware, USA." : `Laws of India; courts at ${seatCity(lh)}.`}
 
 For ${lh.companyName}: ${lh.signatoryName || "Director"}
 For ${v.client || "Client"}: ___________________________`,
@@ -609,9 +697,9 @@ For ${v.client || "Client"}: ___________________________`,
     id: "legal-consultant-ip",
     category: "legal",
     jurisdiction: "BOTH",
-    complianceTag: "India 194J / US 1099 · PIIA",
+    complianceTag: "India s.393 TDS · Copyright Act s.18–19 · US 1099",
     name: "Consultant / Freelancer IP Assignment & PIIA",
-    summary: "Independent contractor services agreement with work-for-hire IP ownership (auto-adapts 194J TDS vs. US 1099).",
+    summary: "Independent contractor agreement with a written IP assignment that meets the Copyright Act (India) or work-for-hire (US), and the right TDS reference.",
     fields: [
       { key: "consultant", label: "Consultant Name", placeholder: "Karan Sharma", defaultValue: "Karan Sharma" },
       { key: "deliverables", label: "Deliverables / Scope", placeholder: "UI/UX design system and frontend architecture", defaultValue: "UI/UX design system and frontend architecture" },
@@ -621,7 +709,7 @@ For ${v.client || "Client"}: ___________________________`,
       const taxNote =
         lh.jurisdiction === "US"
           ? "Consultant is an independent contractor (IRS Form W-9 / 1099-NEC) solely responsible for self-employment taxes."
-          : "Subject to applicable TDS under Section 194J of the Income Tax Act, 1961.";
+          : "Payments are subject to TDS under section 393 of the Income-tax Act, 2025 (fees for professional or technical services; section 194J under the 1961 Act for payments before 1 April 2026). Consultant charges GST where registered.";
       return `INDEPENDENT CONSULTANT & IP ASSIGNMENT AGREEMENT (PIIA)
 
 Date: ${fmtDate()}
@@ -629,7 +717,8 @@ Between ${lh.companyName} ("Company") and ${v.consultant || "Consultant"} ("Cons
 
 1. SERVICES: Consultant shall deliver ${v.deliverables || "agreed deliverables"} as an independent contractor.
 2. CONSIDERATION: Company shall pay ${fmtMoney(Number(v.feeInr || 0), lh.currency)} within 15 days of deliverable sign-off. ${taxNote}
-3. COMPLETE IP ASSIGNMENT: All copyrights, source code, designs, inventions, and deliverables created under this Agreement are "works made for hire" and are hereby irrevocably assigned worldwide and in perpetuity to ${lh.companyName}.
+3. IP ASSIGNMENT: ${lh.jurisdiction === "US" ? `All deliverables are "works made for hire" to the extent permitted by law, and Consultant irrevocably assigns to ${lh.companyName} all other rights in them.` : `Consultant assigns to ${lh.companyName}, worldwide, for the full term of copyright and for all modes of exploitation including adaptation, reproduction, commercial use and sublicensing, all rights in the deliverables, source code and designs created under this Agreement, with effect from creation (sections 18 and 19, Copyright Act, 1957), and all rights in any invention made in performing the services. Without these particulars an assignment is presumed to last only 5 years and cover only India (section 19(5) and (6)), which is why they are stated.`}
+4. INDEPENDENT CONTRACTOR: Consultant is not an employee, controls how the work is done, and is responsible for their own taxes.
 
 For ${lh.companyName}: ${lh.signatoryName || "Director"}
 Consultant (${v.consultant || "Name"}): ___________________________`;
@@ -680,7 +769,7 @@ Company: ${lh.companyName} · Date: ${fmtDate()}
 1. FOUNDERS & SHAREHOLDING: ${v.founders || "Co-Founders as recorded in the Cap Table"}.
 2. REVERSE VESTING: All founder equity is subject to reverse vesting over ${v.vesting || "48 months with 12-month cliff"}. Unvested shares upon voluntary departure are subject to repurchase at original par/face value.
 3. PRE-INCORPORATION & ONGOING IP: All code, domains, trademarks, and inventions created prior to or after incorporation belong exclusively to ${lh.companyName}.
-4. DISPUTE RESOLUTION: ${lh.jurisdiction === "US" ? "Binding arbitration under JAMS rules in Delaware / San Francisco." : "Arbitration under the Arbitration and Conciliation Act, 1996 seated in Bengaluru."}
+4. DISPUTE RESOLUTION: ${lh.jurisdiction === "US" ? "Binding arbitration under JAMS rules in Delaware / San Francisco." : `Arbitration by a sole arbitrator under the Arbitration and Conciliation Act, 1996, seated at ${seatCity(lh)}.`}
 
 [Mandatory Notice: Submit this draft to qualified corporate legal counsel before execution.]`,
   },

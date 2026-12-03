@@ -70,6 +70,16 @@ export interface TemplateMeta {
   signing?: string;
   /** Typical stamp duty / filing note shown under the preview. */
   filingNote?: string;
+  /** A calculator that adds computed values (salary structure, payslip, settlement) to the context. */
+  calc?: "salary" | "payslip" | "fnf";
+  /** What this document is not, or cannot do (shown on the document screen). */
+  isNot?: string;
+  /** When to get a CA, CS or lawyer to review before use. */
+  review?: string;
+  /** Law that changed recently or is unsettled, stated plainly instead of guessed. */
+  unsettled?: string;
+  /** Primary sources the wording relies on. */
+  sources?: string[];
 }
 
 export interface TemplateDef extends TemplateMeta {
@@ -121,6 +131,11 @@ export function parseTemplateFile(raw: string): TemplateDef {
     popular: meta.popular ?? false,
     signing: meta.signing,
     filingNote: meta.filingNote,
+    calc: meta.calc,
+    isNot: meta.isNot,
+    review: meta.review,
+    unsettled: meta.unsettled,
+    sources: meta.sources,
     fields: (meta.fields ?? []).map((f) => ({ type: "text", ...f })),
     body: m[2]!.replace(/\s+$/, "") + "\n",
   };

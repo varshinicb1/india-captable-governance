@@ -4,19 +4,69 @@
   "summary": "Engage a consultant or freelancer: scope, fees, GST and TDS, IP assignment, no employment relationship.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872 · Copyright Act, 1957 (s.18) · CGST Act, 2017",
-  "tags": ["consultant", "freelancer", "contractor", "independent contractor", "retainer", "gig"],
+  "tags": [
+    "consultant",
+    "freelancer",
+    "contractor",
+    "independent contractor",
+    "retainer",
+    "gig"
+  ],
   "popular": true,
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "cpType", "default": "Individual" },
-    { "key": "services", "label": "Work they'll do", "type": "textarea", "required": true },
-    { "key": "feeBasis", "label": "Paid", "type": "select", "options": ["a monthly retainer", "per milestone", "per hour", "a fixed project fee"] },
-    { "key": "fee", "label": "Amount", "type": "money", "required": true },
-    { "key": "paymentDays", "label": "Pay within (days of invoice)", "type": "number", "default": "15" },
-    { "key": "termMonths", "label": "Term (months)", "type": "number", "default": "6" },
-    { "key": "noticeDays", "label": "Notice to end (days)", "type": "number", "default": "15", "advanced": true }
-  ]
+    {
+      "key": "cpType",
+      "default": "Individual"
+    },
+    {
+      "key": "services",
+      "label": "Work they'll do",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "key": "feeBasis",
+      "label": "Paid",
+      "type": "select",
+      "options": [
+        "a monthly retainer",
+        "per milestone",
+        "per hour",
+        "a fixed project fee"
+      ]
+    },
+    {
+      "key": "fee",
+      "label": "Amount",
+      "type": "money",
+      "required": true
+    },
+    {
+      "key": "paymentDays",
+      "label": "Pay within (days of invoice)",
+      "type": "number",
+      "default": "15"
+    },
+    {
+      "key": "termMonths",
+      "label": "Term (months)",
+      "type": "number",
+      "default": "6"
+    },
+    {
+      "key": "noticeDays",
+      "label": "Notice to end (days)",
+      "type": "number",
+      "default": "15",
+      "advanced": true
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 CONSULTANCY AGREEMENT

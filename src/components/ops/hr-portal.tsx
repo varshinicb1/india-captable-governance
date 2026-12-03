@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { CompanyLetterhead, HrEmployeeRecord, HrPortalRole } from "@/lib/ops/store";
 import { computeIndianMonthlyPayroll, computeUsMonthlyPayroll, fmtMoney } from "@/lib/ops/templates";
+import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
 import { CompanySwitcher } from "./company-switcher";
 
 const ROLES: Array<{ role: HrPortalRole; badge: string; scope: string }> = [
@@ -45,8 +46,9 @@ export function HrPortal({
   const isUs = activeCompany.jurisdiction === "US";
   const cur = activeCompany.currency;
 
+  const place = { state: stateFromAddress(activeCompany.registeredAddress), city: cityFromAddress(activeCompany.registeredAddress) };
   const calcPay = (annual: number) =>
-    isUs ? computeUsMonthlyPayroll(annual) : computeIndianMonthlyPayroll(annual);
+    isUs ? computeUsMonthlyPayroll(annual) : computeIndianMonthlyPayroll(annual, place);
 
   const handleRunMonthlyPayroll = async () => {
     setRunningPayroll(true);
@@ -103,17 +105,15 @@ export function HrPortal({
   }, [employees, activeRole, searchQuery]);
 
   const totals = useMemo(() => {
-    const monthlyGross = Math.round(
-      visibleEmployees.reduce((sum, e) => sum + e.annualCtcInr, 0) / 12,
-    );
-    const monthlyStatutory = visibleEmployees.reduce(
-      (sum, e) => sum + (isUs ? computeUsMonthlyPayroll(e.annualCtcInr) : computeIndianMonthlyPayroll(e.annualCtcInr)).totalDeductions,
-      0,
-    );
+    const pays = visibleEmployees.map((e) => calcPay(e.annualCtcInr));
+    const monthlyGross = pays.reduce((sum, p) => sum + p.monthlyGross, 0);
+    const monthlyStatutory = pays.reduce((sum, p) => sum + p.totalDeductions, 0);
     const monthlyNet = Math.max(0, monthlyGross - monthlyStatutory);
     const totalEsops = visibleEmployees.reduce((sum, e) => sum + e.esopOptions, 0);
     return { monthlyGross, monthlyNet, monthlyStatutory, totalEsops };
-  }, [visibleEmployees, isUs]);
+    // calcPay depends only on isUs and the company address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleEmployees, isUs, activeCompany.registeredAddress]);
 
   const handleAddEmployee = async (e: FormEvent) => {
     e.preventDefault();
@@ -301,7 +301,7 @@ export function HrPortal({
                 <th className="py-2.5 px-3 font-semibold">Role &amp; Dept</th>
                 <th className="py-2.5 px-3 text-right font-semibold">Annual CTC</th>
                 <th className="py-2.5 px-3 text-right font-semibold">Monthly Net</th>
-                <th className="py-2.5 px-3 text-right font-semibold">PF + PT + TDS</th>
+                <th className="py-2.5 px-3 text-right font-semibold">Statutory deductions</th>
                 <th className="py-2.5 px-3 text-right font-semibold">ESOPs</th>
                 <th className="py-2.5 pl-3 text-right font-semibold">Documents</th>
               </tr>
