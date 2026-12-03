@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   createOpsDocument,
@@ -19,7 +21,9 @@ const VALID_STATUSES: OpsDocStatus[] = ["draft", "review", "signed"];
 
 export async function GET(req: Request) {
   try {
-    const companyId = new URL(req.url).searchParams.get("company");
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const [documents, letterhead] = await Promise.all([
       listOpsDocuments(companyId),
       getLetterhead(companyId),
@@ -27,7 +31,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ documents, letterhead }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load documents" },
+      { error: (logger.error("Failed to load documents", { error: err instanceof Error ? err.message : String(err) }), "Failed to load documents") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -48,7 +52,6 @@ export async function POST(req: Request) {
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const counterparty = typeof body.counterparty === "string" ? body.counterparty.trim() : "";
     const bodyText = typeof body.bodyText === "string" ? body.bodyText.trim() : "";
-    const createdBy = typeof body.createdBy === "string" ? body.createdBy.trim() : "Workspace Operator";
 
     if (title.length < 2 || bodyText.length < 10) {
       return NextResponse.json(
@@ -57,7 +60,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const companyId = typeof body.companyId === "string" ? body.companyId.trim() : undefined;
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
+    const createdBy = g.ctx.name;
     const document = await createOpsDocument({
       companyId,
       category,
@@ -85,7 +91,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ document }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to save document" },
+      { error: (logger.error("Failed to save document", { error: err instanceof Error ? err.message : String(err) }), "Failed to save document") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -107,6 +113,8 @@ export async function PATCH(req: Request) {
         { status: 400, headers: BILLING_NO_STORE_HEADERS },
       );
     }
+    const g = await requireOpsRecordAccess(req, "write", "ops_documents", id);
+    if (!g.ok) return g.response;
     await updateOpsDocumentStatus(id, status);
 
     const sealHash =
@@ -115,7 +123,7 @@ export async function PATCH(req: Request) {
         : null;
 
     await appendAuditEntry({
-      actor: "Authorized Signatory",
+      actor: g.ctx.actor,
       action: status === "signed" ? "DOCUMENT_EXECUTED_ESIGN" : "DOCUMENT_STATUS_UPDATED",
       resourceType: "ops_document",
       resourceId: id,
@@ -129,7 +137,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true, id, status, sealHash }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to update document status" },
+      { error: (logger.error("Failed to update document status", { error: err instanceof Error ? err.message : String(err) }), "Failed to update document status") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -150,11 +158,13 @@ export async function DELETE(req: Request) {
         { status: 400, headers: BILLING_NO_STORE_HEADERS },
       );
     }
+    const g = await requireOpsRecordAccess(req, "write", "ops_documents", id);
+    if (!g.ok) return g.response;
     await deleteOpsDocument(id);
     return NextResponse.json({ ok: true, id }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to delete document" },
+      { error: (logger.error("Failed to delete document", { error: err instanceof Error ? err.message : String(err) }), "Failed to delete document") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

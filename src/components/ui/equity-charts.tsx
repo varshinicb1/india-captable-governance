@@ -18,71 +18,9 @@ import {
 } from "recharts";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 
-export interface EquitySegment {
-  label: string;
-  pct: number;
-  shares?: number;
-  color: string;
-  detail?: string;
-}
+import type { EquitySegment } from "./equity-bar";
 
-/** Crisp compact SVG stacked horizontal bar (ideal for portfolio cards & scenario rows). */
-export function OwnershipSvgBar({
-  segments,
-  height = 14,
-  showLegend = true,
-  ariaLabel = "Ownership breakdown chart",
-}: {
-  segments: EquitySegment[];
-  height?: number;
-  showLegend?: boolean;
-  ariaLabel?: string;
-}) {
-  const positive = segments.filter((s) => s.pct > 0.01);
-  const total = positive.reduce((a, s) => a + s.pct, 0) || 100;
-
-  const rects = positive.reduce<Array<EquitySegment & { x: number; width: number }>>((acc, seg) => {
-    const width = (seg.pct / total) * 100;
-    const prev = acc[acc.length - 1];
-    const x = prev ? prev.x + prev.width : 0;
-    acc.push({ ...seg, x, width });
-    return acc;
-  }, []);
-
-  return (
-    <div className="space-y-3">
-      <svg
-        role="img"
-        aria-label={ariaLabel}
-        viewBox={`0 0 100 ${height}`}
-        preserveAspectRatio="none"
-        className="w-full rounded-full overflow-hidden bg-black/[0.05] dark:bg-white/[0.07]"
-        style={{ height }}
-      >
-        {rects.map((r) => (
-          <rect key={r.label} x={r.x} y={0} width={r.width} height={height} fill={r.color}>
-            <title>
-              {r.label}: {fmtPct(r.pct)}
-              {r.detail ? ` (${r.detail})` : ""}
-            </title>
-          </rect>
-        ))}
-      </svg>
-
-      {showLegend && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-fg-secondary">
-          {segments.map((seg) => (
-            <span key={seg.label} className="inline-flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-              <span className="font-medium text-fg">{seg.label}</span>
-              <span className="font-num text-xs text-fg-muted">{fmtPct(seg.pct, 1)}</span>
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+export type { EquitySegment };
 
 /** Interactive Recharts Donut Chart with hover center readout for Cap Table & Founder View. */
 export function EquityDonutChart({
@@ -155,8 +93,8 @@ export function EquityDonutChart({
               onBlur={() => setActiveIndex(null)}
               className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
                 isHot
-                  ? "border-accent bg-[#059669]/6 dark:bg-[#10b981]/10"
-                  : "border-line bg-[#f5f5f7]/70 dark:bg-[#18181b]"
+                  ? "border-accent bg-brand/6 dark:bg-brand/10"
+                  : "border-line bg-surface-subtle/70 dark:bg-surface-subtle"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -199,10 +137,10 @@ export function DilutionBarChart({
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 10, right: 16, left: -12, bottom: 20 }} barGap={4}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d4d4d8" strokeOpacity={0.35} />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-strong)" strokeOpacity={0.35} />
           <XAxis
             dataKey="name"
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -211,7 +149,7 @@ export function DilutionBarChart({
             height={48}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
             unit="%"
@@ -234,7 +172,7 @@ export function DilutionBarChart({
                   </div>
                   <div className="flex items-center justify-between gap-4 font-num pt-1 border-t border-line">
                     <span className="text-fg-muted">Delta:</span>
-                    <span className={d.delta >= 0 ? "text-accent" : "text-rose-600 dark:text-rose-400"}>
+                    <span className={d.delta >= 0 ? "text-accent" : "text-late dark:text-late"}>
                       {d.delta > 0 ? "+" : ""}
                       {d.delta.toFixed(2)} pts
                     </span>
@@ -243,8 +181,8 @@ export function DilutionBarChart({
               );
             }}
           />
-          <Bar dataKey="before" name="Pre-Round %" fill="#a1a1aa" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
-          <Bar dataKey="after" name="Post-Round %" fill="#047857" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+          <Bar dataKey="before" name="Pre-Round %" fill="var(--chart-5)" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+          <Bar dataKey="after" name="Post-Round %" fill="var(--chart-1)" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -287,35 +225,35 @@ export function ExitWaterfallAreaChart({
         >
           <defs>
             <linearGradient id="wfFounders" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#047857" stopOpacity={0.48} />
-              <stop offset="95%" stopColor="#047857" stopOpacity={0.04} />
+              <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.48} />
+              <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.04} />
             </linearGradient>
             <linearGradient id="wfInvestors" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#27272a" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#27272a" stopOpacity={0.05} />
+              <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0.05} />
             </linearGradient>
             <linearGradient id="wfEsop" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#d97706" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#d97706" stopOpacity={0.05} />
+              <stop offset="5%" stopColor="var(--chart-3)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--chart-3)" stopOpacity={0.05} />
             </linearGradient>
             <linearGradient id="wfOblig" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#e11d48" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#e11d48" stopOpacity={0.05} />
+              <stop offset="5%" stopColor="var(--late)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--late)" stopOpacity={0.05} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d4d4d8" strokeOpacity={0.35} />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-strong)" strokeOpacity={0.35} />
           <XAxis
             dataKey="exitCr"
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v: number) => `₹${v}Cr`}
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
             tickFormatter={(v: number) => `₹${v}Cr`}
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
             width={62}
@@ -346,12 +284,12 @@ export function ExitWaterfallAreaChart({
                       <span className="font-semibold">₹{p.investorsCr.toFixed(2)} Cr</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-amber-600 dark:text-amber-400">ESOP / Phantom</span>
+                      <span className="text-due dark:text-due">ESOP / Phantom</span>
                       <span className="font-semibold">₹{p.esopCr.toFixed(2)} Cr</span>
                     </div>
                     {p.obligationsCr > 0 && (
                       <div className="flex justify-between gap-4">
-                        <span className="text-rose-600 dark:text-rose-400">RBF Obligations</span>
+                        <span className="text-late dark:text-late">RBF Obligations</span>
                         <span className="font-semibold">₹{p.obligationsCr.toFixed(2)} Cr</span>
                       </div>
                     )}
@@ -360,19 +298,19 @@ export function ExitWaterfallAreaChart({
               );
             }}
           />
-          <Area type="monotone" dataKey="obligationsCr" stackId="1" stroke="#e11d48" strokeWidth={1.5} fill="url(#wfOblig)" name="RBF Obligations" isAnimationActive={false} />
-          <Area type="monotone" dataKey="investorsCr" stackId="1" stroke="#27272a" strokeWidth={2} fill="url(#wfInvestors)" name="CCPS Investors" isAnimationActive={false} />
-          <Area type="monotone" dataKey="foundersCr" stackId="1" stroke="#047857" strokeWidth={2} fill="url(#wfFounders)" name="Founders / Common" isAnimationActive={false} />
-          <Area type="monotone" dataKey="esopCr" stackId="1" stroke="#d97706" strokeWidth={1.5} fill="url(#wfEsop)" name="ESOP / Phantom" isAnimationActive={false} />
+          <Area type="monotone" dataKey="obligationsCr" stackId="1" stroke="var(--late)" strokeWidth={1.5} fill="url(#wfOblig)" name="RBF Obligations" isAnimationActive={false} />
+          <Area type="monotone" dataKey="investorsCr" stackId="1" stroke="var(--chart-2)" strokeWidth={2} fill="url(#wfInvestors)" name="CCPS Investors" isAnimationActive={false} />
+          <Area type="monotone" dataKey="foundersCr" stackId="1" stroke="var(--chart-1)" strokeWidth={2} fill="url(#wfFounders)" name="Founders / Common" isAnimationActive={false} />
+          <Area type="monotone" dataKey="esopCr" stackId="1" stroke="var(--chart-3)" strokeWidth={1.5} fill="url(#wfEsop)" name="ESOP / Phantom" isAnimationActive={false} />
           <ReferenceLine
             x={selectedExitCr}
-            stroke="#047857"
+            stroke="var(--chart-1)"
             strokeDasharray="4 4"
             strokeWidth={2}
             label={{
               value: `Selected ₹${selectedExitCr} Cr`,
               position: "insideTopRight",
-              fill: "#047857",
+              fill: "var(--chart-1)",
               fontSize: 11,
               fontWeight: 600,
             }}

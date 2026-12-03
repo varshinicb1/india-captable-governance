@@ -42,7 +42,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
   );
   const [instrument, setInstrument] = useState("Series A CCPS");
   const [sharesOrAmount, setSharesOrAmount] = useState("1,000,000 shares (₹10 Cr)");
-  const [allottee, setAllottee] = useState("Deccan Growth Ventures (synthetic)");
+  const [allottee, setAllottee] = useState("");
   const [issuePrice, setIssuePrice] = useState("₹100.00 (FV ₹10 + Premium ₹90)");
   const [signatory, setSignatory] = useState(`${startup.founderName}, Director`);
   const [resolutionKind, setResolutionKind] = useState<"Special" | "Ordinary">("Special");
@@ -148,7 +148,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
     if (!activeDraft) return;
     await navigator.clipboard.writeText(activeDraft.body);
     setCopied(true);
-    toast.success("Draft copied to clipboard.");
+    toast.success("Draft copied.");
     setTimeout(() => setCopied(false), 1800);
   };
 
@@ -168,8 +168,8 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
 
   return (
     <div className="space-y-6">
-      <NoticeBanner tone="amber" title="Drafting Workbench — Mandatory Qualified CA / CS / Legal Human Review" className="no-print">
-        All outputs are unexecuted secretarial drafts — not legal or tax advice. This workspace never conducts board/member meetings, allots securities, or files MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA forms.
+      <NoticeBanner tone="amber" title="Drafts need review by a qualified CA, CS or lawyer" className="no-print">
+        Everything here is an unsigned draft, not legal or tax advice. SutraLedger does not hold meetings, allot securities, or file MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA forms for you.
       </NoticeBanner>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -255,7 +255,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                   checked={useAiPolish}
                   disabled={!aiProvider}
                   onChange={(e) => setUseAiPolish(e.target.checked)}
-                  className="rounded border-line-strong accent-[#047857]"
+                  className="rounded border-line-strong accent-brand"
                 />
                 <Sparkles className="h-3.5 w-3.5 text-accent" />
                 <span>{aiProvider ? `Polish prose with ${aiProvider}` : "Deterministic local template mode"}</span>
@@ -287,8 +287,8 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                       onClick={() => selectDraft(d)}
                       className={`w-full text-left rounded-xl border px-3.5 py-2.5 transition cursor-pointer flex items-center justify-between gap-3 ${
                         isSel
-                          ? "border-accent bg-[#0f766e]/6 dark:bg-[#14b8a6]/10"
-                          : "border-line hover:bg-[#f4f4f5] dark:hover:bg-white/[0.03]"
+                          ? "border-accent bg-brand/6 dark:bg-brand/10"
+                          : "border-line hover:bg-surface-subtle dark:hover:bg-white/[0.03]"
                       }`}
                     >
                       <div className="min-w-0">
@@ -332,13 +332,13 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                     Print
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => handleDelete(activeDraft.id)} aria-label="Delete draft">
-                    <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                    <Trash2 className="h-3.5 w-3.5 text-late" />
                   </Button>
                 </div>
               </div>
 
               {/* Carta / Pulley-Style Guided 4-Step Governance Milestone Stepper */}
-              <div className="no-print rounded-xl border border-line bg-[#f8f7f4]/80 dark:bg-[#121215] px-4 py-4 space-y-3">
+              <div className="no-print rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle px-4 py-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold uppercase tracking-[0.08em] text-fg-muted">
                     Secretarial Review Workflow
@@ -369,9 +369,9 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                             layout
                             className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-num font-semibold border transition-colors ${
                               done
-                                ? "bg-accent border-accent text-white dark:text-[#09090b]"
+                                ? "bg-accent border-accent text-white dark:text-canvas"
                                 : current
-                                  ? "bg-white dark:bg-[#18181b] border-accent text-accent ring-4 ring-[#0f766e]/12 dark:ring-[#14b8a6]/15"
+                                  ? "bg-surface dark:bg-surface-subtle border-accent text-accent ring-4 ring-brand/12 dark:ring-brand/15"
                                   : "bg-surface border-black/[0.12] dark:border-white/[0.12] text-fg-muted"
                             }`}
                           >
@@ -423,15 +423,15 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                     Reset to Draft
                   </Button>
                   <Button size="sm" variant="secondary" disabled={updating} onClick={() => updateStatus("in_review")}>
-                    Mark In CA/CS Review
+                    Send for CA/CS review
                   </Button>
                   <Button size="sm" disabled={updating} onClick={() => updateStatus("reviewed_by_human")}>
-                    Mark Reviewed by Qualified Professional
+                    Mark as reviewed
                   </Button>
                 </div>
               </div>
 
-              <pre className="print-document rounded-xl border border-line bg-surface-subtle p-5 text-xs leading-relaxed font-mono whitespace-pre-wrap overflow-x-auto text-[#292826] dark:text-[#d4d4d8] max-h-[420px] overflow-y-auto">
+              <pre className="print-document rounded-xl border border-line bg-surface-subtle p-5 text-xs leading-relaxed font-mono whitespace-pre-wrap overflow-x-auto text-surface dark:text-fg-secondary max-h-[420px] overflow-y-auto">
                 {activeDraft.body}
               </pre>
             </Card>
@@ -443,7 +443,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
       <Drawer.Root direction="right" open={previewOpen} onOpenChange={setPreviewOpen}>
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs no-print" />
-          <Drawer.Content className="fixed inset-y-0 right-0 z-50 w-full max-w-3xl bg-surface border-l border-line shadow-2xl flex flex-col focus:outline-none">
+          <Drawer.Content className="fixed inset-y-0 right-0 z-50 w-full max-w-3xl glass-solid border-l border-line shadow-2xl flex flex-col focus:outline-none">
             {activeDraft && (
               <>
                 <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-4 no-print">
@@ -452,7 +452,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                       <Badge tone={(DRAFT_STATUS_META[activeDraft.status as DraftStatus] ?? DRAFT_STATUS_META.draft).tone}>
                         {(DRAFT_STATUS_META[activeDraft.status as DraftStatus] ?? DRAFT_STATUS_META.draft).label}
                       </Badge>
-                      <Badge tone="neutral">Unexecuted Draft · Qualified CA/CS Review Required</Badge>
+                      <Badge tone="neutral">Unsigned draft · needs CA/CS review</Badge>
                     </div>
                     <Drawer.Title className="text-lg font-semibold tracking-[-0.015em] text-fg truncate">
                       {activeDraft.title}
@@ -479,7 +479,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
 
                 <div className="px-6 py-4 border-t border-line flex flex-wrap items-center justify-between gap-2 no-print">
                   <span className="text-xs text-fg-muted">
-                    Not legal advice · Offline MCA21 / RBI execution by practicing CS/CA required
+                    Not legal advice · MCA21 and RBI filings must be made by a practising CS or CA
                   </span>
                   <div className="flex items-center gap-2">
                     <Button variant="secondary" size="sm" onClick={handleCopy}>

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { getStartupBySlug } from "@/lib/queries";
 import { stakeholderProfileSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { openStakeholder, sealPii } from "@/lib/registers/ledger";
 
@@ -12,8 +12,9 @@ import { openStakeholder, sealPii } from "@/lib/registers/ledger";
 export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const startup = await getStartupBySlug(slug);
-    if (!startup) return NextResponse.json({ error: "Company not found" }, { status: 404 });
+    const g = await requirePermission(req, "captable:write", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
     const parsed = stakeholderProfileSchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
@@ -38,8 +39,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
       ? await db.update(t).set({ ...values, updatedAt: new Date() }).where(eq(t.id, existing.id)).returning()
       : await db.insert(t).values({ startupId: startup.id, name: d.name, ...values }).returning();
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
     await appendAuditEntry({
       startupId: startup.id,
       startupSlug: startup.slug,
@@ -55,6 +55,6 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
     publishGovernanceEvent({ type: "register.updated", startupSlug: startup.slug, summary: `Register details updated for ${d.name}`, actor });
     return NextResponse.json({ stakeholder: openStakeholder(saved!) });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to save details" }, { status: 500 });
+    return serverError(err, "Failed to save details");
   }
 }

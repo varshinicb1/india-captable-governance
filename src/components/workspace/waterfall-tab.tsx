@@ -7,7 +7,7 @@ import type { Instrument } from "@/lib/domain/types";
 import type { StartupRow } from "@/lib/queries";
 import { fmtInr2, fmtInrCompact, fmtPct, KIND_LABEL } from "@/lib/format";
 import { Badge, Card, Field, Input } from "@/components/ui/primitives";
-import { ExitWaterfallAreaChart, OwnershipSvgBar, type WaterfallCurvePoint } from "@/components/ui/equity-charts";
+import { ExitWaterfallAreaChart, OwnershipSvgBar, type WaterfallCurvePoint } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticMultiple, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {
@@ -74,10 +74,10 @@ export function WaterfallTab({ startup, instruments }: Props) {
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
               <Layers className="h-4 w-4 text-accent" />
-              Exit Waterfall &amp; Liquidation Preference Simulator
+              Exit waterfall and liquidation preferences
             </h2>
             <p className="text-xs text-fg-muted mt-0.5">
-              Continuous payout curves modeling senior &amp; pari-passu CCPS preferences, participating caps, rational conversion breakpoints, ESOPs, phantom rights, and RBF obligations.
+              See who gets paid what at any exit value, including senior and pari passu CCPS preferences, participation caps, conversion points, ESOPs, phantom units and revenue-based financing.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -89,7 +89,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                 className={`rounded-lg px-3 py-1 text-xs font-num font-medium transition cursor-pointer ${
                   exitCr === cr
                     ? "bg-surface text-fg shadow-[0_1px_2px_rgba(46,38,24,0.12)]"
-                    : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
+                    : "bg-surface-subtle text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
                 }`}
               >
                 ₹{cr} Cr
@@ -135,7 +135,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
         </div>
 
         {/* Continuous Recharts AreaChart Exit Waterfall Payout Curve */}
-        <div className="rounded-2xl border border-line bg-[#f8f7f4]/60 dark:bg-[#121215] p-4 sm:p-5 space-y-3">
+        <div className="rounded-2xl border border-line bg-surface-subtle/60 dark:bg-surface-subtle p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-fg">
@@ -147,17 +147,17 @@ export function WaterfallTab({ startup, instruments }: Props) {
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-fg-secondary">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#047857]" /> Founders
+                <span className="h-2.5 w-2.5 rounded-full bg-brand" /> Founders
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#334155]" /> CCPS Investors
+                <span className="h-2.5 w-2.5 rounded-full bg-fg-secondary" /> CCPS Investors
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#c27803]" /> ESOP / Phantom
+                <span className="h-2.5 w-2.5 rounded-full bg-due" /> ESOP / Phantom
               </span>
               {groupTotals.obligations > 0 && (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#be123c]" /> RBF
+                  <span className="h-2.5 w-2.5 rounded-full bg-late" /> RBF
                 </span>
               )}
             </div>
@@ -219,7 +219,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
       </div>
 
       {result.warnings.length > 0 && (
-        <div className="rounded-xl border border-line bg-[#f3f1ec]/80 dark:bg-[#121215] p-4 space-y-1">
+        <div className="rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle p-4 space-y-1">
           <p className="text-xs font-semibold flex items-center gap-1.5">
             <AlertCircle className="h-3.5 w-3.5 text-accent" /> Waterfall Notes
           </p>
@@ -249,7 +249,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
             </thead>
             <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {result.payouts.map((p, idx) => (
-                <tr key={`${p.holder}-${p.series}-${idx}`} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
+                <tr key={`${p.holder}-${p.series}-${idx}`} className="hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025]">
                   <td className="px-6 py-3.5 font-medium">{p.holder}</td>
                   <td className="px-3 py-3.5 text-xs text-fg-muted">
                     {p.series} · {KIND_LABEL[p.kind] ?? p.kind}
@@ -285,7 +285,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line">
           <h4 className="text-sm font-semibold tracking-tight">Exit Scenarios Comparison Matrix</h4>
-          <p className="text-xs text-fg-muted">Select any scenario row to inspect its instrument-level breakdown above.</p>
+          <p className="text-xs text-fg-muted">Select a row to see its breakdown above.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -309,8 +309,8 @@ export function WaterfallTab({ startup, instruments }: Props) {
                     onClick={() => setExitCr(Math.round(s.exitValueInr / 1e7))}
                     className={`cursor-pointer transition-colors ${
                       selected
-                        ? "bg-[#0f766e]/8 dark:bg-[#14b8a6]/12"
-                        : "hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]"
+                        ? "bg-brand/8 dark:bg-brand/12"
+                        : "hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025]"
                     }`}
                   >
                     <td className="px-6 py-3 font-semibold">{fmtInrCompact(s.exitValueInr)}</td>
@@ -321,7 +321,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                     <td className="px-3 py-3 text-right font-medium text-fg-secondary">
                       {fmtInrCompact(s.investorPayoutInr)}
                     </td>
-                    <td className="px-3 py-3 text-right text-amber-700 dark:text-amber-400">
+                    <td className="px-3 py-3 text-right text-due dark:text-due">
                       {fmtInrCompact(s.employeeAdvisorPayoutInr)}
                     </td>
                     <td className="px-6 py-3">
@@ -330,10 +330,10 @@ export function WaterfallTab({ startup, instruments }: Props) {
                         showLegend={false}
                         ariaLabel={`Exit split at ${fmtInrCompact(s.exitValueInr)}`}
                         segments={[
-                          { label: "RBF", pct: (s.obligationsPaidInr / denom) * 100, color: "#be123c" },
-                          { label: "Investors", pct: (s.investorPayoutInr / denom) * 100, color: "#334155" },
-                          { label: "Founders", pct: (s.founderPayoutInr / denom) * 100, color: "#047857" },
-                          { label: "Employees", pct: (s.employeeAdvisorPayoutInr / denom) * 100, color: "#c27803" },
+                          { label: "RBF", pct: (s.obligationsPaidInr / denom) * 100, color: "var(--late)" },
+                          { label: "Investors", pct: (s.investorPayoutInr / denom) * 100, color: "var(--chart-2)" },
+                          { label: "Founders", pct: (s.founderPayoutInr / denom) * 100, color: "var(--chart-1)" },
+                          { label: "Employees", pct: (s.employeeAdvisorPayoutInr / denom) * 100, color: "var(--chart-3)" },
                         ]}
                       />
                     </td>

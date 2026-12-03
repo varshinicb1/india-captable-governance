@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { getStartupBySlug } from "@/lib/queries";
 import { transferSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { ensureLedger, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
 import { fmtNum } from "@/lib/format";
@@ -18,8 +18,9 @@ import { fmtNum } from "@/lib/format";
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const startup = await getStartupBySlug(slug);
-    if (!startup) return NextResponse.json({ error: "Company not found" }, { status: 404 });
+    const g = await requirePermission(req, "captable:write", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
     const parsed = transferSchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
@@ -134,8 +135,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       ]);
     });
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
     await appendAuditEntry({
       startupId: startup.id,
       startupSlug: startup.slug,
@@ -155,6 +155,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     });
     return NextResponse.json({ transferId }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Transfer failed" }, { status: 500 });
+    return serverError(err, "Transfer failed");
   }
 }

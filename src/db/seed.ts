@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { count } from "drizzle-orm";
 import type { Db } from "./index";
-import { documents, drafts, firms, instruments, shareLinks, startups, workspaceUsers } from "./schema";
+import { documents, drafts, firms, instruments, orgMemberships, shareLinks, startups, workspaceUsers } from "./schema";
 import { renderDraft, type DraftInputs, type DraftType } from "@/lib/drafts";
 import { encryptOptionalField } from "@/lib/security/crypto";
 import { hashPassword } from "@/lib/security/auth";
@@ -19,7 +19,7 @@ function syntheticPan(name: string, entity: boolean) {
 }
 
 /** Investors outside India in the demo data, so the FEMA packs have something to show. */
-const NON_RESIDENT_HOLDERS = new Set(["Lion City Climate Fund Pte Ltd (synthetic)"]);
+const NON_RESIDENT_HOLDERS = new Set(["Lion City Climate Fund Pte Ltd"]);
 
 type Inst = Partial<typeof instruments.$inferInsert> &
   Pick<typeof instruments.$inferInsert, "holder" | "holderType" | "kind" | "series">;
@@ -76,7 +76,7 @@ const SEEDS: Seed[] = [
     s: {
       slug: "kaveri-agritech",
       name: "Kaveri Agritech Pvt Ltd",
-      cin: "U01100KA2021PTC000101 (SYNTHETIC)",
+      cin: "U01100KA2021PTC000101 (SAMPLE)",
       sector: "Agritech",
       city: "Bengaluru",
       state: "Karnataka",
@@ -84,18 +84,18 @@ const SEEDS: Seed[] = [
       incorporationYear: 2021,
       authorisedShares: 20_000_000,
       latestValuationInr: 280_000_000,
-      founderName: "Rohan Deshmukh (synthetic)",
-      summary: "Synthetic farm-input commerce startup preparing for Series A with an unconverted iSAFE and advisory phantom plan.",
+      founderName: "Rohan Deshmukh",
+      summary: "Sample farm-input commerce startup preparing for Series A with an unconverted iSAFE and advisory phantom plan.",
       nextAction: "Model Series A dilution & draft PAS-3 / MGT-14 pack for CS review",
     },
     inst: [
-      eq("Rohan Deshmukh (synthetic)", 4_000_000),
-      eq("Meera Subramanian (synthetic)", 3_000_000),
+      eq("Rohan Deshmukh", 4_000_000),
+      eq("Meera Subramanian", 3_000_000),
       pool(600_000),
-      grant("Core Engineering ESOPs (synthetic)", 400_000, 260_000, 10),
-      ccps("Malnad Seed Syndicate (synthetic)", "Seed CCPS", 1_200_000, 25, { issueDate: "2023-05-12" }),
+      grant("Core Engineering ESOPs", 400_000, 260_000, 10),
+      ccps("Malnad Seed Syndicate", "Seed CCPS", 1_200_000, 25, { issueDate: "2023-05-12" }),
       {
-        holder: "Vikramaditya Rao (synthetic)",
+        holder: "Vikramaditya Rao",
         holderType: "investor",
         kind: "isafe",
         series: "iSAFE 2024",
@@ -103,7 +103,7 @@ const SEEDS: Seed[] = [
         capInr: 400_000_000,
         discountPct: 20,
         issueDate: "2024-06-10",
-        notes: "Synthetic iSAFE-style note converting on qualified Series A.",
+        notes: "iSAFE-style note converting on a qualified Series A.",
       },
       {
         holder: "Agronomy Advisory Phantom Plan",
@@ -113,28 +113,28 @@ const SEEDS: Seed[] = [
         shares: 20_000,
         vestedShares: 15_000,
         strikeInr: 40,
-        notes: "Cash-settled synthetic units; not equity shares.",
+        notes: "Cash-settled units; not equity shares.",
       },
     ],
     draftSeed: [
       {
         type: "board_notice",
         status: "in_review",
-        reviewer: "CS Ananya Kulkarni (synthetic)",
+        reviewer: "CS Ananya Kulkarni",
         reviewNotes: "Confirm 7-day notice period under s.173(3) and attach registered valuer draft.",
         inputs: {
           companyName: "Kaveri Agritech Pvt Ltd",
-          cin: "U01100KA2021PTC000101 (SYNTHETIC)",
+          cin: "U01100KA2021PTC000101 (SAMPLE)",
           meetingDate: "2026-12-10",
           meetingTime: "11:00 IST",
           venue: "Registered Office, Indiranagar, Bengaluru / Video Conference",
-          chair: "Rohan Deshmukh (synthetic)",
+          chair: "Rohan Deshmukh",
           agenda: "Consider Series A term sheet and valuation report\nApprove offer of Series A CCPS under private placement\nApprove conversion mechanics of iSAFE 2024\nRecommend authorised capital increase for EGM",
           instrument: "Series A CCPS (0.01% Compulsorily Convertible Preference Shares)",
           sharesOrAmount: "1,500,000 Series A CCPS (₹15 Cr)",
-          allottee: "Deccan Growth Ventures Fund I (synthetic)",
+          allottee: "Deccan Growth Ventures Fund I",
           issuePrice: "₹100.00 (Face Value ₹10 + Premium ₹90)",
-          signatory: "Rohan Deshmukh, Director (synthetic)",
+          signatory: "Rohan Deshmukh, Director",
         },
       },
       {
@@ -142,17 +142,17 @@ const SEEDS: Seed[] = [
         status: "draft",
         inputs: {
           companyName: "Kaveri Agritech Pvt Ltd",
-          cin: "U01100KA2021PTC000101 (SYNTHETIC)",
+          cin: "U01100KA2021PTC000101 (SAMPLE)",
           meetingDate: "2026-12-10",
           meetingTime: "11:00 IST",
           venue: "Bengaluru",
-          chair: "Rohan Deshmukh (synthetic)",
+          chair: "Rohan Deshmukh",
           agenda: "Series A allotment filings",
           instrument: "Series A CCPS",
           sharesOrAmount: "1,500,000 Series A CCPS",
-          allottee: "Deccan Growth Ventures Fund I (synthetic)",
+          allottee: "Deccan Growth Ventures Fund I",
           issuePrice: "₹100.00",
-          signatory: "Rohan Deshmukh, Director (synthetic)",
+          signatory: "Rohan Deshmukh, Director",
         },
       },
     ],
@@ -161,7 +161,7 @@ const SEEDS: Seed[] = [
     s: {
       slug: "nilgiri-health-labs",
       name: "Nilgiri Health Labs Pvt Ltd",
-      cin: "U85110TN2020PTC000204 (SYNTHETIC)",
+      cin: "U85110TN2020PTC000204 (SAMPLE)",
       sector: "Healthtech",
       city: "Chennai",
       state: "Tamil Nadu",
@@ -169,24 +169,24 @@ const SEEDS: Seed[] = [
       incorporationYear: 2020,
       authorisedShares: 30_000_000,
       latestValuationInr: 720_000_000,
-      founderName: "Dr. Kavitha Sundaram (synthetic)",
-      summary: "Synthetic diagnostics network with participating capped Series A CCPS and an interest-bearing CCD.",
+      founderName: "Dr. Kavitha Sundaram",
+      summary: "Sample diagnostics network with participating capped Series A CCPS and an interest-bearing CCD.",
       nextAction: "Review CCD accrued interest & conversion cap ahead of Series B",
     },
     inst: [
-      eq("Dr. Kavitha Sundaram (synthetic)", 5_500_000),
-      eq("Arjun Venkataraman (synthetic)", 2_500_000),
+      eq("Dr. Kavitha Sundaram", 5_500_000),
+      eq("Arjun Venkataraman", 2_500_000),
       pool(700_000),
-      grant("Clinical & Tech ESOPs (synthetic)", 800_000, 520_000, 12),
-      ccps("Coromandel Seed Fund I (synthetic)", "Seed CCPS", 800_000, 30, { seniority: 2, issueDate: "2022-09-01" }),
-      ccps("Sahyadri Growth Fund II (synthetic)", "Series A CCPS", 1_500_000, 80, {
+      grant("Clinical & Tech ESOPs", 800_000, 520_000, 12),
+      ccps("Coromandel Seed Fund I", "Seed CCPS", 800_000, 30, { seniority: 2, issueDate: "2022-09-01" }),
+      ccps("Sahyadri Growth Fund II", "Series A CCPS", 1_500_000, 80, {
         participating: true,
         participationCapMultiple: 2,
         seniority: 1,
         issueDate: "2024-08-20",
       }),
       {
-        holder: "Vindhya Venture Debt Co (synthetic)",
+        holder: "Vindhya Venture Debt Co",
         holderType: "investor",
         kind: "ccd",
         series: "CCD 2024",
@@ -203,21 +203,21 @@ const SEEDS: Seed[] = [
       {
         type: "board_resolution",
         status: "reviewed_by_human",
-        reviewer: "CA Siddharth Mehta (synthetic)",
+        reviewer: "CA Siddharth Mehta",
         reviewNotes: "Reviewed draft language; awaiting final valuer certificate date before Board circulation.",
         inputs: {
           companyName: "Nilgiri Health Labs Pvt Ltd",
-          cin: "U85110TN2020PTC000204 (SYNTHETIC)",
+          cin: "U85110TN2020PTC000204 (SAMPLE)",
           meetingDate: "2026-11-28",
           meetingTime: "15:00 IST",
           venue: "Registered Office, Guindy, Chennai",
-          chair: "Dr. Kavitha Sundaram (synthetic)",
+          chair: "Dr. Kavitha Sundaram",
           agenda: "Approve ESOP grant tranche and note CCD interest accrual",
           instrument: "ESOP 2022 Options & CCD Conversion Note",
           sharesOrAmount: "120,000 Options",
-          allottee: "Eligible Senior Clinical Staff (synthetic)",
+          allottee: "Eligible Senior Clinical Staff",
           issuePrice: "₹12.00 exercise price",
-          signatory: "Dr. Kavitha Sundaram, Director (synthetic)",
+          signatory: "Dr. Kavitha Sundaram, Director",
         },
       },
     ],
@@ -226,7 +226,7 @@ const SEEDS: Seed[] = [
     s: {
       slug: "sutra-payments",
       name: "Sutra Payments Pvt Ltd",
-      cin: "U72900MH2019PTC000318 (SYNTHETIC)",
+      cin: "U72900MH2019PTC000318 (SAMPLE)",
       sector: "Fintech",
       city: "Mumbai",
       state: "Maharashtra",
@@ -234,20 +234,20 @@ const SEEDS: Seed[] = [
       incorporationYear: 2019,
       authorisedShares: 25_000_000,
       latestValuationInr: 1_150_000_000,
-      founderName: "Nikhil Joshi (synthetic)",
-      summary: "Synthetic B2B payments infrastructure company with 1.5x senior CCPS preference and a revenue-share facility.",
+      founderName: "Nikhil Joshi",
+      summary: "Sample B2B payments infrastructure company with 1.5x senior CCPS preference and a revenue-share facility.",
       nextAction: "Stress-test exit waterfall with RBF obligation & prepare EGM special resolution",
     },
     inst: [
-      eq("Nikhil Joshi (synthetic)", 6_000_000),
-      eq("Devika Chatterjee (synthetic)", 2_000_000),
-      eq("Early Employee Welfare Trust (synthetic)", 400_000, "employee"),
+      eq("Nikhil Joshi", 6_000_000),
+      eq("Devika Chatterjee", 2_000_000),
+      eq("Early Employee Welfare Trust", 400_000, "employee"),
       pool(500_000),
-      grant("Product & Risk ESOPs (synthetic)", 600_000, 450_000, 20),
-      ccps("Konkan Seed Capital (synthetic)", "Seed CCPS", 1_000_000, 40, { seniority: 2, issueDate: "2022-06-15" }),
-      ccps("Nariman Series A Partners (synthetic)", "Series A CCPS", 1_800_000, 120, { liqMultiple: 1.5, seniority: 1, issueDate: "2024-10-05" }),
+      grant("Product & Risk ESOPs", 600_000, 450_000, 20),
+      ccps("Konkan Seed Capital", "Seed CCPS", 1_000_000, 40, { seniority: 2, issueDate: "2022-06-15" }),
+      ccps("Nariman Series A Partners", "Series A CCPS", 1_800_000, 120, { liqMultiple: 1.5, seniority: 1, issueDate: "2024-10-05" }),
       {
-        holder: "Indus Revenue Finance Co (synthetic)",
+        holder: "Indus Revenue Finance Co",
         holderType: "investor",
         kind: "rev_share",
         series: "RBF 2024",
@@ -263,17 +263,17 @@ const SEEDS: Seed[] = [
         status: "draft",
         inputs: {
           companyName: "Sutra Payments Pvt Ltd",
-          cin: "U72900MH2019PTC000318 (SYNTHETIC)",
+          cin: "U72900MH2019PTC000318 (SAMPLE)",
           meetingDate: "2026-12-18",
           meetingTime: "10:30 IST",
           venue: "BKC, Mumbai / Video Conference",
-          chair: "Nikhil Joshi (synthetic)",
+          chair: "Nikhil Joshi",
           agenda: "Increase authorised share capital and expand ESOP 2022 pool",
           instrument: "Authorised Equity & ESOP Pool Expansion",
           sharesOrAmount: "5,000,000 Equity Shares (₹5 Cr Authorised Capital increase)",
           allottee: "ESOP 2022 Pool / General Corporate Reserve",
           issuePrice: "Face Value ₹10.00",
-          signatory: "Nikhil Joshi, Managing Director (synthetic)",
+          signatory: "Nikhil Joshi, Managing Director",
           resolutionKind: "Special",
         },
       },
@@ -283,7 +283,7 @@ const SEEDS: Seed[] = [
     s: {
       slug: "orbital-loom-robotics",
       name: "Orbital Loom Robotics Pvt Ltd",
-      cin: "U29299MH2022PTC000409 (SYNTHETIC)",
+      cin: "U29299MH2022PTC000409 (SAMPLE)",
       sector: "Deeptech / Robotics",
       city: "Pune",
       state: "Maharashtra",
@@ -291,19 +291,19 @@ const SEEDS: Seed[] = [
       incorporationYear: 2022,
       authorisedShares: 15_000_000,
       latestValuationInr: 220_000_000,
-      founderName: "Tanvi Gokhale (synthetic)",
-      summary: "Synthetic textile-automation robotics company bridging seed with both a CCD and an iSAFE note.",
+      founderName: "Tanvi Gokhale",
+      summary: "Sample textile-automation robotics company bridging seed with both a CCD and an iSAFE note.",
       nextAction: "Model dual-note conversion & prepare SH-7 capital alteration draft",
     },
     inst: [
-      eq("Tanvi Gokhale (synthetic)", 3_500_000),
-      eq("Pranav Kulkarni (synthetic)", 3_500_000),
-      eq("Harish Menon (synthetic)", 1_000_000),
+      eq("Tanvi Gokhale", 3_500_000),
+      eq("Pranav Kulkarni", 3_500_000),
+      eq("Harish Menon", 1_000_000),
       pool(900_000),
-      grant("Robotics Engineering ESOPs (synthetic)", 300_000, 120_000, 10),
-      ccps("Pune Deeptech Seed Fund (synthetic)", "Seed CCPS", 800_000, 50, { issueDate: "2023-11-01" }),
+      grant("Robotics Engineering ESOPs", 300_000, 120_000, 10),
+      ccps("Pune Deeptech Seed Fund", "Seed CCPS", 800_000, 50, { issueDate: "2023-11-01" }),
       {
-        holder: "Deccan Bridge Angels (synthetic)",
+        holder: "Deccan Bridge Angels",
         holderType: "investor",
         kind: "ccd",
         series: "CCD 2024-A",
@@ -314,7 +314,7 @@ const SEEDS: Seed[] = [
         issueDate: "2024-02-01",
       },
       {
-        holder: "Arundhati Patwardhan (synthetic)",
+        holder: "Arundhati Patwardhan",
         holderType: "investor",
         kind: "isafe",
         series: "iSAFE 2025",
@@ -330,17 +330,17 @@ const SEEDS: Seed[] = [
         status: "draft",
         inputs: {
           companyName: "Orbital Loom Robotics Pvt Ltd",
-          cin: "U29299MH2022PTC000409 (SYNTHETIC)",
+          cin: "U29299MH2022PTC000409 (SAMPLE)",
           meetingDate: "2026-12-05",
           meetingTime: "16:00 IST",
           venue: "Baner, Pune",
-          chair: "Tanvi Gokhale (synthetic)",
+          chair: "Tanvi Gokhale",
           agenda: "Review CCD 2024-A and iSAFE 2025 conversion schedule\nApprove SH-4 transfer verification process for angel secondary",
           instrument: "CCD 2024-A & iSAFE 2025",
           sharesOrAmount: "₹2 Cr aggregate bridge notes",
-          allottee: "Bridge Note Holders (synthetic)",
+          allottee: "Bridge Note Holders",
           issuePrice: "As per qualified round formula",
-          signatory: "Tanvi Gokhale, Director (synthetic)",
+          signatory: "Tanvi Gokhale, Director",
         },
       },
     ],
@@ -349,7 +349,7 @@ const SEEDS: Seed[] = [
     s: {
       slug: "dhanu-climate",
       name: "Dhanu Climate Solutions Pvt Ltd",
-      cin: "U40106TG2018PTC000512 (SYNTHETIC)",
+      cin: "U40106TG2018PTC000512 (SAMPLE)",
       sector: "Climate / Energy",
       city: "Hyderabad",
       state: "Telangana",
@@ -357,19 +357,19 @@ const SEEDS: Seed[] = [
       incorporationYear: 2018,
       authorisedShares: 40_000_000,
       latestValuationInr: 2_400_000_000,
-      founderName: "Srinivas Reddy (synthetic)",
-      summary: "Synthetic solar-storage enterprise with stacked Series A/B liquidation preferences and employee phantom plan.",
+      founderName: "Srinivas Reddy",
+      summary: "Sample solar-storage enterprise with stacked Series A/B liquidation preferences and employee phantom plan.",
       nextAction: "Audit stacked preference waterfall & refresh Investor/Auditor data room links",
     },
     inst: [
-      eq("Srinivas Reddy (synthetic)", 7_000_000),
-      eq("Anjali Krishnan (synthetic)", 4_000_000),
-      eq("Employee Equity Trust (synthetic)", 600_000, "employee"),
+      eq("Srinivas Reddy", 7_000_000),
+      eq("Anjali Krishnan", 4_000_000),
+      eq("Employee Equity Trust", 600_000, "employee"),
       pool(1_100_000),
-      grant("Leadership & Grid Ops ESOPs (synthetic)", 1_300_000, 980_000, 15),
-      ccps("Godavari Impact Fund (synthetic)", "Series A CCPS", 2_000_000, 60, { participating: true, seniority: 2, issueDate: "2023-03-10" }),
-      ccps("Bharat Infra Growth Partners (synthetic)", "Series B CCPS", 2_500_000, 140, { liqMultiple: 1, seniority: 1, issueDate: "2026-11-14" }),
-      ccps("Lion City Climate Fund Pte Ltd (synthetic)", "Series B CCPS", 500_000, 140, { liqMultiple: 1, seniority: 1, issueDate: "2026-11-14" }),
+      grant("Leadership & Grid Ops ESOPs", 1_300_000, 980_000, 15),
+      ccps("Godavari Impact Fund", "Series A CCPS", 2_000_000, 60, { participating: true, seniority: 2, issueDate: "2023-03-10" }),
+      ccps("Bharat Infra Growth Partners", "Series B CCPS", 2_500_000, 140, { liqMultiple: 1, seniority: 1, issueDate: "2026-11-14" }),
+      ccps("Lion City Climate Fund Pte Ltd", "Series B CCPS", 500_000, 140, { liqMultiple: 1, seniority: 1, issueDate: "2026-11-14" }),
       {
         holder: "Field Engineering Phantom Plan",
         holderType: "employee",
@@ -385,21 +385,21 @@ const SEEDS: Seed[] = [
       {
         type: "filing_checklist",
         status: "in_review",
-        reviewer: "CS Ananya Kulkarni (synthetic)",
+        reviewer: "CS Ananya Kulkarni",
         reviewNotes: "Verify FC-GPR timelines for Series B non-resident LP tranche.",
         inputs: {
           companyName: "Dhanu Climate Solutions Pvt Ltd",
-          cin: "U40106TG2018PTC000512 (SYNTHETIC)",
+          cin: "U40106TG2018PTC000512 (SAMPLE)",
           meetingDate: "2026-12-15",
           meetingTime: "14:00 IST",
           venue: "HITEC City, Hyderabad",
-          chair: "Srinivas Reddy (synthetic)",
+          chair: "Srinivas Reddy",
           agenda: "Series B post-allotment compliance checklist",
           instrument: "Series B CCPS",
           sharesOrAmount: "2,500,000 Series B CCPS",
-          allottee: "Bharat Infra Growth Partners (synthetic)",
+          allottee: "Bharat Infra Growth Partners",
           issuePrice: "₹140.00",
-          signatory: "Srinivas Reddy, Managing Director (synthetic)",
+          signatory: "Srinivas Reddy, Managing Director",
         },
       },
     ],
@@ -407,12 +407,12 @@ const SEEDS: Seed[] = [
 ];
 
 const DOCS: [string, string, string, string][] = [
-  ["Memorandum & Articles of Association (Synthetic Placeholder)", "Constitutional", "Simulated · 1.2 MB", "Synthetic metadata entry only. No actual binary file is uploaded or stored."],
-  ["Shareholders' Agreement — Draft Pack", "Investor", "Simulated · 2.4 MB", "Synthetic draft placeholder awaiting qualified corporate counsel sign-off."],
-  ["Fully Diluted Cap Table & ESOP Register", "Equity", "Simulated · 480 KB", "Live synthetic register snapshot generated inside this demo workspace."],
-  ["Board & EGM Minutes Register (SS-1 / SS-2)", "Secretarial", "Simulated · 860 KB", "Synthetic secretarial register placeholder — not an official statutory record."],
-  ["ESOP 2022 Scheme & Grant Letter Template", "Equity", "Simulated · 610 KB", "Synthetic template metadata; requires CA/CS/legal review before adoption."],
-  ["Valuation Certificate & PAS-3 Reference Pack", "Compliance", "Simulated · 1.8 MB", "Synthetic diligence placeholder; no real MCA filing or valuation certificate is attached."],
+  ["Memorandum & Articles of Association", "Constitutional", "Sample · 1.2 MB", "Sample entry. Upload the signed copy under Files."],
+  ["Shareholders' Agreement — Draft Pack", "Investor", "Sample · 2.4 MB", "Draft awaiting sign-off by corporate counsel."],
+  ["Fully Diluted Cap Table & ESOP Register", "Equity", "Sample · 480 KB", "Register snapshot generated from the cap table."],
+  ["Board & EGM Minutes Register (SS-1 / SS-2)", "Secretarial", "Sample · 860 KB", "Sample register entry; not an official statutory record."],
+  ["ESOP 2022 Scheme & Grant Letter Template", "Equity", "Sample · 610 KB", "Template; needs CA, CS or legal review before adoption."],
+  ["Valuation Certificate & PAS-3 Reference Pack", "Compliance", "Sample · 1.8 MB", "Sample entry; attach the valuation certificate and PAS-3 under Files."],
 ];
 
 export async function seedIfEmpty(db: Db) {
@@ -422,21 +422,29 @@ export async function seedIfEmpty(db: Db) {
   const [firm] = await db
     .insert(firms)
     .values({
-      name: "Mehta & Kulkarni CA/CS Associates (Synthetic Demo)",
+      name: "Mehta & Kulkarni CA/CS Associates (Sample)",
       city: "Bengaluru · Mumbai",
-      registrationNote: "Fictional multi-client CA/CS practice for demonstration only — not a real firm.",
+      registrationNote: "Sample CA/CS practice. Not a real firm.",
     })
     .returning();
 
   // Seed default synthetic demo operator account for optional hardened auth + MFA testing
-  await db.insert(workspaceUsers).values({
-    email: "cs.lead@sutraledger.demo",
-    name: "CS Ananya Kulkarni (Synthetic Demo)",
-    role: "ca_cs",
-    passwordHash: hashPassword("DemoSecure#2026"),
-    mfaEnabled: false,
-    sessionVersion: 1,
-  });
+  // Demo-only operator: password sign-in works only while demo sign-in is enabled (see isDemoSignInEnabled).
+  const [demoUser] = await db
+    .insert(workspaceUsers)
+    .values({
+      email: "cs.lead@sutraledger.demo",
+      name: "CS Ananya Kulkarni (Sample)",
+      role: "ca_cs",
+      authProvider: "demo-seed",
+      passwordHash: hashPassword("DemoSecure#2026"),
+      emailVerifiedAt: new Date(),
+      activeFirmId: firm!.id,
+      mfaEnabled: false,
+      sessionVersion: 1,
+    })
+    .returning();
+  await db.insert(orgMemberships).values({ firmId: firm!.id, userId: demoUser!.id, role: "owner" });
 
   await appendAuditEntry(
     {
@@ -444,7 +452,7 @@ export async function seedIfEmpty(db: Db) {
       action: "workspace.initialized",
       resourceType: "firm",
       resourceId: firm!.id,
-      summary: `Initialized synthetic CA/CS firm "${firm!.name}" with AES-256-GCM envelope encryption`,
+      summary: `Created sample CA/CS firm "${firm!.name}" with AES-256-GCM envelope encryption`,
       metadata: { syntheticDemo: true, clientCount: SEEDS.length },
       silentRealtime: true,
     },
@@ -485,10 +493,10 @@ export async function seedIfEmpty(db: Db) {
             category: entity ? "body_corporate" : "individual",
             pan: nonResident ? null : syntheticPan(i.holder, entity),
             // Founders have full KYC on file; investors are left partly complete to show the gaps view.
-            address: i.holderType === "founder" ? `${seed.s.city}, ${seed.s.state} (synthetic)` : nonResident ? "Singapore (synthetic)" : null,
+            address: i.holderType === "founder" ? `${seed.s.city}, ${seed.s.state}` : nonResident ? "Singapore" : null,
             nationality: nonResident ? "Singapore" : "India",
             residentStatus: nonResident ? "non_resident" : "resident",
-            fatherOrSpouseName: i.holderType === "founder" ? "On file (synthetic)" : null,
+            fatherOrSpouseName: i.holderType === "founder" ? "On file" : null,
           };
         }),
     );
@@ -503,37 +511,37 @@ export async function seedIfEmpty(db: Db) {
       {
         startupId: st!.id,
         documentId: null,
-        token: `demo-${seed.s.slug}-investor`,
-        recipientLabel: "Lead Series A/B Diligence Team (synthetic)",
+        token: process.env.NODE_ENV === "production" ? crypto.randomBytes(24).toString("base64url") : `demo-${seed.s.slug}-investor`,
+        recipientLabel: "Lead Series A/B Diligence Team",
         role: "investor",
-        watermark: `CONFIDENTIAL · INVESTOR VIEW · ${seed.s.name} · SYNTHETIC DEMO`,
+        watermark: `CONFIDENTIAL · INVESTOR VIEW · ${seed.s.name}`,
         expiresAt: new Date(now + 7 * day),
       },
       {
         startupId: st!.id,
         documentId: docs[2]!.id,
-        token: `demo-${seed.s.slug}-auditor`,
-        recipientLabel: "Statutory Audit Team (synthetic)",
+        token: process.env.NODE_ENV === "production" ? crypto.randomBytes(24).toString("base64url") : `demo-${seed.s.slug}-auditor`,
+        recipientLabel: "Statutory Audit Team",
         role: "auditor",
-        watermark: `AUDIT READ-ONLY · ${seed.s.name} · SYNTHETIC DEMO`,
+        watermark: `AUDIT READ-ONLY · ${seed.s.name}`,
         expiresAt: new Date(now + 14 * day),
       },
       {
         startupId: st!.id,
         documentId: docs[3]!.id,
-        token: `demo-${seed.s.slug}-cacs`,
-        recipientLabel: "External Practicing CS Reviewer (synthetic)",
+        token: process.env.NODE_ENV === "production" ? crypto.randomBytes(24).toString("base64url") : `demo-${seed.s.slug}-cacs`,
+        recipientLabel: "External Practicing CS Reviewer",
         role: "ca_cs",
-        watermark: `CA/CS REVIEW COPY · ${seed.s.name} · SYNTHETIC DEMO`,
+        watermark: `CA/CS REVIEW COPY · ${seed.s.name}`,
         expiresAt: new Date(now - 2 * day),
       },
       {
         startupId: st!.id,
         documentId: docs[1]!.id,
-        token: `demo-${seed.s.slug}-revoked`,
-        recipientLabel: "Former Prospective Investor (synthetic)",
+        token: process.env.NODE_ENV === "production" ? crypto.randomBytes(24).toString("base64url") : `demo-${seed.s.slug}-revoked`,
+        recipientLabel: "Former Prospective Investor",
         role: "investor",
-        watermark: `REVOKED · ${seed.s.name} · SYNTHETIC DEMO`,
+        watermark: `REVOKED · ${seed.s.name}`,
         expiresAt: new Date(now + 10 * day),
         revokedAt: new Date(now - day),
       },
@@ -565,7 +573,7 @@ export async function seedIfEmpty(db: Db) {
         action: "startup.seeded",
         resourceType: "startup",
         resourceId: st!.id,
-        summary: `Seeded synthetic cap table (${instWithIds.length} instruments), secretarial drafts, and data-room links for ${st!.name}`,
+        summary: `Added sample cap table (${instWithIds.length} instruments), secretarial drafts, and data-room links for ${st!.name}`,
         metadata: { slug: st!.slug, cin: st!.cin, instruments: instWithIds.length },
         silentRealtime: true,
       },

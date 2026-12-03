@@ -34,7 +34,7 @@ export function Button({
           "bg-surface text-fg border border-line hover:bg-surface-subtle hover:border-line-strong shadow-[0_1px_2px_rgba(9,9,11,0.04)]",
         variant === "ghost" && "text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
         variant === "danger" &&
-          "bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400",
+          "bg-late text-white hover:bg-late dark:bg-late dark:hover:bg-late",
         className,
       )}
     />
@@ -56,11 +56,11 @@ export function Badge({
 }) {
   const styles: Record<string, string> = {
     neutral: "bg-surface-subtle text-fg-secondary border-line",
-    blue: "bg-sky-50 text-sky-700 border-sky-200/70 dark:bg-sky-950/45 dark:text-sky-300 dark:border-sky-800/50",
-    emerald: "bg-emerald-50/90 text-emerald-700 border-emerald-200/70 dark:bg-emerald-950/45 dark:text-emerald-300 dark:border-emerald-800/50",
-    amber: "bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/35 dark:text-amber-300 dark:border-amber-800/50",
-    rose: "bg-rose-50/90 text-rose-700 border-rose-200/70 dark:bg-rose-950/45 dark:text-rose-300 dark:border-rose-800/50",
-    violet: "bg-violet-50 text-violet-700 border-violet-200/70 dark:bg-violet-950/45 dark:text-violet-300 dark:border-violet-800/50",
+    blue: "bg-chart-2/10 text-chart-2 border-chart-2/70 dark:bg-chart-2/10 dark:text-chart-2 dark:border-chart-2/50",
+    emerald: "bg-pos-soft text-pos border-pos/70 dark:bg-pos-soft dark:text-pos dark:border-pos/50",
+    amber: "bg-due-soft text-due border-due/80 dark:bg-due-soft dark:text-due dark:border-due/50",
+    rose: "bg-late-soft text-late border-late/70 dark:bg-late-soft dark:text-late dark:border-late/50",
+    violet: "bg-chart-4/10 text-chart-4 border-chart-4/70 dark:bg-chart-4/10 dark:text-chart-4 dark:border-chart-4/50",
   };
   return (
     <span
@@ -93,11 +93,11 @@ export function NoticeBanner({
     blue:
       "bg-surface border-line text-fg-secondary",
     rose:
-      "bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/60 text-rose-950 dark:text-rose-100",
+      "bg-late-soft dark:bg-late-soft border-late/80 dark:border-late/60 text-late dark:text-late",
   }[tone];
   const Icon = tone === "rose" ? ShieldAlert : tone === "blue" ? Info : ShieldCheck;
   const iconColor =
-    tone === "rose" ? "text-rose-600 dark:text-rose-400" : tone === "blue" ? "text-fg-muted" : "text-accent";
+    tone === "rose" ? "text-late dark:text-late" : tone === "blue" ? "text-fg-muted" : "text-accent";
 
   // Disclaimers stay one quiet line until someone wants the detail; rose (errors) stay open.
   if (tone !== "rose") {
@@ -191,7 +191,7 @@ export function Modal({
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
-        <RadixDialog.Content className="dialog-content fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto [transform:translate(-50%,-50%)] rounded-2xl bg-surface border border-line p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] focus:outline-none">
+        <RadixDialog.Content className="dialog-content fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto [transform:translate(-50%,-50%)] rounded-2xl glass-solid border border-line p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] focus:outline-none">
           <div className="flex items-start justify-between gap-4 mb-5">
             <div>
               <RadixDialog.Title className="text-[17px] font-semibold tracking-[-0.015em] text-fg">

@@ -79,8 +79,8 @@ function calmCase(text: string) {
 export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData }) {
   const [snap, setSnap] = useState(initial);
   const [erasureStartup, setErasureStartup] = useState(initial.startups[0]?.slug ?? "kaveri-agritech");
-  const [subjectLabel, setSubjectLabel] = useState("Former Prospective Investor");
-  const [reason, setReason] = useState("DPDP Act 2023 s.12 synthetic right-to-erasure drill");
+  const [subjectLabel, setSubjectLabel] = useState("");
+  const [reason, setReason] = useState("Erasure request under DPDP Act 2023 s.12");
   const [running, setRunning] = useState(false);
   const [resultMsg, setResultMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
 
@@ -95,15 +95,15 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         body: JSON.stringify({ startupSlug: erasureStartup, subjectLabel, reason }),
       });
       const json = (await res.json()) as { ok?: boolean; anonymizedLinks?: number; auditSeq?: number; error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Erasure drill failed");
+      if (!res.ok) throw new Error(json.error ?? "The erasure request failed.");
       setResultMsg({
         tone: "ok",
-        text: `Synthetic erasure drill logged at audit seq #${json.auditSeq}: anonymized & revoked ${json.anonymizedLinks} matching link(s).`,
+        text: `Erasure completed and logged (audit entry #${json.auditSeq}). ${json.anonymizedLinks} matching share link(s) anonymised and revoked.`,
       });
       const refresh = await fetch("/api/compliance/status", { cache: "no-store" });
       if (refresh.ok) setSnap((await refresh.json()) as ComplianceSnapshotData);
     } catch (err) {
-      setResultMsg({ tone: "err", text: err instanceof Error ? err.message : "Erasure drill failed" });
+      setResultMsg({ tone: "err", text: err instanceof Error ? err.message : "The erasure request failed." });
     } finally {
       setRunning(false);
     }
@@ -117,10 +117,10 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
             India Corporate &amp; Privacy Technical Readiness
           </p>
           <h1 className="page-title text-fg">
-            Governance &amp; Compliance Center
+            Compliance checks
           </h1>
           <p className="text-sm text-fg-secondary max-w-2xl leading-relaxed">
-            Live control telemetry across Companies Act 2013 secretarial drafts, FEMA / RBI FC-GPR awareness, India DPDP Act 2023 &amp; GDPR controls, and SOC 2 / ISO 27001 technical safeguards.
+            Companies Act, FEMA, DPDP and security controls at a glance.
           </p>
         </div>
 
@@ -142,7 +142,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         </div>
       </div>
 
-      <NoticeBanner tone="amber" title="Technical Readiness Dashboard Only — Not Legal Advice or Regulatory Filing">
+      <NoticeBanner tone="amber" title="Readiness overview, not legal advice">
         {calmCase(snap.disclaimer)}
       </NoticeBanner>
 
@@ -177,7 +177,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
               Encryption at Rest
             </span>
             <Badge tone={snap.encryption.source === "env-configured" ? "emerald" : "blue"}>
-              {snap.encryption.source === "env-configured" ? "Env Master Key" : "Local Demo Key"}
+              {snap.encryption.source === "env-configured" ? "Configured key" : "Development key"}
             </Badge>
           </div>
           <p className="font-num text-base font-semibold">
@@ -194,7 +194,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
               {snap.auditChain.valid ? (
                 <ShieldCheck className="h-3.5 w-3.5 text-accent" />
               ) : (
-                <ShieldAlert className="h-3.5 w-3.5 text-rose-500" />
+                <ShieldAlert className="h-3.5 w-3.5 text-late" />
               )}
               SHA-256 Audit Chain
             </span>
@@ -222,7 +222,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           <p className="text-xs text-fg-secondary leading-relaxed">
             {snap.authPosture.passwordKdf}. {snap.authPosture.csrfProtection}.
           </p>
-          <Link href="/portal" className="inline-block text-xs font-medium text-accent hover:underline">
+          <Link href="/account" className="inline-block text-xs font-medium text-accent hover:underline">
             Manage MFA &amp; Sessions in Portal →
           </Link>
         </Card>
@@ -231,8 +231,8 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold tracking-tight">Entity Secretarial &amp; Privacy Readiness Matrix</h3>
-            <p className="text-xs text-fg-muted">Live database telemetry across managed entities.</p>
+            <h3 className="text-sm font-semibold tracking-tight">Secretarial and privacy readiness by company</h3>
+            <p className="text-xs text-fg-muted">Live figures for every company you manage.</p>
           </div>
           <Badge tone="neutral">Live DB</Badge>
         </div>
@@ -249,7 +249,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
             </thead>
             <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {snap.startups.map((st) => (
-                <tr key={st.id} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
+                <tr key={st.id} className="hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025]">
                   <td className="px-6 py-3.5">
                     <Link href={`/startups/${st.slug}`} className="font-semibold hover:text-accent">
                       {st.name}
@@ -257,10 +257,10 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
                     <p className="text-xs font-num text-fg-muted">{st.cin}</p>
                   </td>
                   <td className="px-3 py-3.5 text-right font-num">
-                    <span className={st.needsSh7Attention ? "font-semibold text-amber-700 dark:text-amber-400" : ""}>
+                    <span className={st.needsSh7Attention ? "font-semibold text-due dark:text-due" : ""}>
                       {st.authorisedHeadroomPct}%
                     </span>
-                    {st.needsSh7Attention && <div className="text-xs text-amber-700">Check SH-7</div>}
+                    {st.needsSh7Attention && <div className="text-xs text-due">Check SH-7</div>}
                   </td>
                   <td className="px-3 py-3.5 text-right">
                     <Badge tone={st.draftsPendingHumanReview === 0 ? "emerald" : "amber"}>
@@ -287,21 +287,21 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           <div>
             <h3 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
               <Eraser className="h-4 w-4 text-accent" />
-              DPDP Act 2023 / GDPR Right-to-Erasure Workflow
+              Right to erasure (DPDP Act 2023 and GDPR)
             </h3>
             <p className="text-xs text-fg-muted mt-0.5">
-              Anonymizes matching recipient labels, revokes external links, preserves statutory cap-table integrity, and appends a SHA-256 audit entry.
+              Removes a person&rsquo;s name from share links and revokes their access. Statutory cap-table records are kept as the law requires, and the request is written to the audit log.
             </p>
           </div>
-          <Badge tone="neutral">DPDP Workflow</Badge>
+          <Badge tone="neutral">DPDP</Badge>
         </div>
 
         {resultMsg && (
           <div
             className={`rounded-xl px-4 py-2.5 text-xs font-medium border flex items-center gap-2 ${
               resultMsg.tone === "ok"
-                ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-                : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
+                ? "bg-pos-soft border-pos/30 text-pos dark:bg-pos-soft dark:border-pos/30 dark:text-pos"
+                : "bg-late-soft border-late/30 text-late dark:bg-late-soft dark:border-late/30 dark:text-late"
             }`}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -310,7 +310,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         )}
 
         <form onSubmit={runErasure} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          <Field label="Target Entity">
+          <Field label="Company">
             <Select value={erasureStartup} onChange={(e) => setErasureStartup(e.target.value)}>
               {snap.startups.map((s) => (
                 <option key={s.slug} value={s.slug}>
@@ -319,14 +319,14 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
               ))}
             </Select>
           </Field>
-          <Field label="Recipient Substring">
-            <Input required value={subjectLabel} onChange={(e) => setSubjectLabel(e.target.value)} />
+          <Field label="Person or recipient name">
+            <Input required value={subjectLabel} onChange={(e) => setSubjectLabel(e.target.value)} placeholder="e.g. Priya Sharma" />
           </Field>
-          <Field label="Drill Basis">
+          <Field label="Reason">
             <Input required value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
           <Button type="submit" disabled={running}>
-            {running ? "Running Drill…" : "Run Erasure Drill"}
+            {running ? "Erasing…" : "Erase personal data"}
           </Button>
         </form>
       </Card>

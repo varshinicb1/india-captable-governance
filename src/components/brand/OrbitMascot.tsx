@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useRive } from "@rive-app/react-canvas";
 import "./rive-runtime";
+import type { AnimationItem } from "lottie-web";
+import { LottieArt, markerSegments } from "./LottieArt";
 
 export type OrbitPose = "idle" | "wave" | "point" | "think" | "cheer" | "sleep";
 
@@ -55,9 +57,48 @@ function RiveOrbit({ pose, size, onError }: { pose: OrbitPose; size: number; onE
   return <RiveComponent style={{ width: size, height: size }} />;
 }
 
+/** Orbit from public/lottie/orbit.json: one timeline with a marker per pose, each looped on its own. */
+function LottieOrbit({
+  pose,
+  size,
+  fallback,
+  onReady,
+}: {
+  pose: OrbitPose;
+  size: number;
+  fallback: React.ReactNode;
+  onReady: () => void;
+}) {
+  const anim = React.useRef<{ item: AnimationItem; reduced: boolean } | null>(null);
+  const show = React.useCallback((p: OrbitPose) => {
+    const a = anim.current;
+    const seg = a && markerSegments(a.item)[p];
+    if (!a || !seg) return;
+    // A still pose for reduced motion: hold a frame a third of the way in, where each pose reads best.
+    if (a.reduced) a.item.goToAndStop(seg[0] + Math.round((seg[1] - seg[0]) / 3), true);
+    else a.item.playSegments(seg, true);
+  }, []);
+  React.useEffect(() => show(pose), [pose, show]);
+  return (
+    <LottieArt
+      name="orbit"
+      width={size}
+      height={size}
+      autoplay={false}
+      fallback={fallback}
+      onReady={(item, reduced) => {
+        anim.current = { item, reduced };
+        show(pose);
+        onReady();
+      }}
+    />
+  );
+}
+
 /**
  * Orbit, SutraLedger's guide. Shows up where a human would: greetings, empty states,
- * errors, loading and the app tour. A new pose fades in through a touch of blur, so the
+ * errors, loading and the app tour. Animated with Rive (Lottie when RIVE_ENABLED=0); the
+ * pose images show while it loads. A new still pose fades in through a touch of blur, so the
  * swap reads as one character changing rather than two images.
  */
 export function OrbitMascot({
@@ -70,6 +111,8 @@ export function OrbitMascot({
 }: OrbitMascotProps) {
   const hasRive = useHasRiveFile();
   const [riveFailed, setRiveFailed] = React.useState(false);
+  // The Lottie Orbit floats on its own; the CSS float is only for the still image.
+  const [animated, setAnimated] = React.useState(false);
   const interactiveProps = onClick
     ? {
         role: "button" as const,
@@ -90,22 +133,29 @@ export function OrbitMascot({
       aria-label={ariaLabel}
       className={`orbit relative inline-flex shrink-0 select-none items-center justify-center ${
         onClick ? "cursor-pointer" : ""
-      } ${float ? "orbit-float" : ""} ${className}`}
+      } ${float && !animated ? "orbit-float" : ""} ${className}`}
       style={{ width: size, height: size }}
     >
       {hasRive && !riveFailed ? (
         <RiveOrbit pose={pose} size={size} onError={() => setRiveFailed(true)} />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={pose}
-          src={`/mascot/orbit-${pose}.webp`}
-          alt=""
-          width={size}
-          height={size}
-          draggable={false}
-          decoding="async"
-          className="orbit-pose h-full w-full object-contain"
+        <LottieOrbit
+          pose={pose}
+          size={size}
+          onReady={() => setAnimated(true)}
+          fallback={
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={pose}
+              src={`/mascot/orbit-${pose}.webp`}
+              alt=""
+              width={size}
+              height={size}
+              draggable={false}
+              decoding="async"
+              className="orbit-pose h-full w-full object-contain"
+            />
+          }
         />
       )}
     </div>

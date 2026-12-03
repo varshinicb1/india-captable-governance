@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead} from "@/lib/ops/store";
 import { listContractors } from "@/lib/ops/extended-store";
 import { ContractorsHub } from "@/components/ops/contractors-hub";
 
@@ -18,14 +19,16 @@ export default async function ContractorsPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/contractors");
+  const companyId = access.companyId;
   const [activeCompany, companies, contractors] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listContractors(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listContractors(companyId),
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Contractors Hub…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Contractors Hub…</div>}>
       <ContractorsHub
         key={activeCompany.id}
         activeCompany={activeCompany}

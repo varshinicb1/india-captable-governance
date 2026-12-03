@@ -140,10 +140,10 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
           <h1
             className="page-title text-fg"
           >
-            {isUs ? "US Client Invoicing & AR" : "India GST Tax Invoicing & AR"}
+            Invoices
           </h1>
           <p className="text-xs text-fg-muted mt-0.5">
-            Watermarked corporate invoices — settling an invoice auto-posts Pay-In &amp; partner commissions to Finance.
+            Mark one paid and it lands in your ledger, commissions included.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -172,7 +172,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
       <div className="no-print kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4">
           <p className="text-xs font-medium text-fg-muted">Open Receivables (AR)</p>
-          <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-1.5">
+          <p className="text-2xl font-semibold font-num text-due dark:text-due mt-1.5">
             {fmtMoney(kpis.openAr, cur)}
           </p>
         </div>
@@ -196,7 +196,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <section className="no-print xl:col-span-5 surface-card rounded-2xl p-5 space-y-2.5">
           <div className="flex items-center gap-2 px-1 pb-1">
-            <ReceiptText className="h-4 w-4 text-[#047857]" />
+            <ReceiptText className="h-4 w-4 text-brand" />
             <h2 className="text-[15px] font-semibold text-fg">
               Issued Invoices ({invoices.length})
             </h2>
@@ -210,7 +210,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
                 onClick={() => setSelectedId(inv.id)}
                 className={`rounded-md p-3.5 border transition cursor-pointer ${
                   active
-                    ? "border-[#047857] bg-[#047857]/[0.05]"
+                    ? "border-brand bg-brand/[0.05]"
                     : "border-line hover:border-black/20"
                 }`}
               >
@@ -230,8 +230,8 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
                     <span
                       className={`inline-block mt-0.5 rounded px-1.5 py-0.5 text-xs font-semibold uppercase ${
                         inv.status === "paid"
-                          ? "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"
-                          : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          ? "bg-pos/12 text-pos dark:text-pos"
+                          : "bg-due/15 text-due dark:text-due"
                       }`}
                     >
                       {inv.status}
@@ -281,7 +281,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-lg rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
+          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-lg rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-fg">
                 Issue {isUs ? "US Invoice (USD)" : "India GST Tax Invoice (INR)"}
@@ -325,7 +325,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
               </div>
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting} className="rounded-md bg-[#047857] text-white px-4 py-2 text-xs font-semibold cursor-pointer">
+                <button type="submit" disabled={submitting} className="rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold cursor-pointer">
                   {submitting ? "Issuing…" : "Issue Invoice"}
                 </button>
               </div>

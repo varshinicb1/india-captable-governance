@@ -1,32 +1,38 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "india-captable-governance",
+  // Built by `npx opennextjs-cloudflare build` (see `npm run cf:deploy`).
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-11-26",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  // Run the Worker near the Neon database (Singapore): pages make many small queries.
+  "placement": { "region": "aws:ap-southeast-1" },
+  "preview_urls": false,
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://india-captable-governance.cbvarshini1.workers.dev"
+  },
   "observability": {
     "enabled": true
   },
-  "containers": [
-    {
-      "class_name": "CapTableContainer",
-      "image": "./Dockerfile",
-      "instance_type": "basic",
-      "max_instances": 2
-    }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "APP_CONTAINER",
-        "class_name": "CapTableContainer"
-      }
-    ]
+  // Static files are served from Cloudflare's edge without running the Worker.
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
   },
+  // The earlier container setup created a Durable Object class; v2 removes it (it held no data).
   "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["CapTableContainer"] },
+    { "tag": "v2", "deleted_classes": ["CapTableContainer"] }
+  ],
+  // Workers AI (free 10k neurons/day) for draft polishing.
+  "ai": { "binding": "AI" },
+  // Encrypted uploads (R2 free tier: 10 GB storage).
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "sutraledger-files" }],
+  "services": [
     {
-      "tag": "v1",
-      "new_sqlite_classes": ["CapTableContainer"]
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "india-captable-governance"
     }
   ]
 }

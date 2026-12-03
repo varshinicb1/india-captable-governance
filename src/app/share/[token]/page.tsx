@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock, FileText, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Clock, Download, FileText, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getLinkByToken, linkState, ROLE_META, toDomain, type DataRoomRole } from "@/lib/queries";
 import { buildCapTable } from "@/lib/domain/captable";
 import { fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Card, NoticeBanner } from "@/components/ui/primitives";
+import { listFiles } from "@/lib/files/vault";
+import { formatBytes } from "@/lib/files/policy";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
   const roleMeta = ROLE_META[link.role as DataRoomRole] ?? ROLE_META.investor;
   const visibleDocs = singleDoc ? [singleDoc] : documents;
   const cap = buildCapTable(instruments.map(toDomain));
+  const vaultFiles = state === "active" && !link.documentId ? await listFiles(startup.id) : [];
 
   return (
     <div className="relative min-h-screen overflow-hidden py-10 px-4 sm:px-6 lg:px-8">
@@ -42,16 +45,15 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
             className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-fg"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Return to Data-Room Controls
+            Back to data room
           </Link>
           <div className="flex items-center gap-2">
-            <Badge tone="amber">Data-Room Simulator Preview</Badge>
             <Badge tone={roleMeta.tone}>Role: {roleMeta.label}</Badge>
           </div>
         </div>
 
         <Card className="p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-200/70 dark:border-zinc-800/70">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line/70 dark:border-line/70">
             <div>
               <h1 className="text-xl font-semibold tracking-tight">{startup.name}</h1>
               <p className="text-xs font-mono text-fg-muted mt-0.5">{startup.cin}</p>
@@ -60,15 +62,15 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
               <div className="flex sm:justify-end items-center gap-1.5">
                 {state === "active" ? (
                   <Badge tone="emerald">
-                    <ShieldCheck className="h-3 w-3" /> ACTIVE LINK
+                    <ShieldCheck className="h-3 w-3" /> Active
                   </Badge>
                 ) : state === "revoked" ? (
                   <Badge tone="rose">
-                    <ShieldAlert className="h-3 w-3" /> REVOKED
+                    <ShieldAlert className="h-3 w-3" /> Revoked
                   </Badge>
                 ) : (
                   <Badge tone="amber">
-                    <Clock className="h-3 w-3" /> EXPIRED
+                    <Clock className="h-3 w-3" /> Expired
                   </Badge>
                 )}
               </div>
@@ -78,30 +80,30 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
 
           {state !== "active" ? (
             <div className="py-12 text-center space-y-3">
-              <div className="mx-auto h-12 w-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <div className="mx-auto h-12 w-12 rounded-2xl bg-late-soft dark:bg-late-soft text-late dark:text-late flex items-center justify-center">
                 <Lock className="h-6 w-6" />
               </div>
               <h2 className="text-lg font-semibold">
-                {state === "revoked" ? "This data-room link has been revoked" : "This data-room link has expired"}
+                {state === "revoked" ? "This link has been revoked" : "This link has expired"}
               </h2>
               <p className="text-xs text-fg-muted max-w-md mx-auto leading-relaxed">
                 {state === "revoked"
-                  ? `Access was revoked on ${link.revokedAt ? new Date(link.revokedAt).toLocaleString("en-IN") : "record"}. Contact the company's Founder or CS team for a fresh link.`
-                  : `This mock share link expired on ${new Date(link.expiresAt).toLocaleString("en-IN")}.`}
+                  ? `Access was revoked on ${link.revokedAt ? new Date(link.revokedAt).toLocaleString("en-IN") : "record"}. Ask the company for a new link.`
+                  : `This link expired on ${new Date(link.expiresAt).toLocaleString("en-IN")}. Ask the company for a new link.`}
               </p>
             </div>
           ) : (
             <div className="space-y-6">
-              <NoticeBanner tone="blue" title={`Active Watermark: ${link.watermark}`}>
-                <strong>Role Permissions ({roleMeta.label}):</strong> {roleMeta.permissions}. Expires on{" "}
-                {new Date(link.expiresAt).toLocaleString("en-IN")}. Simulator mode only — no actual binary files are hosted or downloaded.
+              <NoticeBanner tone="blue" title={`Shared with ${link.recipientLabel}`}>
+                <strong>{roleMeta.label} access:</strong> {roleMeta.permissions}. Access ends on{" "}
+                {new Date(link.expiresAt).toLocaleString("en-IN")}. Downloads are logged.
               </NoticeBanner>
 
               <div className="space-y-3">
-                <h2 className="text-sm font-semibold tracking-tight">Shared Documents ({visibleDocs.length})</h2>
-                <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 overflow-hidden">
+                <h2 className="text-sm font-semibold tracking-tight">Documents ({visibleDocs.length + vaultFiles.length})</h2>
+                <div className="divide-y divide-line/70 dark:divide-line/70 rounded-2xl border border-line/70 dark:border-line/70 overflow-hidden">
                   {visibleDocs.map((doc) => (
-                    <div key={doc.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-zinc-950/60">
+                    <div key={doc.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-surface/60">
                       <div className="flex items-start gap-3">
                         <FileText className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                         <div>
@@ -115,22 +117,39 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                       </div>
                     </div>
                   ))}
+                  {vaultFiles.map((f) => (
+                    <div key={f.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-surface/60">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <FileText className="h-4 w-4 text-accent shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate">{f.name}</p>
+                          <p className="text-xs text-fg-muted mt-0.5">
+                            {f.categoryLabel} · {formatBytes(f.sizeBytes)}
+                          </p>
+                        </div>
+                      </div>
+                      <a className="btn btn-secondary btn-sm shrink-0" href={`/api/share/${encodeURIComponent(token)}/files/${f.id}`}>
+                        <Download className="h-3.5 w-3.5" />
+                        Download
+                      </a>
+                    </div>
+                  ))}
                 </div>
               </div>
 
               {/* Read-Only Watermarked Cap-Table Snapshot */}
               <div className="space-y-3">
-                <h2 className="text-sm font-semibold tracking-tight">Read-Only Synthetic Cap-Table Snapshot</h2>
-                <div className="overflow-x-auto rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70">
+                <h2 className="text-sm font-semibold tracking-tight">Cap table (read only)</h2>
+                <div className="overflow-x-auto rounded-2xl border border-line/70 dark:border-line/70">
                   <table className="w-full text-left text-xs tabular-nums">
                     <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-fg-muted">
                       <tr>
                         <th className="px-4 py-2.5 font-medium">Stakeholder</th>
-                        <th className="px-4 py-2.5 font-medium text-right">FD Shares</th>
+                        <th className="px-4 py-2.5 font-medium text-right">Fully diluted shares</th>
                         <th className="px-4 py-2.5 font-medium text-right">Ownership</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+                    <tbody className="divide-y divide-line/60 dark:divide-line/60">
                       {cap.holdings.map((h) => (
                         <tr key={`${h.holder}-${h.holderType}`}>
                           <td className="px-4 py-2.5 font-medium">{h.holder}</td>

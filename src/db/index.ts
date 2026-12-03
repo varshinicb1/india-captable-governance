@@ -7,6 +7,7 @@ import { getCircuitBreaker } from "@/lib/resilience/circuit-breaker";
 import { metrics } from "@/lib/resilience/metrics";
 import { logger } from "@/lib/logger";
 import * as schema from "./schema";
+import { ensureAccessTables } from "./access-ddl";
 
 export type Db = PgliteDatabase<typeof schema>;
 
@@ -39,7 +40,45 @@ async function ensureUserProfileColumns(db: Db) {
   );
 }
 
+/** True inside a Cloudflare Worker (OpenNext build). */
+function onCloudflareWorkers(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+}
+
 async function createPrimary(autoSeed: boolean): Promise<Db> {
+  const onWorkers = onCloudflareWorkers();
+  if (process.env.DATABASE_URL && (onWorkers || process.env.DB_DRIVER === "neon-http")) {
+    // Workers have no local disk and cannot keep TCP pools across requests, so use Neon's
+    // stateless HTTP driver. On Workers, migrations and seeding run at deploy time instead
+    // (`npm run cf:migrate`, which sets DB_DRIVER=neon-http and runs this same path in Node).
+    const { neon } = await import("@neondatabase/serverless");
+    const { drizzle } = await import("drizzle-orm/neon-http");
+    const db = drizzle(neon(process.env.DATABASE_URL), { schema }) as unknown as Db;
+    // The HTTP driver can't run interactive transactions. For those, open a short-lived
+    // WebSocket pool (a Worker can't reuse one across requests), run the transaction, close it.
+    const url = process.env.DATABASE_URL;
+    (db as unknown as { transaction: unknown }).transaction = async (fn: (tx: unknown) => Promise<unknown>) => {
+      const { Pool } = await import("@neondatabase/serverless");
+      const { drizzle: drizzleWs } = await import("drizzle-orm/neon-serverless");
+      const pool = new Pool({ connectionString: url });
+      try {
+        return await drizzleWs(pool, { schema }).transaction(fn as never);
+      } finally {
+        await pool.end();
+      }
+    };
+    if (!onWorkers) {
+      const { migrate } = await import("drizzle-orm/neon-http/migrator");
+      await migrate(db as never, { migrationsFolder: resolveMigrationsFolder() });
+      await ensureUserProfileColumns(db);
+      await ensureAccessTables(db);
+      if (autoSeed) {
+        const { seedIfEmpty } = await import("./seed");
+        await seedIfEmpty(db);
+      }
+    }
+    return db;
+  }
   const migrationsFolder = resolveMigrationsFolder();
   if (process.env.DATABASE_URL) {
     const { Pool } = await import("pg");
@@ -54,6 +93,7 @@ async function createPrimary(autoSeed: boolean): Promise<Db> {
     const db = drizzle(pool, { schema });
     await migrate(db, { migrationsFolder });
     await ensureUserProfileColumns(db as unknown as Db);
+    await ensureAccessTables(db as unknown as Db);
     if (autoSeed) {
       const { seedIfEmpty } = await import("./seed");
       await seedIfEmpty(db as unknown as Db);
@@ -68,6 +108,7 @@ async function createPrimary(autoSeed: boolean): Promise<Db> {
   const db = drizzlePglite(client, { schema });
   await migratePglite(db, { migrationsFolder });
   await ensureUserProfileColumns(db);
+  await ensureAccessTables(db);
   if (autoSeed) {
     const { seedIfEmpty } = await import("./seed");
     await seedIfEmpty(db);

@@ -2,93 +2,117 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
-import { buildSessionCookie, hashPassword, signSessionToken } from "@/lib/security/auth";
+import { createOrganisation, retireSandboxAccount } from "@/lib/access/accounts";
+import { parseJson, respondWithNewSession, serverError } from "@/lib/access/http";
+import { acceptInvitation, findPendingInvitation } from "@/lib/access/invitations";
+import { sendVerificationEmail } from "@/lib/access/tokens";
+import { clientIpFromRequest, hashPassword, passwordPolicyErrors, runDummyPasswordWork } from "@/lib/security/auth";
+import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 const registerSchema = z.object({
-  email: z.string().trim().email().max(160),
-  name: z.string().trim().min(2).max(120),
-  role: z.enum(["founder", "ca_cs", "investor", "auditor"]).default("ca_cs"),
-  password: z
-    .string()
-    .min(10, "Password must be at least 10 characters")
-    .max(128)
-    .regex(/[A-Z]/, "Include at least one uppercase letter")
-    .regex(/[a-z]/, "Include at least one lowercase letter")
-    .regex(/[0-9]/, "Include at least one digit"),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
+  name: z.string().trim().min(2, "Enter your full name.").max(120),
+  password: z.string().min(1).max(128),
+  accountType: z.enum(["practice", "company"]).default("practice"),
+  organisationName: z.string().trim().max(160).optional(),
+  inviteToken: z.string().trim().max(200).optional(),
+  acceptTerms: z.literal(true, { error: "Please accept the Terms and Privacy Policy." }),
 });
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const parsed = registerSchema.safeParse(body);
-    if (!parsed.success) {
+    const parsed = await parseJson(req, registerSchema);
+    if (!parsed.ok) return parsed.response;
+    const d = parsed.data;
+
+    const rl = await consumeRateLimit(`register-ip:${clientIpFromRequest(req)}`, 10, 60 * 60_000);
+    if (!rl.allowed) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten().fieldErrors },
+        { error: "Too many sign-ups from this network. Try again later." },
+        { status: 429, headers: { "retry-after": String(rl.retryAfterSec) } },
+      );
+    }
+
+    const policy = passwordPolicyErrors(d.password, { email: d.email, name: d.name });
+    if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });
+
+    const invite = d.inviteToken ? await findPendingInvitation(d.inviteToken) : null;
+    if (d.inviteToken && !invite) {
+      return NextResponse.json({ error: "This invitation link is invalid or has expired. Ask for a new one." }, { status: 400 });
+    }
+    if (!invite && (!d.organisationName || d.organisationName.length < 2)) {
+      return NextResponse.json(
+        { error: d.accountType === "company" ? "Enter your company's name." : "Enter your firm's name." },
         { status: 400 },
       );
     }
 
-    const email = parsed.data.email.toLowerCase();
     const db = await getDb();
-    const [existing] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.email, email)).limit(1);
+    await retireSandboxAccount(d.email);
+    const [existing] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.email, d.email)).limit(1);
     if (existing) {
-      return NextResponse.json({ error: "Unable to complete registration with those details." }, { status: 409 });
+      runDummyPasswordWork(d.password);
+      return NextResponse.json(
+        { error: "We couldn't create an account with these details. If you already have one, sign in or reset your password." },
+        { status: 409 },
+      );
     }
 
     const [created] = await db
       .insert(schema.workspaceUsers)
       .values({
-        email,
-        name: parsed.data.name,
-        role: parsed.data.role,
-        passwordHash: hashPassword(parsed.data.password),
+        email: d.email,
+        name: d.name,
+        role: invite ? invite.i.role : d.accountType === "company" ? "founder" : "ca_cs",
+        firmName: "",
+        passwordHash: hashPassword(d.password),
         mfaEnabled: false,
         sessionVersion: 1,
       })
       .returning();
+    let user = created!;
 
-    const token = signSessionToken({
-      userId: created!.id,
-      email: created!.email,
-      name: created!.name,
-      role: created!.role,
-      mfaVerified: false,
-      sessionVersion: created!.sessionVersion,
-    });
+    if (invite && d.inviteToken) {
+      const accepted = await acceptInvitation(d.inviteToken, user);
+      if (!accepted.ok) {
+        // Account exists but invite was for another address: give them their own workspace instead.
+        await createOrganisation({ name: `${d.name.split(/\s+/)[0]}'s workspace`, kind: "practice", ownerId: user.id });
+      }
+    } else {
+      const firm = await createOrganisation({ name: d.organisationName!, kind: d.accountType, ownerId: user.id });
+      await appendAuditEntry({
+        actor: `${user.name} (owner)`,
+        action: "org.created",
+        resourceType: "firm",
+        resourceId: firm.id,
+        summary: `Created organisation "${firm.name}"`,
+        metadata: { kind: firm.kind },
+        silentRealtime: true,
+      });
+    }
+
+    const [fresh] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, user.id)).limit(1);
+    user = fresh!;
+    if (!user.emailVerifiedAt) await sendVerificationEmail(req, user);
 
     await appendAuditEntry({
-      actor: `${created!.name} (${created!.role})`,
+      actor: `${user.name}`,
       action: "auth.user_registered",
       resourceType: "workspace_user",
-      resourceId: created!.id,
-      summary: `Registered hardened workspace operator "${created!.name}" (${created!.role})`,
-      metadata: { role: created!.role },
+      resourceId: user.id,
+      summary: `New account created for ${user.name}${invite ? " from an invitation" : ""}`,
+      metadata: { viaInvite: Boolean(invite) },
       silentRealtime: true,
     });
-    publishGovernanceEvent({
-      type: "auth.event",
-      summary: `Registered operator ${created!.name}`,
-      actor: created!.name,
-    });
 
-    const res = NextResponse.json(
-      {
-        user: {
-          id: created!.id,
-          email: created!.email,
-          name: created!.name,
-          role: created!.role,
-          mfaEnabled: false,
-          sessionVersion: created!.sessionVersion,
-        },
-      },
-      { status: 201 },
-    );
-    res.headers.set("set-cookie", buildSessionCookie(token));
-    return res;
+    return respondWithNewSession(req, user, {
+      mfaVerified: true,
+      authMethod: "password",
+      status: 201,
+      body: { emailVerificationSent: !user.emailVerifiedAt },
+    });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Registration failed" }, { status: 500 });
+    return serverError(err, "Registration");
   }
 }

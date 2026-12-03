@@ -1,19 +1,24 @@
-import { notFound } from "next/navigation";
-import { getDrafts, getInstruments, getLinks, getStartupBySlug, linkState } from "@/lib/queries";
+import { requirePageStartupAccess } from "@/lib/access/server";
+import type { Permission } from "@/lib/access/rbac";
+import { getDrafts, getInstruments, getLinks, linkState } from "@/lib/queries";
 import { FounderDashboard } from "@/components/founder-dashboard";
 
 export const dynamic = "force-dynamic";
 
 export default async function FounderPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const startup = await getStartupBySlug(slug);
-  if (!startup) notFound();
-
-  const [instruments, drafts, links] = await Promise.all([
-    getInstruments(startup.id),
-    getDrafts(startup.id),
-    getLinks(startup.id),
+  const ctx = await requirePageStartupAccess(slug, "company:read", `/founder/${slug}`);
+  const startup = ctx.startup!;
+  const can = (p: Permission) => ctx.permissions.has(p);
+  const [allInstruments, drafts, links] = await Promise.all([
+    can("captable:read") || can("holdings:read_own") ? getInstruments(startup.id) : Promise.resolve([]),
+    can("drafts:read") ? getDrafts(startup.id) : Promise.resolve([]),
+    can("links:manage") ? getLinks(startup.id) : Promise.resolve([]),
   ]);
+  const holder = ctx.holderName?.trim().toLowerCase();
+  const instruments = can("captable:read")
+    ? allInstruments
+    : allInstruments.filter((i) => holder && i.holder.trim().toLowerCase() === holder);
 
   const now = new Date();
 

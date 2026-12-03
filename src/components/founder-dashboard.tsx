@@ -14,7 +14,7 @@ import { ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import type { DraftRow, InstrumentRow, ShareLinkRow, StartupRow } from "@/lib/queries";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Button, Card, NoticeBanner } from "@/components/ui/primitives";
-import { EquityDonutChart, OwnershipSvgBar } from "@/components/ui/equity-charts";
+import { EquityDonutChart, OwnershipSvgBar } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {
@@ -76,7 +76,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         investmentInr: Math.max(0, quickRaiseCr) * 1e7,
         targetPoolPct: 10,
         poolTiming,
-        investorName: "Next Round Lead (synthetic)",
+        investorName: "Next round lead",
         seriesLabel: "Next Round",
         convertNotes: true,
       });
@@ -129,7 +129,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           href={`/startups/${startup.slug}`}
           className="btn btn-primary shrink-0"
         >
-          Open Full Governance Ledger
+          Open company workspace
           <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -137,14 +137,14 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       {/* Executive Kinetic Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Founders FD Stake</p>
+          <p className="text-xs font-medium text-fg-muted">Founders (fully diluted)</p>
           <p className="mt-2 font-num text-3xl font-semibold text-accent">
             <KineticPct value={founderTotalPct} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted">{founderHoldings.length} founding holders</p>
         </Card>
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Investors FD Stake</p>
+          <p className="text-xs font-medium text-fg-muted">Investors (fully diluted)</p>
           <p className="mt-2 font-num text-3xl font-semibold text-fg">
             <KineticPct value={investorTotalPct} />
           </p>
@@ -177,17 +177,17 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Company Ownership Overview</h2>
-            <p className="text-xs text-fg-muted mt-0.5">Hover any slice or card to focus exact share counts</p>
+            <p className="text-xs text-fg-muted mt-0.5">Hover a slice or card to see exact share counts</p>
           </div>
           <span className="text-xs font-num text-fg-muted">{fmtNum(cap.totalFd)} fully diluted shares</span>
         </div>
         <EquityDonutChart
           totalShares={cap.totalFd}
           segments={[
-            { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "#047857" },
-            { label: "Investors", pct: investorTotalPct, shares: investorTotalShares, color: "#334155" },
-            { label: "Employee Grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "#c27803" },
-            { label: "Unallocated ESOP", pct: esopPoolPct, shares: esopPoolShares, color: "#94a3b8" },
+            { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "var(--chart-1)" },
+            { label: "Investors", pct: investorTotalPct, shares: investorTotalShares, color: "var(--chart-2)" },
+            { label: "Employee Grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "var(--chart-3)" },
+            { label: "Unallocated ESOP", pct: esopPoolPct, shares: esopPoolShares, color: "var(--chart-5)" },
           ]}
         />
       </Card>
@@ -282,7 +282,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 <p className="text-xl font-semibold mt-1 text-accent">
                   <KineticPct value={founderPostPct} />
                 </p>
-                <p className="text-xs text-rose-600 dark:text-rose-400">
+                <p className="text-xs text-late dark:text-late">
                   <KineticPct value={founderPostPct - founderTotalPct} sign />
                 </p>
               </div>
@@ -356,8 +356,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               height={10}
               ariaLabel="ESOP pool vesting split"
               segments={[
-                { label: "Vested", pct: cap.totalEsopPool > 0 ? (cap.vestedOptions / cap.totalEsopPool) * 100 : 0, color: "#047857" },
-                { label: "Unvested", pct: cap.totalEsopPool > 0 ? (cap.unvestedOptions / cap.totalEsopPool) * 100 : 0, color: "#c27803" },
+                { label: "Vested", pct: cap.totalEsopPool > 0 ? (cap.vestedOptions / cap.totalEsopPool) * 100 : 0, color: "var(--chart-1)" },
+                { label: "Unvested", pct: cap.totalEsopPool > 0 ? (cap.unvestedOptions / cap.totalEsopPool) * 100 : 0, color: "var(--chart-3)" },
                 { label: "Unallocated", pct: cap.totalEsopPool > 0 ? (cap.unallocatedPool / cap.totalEsopPool) * 100 : 0, color: "#b8b4ab" },
               ]}
             />
@@ -371,7 +371,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold tracking-tight flex items-center gap-2">
               <FileText className="h-4 w-4 text-accent" />
-              Secretarial Drafts from CA/CS Team
+              Secretarial drafts from your CA/CS
             </h3>
             <Link href={`/startups/${startup.slug}?tab=drafts`} className="text-xs font-medium text-accent hover:underline">
               Open Drafts →
@@ -458,8 +458,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         </Card>
       </div>
 
-      <NoticeBanner tone="amber" title="Illustrative Founder Planning View — Synthetic Demo Data">
-        Figures shown are synthetic models. Share final term sheets, cap-table schedules, and secretarial drafts with your practicing CS/CA and legal counsel before execution.
+      <NoticeBanner tone="amber" title="Planning view">
+        These figures are models, not advice. Review final term sheets, cap-table schedules and secretarial drafts with your company secretary, chartered accountant and legal counsel before signing.
       </NoticeBanner>
     </div>
   );

@@ -3,370 +3,338 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { Building2, Briefcase } from "lucide-react";
+import { Button, Field, Input, cn } from "@/components/ui/primitives";
+import { AuthShell, FormError, FormSuccess, PasswordChecklist, PasswordInput, postJson } from "@/components/auth/auth-shell";
 
 export function GoogleLogo({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.55-5.15 3.55-8.65z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.87-3c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.27 14.28A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.37-2.28v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.1z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.87 8.87 4.76 12 4.76z"
-      />
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.55-5.15 3.55-8.65z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.87-3c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.27 14.28A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.37-2.28v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.1z" />
+      <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.87 8.87 4.76 12 4.76z" />
     </svg>
   );
 }
 
 export function notifyAuthChanged() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("sutraledger-auth-changed"));
-  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("sutraledger-auth-changed"));
 }
 
+type Mode = "login" | "register" | "forgot" | "mfa";
+
 interface AuthProps {
-  initialMode?: "login" | "register";
+  initialMode?: Mode;
   nextDest?: string;
   initialError?: string | null;
   googleConfigured?: boolean;
+  demoEnabled?: boolean;
+  inviteToken?: string | null;
+  inviteEmailHint?: string | null;
 }
 
 export function AuthSecurityConsole({
   initialMode = "login",
   nextDest = "/dashboard",
   initialError = null,
-  googleConfigured = true,
+  googleConfigured = false,
+  demoEnabled = false,
+  inviteToken = null,
+  inviteEmailHint = null,
 }: AuthProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(initialError);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [totpCode, setTotpCode] = useState("");
-  const [mfaPrompted, setMfaPrompted] = useState(false);
+  const [code, setCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
 
-  const [regName, setRegName] = useState("");
-  const [regEmail, setRegEmail] = useState("");
-  const [regRole, setRegRole] = useState<"founder" | "ca_cs">("founder");
-  const [regPassword, setRegPassword] = useState("");
-  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [name, setName] = useState("");
+  const [accountType, setAccountType] = useState<"practice" | "company">("company");
+  const [orgName, setOrgName] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
-  const [busy, setBusy] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
+  const go = (m: Mode) => {
+    setError(null);
+    setNotice(null);
+    setMode(m);
+  };
 
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault();
+  const finish = async (dest?: string) => {
+    if (inviteToken) await postJson("/api/invitations/accept", { token: inviteToken });
+    notifyAuthChanged();
+    router.push(dest || nextDest);
+    router.refresh();
+  };
+
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true);
-    setErrorMsg(null);
+    setError(null);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password, totpCode: totpCode || undefined }),
-      });
-      const json = (await res.json()) as { error?: string; mfaRequired?: boolean };
-      if (!res.ok) {
-        if (json.mfaRequired) setMfaPrompted(true);
-        throw new Error(json.error ?? "Invalid email or password.");
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onLogin = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const r = await postJson<{ mfaRequired?: boolean }>("/api/auth/login", { email, password, next: nextDest });
+      if (r.json.mfaRequired) {
+        setPassword("");
+        go("mfa");
+        return;
       }
-      notifyAuthChanged();
-      router.push(nextDest);
-      router.refresh();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Sign-in failed.");
-    } finally {
-      setBusy(false);
-    }
+      if (!r.ok) throw new Error(r.json.error ?? "Incorrect email or password.");
+      await finish();
+    });
   };
 
-  const handleRegister = async (e: FormEvent) => {
+  const onMfa = (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          name: regName,
-          email: regEmail,
-          role: regRole,
-          password: regPassword,
-        }),
-      });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Could not create account.");
-      notifyAuthChanged();
-      router.push(nextDest);
-      router.refresh();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Registration failed.");
-    } finally {
-      setBusy(false);
-    }
+    void run(async () => {
+      const r = await postJson<{ next?: string; recoveryCodesRemaining?: number }>("/api/auth/mfa/challenge", { code });
+      if (r.json && (r.json as { code?: string }).code === "mfa_expired") {
+        go("login");
+        throw new Error("Your sign-in timed out. Please enter your password again.");
+      }
+      if (!r.ok) throw new Error(r.json.error ?? "That code didn't work.");
+      await finish(r.json.next);
+    });
   };
+
+  const onRegister = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const r = await postJson("/api/auth/register", {
+        name,
+        email,
+        password,
+        accountType,
+        organisationName: inviteToken ? undefined : orgName,
+        inviteToken: inviteToken ?? undefined,
+        acceptTerms,
+      });
+      if (!r.ok) throw new Error(r.json.error ?? "We couldn't create your account.");
+      notifyAuthChanged();
+      router.push(inviteToken ? nextDest : "/account?welcome=1");
+      router.refresh();
+    });
+  };
+
+  const onForgot = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const r = await postJson<{ message?: string }>("/api/auth/password/forgot", { email });
+      if (!r.ok) throw new Error(r.json.error ?? "Please try again.");
+      setNotice(r.json.message ?? "Check your inbox for a reset link.");
+    });
+  };
+
+  const onDemo = () => {
+    void run(async () => {
+      const r = await postJson("/api/auth/google/demo", { profileId: "partner-cacs" });
+      if (!r.ok) throw new Error(r.json.error ?? "Demo sign-in is unavailable.");
+      await finish("/dashboard");
+    });
+  };
+
+  const titles: Record<Mode, [string, string]> = {
+    login: ["Sign in to SutraLedger", "Welcome back."],
+    register: [
+      inviteToken ? "Create your account to join" : "Create your account",
+      inviteToken ? "You've been invited. Set up your login to accept." : "Cap tables, registers and compliance for Indian companies.",
+    ],
+    forgot: ["Reset your password", "We'll email you a link to choose a new one."],
+    mfa: ["Two-step verification", useRecovery ? "Enter one of your recovery codes." : "Enter the 6-digit code from your authenticator app."],
+  };
+
+  const googleHref = `/api/auth/google?returnTo=${encodeURIComponent(inviteToken ? `/auth/invite?token=${inviteToken}` : nextDest)}`;
 
   return (
-    <div className="min-h-screen bg-canvas text-fg flex flex-col justify-between px-4 py-8">
-      {/* Top Back Bar */}
-      <div className="mx-auto w-full max-w-md flex items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-fg transition"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Home</span>
-        </Link>
-        <Link
-          href="/pricing"
-          className="text-xs font-medium text-fg-muted hover:text-fg transition"
-        >
-          Pricing
-        </Link>
-      </div>
+    <AuthShell
+      title={titles[mode][0]}
+      subtitle={titles[mode][1]}
+      footer={
+        mode === "login" ? (
+          <>
+            New to SutraLedger?{" "}
+            <button type="button" onClick={() => go("register")} className="font-semibold text-fg hover:underline cursor-pointer">
+              Create an account
+            </button>
+          </>
+        ) : mode === "register" ? (
+          <>
+            Already have an account?{" "}
+            <button type="button" onClick={() => go("login")} className="font-semibold text-fg hover:underline cursor-pointer">
+              Sign in
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => go("login")} className="font-semibold text-fg hover:underline cursor-pointer">
+            Back to sign in
+          </button>
+        )
+      }
+    >
+      <FormError message={error} />
+      <FormSuccess message={notice} />
 
-      {/* Centered Clerk / Linear Style Auth Card */}
-      <div className="mx-auto w-full max-w-[400px] my-8">
-        <div className="flex flex-col items-center text-center mb-6">
-          <Link href="/" className="h-10 w-10 rounded-xl overflow-hidden shadow-xs mb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo.svg" alt="SutraLedger" className="h-10 w-10 object-cover" />
-          </Link>
-          <h1 className="page-title text-fg">
-            {mode === "login" ? "Sign in to SutraLedger" : "Create your workspace"}
-          </h1>
-          <p className="text-xs text-fg-muted mt-1">
-            {mode === "login"
-              ? "Welcome back. Continue with Google or your work email."
-              : "Manage India & US entities, cap tables, HR, legal, and finance."}
-          </p>
-        </div>
+      {(mode === "login" || mode === "register") && googleConfigured && (
+        <>
+          <a
+            href={googleHref}
+            className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-line bg-surface hover:bg-surface-subtle h-9 text-[13px] font-medium text-fg transition"
+          >
+            <GoogleLogo className="h-4 w-4" />
+            <span>Continue with Google</span>
+          </a>
+          <div className="relative flex items-center py-0.5">
+            <div className="flex-grow border-t border-line" />
+            <span className="shrink mx-3 text-xs text-fg-faint">or</span>
+            <div className="flex-grow border-t border-line" />
+          </div>
+        </>
+      )}
 
-        <div className="rounded-xl bg-surface border border-line p-6 shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-4">
-          {errorMsg && (
-            <div className="rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-3 py-2.5 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
+      {mode === "login" && (
+        <form onSubmit={onLogin} className="space-y-3.5">
+          <Field label="Email">
+            <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={inviteEmailHint ?? "name@company.com"} />
+          </Field>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-fg-secondary">Password</span>
+              <button type="button" onClick={() => go("forgot")} className="text-xs text-fg-muted hover:text-fg cursor-pointer">
+                Forgot password?
+              </button>
+            </div>
+            <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
+          </div>
+          <Button type="submit" disabled={busy} className="w-full">
+            {busy ? "Signing in…" : "Sign in"}
+          </Button>
+          {demoEnabled && (
+            <Button type="button" variant="ghost" disabled={busy} onClick={onDemo} className="w-full">
+              Explore the sample workspace
+            </Button>
+          )}
+        </form>
+      )}
+
+      {mode === "mfa" && (
+        <form onSubmit={onMfa} className="space-y-3.5">
+          <Field label={useRecovery ? "Recovery code" : "Authentication code"}>
+            <Input
+              autoFocus
+              required
+              inputMode={useRecovery ? "text" : "numeric"}
+              autoComplete="one-time-code"
+              maxLength={useRecovery ? 11 : 6}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder={useRecovery ? "XXXXX-XXXXX" : "123456"}
+              className="font-mono tracking-widest"
+            />
+          </Field>
+          <Button type="submit" disabled={busy} className="w-full">
+            {busy ? "Verifying…" : "Verify"}
+          </Button>
+          <button
+            type="button"
+            onClick={() => {
+              setUseRecovery((v) => !v);
+              setCode("");
+            }}
+            className="w-full text-xs text-fg-muted hover:text-fg cursor-pointer"
+          >
+            {useRecovery ? "Use your authenticator app instead" : "Lost your phone? Use a recovery code"}
+          </button>
+        </form>
+      )}
+
+      {mode === "forgot" && (
+        <form onSubmit={onForgot} className="space-y-3.5">
+          <Field label="Email">
+            <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" />
+          </Field>
+          <Button type="submit" disabled={busy || Boolean(notice)} className="w-full">
+            {busy ? "Sending…" : "Email me a reset link"}
+          </Button>
+        </form>
+      )}
+
+      {mode === "register" && (
+        <form onSubmit={onRegister} className="space-y-3.5">
+          {!inviteToken && (
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
+              {(
+                [
+                  { v: "company", label: "My company", hint: "Founders and company teams", Icon: Briefcase },
+                  { v: "practice", label: "My CA/CS firm", hint: "Manage many client companies", Icon: Building2 },
+                ] as const
+              ).map(({ v, label, hint, Icon }) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={accountType === v}
+                  onClick={() => setAccountType(v)}
+                  className={cn(
+                    "rounded-lg border p-3 text-left transition cursor-pointer",
+                    accountType === v ? "border-fg/40 bg-surface-subtle ring-3 ring-fg/[0.05]" : "border-line hover:border-line-strong",
+                  )}
+                >
+                  <Icon className="h-4 w-4 text-fg-secondary mb-1.5" />
+                  <span className="block text-[13px] font-medium text-fg">{label}</span>
+                  <span className="block text-xs text-fg-muted">{hint}</span>
+                </button>
+              ))}
             </div>
           )}
-
-          {googleConfigured && (
-            <>
-              <a
-                href={`/api/auth/google?returnTo=${encodeURIComponent(nextDest)}`}
-                className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-line bg-surface hover:bg-surface-subtle px-4 py-2.5 text-xs font-semibold text-fg transition shadow-2xs"
-              >
-                <GoogleLogo className="h-4 w-4" />
-                <span>Continue with Google</span>
-              </a>
-
-              <div className="relative flex items-center py-0.5">
-                <div className="flex-grow border-t border-line" />
-                <span className="shrink mx-3 text-xs text-fg-faint">or</span>
-                <div className="flex-grow border-t border-line" />
-              </div>
-            </>
+          <Field label="Full name">
+            <Input required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Work email" hint={inviteEmailHint ? `Use the address your invitation was sent to (${inviteEmailHint}).` : undefined}>
+            <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" />
+          </Field>
+          {!inviteToken && (
+            <Field label={accountType === "company" ? "Company name" : "Firm name"}>
+              <Input
+                required
+                autoComplete="organization"
+                value={orgName}
+                onChange={(e) => setOrgName(e.target.value)}
+                placeholder={accountType === "company" ? "Acme Technologies Pvt Ltd" : "Sharma & Associates"}
+              />
+            </Field>
           )}
-
-          {mode === "login" ? (
-            <form onSubmit={handleLogin} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Work email
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@company.com"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((s) => !s)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-faint hover:text-fg-secondary cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  </button>
-                </div>
-              </div>
-
-              {mfaPrompted && (
-                <div>
-                  <label className="block text-xs font-medium text-fg-secondary mb-1">
-                    Authenticator code (2FA)
-                  </label>
-                  <input
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value)}
-                    placeholder="6-digit code"
-                    className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs font-mono"
-                  />
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 disabled:opacity-60 text-white py-2.5 text-xs font-semibold transition cursor-pointer"
-              >
-                {busy ? "Signing in…" : "Sign in"}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegister} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Full name
-                </label>
-                <input
-                  required
-                  autoComplete="name"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                  placeholder="Aarav Deshmukh"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Work email
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="aarav@company.com"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Role
-                </label>
-                <select
-                  value={regRole}
-                  onChange={(e) => setRegRole(e.target.value as "founder" | "ca_cs")}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg"
-                >
-                  <option value="founder">Founder / Company Director</option>
-                  <option value="ca_cs">CA / CS / Legal Counsel</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showRegPassword ? "text" : "password"}
-                    required
-                    autoComplete="new-password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="10+ chars, upper, lower & number"
-                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowRegPassword((s) => !s)}
-                    aria-label={showRegPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-faint hover:text-fg-secondary cursor-pointer"
-                  >
-                    {showRegPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 disabled:opacity-60 text-white py-2.5 text-xs font-semibold transition cursor-pointer"
-              >
-                {busy ? "Creating workspace…" : "Create account"}
-              </button>
-            </form>
-          )}
-        </div>
-
-        <p className="text-center text-xs text-fg-muted mt-5">
-          {mode === "login" ? (
-            <>
-              Don&apos;t have an account?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setErrorMsg(null);
-                  setMode("register");
-                }}
-                className="font-semibold text-fg hover:underline cursor-pointer"
-              >
-                Create workspace
-              </button>
-            </>
-          ) : (
-            <>
-              Already have an account?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setErrorMsg(null);
-                  setMode("login");
-                }}
-                className="font-semibold text-fg hover:underline cursor-pointer"
-              >
-                Sign in
-              </button>
-            </>
-          )}
-        </p>
-      </div>
-
-      {/* Minimal Legal Footer */}
-      <div className="mx-auto w-full max-w-md text-center text-xs text-fg-faint">
-        <Link href="/terms" className="hover:text-fg-secondary">Terms</Link>
-        {" · "}
-        <Link href="/privacy-policy" className="hover:text-fg-secondary">Privacy</Link>
-        {" · "}
-        <span>ML Dynamic Solutions Pvt Ltd</span>
-      </div>
-    </div>
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-fg-secondary">Password</span>
+            <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" />
+            <PasswordChecklist password={password} />
+          </div>
+          <label className="flex items-start gap-2 text-xs text-fg-secondary">
+            <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 accent-[var(--brand,#4338ca)]" required />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" className="underline hover:text-fg" target="_blank">Terms</Link> and{" "}
+              <Link href="/privacy-policy" className="underline hover:text-fg" target="_blank">Privacy Policy</Link>.
+            </span>
+          </label>
+          <Button type="submit" disabled={busy} className="w-full">
+            {busy ? "Creating account…" : "Create account"}
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }

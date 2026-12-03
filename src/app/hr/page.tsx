@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies, listHrEmployees } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead, listHrEmployees } from "@/lib/ops/store";
 import { HrPortal } from "@/components/ops/hr-portal";
 
 export const dynamic = "force-dynamic";
@@ -17,14 +18,16 @@ export default async function HrPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/hr");
+  const companyId = access.companyId;
   const [activeCompany, companies, employees] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listHrEmployees(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listHrEmployees(companyId),
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading HR Portal…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading HR Portal…</div>}>
       <HrPortal
         key={activeCompany.id}
         activeCompany={activeCompany}

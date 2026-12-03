@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies, listOpsDocuments } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead, listOpsDocuments } from "@/lib/ops/store";
 import {
   listBoardMeetings,
   listComplianceDeadlines,
@@ -11,9 +12,9 @@ import { AutomationsHub } from "@/components/ops/automations-hub";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Autonomous Company OS & Autopilot Workflows — SutraLedger",
+  title: "Automations · SutraLedger",
   description:
-    "Execute zero-touch global onboarding, US-India transfer pricing & IP shield, autonomous month-end financial close, and live Series A diligence remediation.",
+    "Run new-hire onboarding, US–India transfer pricing, month-end close and diligence fixes in a few clicks.",
 };
 
 export default async function AutomationsPage({
@@ -22,13 +23,15 @@ export default async function AutomationsPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/automations");
+  const companyId = access.companyId;
   const [activeCompany, companies, documents, contractors, meetings, deadlines] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listOpsDocuments(company),
-    listContractors(company),
-    listBoardMeetings(company),
-    listComplianceDeadlines(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listOpsDocuments(companyId),
+    listContractors(companyId),
+    listBoardMeetings(companyId),
+    listComplianceDeadlines(companyId),
   ]);
 
   const allIpSigned = contractors.length === 0 || contractors.every((c) => c.ipAssigned);
@@ -47,7 +50,7 @@ export default async function AutomationsPage({
   const readinessScore = Math.round((checks.filter((c) => c.passed).length / checks.length) * 100);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-slate-500">Loading Automations…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Automations…</div>}>
       <AutomationsHub
         key={activeCompany.id}
         activeCompany={activeCompany}

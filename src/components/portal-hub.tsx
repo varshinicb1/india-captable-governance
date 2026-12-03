@@ -84,7 +84,7 @@ export interface PortalHubInitialData {
 }
 
 function cleanOrgName(raw?: string | null): string {
-  if (!raw || raw.includes("Synthetic") || raw.includes("Mehta & Kulkarni")) {
+  if (!raw || raw.includes("Synthetic") || raw.includes("(Sample)") || raw.includes("Mehta & Kulkarni")) {
     return "ML Dynamic Solutions Private Limited";
   }
   return raw;
@@ -327,7 +327,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
           <p className="text-sm text-fg-secondary">
             {user
               ? `${cleanOrgName(user.firmName)} · ${user.email}`
-              : "Manage workspace identity, TOTP two-factor authentication, session security, and external data-room permissions."}
+              : "Profile, two-factor sign-in and sessions."}
           </p>
         </div>
 
@@ -429,7 +429,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   <RadixTabs.Trigger
                     key={t.id}
                     value={t.id}
-                    className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted cursor-pointer hover:text-fg data-[state=active]:text-[#09090b] dark:data-[state=active]:text-white data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:inset-x-2 data-[state=active]:after:h-[2px] data-[state=active]:after:bg-[#09090b] dark:data-[state=active]:after:bg-white focus-visible:outline-none"
+                    className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted cursor-pointer hover:text-fg data-[state=active]:text-fg dark:data-[state=active]:text-white data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:inset-x-2 data-[state=active]:after:h-[2px] data-[state=active]:after:bg-accent dark:data-[state=active]:after:bg-white focus-visible:outline-none"
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {t.label}
@@ -506,7 +506,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                     </Link>
                     <Link
                       href="/dashboard"
-                      className="flex-1 text-center rounded-xl bg-[#09090b] text-white dark:bg-white dark:text-[#09090b] px-3 py-2 text-xs font-medium hover:opacity-90 transition"
+                      className="flex-1 text-center rounded-xl bg-accent text-white dark:bg-white dark:text-canvas px-3 py-2 text-xs font-medium hover:opacity-90 transition"
                     >
                       Open Overview
                     </Link>
@@ -579,7 +579,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   {user.mfaEnabled && showDisableForm && (
                     <form
                       onSubmit={handleDisableMfa}
-                      className="space-y-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/60 p-4"
+                      className="space-y-3 rounded-xl bg-late-soft dark:bg-late-soft border border-late/30 dark:border-late/60 p-4"
                     >
                       <Field label="Confirm current 6-digit TOTP code to disable 2FA">
                         <Input
@@ -678,7 +678,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                       <FolderLock className="h-4 w-4 text-fg-secondary" />
                       External Watermarked Data-Room Links ({links.length})
                     </h3>
-                    <Badge tone="emerald">1-Click Revoke</Badge>
+                    <Badge tone="emerald">Revocable</Badge>
                   </div>
                   {links.length === 0 ? (
                     <EmptyState compact kind="search" title="No active share links" />
@@ -767,7 +767,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Link href="/compliance" className="block group">
-                  <Card className="p-5 flex items-center justify-between gap-4 hover:border-zinc-400 transition">
+                  <Card className="p-5 flex items-center justify-between gap-4 hover:border-line-strong transition">
                     <div className="flex items-center gap-3.5">
                       <div className="h-9 w-9 rounded-lg bg-surface-subtle text-fg flex items-center justify-center">
                         <FileCheck2 className="h-4 w-4" />
@@ -782,7 +782,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                 </Link>
 
                 <Link href="/audit" className="block group">
-                  <Card className="p-5 flex items-center justify-between gap-4 hover:border-zinc-400 transition">
+                  <Card className="p-5 flex items-center justify-between gap-4 hover:border-line-strong transition">
                     <div className="flex items-center gap-3.5">
                       <div className="h-9 w-9 rounded-lg bg-surface-subtle text-fg flex items-center justify-center">
                         <ShieldCheck className="h-4 w-4" />

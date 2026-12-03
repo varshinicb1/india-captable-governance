@@ -90,7 +90,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
         {menuOpen && (
           <div
             role="menu"
-            className="popover-enter absolute left-0 top-[calc(100%+6px)] z-40 w-72 origin-top-left rounded-xl border border-line bg-surface p-1.5 shadow-[0_16px_40px_-12px_rgba(46,38,24,0.25)]"
+            className="popover-enter absolute left-0 top-[calc(100%+6px)] z-40 w-72 origin-top-left rounded-xl border border-line glass-solid p-1.5 shadow-[0_16px_40px_-12px_rgba(46,38,24,0.25)]"
           >
             <p className="px-2.5 pt-1.5 pb-1 text-xs text-fg-muted">Switch entity</p>
             {companies.map((co) => {
@@ -143,7 +143,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-md rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
+          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-md rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-fg">
                 Add Legal Entity
@@ -168,8 +168,8 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                     onClick={() => setJurisdiction("IN")}
                     className={`rounded-md py-2 text-xs font-medium border transition cursor-pointer ${
                       jurisdiction === "IN"
-                        ? "border-[#09090b] bg-[#09090b] text-white dark:bg-white dark:text-[#09090b]"
-                        : "border-[#e4e4e7] text-[#52525b]"
+                        ? "border-fg bg-accent text-white dark:bg-white dark:text-canvas"
+                        : "border-line text-fg-secondary"
                     }`}
                   >
                     IN · India Pvt Ltd (INR)
@@ -179,8 +179,8 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                     onClick={() => setJurisdiction("US")}
                     className={`rounded-md py-2 text-xs font-medium border transition cursor-pointer ${
                       jurisdiction === "US"
-                        ? "border-[#09090b] bg-[#09090b] text-white dark:bg-white dark:text-[#09090b]"
-                        : "border-[#e4e4e7] text-[#52525b]"
+                        ? "border-fg bg-accent text-white dark:bg-white dark:text-canvas"
+                        : "border-line text-fg-secondary"
                     }`}
                   >
                     US · Delaware C-Corp (USD)
@@ -250,7 +250,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-[#09090b] dark:bg-white text-white dark:text-[#09090b] px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                  className="rounded-md bg-accent dark:bg-white text-white dark:text-canvas px-3.5 py-1.5 text-xs font-medium cursor-pointer"
                 >
                   {submitting ? "Adding…" : "Add Entity"}
                 </button>

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import { createInvoice, listInvoices, markInvoicePaid } from "@/lib/ops/extended-store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
@@ -7,12 +9,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const companyId = new URL(req.url).searchParams.get("company");
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const invoices = await listInvoices(companyId);
     return NextResponse.json({ invoices }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load invoices" },
+      { error: (logger.error("Failed to load invoices", { error: err instanceof Error ? err.message : String(err) }), "Failed to load invoices") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -25,6 +29,8 @@ export async function POST(req: Request) {
   }
   try {
     const body = (await req.json()) as Record<string, unknown>;
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    if (!g.ok) return g.response;
     const clientName = typeof body.clientName === "string" ? body.clientName.trim() : "";
     const subtotal = Number(body.subtotal ?? 0);
     if (clientName.length < 2 || subtotal <= 0) {
@@ -34,7 +40,7 @@ export async function POST(req: Request) {
       );
     }
     const invoice = await createInvoice({
-      companyId: typeof body.companyId === "string" ? body.companyId : undefined,
+      companyId: g.ctx.companyId,
       clientName,
       clientTaxId: typeof body.clientTaxId === "string" ? body.clientTaxId : "",
       description: typeof body.description === "string" ? body.description : "Professional Services / SaaS License",
@@ -46,7 +52,7 @@ export async function POST(req: Request) {
     });
 
     await appendAuditEntry({
-      actor: "Billing & AR Operator",
+      actor: g.ctx.actor,
       action: "CLIENT_INVOICE_ISSUED",
       resourceType: "ops_invoice",
       resourceId: invoice.id,
@@ -58,7 +64,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ invoice, invoices }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to issue invoice" },
+      { error: (logger.error("Failed to issue invoice", { error: err instanceof Error ? err.message : String(err) }), "Failed to issue invoice") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -75,13 +81,15 @@ export async function PATCH(req: Request) {
     if (!invoiceId) {
       return NextResponse.json({ error: "Missing invoiceId." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
+    const g = await requireOpsRecordAccess(req, "write", "ops_invoices", invoiceId);
+    if (!g.ok) return g.response;
     const result = await markInvoicePaid(invoiceId);
     if (!result) {
       return NextResponse.json({ error: "Invoice not found or already paid." }, { status: 404, headers: BILLING_NO_STORE_HEADERS });
     }
 
     await appendAuditEntry({
-      actor: "Billing & AR Operator",
+      actor: g.ctx.actor,
       action: "CLIENT_INVOICE_PAID",
       resourceType: "ops_invoice",
       resourceId: result.invoice.id,
@@ -93,7 +101,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ...result, invoices }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to settle invoice" },
+      { error: (logger.error("Failed to settle invoice", { error: err instanceof Error ? err.message : String(err) }), "Failed to settle invoice") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

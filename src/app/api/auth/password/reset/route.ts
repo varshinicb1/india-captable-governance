@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { getDb, schema } from "@/db";
+import { parseJson, serverError } from "@/lib/access/http";
+import { consumeAuthToken, sendSecurityNotice } from "@/lib/access/tokens";
+import { hashPassword, passwordPolicyErrors, revokeAllUserSessions } from "@/lib/security/auth";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+
+const bodySchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  password: z.string().min(1).max(128),
+});
+
+/** Sets a new password from an emailed link, then signs the account out everywhere. */
+export async function POST(req: Request) {
+  try {
+    const parsed = await parseJson(req, bodySchema);
+    if (!parsed.ok) return parsed.response;
+
+    const db = await getDb();
+    // Validate the password before burning the token so a typo doesn't cost the user their link.
+    const preview = parsed.data.password;
+    const policy = passwordPolicyErrors(preview);
+    if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });
+
+    const token = await consumeAuthToken(parsed.data.token, "password_reset");
+    if (!token) {
+      return NextResponse.json({ error: "This reset link is invalid or has expired. Request a new one." }, { status: 400 });
+    }
+    const [user] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, token.userId)).limit(1);
+    if (!user || user.deletedAt) {
+      return NextResponse.json({ error: "This reset link is invalid or has expired. Request a new one." }, { status: 400 });
+    }
+    const emailPolicy = passwordPolicyErrors(preview, { email: user.email, name: user.name });
+    if (emailPolicy.length) return NextResponse.json({ error: emailPolicy[0] }, { status: 400 });
+
+    await db
+      .update(schema.workspaceUsers)
+      .set({
+        passwordHash: hashPassword(preview),
+        // Clicking the emailed link proves the mailbox, so the address is verified too.
+        emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.workspaceUsers.id, user.id));
+    await revokeAllUserSessions(user.id);
+    await sendSecurityNotice(user, "Your password was reset");
+    await appendAuditEntry({
+      actor: user.name,
+      action: "auth.password_reset",
+      resourceType: "workspace_user",
+      resourceId: user.id,
+      summary: `${user.name} reset their password from an emailed link; all sessions were signed out`,
+      metadata: {},
+      silentRealtime: true,
+    });
+    return NextResponse.json({ ok: true, message: "Password updated. Sign in with your new password." });
+  } catch (err) {
+    return serverError(err, "Password reset");
+  }
+}

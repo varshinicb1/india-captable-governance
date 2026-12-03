@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
+import { getDataScope } from "@/lib/access/accounts";
+import { requireSession } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { getComplianceSnapshot } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
+    const g = await requireSession(req);
+    if (!g.ok) return g.response;
     const url = new URL(req.url);
     const format = url.searchParams.get("format") === "json" ? "json" : "markdown";
-    const snap = await getComplianceSnapshot();
+    const snap = await getComplianceSnapshot(await getDataScope(g.ctx.user.id, "compliance:read"));
 
     if (format === "json") {
       return new NextResponse(JSON.stringify(snap, null, 2), {
@@ -33,8 +38,8 @@ export async function GET(req: Request) {
       `## Framework Technical Readiness Summary`,
       ...snap.frameworks.map((f) => `- **${f.name}** (${f.scope}): ${f.summary}`),
       ``,
-      `## Client-by-Client Synthetic Governance Snapshot`,
-      `| Startup | Synthetic CIN | Stage | Auth Cap Used | Drafts Reviewed | Active Links | FEMA Awareness |`,
+      `## Company-by-company snapshot`,
+      `| Company | CIN | Stage | Auth Cap Used | Drafts Reviewed | Active Links | FEMA Awareness |`,
       `| --- | --- | --- | ---: | ---: | ---: | --- |`,
       ...snap.startups.map(
         (s) =>
@@ -42,7 +47,7 @@ export async function GET(req: Request) {
       ),
       ``,
       `---`,
-      `_All client data in this demo workspace is synthetic. Qualified CA/CS/legal human review is mandatory prior to any statutory action or MCA/RBI filing._`,
+      `_This report is a technical readiness summary, not legal advice. A qualified CA, CS or lawyer must review any statutory action or MCA/RBI filing._`,
     ];
 
     return new Response(`${lines.join("\n")}\n`, {
@@ -53,9 +58,6 @@ export async function GET(req: Request) {
       },
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to build compliance pack" },
-      { status: 500 },
-    );
+    return serverError(err, "Build compliance pack");
   }
 }

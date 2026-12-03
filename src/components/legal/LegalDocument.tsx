@@ -75,10 +75,10 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
           <section className="space-y-2">
             <h2 className="text-base font-semibold opacity-100">2. Subscriptions, Pricing &amp; Taxes</h2>
             <p>
-              Paid plans are billed in advance on a monthly or annual cycle in INR (via Razorpay,
-              subject to 18% GST for Indian businesses) or USD (via Stripe). Subscriptions renew
-              automatically unless canceled prior to the end of the current billing period from your
-              Account Portal or Pricing dashboard.
+              Paid plans are billed in advance on a monthly or annual cycle in INR through Razorpay,
+              plus 18% GST, with a GST tax invoice for every payment. Subscriptions renew
+              automatically unless cancelled before the end of the current billing period from the
+              Plans and billing page.
             </p>
           </section>
           <section className="space-y-2">
@@ -116,7 +116,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
               profile details (name, email, OAuth identifier), workspace records you create, billing
               metadata (plan tier, invoice records, optional GSTIN), and security audit telemetry.
               Payment card and UPI credentials are processed directly by PCI-DSS compliant gateways
-              (Razorpay / Stripe) and are never stored on our servers.
+              (Razorpay) and are never stored on our servers.
             </p>
           </section>
           <section className="space-y-2">
@@ -143,8 +143,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
             <h2 className="text-base font-semibold opacity-100">4. Data Retention &amp; Sub-processors</h2>
             <p>
               We do not sell personal data. Infrastructure and payment sub-processors are strictly
-              limited to cloud hosting (Google Cloud Platform) and payment processing (Razorpay /
-              Stripe).
+              limited to cloud hosting (Google Cloud Platform) and payment processing (Razorpay).
             </p>
           </section>
         </div>
@@ -156,19 +155,25 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
             <h2 className="text-base font-semibold opacity-100">1. Anytime Cancellation</h2>
             <p>
               You can cancel your {productName} subscription at any time with one click from{" "}
-              <Link href="/pricing" className="underline">
+              <Link href="/billing" className="underline">
                 Plans &amp; Billing
-              </Link>{" "}
-              or your Account Portal. Cancellation takes effect at the end of your current paid
-              billing cycle, and you retain full paid access until that date.
+              </Link>
+              . Cancellation takes effect at the end of your current paid billing period, and you keep
+              full paid access until that date. Free trials can be cancelled at any time and are never
+              charged.
             </p>
           </section>
           <section className="space-y-2">
-            <h2 className="text-base font-semibold opacity-100">2. 14-Day Refund Guarantee</h2>
+            <h2 className="text-base font-semibold opacity-100">2. Refunds</h2>
             <p>
-              First-time Pro and Enterprise subscribers are eligible for a 100% refund within{" "}
-              <strong>14 calendar days</strong> of the initial charge if the platform does not meet
-              your expectations. Duplicate or erroneous charges are refunded in full upon verification.
+              Your first paid subscription is eligible for a full refund within{" "}
+              <strong>14 calendar days</strong> of the first charge if the platform does not meet your
+              expectations. Duplicate or erroneous charges are refunded in full once verified.
+            </p>
+            <p>
+              When you upgrade, the new plan starts at once and we automatically refund the unused part
+              of your current plan, with a GST credit note. Downgrades take effect at the end of the
+              period you have already paid for, so there is nothing to refund.
             </p>
           </section>
           <section className="space-y-2">
@@ -178,7 +183,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
               <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
                 {SUPPORT_EMAIL}
               </a>{" "}
-              with your invoice number (<code>MLDS-YYYY-XXXXX</code>). Approved refunds are initiated
+              with your invoice number (for example <code>SL/2627/000123</code>). Approved refunds are initiated
               within 2 business days and credited back to the original payment method (UPI, card, or
               bank account) within <strong>5–7 business days</strong> depending on your bank or
               payment network.

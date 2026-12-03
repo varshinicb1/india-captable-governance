@@ -1,15 +1,18 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const securityHeaders = [
   {
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+      // Razorpay Checkout loads its script and opens its payment frame from these hosts.
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://checkout.razorpay.com",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://lh3.googleusercontent.com",
+      "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.razorpay.com",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com",
+      "frame-src https://api.razorpay.com https://checkout.razorpay.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -42,17 +45,39 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=()",
+    value: 'camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com")',
   },
 ];
+
+// Set by `npm run cf:build`: the Worker talks to Neon over HTTP, so PGlite is left out.
+const cloudflareBuild = process.env.CF_WORKERS_BUILD === "1";
 
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  serverExternalPackages: cloudflareBuild ? ["pg"] : ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: {
-    "/**": ["./drizzle/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
+    "/**": cloudflareBuild
+      ? ["./drizzle/**/*", "./assets/og/**/*"]
+      : ["./drizzle/**/*", "./assets/og/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
   },
+  ...(cloudflareBuild
+    ? {
+        turbopack: {
+          resolveAlias: {
+            "@electric-sql/pglite": "./src/db/pglite-stub.ts",
+            // Document export libraries load only in the browser; keep them out of the Worker.
+            ...Object.fromEntries(
+              ["docx", "jspdf", "html-to-image"].map((m) => [m, { browser: m, default: "./src/lib/letterhead/export-server-stub.ts" }]),
+            ),
+          },
+        },
+        webpack: (config: { resolve: { alias: Record<string, string> } }) => {
+          config.resolve.alias["@electric-sql/pglite"] = path.resolve("./src/db/pglite-stub.ts");
+          return config;
+        },
+      }
+    : {}),
   outputFileTracingExcludes: {
     "/**": ["./.data/**/*"],
   },
@@ -61,6 +86,16 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      // Uploaded files are served as attachments; a sandboxing CSP stops one ever running as a page.
+      ...["/api/files/:path*", "/api/share/:token/files/:fileId"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; sandbox" }],
+      })),
+      {
+        // Razorpay opens bank and 3-D Secure pages in a popup that must be able to report back.
+        source: "/billing",
+        headers: [{ key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }],
       },
     ];
   },

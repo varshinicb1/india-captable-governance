@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   createFinanceTransaction,
@@ -38,7 +40,9 @@ function computeFinanceSummary(transactions: FinanceTxRecord[]) {
 
 export async function GET(req: Request) {
   try {
-    const companyId = new URL(req.url).searchParams.get("company");
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const transactions = await listFinanceTransactions(companyId);
     return NextResponse.json(
       { transactions, summary: computeFinanceSummary(transactions) },
@@ -46,7 +50,7 @@ export async function GET(req: Request) {
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load finance ledger" },
+      { error: (logger.error("Failed to load finance ledger", { error: err instanceof Error ? err.message : String(err) }), "Failed to load finance ledger") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -80,7 +84,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const companyId = typeof body.companyId === "string" ? body.companyId.trim() : undefined;
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const transaction = await createFinanceTransaction({
       companyId,
       txType,
@@ -95,7 +101,7 @@ export async function POST(req: Request) {
     });
 
     await appendAuditEntry({
-      actor: "Treasury Operator",
+      actor: g.ctx.actor,
       action: txType === "pay_in" ? "FINANCE_PAY_IN_RECORDED" : "FINANCE_PAY_OUT_RECORDED",
       resourceType: "finance_transaction",
       resourceId: transaction.id,
@@ -116,7 +122,7 @@ export async function POST(req: Request) {
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to record transaction" },
+      { error: (logger.error("Failed to record transaction", { error: err instanceof Error ? err.message : String(err) }), "Failed to record transaction") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -138,6 +144,8 @@ export async function PATCH(req: Request) {
       );
     }
 
+    const g = await requireOpsRecordAccess(req, "write", "finance_transactions", txId);
+    if (!g.ok) return g.response;
     const payout = await markCommissionPaid(txId);
     if (!payout) {
       return NextResponse.json(
@@ -147,7 +155,7 @@ export async function PATCH(req: Request) {
     }
 
     await appendAuditEntry({
-      actor: "Treasury Operator",
+      actor: g.ctx.actor,
       action: "COMMISSION_SETTLED",
       resourceType: "finance_transaction",
       resourceId: payout.id,
@@ -162,7 +170,7 @@ export async function PATCH(req: Request) {
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to settle commission" },
+      { error: (logger.error("Failed to settle commission", { error: err instanceof Error ? err.message : String(err) }), "Failed to settle commission") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

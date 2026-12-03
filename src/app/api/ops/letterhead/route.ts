@@ -1,27 +1,31 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { assignOpsCompanyToFirm, listCompaniesForUser, requireOpsAccess } from "@/lib/access/ops-guard";
+import { requirePermission } from "@/lib/access/guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   getLetterhead,
-  listCompanies,
-  saveLetterhead,
+    saveLetterhead,
   type CompanyJurisdiction,
   type LetterheadStyle,
 } from "@/lib/ops/store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { sanitizeDesign, TEMPLATE_IDS } from "@/lib/letterhead/design";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_STYLES: LetterheadStyle[] = ["executive", "minimal", "classic", "modern"];
+const ALLOWED_STYLES: readonly LetterheadStyle[] = TEMPLATE_IDS;
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export async function GET(req: Request) {
   try {
-    const companyId = new URL(req.url).searchParams.get("company");
-    const [letterhead, companies] = await Promise.all([getLetterhead(companyId), listCompanies()]);
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    if (!g.ok) return g.response;
+    const [letterhead, companies] = await Promise.all([getLetterhead(g.ctx.companyId), listCompaniesForUser(g.ctx)]);
     return NextResponse.json({ letterhead, companies }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load letterhead" },
+      { error: (logger.error("Failed to load letterhead", { error: err instanceof Error ? err.message : String(err) }), "Failed to load letterhead") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -35,7 +39,13 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const companyId = typeof body.id === "string" ? body.id.trim() : typeof body.companyId === "string" ? body.companyId.trim() : undefined;
+    const g = await requireOpsAccess(
+      req,
+      "write",
+      typeof body.id === "string" ? body.id : typeof body.companyId === "string" ? body.companyId : null,
+    );
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     if (companyName.length < 2) {
       return NextResponse.json(
@@ -67,7 +77,31 @@ export async function POST(req: Request) {
     const templateStyle: LetterheadStyle = ALLOWED_STYLES.includes(rawStyle) ? rawStyle : "executive";
 
     const rawColor = typeof body.accentColor === "string" ? body.accentColor.trim() : "#047857";
-    const accentColor = HEX_COLOR_RE.test(rawColor) ? rawColor : "#047857";
+    const fallbackAccent = HEX_COLOR_RE.test(rawColor) ? rawColor : "#047857";
+
+    const rawDesign = body.design && typeof body.design === "object" ? (body.design as Record<string, unknown>) : null;
+    const rawSignature = rawDesign?.signatureDataUrl;
+    if (typeof rawSignature === "string" && rawSignature) {
+      if (!rawSignature.startsWith("data:image/")) {
+        return NextResponse.json({ error: "Signature must be an image." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
+      }
+      if (rawSignature.length > 250_000) {
+        return NextResponse.json(
+          { error: "Signature image is over 180 KB. Please upload a smaller PNG." },
+          { status: 400, headers: BILLING_NO_STORE_HEADERS },
+        );
+      }
+    }
+    const rawSignatories = Array.isArray(rawDesign?.signatories) ? (rawDesign!.signatories as Array<Record<string, unknown>>) : [];
+    if (rawSignatories.some((sg) => typeof sg?.signatureDataUrl === "string" && (sg.signatureDataUrl as string).length > 250_000)) {
+      return NextResponse.json(
+        { error: "One of the signature images is too large. Please upload a smaller scan." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+    const design = sanitizeDesign(rawDesign, fallbackAccent, templateStyle);
+    // Older screens read accentColor; keep it in step with the designer's primary colour.
+    const accentColor = design.palette.primary;
 
     const jurisdiction: CompanyJurisdiction = body.jurisdiction === "US" ? "US" : "IN";
     const rawOpacity = Number(body.watermarkOpacity ?? 0.06);
@@ -95,12 +129,13 @@ export async function POST(req: Request) {
         signatoryName: typeof body.signatoryName === "string" ? body.signatoryName.trim() : "",
         signatoryTitle: typeof body.signatoryTitle === "string" ? body.signatoryTitle.trim() : "Director",
         footerNote: typeof body.footerNote === "string" ? body.footerNote.trim() : "",
+        design,
       },
       companyId,
     );
 
     await appendAuditEntry({
-      actor: "Brand Identity Agent",
+      actor: g.ctx.actor,
       action: "LETTERHEAD_UPDATED",
       resourceType: "company_letterhead",
       resourceId: letterhead.id,
@@ -110,13 +145,15 @@ export async function POST(req: Request) {
         companyName: letterhead.companyName,
         jurisdiction: letterhead.jurisdiction,
         watermarkEnabled: letterhead.watermarkEnabled,
+        palette: letterhead.design.palette,
+        font: letterhead.design.font,
       },
     }).catch(() => {});
 
     return NextResponse.json({ letterhead, saved: true }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to save letterhead" },
+      { error: (logger.error("Failed to save letterhead", { error: err instanceof Error ? err.message : String(err) }), "Failed to save letterhead") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

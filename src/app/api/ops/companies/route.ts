@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { assignOpsCompanyToFirm, listCompaniesForUser } from "@/lib/access/ops-guard";
+import { requirePermission } from "@/lib/access/guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
-import { createCompany, listCompanies, type CompanyJurisdiction } from "@/lib/ops/store";
+import { createCompany, type CompanyJurisdiction } from "@/lib/ops/store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const companies = await listCompanies();
+    const g = await requirePermission(req, "ops:read");
+    if (!g.ok) return g.response;
+    const companies = await listCompaniesForUser(g.ctx);
     return NextResponse.json({ companies }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to list companies" },
+      { error: (logger.error("Failed to list companies", { error: err instanceof Error ? err.message : String(err) }), "Failed to list companies") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -24,6 +29,8 @@ export async function POST(req: Request) {
   }
 
   try {
+    const g = await requirePermission(req, "ops:write");
+    if (!g.ok) return g.response;
     const body = (await req.json()) as Record<string, unknown>;
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     const domain = typeof body.domain === "string" ? body.domain.trim() : "";
@@ -45,8 +52,9 @@ export async function POST(req: Request) {
       signatoryName: typeof body.signatoryName === "string" ? body.signatoryName : undefined,
     });
 
+    await assignOpsCompanyToFirm(company.id, g.ctx.firmId!);
     await appendAuditEntry({
-      actor: "Multi-Entity Director",
+      actor: g.ctx.actor,
       action: "COMPANY_ENTITY_CREATED",
       resourceType: "company_entity",
       resourceId: company.id,
@@ -54,11 +62,11 @@ export async function POST(req: Request) {
       metadata: { id: company.id, domain: company.domain, jurisdiction: company.jurisdiction },
     }).catch(() => {});
 
-    const companies = await listCompanies();
+    const companies = await listCompaniesForUser(g.ctx);
     return NextResponse.json({ company, companies }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to create company" },
+      { error: (logger.error("Failed to create company", { error: err instanceof Error ? err.message : String(err) }), "Failed to create company") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

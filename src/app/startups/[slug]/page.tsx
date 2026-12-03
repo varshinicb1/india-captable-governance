@@ -1,5 +1,7 @@
-import { notFound } from "next/navigation";
-import { getDocuments, getDrafts, getInstruments, getLedgerData, getLinks, getStartupBySlug, linkState } from "@/lib/queries";
+import { redirect } from "next/navigation";
+import { requirePageStartupAccess } from "@/lib/access/server";
+import type { Permission } from "@/lib/access/rbac";
+import { getDocuments, getDrafts, getInstruments, getLedgerData, getLinks, linkState } from "@/lib/queries";
 import { activeProvider } from "@/lib/ai";
 import { StartupWorkspace } from "@/components/workspace/startup-workspace";
 import { getCompanyFilings } from "@/lib/filings/queue";
@@ -17,17 +19,20 @@ export default async function StartupPage({
 }) {
   const { slug } = await params;
   const { tab } = await searchParams;
-  const startup = await getStartupBySlug(slug);
-  if (!startup) notFound();
+  const ctx = await requirePageStartupAccess(slug, "company:read", `/startups/${slug}`);
+  const startup = ctx.startup!;
+  const can = (p: Permission) => ctx.permissions.has(p);
+  // People who can only see their own holdings (ESOP holders) get the founder-style view instead.
+  if (!can("captable:read")) redirect(`/founder/${slug}`);
 
   // Ledger first: it backfills opening balances that the instrument read should see alongside.
   const ledger = await getLedgerData(startup);
-  const filings = await getCompanyFilings(startup);
+  const filings = can("filings:read") ? await getCompanyFilings(startup) : { packs: [] };
   const [instruments, drafts, documents, links] = await Promise.all([
     getInstruments(startup.id),
-    getDrafts(startup.id),
-    getDocuments(startup.id),
-    getLinks(startup.id),
+    can("drafts:read") ? getDrafts(startup.id) : Promise.resolve([]),
+    can("documents:read") ? getDocuments(startup.id) : Promise.resolve([]),
+    can("links:manage") ? getLinks(startup.id) : Promise.resolve([]),
   ]);
 
   const now = new Date();

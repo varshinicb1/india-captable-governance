@@ -14,6 +14,7 @@ import { PATCH as patchLink, DELETE as deleteLink } from "./links/[id]/route";
 import { GET as getShare } from "./share/[token]/route";
 
 import { getDb } from "@/db";
+import { requester, signIn } from "@/test/session";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-api-test-"));
 
@@ -23,7 +24,10 @@ beforeAll(async () => {
   const g = globalThis as unknown as { __db?: unknown };
   delete g.__db;
   await getDb();
+  authed = requester(await signIn());
 }, 60_000);
+
+let authed: (url: string, init?: RequestInit) => Request;
 
 afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -37,15 +41,18 @@ describe("API routes end-to-end", () => {
     expect(hJson.ok).toBe(true);
     expect(hJson.startupsCount).toBe(5);
 
-    const sRes = await startupsGet();
+    const anon = await startupsGet(new Request("http://localhost/api/startups"));
+    expect(anon.status).toBe(401);
+
+    const sRes = await startupsGet(authed("http://localhost/api/startups"));
     expect(sRes.status).toBe(200);
     const sJson = (await sRes.json()) as { firm: { name: string }; clients: { startup: { slug: string } }[] };
-    expect(sJson.firm.name).toContain("Synthetic");
+    expect(sJson.firm.name).toContain("Sample");
     expect(sJson.clients).toHaveLength(5);
   });
 
   it("supports full CRUD on instruments and recalculates cap table", async () => {
-    const postReq = new Request("http://localhost/api/startups/kaveri-agritech/instruments", {
+    const postReq = authed("http://localhost/api/startups/kaveri-agritech/instruments", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -64,7 +71,7 @@ describe("API routes end-to-end", () => {
     const { instrument } = (await createdRes.json()) as { instrument: { id: string; shares: number } };
     expect(instrument.shares).toBe(250_000);
 
-    const patchReq = new Request(`http://localhost/api/instruments/${instrument.id}`, {
+    const patchReq = authed(`http://localhost/api/instruments/${instrument.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ shares: 300_000 }),
@@ -74,21 +81,21 @@ describe("API routes end-to-end", () => {
     const patchedJson = (await patchedRes.json()) as { instrument: { shares: number } };
     expect(patchedJson.instrument.shares).toBe(300_000);
 
-    const getRes = await startupGet(new Request("http://localhost/api/startups/kaveri-agritech"), {
+    const getRes = await startupGet(authed("http://localhost/api/startups/kaveri-agritech"), {
       params: Promise.resolve({ slug: "kaveri-agritech" }),
     });
     expect(getRes.status).toBe(200);
     const getJson = (await getRes.json()) as { instruments: { id: string }[] };
     expect(getJson.instruments.some((i) => i.id === instrument.id)).toBe(true);
 
-    const delRes = await deleteInstrument(new Request(`http://localhost/api/instruments/${instrument.id}`), {
+    const delRes = await deleteInstrument(authed(`http://localhost/api/instruments/${instrument.id}`), {
       params: Promise.resolve({ id: instrument.id }),
     });
     expect(delRes.status).toBe(200);
   });
 
   it("generates secretarial draft, enforces reviewer name on review, and deletes draft", async () => {
-    const createReq = new Request("http://localhost/api/startups/kaveri-agritech/drafts", {
+    const createReq = authed("http://localhost/api/startups/kaveri-agritech/drafts", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -110,7 +117,7 @@ describe("API routes end-to-end", () => {
 
     // Rejects reviewed_by_human without reviewer name
     const badPatch = await patchDraft(
-      new Request(`http://localhost/api/drafts/${draft.id}`, {
+      authed(`http://localhost/api/drafts/${draft.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status: "reviewed_by_human" }),
@@ -121,7 +128,7 @@ describe("API routes end-to-end", () => {
 
     // Accepts reviewed_by_human with reviewer name
     const okPatch = await patchDraft(
-      new Request(`http://localhost/api/drafts/${draft.id}`, {
+      authed(`http://localhost/api/drafts/${draft.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status: "reviewed_by_human", reviewer: "CS Ananya Kulkarni (synthetic)" }),
@@ -130,7 +137,7 @@ describe("API routes end-to-end", () => {
     );
     expect(okPatch.status).toBe(200);
 
-    const del = await deleteDraft(new Request(`http://localhost/api/drafts/${draft.id}`), {
+    const del = await deleteDraft(authed(`http://localhost/api/drafts/${draft.id}`), {
       params: Promise.resolve({ id: draft.id }),
     });
     expect(del.status).toBe(200);
@@ -138,7 +145,7 @@ describe("API routes end-to-end", () => {
 
   it("creates, views, revokes, and deletes a mock data-room share link", async () => {
     const cRes = await createLink(
-      new Request("http://localhost/api/startups/sutra-payments/links", {
+      authed("http://localhost/api/startups/sutra-payments/links", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -153,7 +160,7 @@ describe("API routes end-to-end", () => {
     const { link } = (await cRes.json()) as { link: { id: string; token: string; state: string } };
     expect(link.state).toBe("active");
 
-    const viewActive = await getShare(new Request(`http://localhost/api/share/${link.token}`), {
+    const viewActive = await getShare(authed(`http://localhost/api/share/${link.token}`), {
       params: Promise.resolve({ token: link.token }),
     });
     expect(viewActive.status).toBe(200);
@@ -162,7 +169,7 @@ describe("API routes end-to-end", () => {
     expect(activeJson.documents.length).toBeGreaterThan(0);
 
     const revokeRes = await patchLink(
-      new Request(`http://localhost/api/links/${link.id}`, {
+      authed(`http://localhost/api/links/${link.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "revoke" }),
@@ -171,16 +178,28 @@ describe("API routes end-to-end", () => {
     );
     expect(revokeRes.status).toBe(200);
 
-    const viewRevoked = await getShare(new Request(`http://localhost/api/share/${link.token}`), {
+    const viewRevoked = await getShare(authed(`http://localhost/api/share/${link.token}`), {
       params: Promise.resolve({ token: link.token }),
     });
     const revokedJson = (await viewRevoked.json()) as { state: string; documents: unknown[] };
     expect(revokedJson.state).toBe("revoked");
     expect(revokedJson.documents).toHaveLength(0);
 
-    const del = await deleteLink(new Request(`http://localhost/api/links/${link.id}`), {
+    const del = await deleteLink(authed(`http://localhost/api/links/${link.id}`), {
       params: Promise.resolve({ id: link.id }),
     });
     expect(del.status).toBe(200);
+  });
+
+  it("rejects anonymous writes", async () => {
+    const res = await createInstrument(
+      new Request("http://localhost/api/startups/kaveri-agritech/instruments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ holder: "X", holderType: "investor", kind: "equity", shares: 1, investedInr: 1 }),
+      }),
+      { params: Promise.resolve({ slug: "kaveri-agritech" }) },
+    );
+    expect(res.status).toBe(401);
   });
 });

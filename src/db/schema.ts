@@ -5,6 +5,11 @@ export const firms = pgTable("firms", {
   name: text("name").notNull(),
   city: text("city").notNull(),
   registrationNote: text("registration_note").notNull().default("Synthetic demo CA/CS practice — not a real firm"),
+  /** "practice" = CA/CS firm managing many companies; "company" = a startup's own workspace. */
+  kind: text("kind").notNull().default("practice"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Soft delete: set by the owner; every access check treats a deleted organisation as gone. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 export const startups = pgTable("startups", {
@@ -116,6 +121,15 @@ export const workspaceUsers = pgTable("workspace_users", {
   mfaSecretEnc: text("mfa_secret_enc"),
   mfaEnabled: boolean("mfa_enabled").notNull().default(false),
   sessionVersion: integer("session_version").notNull().default(1),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  /** Organisation the user is currently working in (they may belong to several). */
+  activeFirmId: uuid("active_firm_id"),
+  title: text("title"),
+  phone: text("phone"),
+  /** scrypt hashes of single-use MFA recovery codes. */
+  mfaRecoveryCodes: jsonb("mfa_recovery_codes").$type<string[]>().notNull().default([]),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -202,4 +216,93 @@ export const filingStatuses = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("filing_statuses_pack_idx").on(t.startupId, t.packKey)],
+);
+
+/** Organisation-level role (owner, admin, professional, billing_admin, viewer). One row per user per organisation. */
+export const orgMemberships = pgTable(
+  "org_memberships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    firmId: uuid("firm_id").notNull().references(() => firms.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => workspaceUsers.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    invitedBy: uuid("invited_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("org_memberships_firm_user_uq").on(t.firmId, t.userId), index("org_memberships_user_idx").on(t.userId)],
+);
+
+/** Company-level role (company_admin, founder, investor, employee, auditor). Scoped to one startup. */
+export const companyMemberships = pgTable(
+  "company_memberships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    startupId: uuid("startup_id").notNull().references(() => startups.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => workspaceUsers.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    /** For investors / ESOP holders: the cap-table holder name whose holdings they may see. */
+    holderName: text("holder_name"),
+    invitedBy: uuid("invited_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("company_memberships_startup_user_uq").on(t.startupId, t.userId),
+    index("company_memberships_user_idx").on(t.userId),
+  ],
+);
+
+/** Pending invitations. Only a SHA-256 hash of the emailed token is stored. */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    firmId: uuid("firm_id").notNull().references(() => firms.id, { onDelete: "cascade" }),
+    startupId: uuid("startup_id").references(() => startups.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role").notNull(),
+    holderName: text("holder_name"),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedBy: uuid("invited_by").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("invitations_firm_idx").on(t.firmId), index("invitations_email_idx").on(t.email)],
+);
+
+/** Single-use tokens for email verification, password reset and email change. Only hashes are stored. */
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => workspaceUsers.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    payload: jsonb("payload").$type<Record<string, string>>().notNull().default({}),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auth_tokens_user_idx").on(t.userId)],
+);
+
+/** Server-side session registry so individual devices can be listed and signed out. */
+export const userSessions = pgTable(
+  "user_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => workspaceUsers.id, { onDelete: "cascade" }),
+    mfaVerified: boolean("mfa_verified").notNull().default(false),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    authMethod: text("auth_method").notNull().default("password"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [index("user_sessions_user_idx").on(t.userId)],
 );

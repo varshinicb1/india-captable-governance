@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   createFinanceTransaction,
@@ -19,7 +21,9 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json().catch(() => ({}))) as { payMonth?: string; companyId?: string };
-    const companyId = body.companyId?.trim() || undefined;
+    const g = await requireOpsAccess(req, "write", body.companyId ?? null);
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const payMonth =
       body.payMonth?.trim() ||
       new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
@@ -90,7 +94,7 @@ Posted automatically to SutraLedger Finance & Profit Ledger (${tx.id}).`;
 
     // 3. Append immutable SHA-256 audit entry
     await appendAuditEntry({
-      actor: "HR Payroll Engine",
+      actor: g.ctx.actor,
       action: "PAYROLL_RUN_POSTED",
       resourceType: "payroll_run",
       resourceId: tx.id,
@@ -121,7 +125,7 @@ Posted automatically to SutraLedger Finance & Profit Ledger (${tx.id}).`;
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to run monthly payroll" },
+      { error: (logger.error("Failed to run monthly payroll", { error: err instanceof Error ? err.message : String(err) }), "Failed to run monthly payroll") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

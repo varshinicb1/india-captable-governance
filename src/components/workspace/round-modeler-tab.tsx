@@ -8,7 +8,7 @@ import type { Instrument } from "@/lib/domain/types";
 import type { StartupRow } from "@/lib/queries";
 import { fmtInr2, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL } from "@/lib/format";
 import { Badge, Card, Field, Input, NoticeBanner } from "@/components/ui/primitives";
-import { DilutionBarChart } from "@/components/ui/equity-charts";
+import { DilutionBarChart } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
 
 interface Props {
@@ -23,7 +23,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
   const [targetPoolPct, setTargetPoolPct] = useState<number>(10);
   const [poolTiming, setPoolTiming] = useState<PoolTiming>("pre_money");
   const [convertNotes, setConvertNotes] = useState<boolean>(true);
-  const [investorName, setInvestorName] = useState<string>("Deccan Growth Ventures (synthetic)");
+  const [investorName, setInvestorName] = useState<string>("Lead investor");
   const [seriesLabel, setSeriesLabel] = useState<string>("Series A CCPS");
 
   const { result, altResult, error } = useMemo(() => {
@@ -137,7 +137,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
                 type="checkbox"
                 checked={convertNotes}
                 onChange={(e) => setConvertNotes(e.target.checked)}
-                className="rounded border-line-strong accent-[#047857]"
+                className="rounded border-line-strong accent-brand"
               />
               Convert outstanding CCDs &amp; iSAFE notes
             </label>
@@ -152,7 +152,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           </div>
 
           {founderComparison && result && result.poolTopUpShares > 0 && (
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#0f766e]/10 dark:bg-[#14b8a6]/15 px-3.5 py-1 text-xs text-accent font-num">
+            <div className="inline-flex items-center gap-2 rounded-full bg-brand/10 dark:bg-brand/15 px-3.5 py-1 text-xs text-accent font-num">
               <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {poolTiming === "pre_money" ? (
@@ -173,7 +173,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
       </Card>
 
       {error && (
-        <NoticeBanner tone="rose" title="Invalid Model Parameters">
+        <NoticeBanner tone="rose" title="Check the inputs">
           {error}
         </NoticeBanner>
       )}
@@ -181,7 +181,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
       {result && (
         <>
           {exceedsAuthorised && (
-            <NoticeBanner tone="amber" title="Authorised Share Capital Headroom Exceeded — Review Form SH-7">
+            <NoticeBanner tone="amber" title="Authorised capital exceeded: review Form SH-7">
               Post-round fully diluted shares ({fmtNum(result.postFd)}) exceed authorised capital ({fmtNum(startup.authorisedShares)}). A shareholders&rsquo; resolution and MCA Form SH-7 filing are typically required prior to allotment — verify with a qualified CS.
             </NoticeBanner>
           )}
@@ -219,7 +219,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
               <p className="text-xs font-medium text-fg-muted">
                 {founderComparison ? "Founder Dilution / Pool" : "Post-Round ESOP Pool"}
               </p>
-              <p className="mt-2 font-num text-2xl font-semibold text-rose-600 dark:text-rose-400">
+              <p className="mt-2 font-num text-2xl font-semibold text-late dark:text-late">
                 {founderComparison ? (
                   <KineticPct value={founderComparison.founderPtsChange} sign />
                 ) : (
@@ -237,19 +237,19 @@ export function RoundModelerTab({ startup, instruments }: Props) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold tracking-[-0.015em] text-fg">
-                  Pre-Round vs. Post-Round Ownership Dilution
+                  Ownership before and after the round
                 </h3>
                 <p className="text-xs text-fg-muted mt-0.5">
-                  Hover any stakeholder bar to inspect exact pre-money vs. post-money ownership shifts and ESOP shuffle impact.
+                  Hover a bar to see each holder&rsquo;s ownership before and after the round, including the ESOP top-up.
                 </p>
               </div>
               <div className="flex items-center gap-4 text-xs">
                 <span className="inline-flex items-center gap-1.5 text-fg-secondary">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#94a3b8]" />
+                  <span className="h-2.5 w-2.5 rounded-xs bg-fg-muted" />
                   Pre-Round %
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-fg-secondary">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#047857]" />
+                  <span className="h-2.5 w-2.5 rounded-xs bg-brand" />
                   Post-Round %
                 </span>
               </div>
@@ -258,7 +258,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           </Card>
 
           {result.warnings.length > 0 && (
-            <div className="rounded-xl border border-line bg-[#f3f1ec]/80 dark:bg-[#121215] p-4 space-y-1">
+            <div className="rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle p-4 space-y-1">
               <p className="text-xs font-semibold flex items-center gap-1.5 text-fg">
                 <AlertCircle className="h-3.5 w-3.5 text-accent" /> Model Notes &amp; Edge Cases
               </p>
@@ -309,7 +309,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
 
           <Card className="overflow-hidden">
             <div className="px-6 py-4 border-b border-line flex items-center justify-between">
-              <h4 className="text-sm font-semibold tracking-tight">Before vs. After Dilution Schedule</h4>
+              <h4 className="text-sm font-semibold tracking-tight">Dilution schedule</h4>
               <span className="text-xs font-num text-fg-muted">Post-FD: {fmtNum(result.postFd)} shares</span>
             </div>
             <div className="overflow-x-auto">
@@ -327,7 +327,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
                 </thead>
                 <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                   {result.holdings.map((h) => (
-                    <tr key={`${h.holder}-${h.holderType}`} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
+                    <tr key={`${h.holder}-${h.holderType}`} className="hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025]">
                       <td className="px-6 py-3.5 font-medium">{h.holder}</td>
                       <td className="px-3 py-3.5 text-xs text-fg-muted">{HOLDER_TYPE_LABEL[h.holderType] ?? h.holderType}</td>
                       <td className="px-3 py-3.5 text-right font-num text-xs text-fg-muted">{fmtNum(h.beforeShares)}</td>
@@ -339,7 +339,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
                           h.dilutionPts > 0.005
                             ? "text-accent"
                             : h.dilutionPts < -0.005
-                              ? "text-rose-600 dark:text-rose-400"
+                              ? "text-late dark:text-late"
                               : "text-fg-muted"
                         }`}
                       >

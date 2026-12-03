@@ -1,0 +1,103 @@
+import { NextResponse } from "next/server";
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { getDb, schema } from "@/db";
+import { countOwners } from "@/lib/access/accounts";
+import { requirePermission, requireSession } from "@/lib/access/guard";
+import { parseJson, serverError } from "@/lib/access/http";
+import { canAssignOrgRole, canManageOrgMember, isOrgRole, ORG_ROLES } from "@/lib/access/rbac";
+import { appendAuditEntry } from "@/lib/security/audit-chain";
+
+const patchSchema = z.object({ role: z.enum(ORG_ROLES) });
+
+async function loadMembership(firmId: string, userId: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select({ m: schema.orgMemberships, u: schema.workspaceUsers })
+    .from(schema.orgMemberships)
+    .innerJoin(schema.workspaceUsers, eq(schema.workspaceUsers.id, schema.orgMemberships.userId))
+    .where(and(eq(schema.orgMemberships.firmId, firmId), eq(schema.orgMemberships.userId, userId)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Changes a member's organisation role. Ownership moves only through /api/org/transfer. */
+export async function PATCH(req: Request, { params }: { params: Promise<{ userId: string }> }) {
+  try {
+    const g = await requirePermission(req, "members:manage", {}, { requireVerifiedEmail: true });
+    if (!g.ok) return g.response;
+    const { userId } = await params;
+    const parsed = await parseJson(req, patchSchema);
+    if (!parsed.ok) return parsed.response;
+    if (userId === g.ctx.userId) return NextResponse.json({ error: "You can't change your own role." }, { status: 400 });
+    const target = await loadMembership(g.ctx.firmId!, userId);
+    if (!target || !isOrgRole(target.m.role)) return NextResponse.json({ error: "Member not found." }, { status: 404 });
+    if (!canManageOrgMember(g.ctx.orgRole, target.m.role) || !canAssignOrgRole(g.ctx.orgRole, parsed.data.role)) {
+      return NextResponse.json({ error: "Your role can't make this change." }, { status: 403 });
+    }
+    const db = await getDb();
+    await db
+      .update(schema.orgMemberships)
+      .set({ role: parsed.data.role, updatedAt: new Date() })
+      .where(eq(schema.orgMemberships.id, target.m.id));
+    await appendAuditEntry({
+      actor: g.ctx.actor,
+      action: "org.member_role_changed",
+      resourceType: "org_membership",
+      resourceId: target.m.id,
+      summary: `${target.u.name}'s role changed from ${target.m.role} to ${parsed.data.role}`,
+      metadata: { from: target.m.role, to: parsed.data.role, userId },
+      silentRealtime: true,
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return serverError(err, "Change member role");
+  }
+}
+
+/** Removes a member from the organisation (or lets a member leave). Also removes their company roles here. */
+export async function DELETE(req: Request, { params }: { params: Promise<{ userId: string }> }) {
+  try {
+    const { userId } = await params;
+    const base = await requireSession(req);
+    if (!base.ok) return base.response;
+    const leaving = userId === base.ctx.user.id;
+    const g = leaving
+      ? await requirePermission(req, "org:read")
+      : await requirePermission(req, "members:manage", {}, { requireVerifiedEmail: true });
+    if (!g.ok) return g.response;
+    const firmId = g.ctx.firmId!;
+    const target = await loadMembership(firmId, userId);
+    if (!target || !isOrgRole(target.m.role)) return NextResponse.json({ error: "Member not found." }, { status: 404 });
+    if (leaving) {
+      if (target.m.role === "owner" && (await countOwners(firmId)) <= 1) {
+        return NextResponse.json({ error: "Transfer ownership before leaving this organisation." }, { status: 409 });
+      }
+    } else if (!canManageOrgMember(g.ctx.orgRole, target.m.role)) {
+      return NextResponse.json({ error: "Your role can't remove this member." }, { status: 403 });
+    }
+    const db = await getDb();
+    await db.delete(schema.orgMemberships).where(eq(schema.orgMemberships.id, target.m.id));
+    const firmStartups = await db.select({ id: schema.startups.id }).from(schema.startups).where(eq(schema.startups.firmId, firmId));
+    if (firmStartups.length > 0) {
+      await db
+        .delete(schema.companyMemberships)
+        .where(and(eq(schema.companyMemberships.userId, userId), inArray(schema.companyMemberships.startupId, firmStartups.map((s) => s.id))));
+    }
+    if (target.u.activeFirmId === firmId) {
+      await db.update(schema.workspaceUsers).set({ activeFirmId: null }).where(eq(schema.workspaceUsers.id, userId));
+    }
+    await appendAuditEntry({
+      actor: g.ctx.actor,
+      action: leaving ? "org.member_left" : "org.member_removed",
+      resourceType: "org_membership",
+      resourceId: target.m.id,
+      summary: leaving ? `${target.u.name} left the organisation` : `${target.u.name} was removed from the organisation`,
+      metadata: { userId, role: target.m.role },
+      silentRealtime: true,
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return serverError(err, "Remove member");
+  }
+}

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { instrumentPatchSchema } from "@/lib/validation";
 import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { cancellationEvent, editEvents, ensureLedger, recordEvents } from "@/lib/registers/ledger";
 
@@ -23,6 +24,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const db = await getDb();
     const [existing] = await db.select().from(schema.instruments).where(eq(schema.instruments.id, id)).limit(1);
     if (!existing) return NextResponse.json({ error: "Instrument not found" }, { status: 404 });
+
+    const g = await requirePermission(req, "captable:write", { startupId: existing.startupId });
+    if (!g.ok) return g.response;
     const [startup] = await db.select().from(schema.startups).where(eq(schema.startups.id, existing.startupId)).limit(1);
     // Older rows get their opening balance before the edit, so the ledger shows the change itself.
     if (startup) await ensureLedger(db, startup);
@@ -49,8 +53,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       .returning();
     await recordEvents(db, editEvents(existing, updated!));
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
 
     await appendAuditEntry({
       startupId: existing.startupId,
@@ -72,10 +75,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       instrument: { ...updated!, notes: decryptOptionalField(updated!.notes, updated!.startupId, updated!.id) },
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to update instrument" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to update instrument");
   }
 }
 
@@ -85,14 +85,16 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     const db = await getDb();
     const [existing] = await db.select().from(schema.instruments).where(eq(schema.instruments.id, id)).limit(1);
     if (!existing) return NextResponse.json({ error: "Instrument not found" }, { status: 404 });
+
+    const g = await requirePermission(req, "captable:write", { startupId: existing.startupId });
+    if (!g.ok) return g.response;
     const [startup] = await db.select().from(schema.startups).where(eq(schema.startups.id, existing.startupId)).limit(1);
     if (startup) await ensureLedger(db, startup);
     const [deleted] = await db.delete(schema.instruments).where(eq(schema.instruments.id, id)).returning();
     if (!deleted) return NextResponse.json({ error: "Instrument not found" }, { status: 404 });
     await recordEvents(db, [cancellationEvent(deleted)]);
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
 
     await appendAuditEntry({
       startupId: deleted.startupId,
@@ -112,9 +114,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
 
     return NextResponse.json({ deletedId: deleted.id });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to delete instrument" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to delete instrument");
   }
 }
