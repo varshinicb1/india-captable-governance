@@ -31,7 +31,7 @@ export const VALUATION_ESOP_WINDOW_DAYS = 180;
 export const DIVIDEND_PAY_DAYS = 30;
 export const UNPAID_DIVIDEND_TRANSFER_DAYS = 37;
 
-export type CapitalEntryKind = "receipt" | "valuation" | "exercise" | "dividend";
+export type CapitalEntryKind = "receipt" | "valuation" | "exercise" | "dividend" | "vesting";
 
 export interface ReceiptData {
   holder: string;
@@ -70,11 +70,21 @@ export interface DividendData {
   paidOn?: string | null;
 }
 
+/** A vesting schedule for one grant (holder + plan). entryDate is the vesting start date. */
+export interface VestingData {
+  holder: string;
+  series: string;
+  totalMonths: number;
+  cliffMonths: number;
+  frequencyMonths: 1 | 3 | 12;
+}
+
 export type CapitalEntry =
   | { id: string; kind: "receipt"; entryDate: string; data: ReceiptData; createdAt?: string }
   | { id: string; kind: "valuation"; entryDate: string; data: ValuationData; createdAt?: string }
   | { id: string; kind: "exercise"; entryDate: string; data: ExerciseData; createdAt?: string }
-  | { id: string; kind: "dividend"; entryDate: string; data: DividendData; createdAt?: string };
+  | { id: string; kind: "dividend"; entryDate: string; data: DividendData; createdAt?: string }
+  | { id: string; kind: "vesting"; entryDate: string; data: VestingData; createdAt?: string };
 
 /** The slice of the cap table and ledger this module reads. */
 export interface CapInstrument {

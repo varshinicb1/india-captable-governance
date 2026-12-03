@@ -9,6 +9,7 @@ const KIND_LABEL: Record<string, string> = {
   valuation: "valuation report",
   exercise: "ESOP exercise",
   dividend: "dividend",
+  vesting: "vesting schedule",
 };
 
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {

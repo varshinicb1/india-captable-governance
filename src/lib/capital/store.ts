@@ -96,6 +96,17 @@ export const capitalEntrySchema = z.discriminatedUnion("kind", [
       paidOn: isoDate.nullable().optional(),
     }),
   }),
+  z.object({
+    kind: z.literal("vesting"),
+    entryDate: isoDate,
+    data: z.object({
+      holder: name,
+      series: name,
+      totalMonths: z.coerce.number().int().min(1).max(240),
+      cliffMonths: z.coerce.number().int().min(0).max(120),
+      frequencyMonths: z.union([z.literal(1), z.literal(3), z.literal(12)]).default(1),
+    }),
+  }),
 ]);
 
 export type CapitalEntryInput = z.infer<typeof capitalEntrySchema>;
