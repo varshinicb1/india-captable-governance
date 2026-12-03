@@ -4,7 +4,7 @@ import { requirePageSession } from "@/lib/access/server";
 import { OrgSecuritySettings } from "@/components/security/org-security-settings";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Security & API — Stakethread" };
+export const metadata: Metadata = { title: "Security & API" };
 
 export default async function SecuritySettingsPage() {
   const ctx = await requirePageSession("/settings/security");

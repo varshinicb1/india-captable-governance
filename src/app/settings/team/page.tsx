@@ -6,7 +6,7 @@ import { requirePageSession } from "@/lib/access/server";
 import { TeamSettings, type TeamCompany } from "@/components/account/team-settings";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Team & roles — Stakethread" };
+export const metadata: Metadata = { title: "Team & roles" };
 
 export default async function TeamPage() {
   const ctx = await requirePageSession("/settings/team");

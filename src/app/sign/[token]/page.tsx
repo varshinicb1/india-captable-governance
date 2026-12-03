@@ -4,7 +4,7 @@ import { SignDocumentLazy as SignDocument } from "@/components/board/lazy";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Review and sign — Stakethread",
+  title: "Review and sign",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

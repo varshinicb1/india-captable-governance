@@ -8,7 +8,7 @@ import { BoardroomHubLazy as BoardroomHub } from "@/components/board/lazy";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Boardroom, Resolutions & Minute Book — Stakethread",
+  title: "Boardroom, Resolutions & Minute Book",
   description:
     "Board meetings, minutes, resolutions by circulation and in-app e-signatures.",
 };

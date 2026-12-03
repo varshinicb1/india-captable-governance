@@ -4,7 +4,7 @@ import { publicUser } from "@/lib/access/http";
 import { AccountSettings } from "@/components/account/account-settings";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Account & security — Stakethread" };
+export const metadata: Metadata = { title: "Account & security" };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ welcome?: string; policy?: string }> }) {
   const ctx = await requirePageSession("/account");

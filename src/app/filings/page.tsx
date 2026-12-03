@@ -6,7 +6,7 @@ import { FilingQueue } from "@/components/filings/filing-queue";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Filing queue — Stakethread",
+  title: "Filing queue",
   description: "PAS-3, MGT-14, FC-GPR, FC-TRS, SH-7 and FLA packs across every client, generated from their registers.",
 };
 
