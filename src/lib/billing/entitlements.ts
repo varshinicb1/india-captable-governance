@@ -31,6 +31,10 @@ export const PLAN_WRITE_PERMISSIONS = new Set([
   "links:manage",
   "filings:write",
   "ops:write",
+  "hr:write",
+  "finance:write",
+  "legal:write",
+  "secretarial:write",
 ]);
 
 export interface Entitlements {
