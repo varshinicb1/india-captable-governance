@@ -476,7 +476,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               <SectionLabel>Questions</SectionLabel>
               <h2 className="mt-4 font-editorial text-[30px] leading-[1.12] sm:text-[38px]">Asked by founders and CSs.</h2>
               <p className="mt-4 text-[14.5px] text-fg-secondary">
-                Something else? <Link href="/contact" className="text-accent underline-offset-4 hover:underline">Write to us</Link>.
+                Something else? <Link href="/contact" className="text-accent underline underline-offset-4">Write to us</Link>.
               </p>
             </div>
             <div className="divide-y divide-line border-y border-line">

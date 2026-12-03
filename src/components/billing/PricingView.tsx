@@ -150,6 +150,7 @@ export function PricingView({ initialFamily = "company" }: { initialFamily?: Fam
           <p className="text-[13px] text-fg-muted text-center">{famDef.blurb}</p>
         </div>
         {family === "practice" && <ClientCountInput value={clients} onChange={setClients} />}
+        <h2 className="sr-only">Plans</h2>
         <PlanCards
           family={family}
           clients={clients}
