@@ -7,10 +7,14 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
   // Run the Worker near the Neon database (Singapore): pages make many small queries.
+  // Free custom domain on the mldynamic.com zone (DNS record and certificate are created by Cloudflare).
+  "routes": [{ "pattern": "sutraledger.mldynamic.com", "custom_domain": true }],
   "placement": { "region": "aws:ap-southeast-1" },
   "preview_urls": false,
   "vars": {
-    "NEXT_PUBLIC_SITE_URL": "https://india-captable-governance.cbvarshini1.workers.dev"
+    "NEXT_PUBLIC_SITE_URL": "https://sutraledger.mldynamic.com",
+    // Page views on the old workers.dev address are redirected here.
+    "CANONICAL_HOST": "sutraledger.mldynamic.com"
   },
   // Daily deadline reminders at 08:00 IST (02:30 UTC). Cron triggers are included in the free plan.
   "triggers": { "crons": ["30 2 * * *"] },

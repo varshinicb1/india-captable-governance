@@ -6,6 +6,7 @@ import { isAllowedMethod, isScannerPath } from "./edge-filter";
 import { cronToken } from "../src/lib/notifications/cron-token";
 
 interface Env {
+  CANONICAL_HOST?: string;
   SESSION_SECRET?: string;
   APP_BASE_URL?: string;
   NEXT_PUBLIC_SITE_URL?: string;
@@ -34,7 +35,17 @@ async function runReminders(env: Env): Promise<void> {
 }
 
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async fetch(request: Request, env: Env, ctx: unknown) {
+    // Page views on the old workers.dev address move to the custom domain. API calls and form posts keep
+    // working there, so nothing in flight breaks.
+    const url = new URL(request.url);
+    const canonical = env.CANONICAL_HOST?.trim();
+    if (canonical && url.hostname.endsWith(".workers.dev") && (request.method === "GET" || request.method === "HEAD") && !url.pathname.startsWith("/api/")) {
+      url.hostname = canonical;
+      url.port = "";
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
     if (!isAllowedMethod(request.method)) {
       return new Response(null, { status: 405 });
     }
