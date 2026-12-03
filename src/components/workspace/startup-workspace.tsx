@@ -161,7 +161,7 @@ export function StartupWorkspace({
       </div>
       {place.tier === "basic" && (
         <p className="text-sm text-fg-secondary no-print">
-          Stakethread doesn&apos;t track {place.name}&apos;s statutory filings yet. Your cap table, equity plan, registers and data room work as
+          Filing deadlines for {place.name} aren&apos;t in Stakethread yet. Your cap table, equity plan, registers and data room work as
           usual; check local filing requirements with your adviser.
         </p>
       )}

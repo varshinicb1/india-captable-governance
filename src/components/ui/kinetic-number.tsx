@@ -117,10 +117,11 @@ export function KineticInt({
   value: number;
   className?: string;
 }) {
+  const m = useMoney();
   return (
     <NumberFlow
       value={Math.round(Number.isFinite(value) ? value : 0)}
-      locales="en-IN"
+      locales={m.locale}
       format={{ maximumFractionDigits: 0 }}
       className={className}
     />

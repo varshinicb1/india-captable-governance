@@ -16,7 +16,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
+import { fmtPct } from "@/lib/format";
 import { useMoney } from "@/jurisdictions/react";
 
 import type { EquitySegment } from "./equity-bar";
@@ -31,6 +31,7 @@ export function EquityDonutChart({
   segments: EquitySegment[];
   totalShares: number;
 }) {
+  const { number: fmtNum } = useMoney();
   const data = segments.filter((s) => s.pct > 0.01);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const focused = activeIndex !== null ? data[activeIndex] ?? null : null;
