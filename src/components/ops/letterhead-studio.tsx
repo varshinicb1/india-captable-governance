@@ -508,17 +508,26 @@ export function LetterheadStudio({
     const id = `sig${Date.now().toString(36)}`;
     setSignatories([...signatories, { id, name, title, signatureDataUrl: null }], defaultSignerId);
   };
+  // The last uploaded signature stays editable: ink pickup slider and "use as uploaded".
+  const [sigEdit, setSigEdit] = useState<{ id: string; file: File; sensitivity: number; asIs: boolean; mode: string } | null>(null);
+  const runSignature = async (id: string, file: File, sensitivity: number, asIs: boolean, announce: boolean) => {
+    try {
+      const res = await cleanSignature(file, { sensitivity, asIs });
+      patchSignatory(id, { signatureDataUrl: res.dataUrl });
+      setSigEdit({ id, file, sensitivity, asIs: asIs || res.fellBack, mode: res.fellBack ? "as-is" : res.mode });
+      if (!announce) return;
+      if (res.fellBack) toast.message("We couldn't separate the ink, so we used the image as uploaded. Move the slider to try again.");
+      else if (res.mode === "transparent") toast.success("Signature added as it is. Its background was already transparent.");
+      else toast.success("Signature added. Background removed and ink darkened.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't read that signature.");
+    }
+  };
   const onSignatureFor = async (id: string, e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    try {
-      const png = await cleanSignature(file);
-      patchSignatory(id, { signatureDataUrl: png });
-      toast.success("Signature added. Background removed and ink darkened.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't read that signature.");
-    }
+    await runSignature(id, file, 50, false, true);
   };
 
   /* ---------- seal and exports ---------- */
@@ -1156,7 +1165,7 @@ export function LetterheadStudio({
                                 <span className="text-[10.5px] font-medium">Signature</span>
                               </span>
                             )}
-                            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => onSignatureFor(sg.id, e)} className="hidden" />
+                            <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif" onChange={(e) => onSignatureFor(sg.id, e)} className="hidden" />
                           </label>
                           <div className="min-w-0 flex-1 space-y-1.5">
                             <input
@@ -1175,6 +1184,46 @@ export function LetterheadStudio({
                             />
                           </div>
                         </div>
+                        {sigEdit?.id === sg.id && sg.signatureDataUrl && (
+                          <div className="mt-2.5 rounded-xl bg-surface-solid/70 ring-1 ring-line p-2.5 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <Segmented
+                                size="sm"
+                                value={sigEdit.asIs ? "asis" : "clean"}
+                                onChange={(v) => runSignature(sg.id, sigEdit.file, sigEdit.sensitivity, v === "asis", false)}
+                                options={[
+                                  { id: "clean", label: sigEdit.mode === "transparent" ? "Transparent PNG" : "Remove paper" },
+                                  { id: "asis", label: "Use as uploaded" },
+                                ]}
+                              />
+                              <button type="button" onClick={() => setSigEdit(null)} className="text-[11.5px] font-semibold text-fg-muted hover:text-fg px-2 py-1 cursor-pointer">
+                                Done
+                              </button>
+                            </div>
+                            {!sigEdit.asIs && sigEdit.mode !== "transparent" && (
+                              <label className="flex items-center gap-2 text-xs text-fg-secondary">
+                                <span className="shrink-0 w-24">Ink pickup {sigEdit.sensitivity}%</span>
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={100}
+                                  step={5}
+                                  value={sigEdit.sensitivity}
+                                  onChange={(e) => setSigEdit({ ...sigEdit, sensitivity: Number(e.target.value) })}
+                                  onPointerUp={(e) => runSignature(sg.id, sigEdit.file, Number((e.target as HTMLInputElement).value), false, false)}
+                                  onKeyUp={(e) => runSignature(sg.id, sigEdit.file, Number((e.target as HTMLInputElement).value), false, false)}
+                                  className="w-full accent-[var(--text-primary)] cursor-pointer"
+                                  aria-label="Ink pickup"
+                                />
+                              </label>
+                            )}
+                            <p className="text-[11px] text-fg-muted">
+                              {sigEdit.asIs
+                                ? "Using the picture as uploaded. On the page, white paper blends into the letterhead."
+                                : "Higher picks up lighter strokes. Lower if paper shadows show up."}
+                            </p>
+                          </div>
+                        )}
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <button
                             type="button"

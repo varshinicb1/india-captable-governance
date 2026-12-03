@@ -1,5 +1,7 @@
 "use client";
 
+import { extractSignature, type SignatureBox } from "./signature-core";
+
 function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -47,13 +49,43 @@ export async function prepareLogo(file: File): Promise<string> {
   throw new Error("That logo is too large even after resizing. Please upload a smaller file.");
 }
 
+export interface SignatureOptions {
+  /** 0 keeps only strong ink, 100 picks up very faint strokes. */
+  sensitivity?: number;
+  /** Skip the clean-up and use the picture as uploaded (only trimmed and resized). */
+  asIs?: boolean;
+}
+
+export interface CleanedSignature {
+  dataUrl: string;
+  /** "transparent": the PNG was already cut out. "cleaned": paper removed. "as-is": used as uploaded. */
+  mode: "transparent" | "cleaned" | "as-is";
+  /** True when no ink could be separated, so the image was used as uploaded instead. */
+  fellBack: boolean;
+}
+
+function isHeic(file: File): boolean {
+  return /image\/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+}
+
 /**
- * Clean a photo or scan of a handwritten signature: removes the paper background,
- * deepens the ink, trims empty margins and returns a transparent PNG.
+ * Clean a photo or scan of a handwritten signature: removes the paper background (measured locally, so
+ * shadows and off-white paper are fine), deepens the ink, trims empty margins and returns a transparent PNG.
+ * Already transparent PNGs are kept as they are. When no ink can be found, the image is used as uploaded
+ * rather than rejected, so the person can adjust it.
  */
-export async function cleanSignature(file: File): Promise<string> {
-  const img = await loadImage(await readAsDataUrl(file));
-  const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+export async function cleanSignature(file: File, opts: SignatureOptions = {}): Promise<CleanedSignature> {
+  let img: HTMLImageElement;
+  try {
+    img = await loadImage(await readAsDataUrl(file));
+  } catch {
+    throw new Error(
+      isHeic(file)
+        ? "This browser can't open iPhone HEIC photos. On the iPhone, share the photo as JPEG (or take a screenshot of it) and upload that."
+        : "We couldn't open that file. Please upload a PNG, JPEG or WebP image.",
+    );
+  }
+  const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
   const w = Math.max(1, Math.round(img.naturalWidth * scale));
   const h = Math.max(1, Math.round(img.naturalHeight * scale));
   const canvas = document.createElement("canvas");
@@ -61,58 +93,41 @@ export async function cleanSignature(file: File): Promise<string> {
   canvas.height = h;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Your browser couldn't process the image.");
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, w, h);
-  const frame = ctx.getImageData(0, 0, w, h);
-  const d = frame.data;
 
-  // Estimate the paper brightness from the brightest tenth of pixels.
-  const lums: number[] = [];
-  for (let i = 0; i < d.length; i += 16) lums.push(0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!);
-  lums.sort((a, b) => a - b);
-  const paper = lums[Math.floor(lums.length * 0.9)] ?? 255;
-  const inkCut = paper * 0.62;
-
-  let minX = w;
-  let minY = h;
-  let maxX = 0;
-  let maxY = 0;
-  for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) {
-      const i = (y * w + x) * 4;
-      const a = d[i + 3]!;
-      const lum = 0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!;
-      // 0 at paper, 1 at ink; a soft ramp keeps strokes smooth.
-      // Anything within ~12% of the paper's brightness (shadows, grain, uneven light) is treated as paper.
-      const clearAbove = paper * 0.88;
-      const t = Math.max(0, Math.min(1, (clearAbove - lum) / Math.max(1, clearAbove - inkCut)));
-      const alpha = Math.round(t * (a / 255) * 255);
-      d[i + 3] = alpha;
-      if (alpha > 0) {
-        d[i] = Math.round(d[i]! * 0.55);
-        d[i + 1] = Math.round(d[i + 1]! * 0.55);
-        d[i + 2] = Math.round(d[i + 2]! * 0.6);
-      }
-      if (alpha > 60) {
-        if (x < minX) minX = x;
-        if (y < minY) minY = y;
-        if (x > maxX) maxX = x;
-        if (y > maxY) maxY = y;
-      }
+  let mode: CleanedSignature["mode"] = "as-is";
+  let box: SignatureBox | null = null;
+  let fellBack = false;
+  if (!opts.asIs) {
+    const frame = ctx.getImageData(0, 0, w, h);
+    const res = extractSignature(frame.data, w, h, opts.sensitivity ?? 50);
+    if (res.box) {
+      ctx.putImageData(frame, 0, 0);
+      mode = res.mode;
+      box = res.box;
+    } else {
+      fellBack = true;
     }
   }
-  if (maxX <= minX || maxY <= minY) throw new Error("We couldn't find a signature in that image. Try a darker pen on white paper.");
-  ctx.putImageData(frame, 0, 0);
+  if (!box) box = { x: 0, y: 0, w, h };
 
-  const pad = 6;
-  const cw = Math.min(w, maxX - minX + pad * 2);
-  const ch = Math.min(h, maxY - minY + pad * 2);
-  const outScale = Math.min(1, 520 / cw, 180 / ch);
+  const pad = mode === "as-is" ? 0 : 8;
+  const sx = Math.max(0, box.x - pad);
+  const sy = Math.max(0, box.y - pad);
+  const cw = Math.min(w - sx, box.w + pad * 2);
+  const ch = Math.min(h - sy, box.h + pad * 2);
+  const outScale = Math.min(1, 560 / cw, 200 / ch);
   const out = document.createElement("canvas");
   out.width = Math.max(1, Math.round(cw * outScale));
   out.height = Math.max(1, Math.round(ch * outScale));
   const octx = out.getContext("2d");
   if (!octx) throw new Error("Your browser couldn't process the image.");
   octx.imageSmoothingQuality = "high";
-  octx.drawImage(canvas, Math.max(0, minX - pad), Math.max(0, minY - pad), cw, ch, 0, 0, out.width, out.height);
-  return out.toDataURL("image/png");
+  octx.drawImage(canvas, sx, sy, cw, ch, 0, 0, out.width, out.height);
+  let dataUrl = out.toDataURL("image/png");
+  // Saved designs accept images up to 250 KB; photos used as-is can be larger as PNG.
+  if (dataUrl.length > 240_000) dataUrl = out.toDataURL("image/webp", 0.85);
+  if (dataUrl.length > 240_000) dataUrl = out.toDataURL("image/jpeg", 0.8);
+  return { dataUrl, mode, fellBack };
 }
