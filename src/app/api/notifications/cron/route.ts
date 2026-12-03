@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { cronToken, timingSafeEqual } from "@/lib/notifications/cron-token";
-import { claimSweep, usersDueForSweep } from "@/lib/notifications/store";
-import { sweepUser } from "@/lib/notifications/sweep";
+import { claimSweep, markDeliveryTried, pendingDeliveries, usersDueForSweep } from "@/lib/notifications/store";
+import { deliver, sweepUser } from "@/lib/notifications/sweep";
 import { sendDueReports } from "@/lib/reports/store";
 
 export const dynamic = "force-dynamic";
 
 const BATCH = 15;
+/** Kept small: on Workers every database query and email is a subrequest (50 per call on the free plan). */
+const CATCH_UP = 4;
 const DAY_MS = 20 * 3600_000;
 
 /**
@@ -35,5 +37,16 @@ export async function POST(req: Request) {
     logger.warn("Monthly reports failed", { error: err instanceof Error ? err.message : String(err) });
     return 0;
   });
-  return NextResponse.json({ processed: users.length, newNotifications: sent, reports, more: users.length === BATCH });
+  // Alerts that couldn't go out at the time (big investor lists, budget held back yesterday).
+  let caughtUp = 0;
+  try {
+    for (const p of await pendingDeliveries(CATCH_UP)) {
+      await markDeliveryTried(p.userId, p.rows.map((r) => r.id));
+      await deliver(p.userId, p.rows);
+      caughtUp++;
+    }
+  } catch (err) {
+    logger.warn("Pending alert delivery failed", { error: err instanceof Error ? err.message : String(err) });
+  }
+  return NextResponse.json({ processed: users.length, newNotifications: sent, reports, caughtUp, more: users.length === BATCH || caughtUp === CATCH_UP });
 }

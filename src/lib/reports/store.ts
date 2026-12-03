@@ -218,6 +218,8 @@ export async function sendDueReports(batch = 10): Promise<number> {
       const report = await buildMonthlyReport(startupId);
       if (!user?.email || !report) continue;
       await sendEmail({
+        kind: "report",
+        userId,
         to: user.email,
         subject: report.subject,
         text: report.text,

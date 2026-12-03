@@ -49,7 +49,9 @@ async function deliver(req: Request, companyId: string, title: string, rule: key
     let emailed = false;
     if (emailOn) {
       const r = await sendEmail({
+        kind: "esign_request",
         to: l.email,
+        mood: reminder ? "point" : undefined,
         subject: `${reminder ? "Reminder: " : ""}${company?.companyName ?? "A company"} asks you to ${rule === "all_sign" ? "sign" : "approve"}: ${title}`,
         text: `Hello ${l.name},\n\n${company?.companyName ?? "A company"} has sent you "${title}" (${RULE_LABEL[rule]}).${dueAt ? `\n\nPlease respond by ${new Date(dueAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}.` : ""}\n\nThe link is private to you. We'll email you a one-time code when you sign.`,
         action: { label: "Review and respond", url },
