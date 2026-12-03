@@ -272,7 +272,7 @@ export function CapTableImport({ companies, initialCompany }: { companies: Impor
       {step === "upload" && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card className="p-6 space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Import into">
                 <Select value={companySlug} onChange={(e) => setCompanySlug(e.target.value)}>
                   {companies.map((c) => (
@@ -291,7 +291,7 @@ export function CapTableImport({ companies, initialCompany }: { companies: Impor
             </div>
 
             {companySlug === NEW_COMPANY && (
-              <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-line bg-surface-subtle p-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-xl border border-line bg-surface-subtle p-4">
                 <Field label="Company name">
                   <Input value={newCompany.name} onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })} placeholder="Acme Robotics Pvt Ltd" />
                 </Field>
