@@ -10,6 +10,7 @@ import {
 } from "@/lib/ops/store";
 import { computeIndianMonthlyPayroll } from "@/lib/ops/templates";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +41,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const place = { state: stateFromAddress(letterhead.registeredAddress), city: cityFromAddress(letterhead.registeredAddress) };
     const breakdown = active.map((e) => ({
       emp: e,
-      pay: computeIndianMonthlyPayroll(e.annualCtcInr),
+      pay: computeIndianMonthlyPayroll(e.annualCtcInr, place),
     }));
+    const totalEmployerPf = breakdown.reduce((s, r) => s + r.pay.employerPf, 0);
+    const totalEmployerEsi = breakdown.reduce((s, r) => s + r.pay.employerEsi, 0);
+    const sum = (k: "employeePf" | "employeeEsi" | "profTax" | "estTds") => breakdown.reduce((s, r) => s + r.pay[k], 0);
     const totalGross = breakdown.reduce((s, r) => s + r.pay.monthlyGross, 0);
     const totalNet = breakdown.reduce((s, r) => s + r.pay.netPay, 0);
     const totalDeductions = breakdown.reduce((s, r) => s + r.pay.totalDeductions, 0);
@@ -61,26 +66,26 @@ export async function POST(req: Request) {
     });
 
     // 2. Auto-archive official Monthly Payroll Register on Company Letterhead in Document Vault
-    const lines = breakdown
+    const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+    const rows = breakdown
       .map(
         ({ emp, pay }) =>
-          `${emp.employeeCode}  ${emp.fullName.padEnd(22)}  Gross: ₹${pay.monthlyGross.toLocaleString("en-IN").padStart(9)}  Ded: ₹${pay.totalDeductions.toLocaleString("en-IN").padStart(7)}  Net: ₹${pay.netPay.toLocaleString("en-IN").padStart(9)}`,
+          `| ${emp.employeeCode} | ${emp.fullName} | ${inr(pay.monthlyGross)} | ${inr(pay.employeePf)} | ${inr(pay.employeeEsi)} | ${inr(pay.profTax)} | ${inr(pay.estTds)} | ${inr(pay.netPay)} |`,
       )
       .join("\n");
 
-    const bodyText = `OFFICIAL MONTHLY PAYROLL REGISTER — ${payMonth.toUpperCase()}
-Entity: ${letterhead.companyName} (CIN: ${letterhead.cin || "Pending"})
-Finance Ledger Ref: ${tx.referenceNo} · Employees Covered: ${active.length}
+    const bodyText = `**Payroll register (estimate) for ${payMonth}**
+${letterhead.companyName} (CIN: ${letterhead.cin || "not recorded"})${place.state ? ` · Profession tax State: ${place.state}` : ""}
+Finance ledger ref: ${tx.referenceNo} · Employees: ${active.length}
 
-EMPLOYEE DISBURSEMENT SUMMARY
---------------------------------------------------------------------------------
-${lines}
---------------------------------------------------------------------------------
-TOTAL MONTHLY GROSS PAYROLL:      ₹${totalGross.toLocaleString("en-IN")}
-TOTAL STATUTORY (EPF + PT + TDS): ₹${totalDeductions.toLocaleString("en-IN")}
-TOTAL NET BANK DISBURSAL:         ₹${totalNet.toLocaleString("en-IN")}
+| Code | Employee | Gross | PF | ESI | PT | TDS (est.) | Net |
+|---|---|---:|---:|---:|---:|---:|---:|
+${rows}
+| **Total** | | **${inr(totalGross)}** | **${inr(sum("employeePf"))}** | **${inr(sum("employeeEsi"))}** | **${inr(sum("profTax"))}** | **${inr(sum("estTds"))}** | **${inr(totalNet)}** |
 
-Posted automatically to Stakethread Finance & Profit Ledger (${tx.id}).`;
+Employer contributions on top of gross: PF ${inr(totalEmployerPf)}, ESI ${inr(totalEmployerEsi)}. Deposit PF (ECR) and ESI by the 15th of next month, and TDS by the 7th.
+
+This register assumes full attendance and estimates TDS on the new regime from CTC. It is not a payroll run: before paying, adjust for loss of pay, joiners and leavers, arrears, actual TDS from each employee's declarations, and profession tax / LWF for States where employees actually work. PF uses the ₹25,000 wage ceiling in force from 17 September 2026.`;
 
     const vaultDoc = await createOpsDocument({
       companyId: letterhead.id,

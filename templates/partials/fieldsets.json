@@ -1,31 +1,233 @@
 {
   "boardMeeting": [
-    { "key": "passedBy", "label": "How was it passed?", "type": "select", "options": ["Board meeting", "Circular resolution (Section 175)"] },
-    { "key": "meetingDate", "label": "Date", "type": "date", "default": "today", "required": true },
-    { "key": "meetingTime", "label": "Time", "default": "11:00 AM", "showIf": "passedBy=Board meeting" },
-    { "key": "meetingPlace", "label": "Venue", "default": "=company.address", "showIf": "passedBy=Board meeting", "help": "Write 'through video conferencing' if held online." }
+    {
+      "key": "passedBy",
+      "label": "How was it passed?",
+      "type": "select",
+      "options": [
+        "Board meeting",
+        "Circular resolution (Section 175)"
+      ]
+    },
+    {
+      "key": "meetingDate",
+      "label": "Date",
+      "type": "date",
+      "default": "today",
+      "required": true
+    },
+    {
+      "key": "meetingTime",
+      "label": "Time",
+      "default": "11:00 AM",
+      "showIf": "passedBy=Board meeting"
+    },
+    {
+      "key": "meetingPlace",
+      "label": "Venue",
+      "default": "=company.address",
+      "showIf": "passedBy=Board meeting",
+      "help": "Write 'through video conferencing' if held online."
+    }
   ],
   "generalMeeting": [
-    { "key": "meetingType", "label": "Meeting", "type": "select", "options": ["Extra-ordinary General Meeting", "Annual General Meeting"] },
-    { "key": "meetingDate", "label": "Date", "type": "date", "default": "today", "required": true },
-    { "key": "meetingTime", "label": "Time", "default": "11:00 AM" },
-    { "key": "meetingPlace", "label": "Venue", "default": "=company.address" }
+    {
+      "key": "meetingType",
+      "label": "Meeting",
+      "type": "select",
+      "options": [
+        "Extra-ordinary General Meeting",
+        "Annual General Meeting"
+      ]
+    },
+    {
+      "key": "meetingDate",
+      "label": "Date",
+      "type": "date",
+      "default": "today",
+      "required": true
+    },
+    {
+      "key": "meetingTime",
+      "label": "Time",
+      "default": "11:00 AM"
+    },
+    {
+      "key": "meetingPlace",
+      "label": "Venue",
+      "default": "=company.address"
+    }
   ],
   "counterparty": [
-    { "key": "cpName", "label": "Other party's name", "required": true, "placeholder": "Acme Technologies Private Limited" },
-    { "key": "cpType", "label": "They are a", "type": "select", "options": ["Company", "Individual", "LLP", "Partnership firm", "Sole proprietorship"] },
-    { "key": "cpAddress", "label": "Their address", "type": "textarea", "required": true, "placeholder": "Registered office or residential address" },
-    { "key": "cpId", "label": "Their CIN / LLPIN / PAN", "placeholder": "Optional", "advanced": true },
-    { "key": "cpSignatory", "label": "Who signs for them", "placeholder": "Name and designation", "showIf": "cpType!=Individual" }
+    {
+      "key": "cpName",
+      "label": "Other party's name",
+      "required": true,
+      "placeholder": "Acme Technologies Private Limited"
+    },
+    {
+      "key": "cpType",
+      "label": "They are a",
+      "type": "select",
+      "options": [
+        "Company",
+        "Individual",
+        "LLP",
+        "Partnership firm",
+        "Sole proprietorship"
+      ]
+    },
+    {
+      "key": "cpAddress",
+      "label": "Their address",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "Registered office or residential address"
+    },
+    {
+      "key": "cpId",
+      "label": "Their CIN / LLPIN / PAN",
+      "placeholder": "Optional",
+      "advanced": true
+    },
+    {
+      "key": "cpSignatory",
+      "label": "Who signs for them",
+      "placeholder": "Name and designation",
+      "showIf": "cpType!=Individual"
+    }
   ],
   "agreementTerms": [
-    { "key": "effectiveDate", "label": "Effective date", "type": "date", "default": "today", "required": true },
-    { "key": "disputeCity", "label": "Courts and arbitration seat (city)", "default": "=company.city", "advanced": true }
+    {
+      "key": "effectiveDate",
+      "label": "Effective date",
+      "type": "date",
+      "default": "today",
+      "required": true
+    },
+    {
+      "key": "disputeCity",
+      "label": "Courts and arbitration seat (city)",
+      "default": "=company.city",
+      "advanced": true
+    }
   ],
   "employee": [
-    { "key": "personName", "label": "Employee's full name", "required": true, "placeholder": "Ananya Rao" },
-    { "key": "personAddress", "label": "Employee's address", "type": "textarea", "advanced": true },
-    { "key": "designation", "label": "Designation", "required": true, "placeholder": "Product Manager" },
-    { "key": "department", "label": "Team", "placeholder": "Product", "advanced": true }
+    {
+      "key": "personName",
+      "label": "Employee's full name",
+      "required": true,
+      "placeholder": "Ananya Rao"
+    },
+    {
+      "key": "personAddress",
+      "label": "Employee's address",
+      "type": "textarea",
+      "advanced": true
+    },
+    {
+      "key": "designation",
+      "label": "Designation",
+      "required": true,
+      "placeholder": "Product Manager"
+    },
+    {
+      "key": "department",
+      "label": "Team",
+      "placeholder": "Product",
+      "advanced": true
+    }
+  ],
+  "salary": [
+    {
+      "key": "ctc",
+      "label": "Annual CTC",
+      "type": "money",
+      "required": true,
+      "default": "1200000"
+    },
+    {
+      "key": "variablePct",
+      "label": "Of which variable pay (%)",
+      "type": "percent",
+      "default": "0",
+      "advanced": true,
+      "help": "Paid only if earned under your variable pay policy; kept out of the monthly salary."
+    },
+    {
+      "key": "location",
+      "label": "Work city",
+      "default": "=company.city",
+      "help": "Sets HRA at 50% of basic in Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmedabad, 40% elsewhere."
+    },
+    {
+      "key": "workState",
+      "label": "Work State",
+      "default": "=company.state",
+      "help": "For profession tax."
+    },
+    {
+      "key": "pfMode",
+      "label": "Provident fund",
+      "type": "select",
+      "options": [
+        "PF on wage ceiling (₹25,000)",
+        "PF on full basic",
+        "Not covered / excluded employee"
+      ]
+    },
+    {
+      "key": "esiCovered",
+      "label": "Company is registered under ESI",
+      "type": "toggle",
+      "default": "yes",
+      "advanced": true
+    },
+    {
+      "key": "gratuityInCtc",
+      "label": "Show gratuity provision inside CTC",
+      "type": "toggle",
+      "default": "yes",
+      "advanced": true
+    },
+    {
+      "key": "basicPct",
+      "label": "Basic as % of monthly gross",
+      "type": "percent",
+      "default": "50",
+      "advanced": true,
+      "help": "Below 50% risks the Labour Codes' 50% wage rule."
+    },
+    {
+      "key": "ltaAnnual",
+      "label": "Leave travel allowance per year",
+      "type": "money",
+      "advanced": true
+    },
+    {
+      "key": "employerNpsPct",
+      "label": "Employer NPS (% of basic)",
+      "type": "percent",
+      "advanced": true,
+      "help": "Tax-deductible up to 14% (new regime) or 10% (old)."
+    },
+    {
+      "key": "statutoryBonus",
+      "label": "Pay statutory bonus monthly",
+      "type": "toggle",
+      "default": "no",
+      "advanced": true,
+      "help": "For employees earning up to ₹21,000 a month in establishments with 20+ staff."
+    },
+    {
+      "key": "taxRegime",
+      "label": "Income-tax regime the employee chose",
+      "type": "select",
+      "options": [
+        "New regime (default)",
+        "Old regime"
+      ],
+      "advanced": true
+    }
   ]
 }

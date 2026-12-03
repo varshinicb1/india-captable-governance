@@ -719,7 +719,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               documentSubtitle={activePreviewSub}
               bodyText={activePreviewBody}
               renderBody={
-                activePreviewBody.includes("[[sign:") ? (sig) => renderDocBody(activePreviewBody, sig) : undefined
+                /\[\[(sign|blank):|\n\|/.test(activePreviewBody) ? (sig) => renderDocBody(activePreviewBody, sig) : undefined
               }
               executionSeal={
                 viewingVaultDoc?.status === "signed"
@@ -728,7 +728,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               }
             />
             <p className="no-print text-xs text-fg-muted px-1">
-              Structured drafts follow India Companies Act 2013 / POSH Act and US Delaware DGCL / IRS §83(b) standards — review with qualified CA/CS or legal counsel prior to filing.
+              Drafts, not legal advice. Payroll figures use the rules in force on 3 December 2026 and estimate income tax; have a CA, CS or lawyer check before you sign, pay or file. US templates are rough illustrations only.
             </p>
           </section>
         </div>
@@ -856,7 +856,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                 documentSubtitle={`VAULT · ${viewingVaultDoc.status.toUpperCase()}`}
                 bodyText={viewingVaultDoc.bodyText}
                 renderBody={
-                  viewingVaultDoc.bodyText.includes("[[sign:")
+                  /\[\[(sign|blank):|\n\|/.test(viewingVaultDoc.bodyText)
                     ? (sig) => renderDocBody(viewingVaultDoc.bodyText, sig)
                     : undefined
                 }

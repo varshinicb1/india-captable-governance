@@ -4,15 +4,41 @@
   "summary": "Both sides share confidential information, for example before a partnership, investment or deal.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872 · IT Act, 2000 · DPDP Act, 2023",
-  "tags": ["nda", "confidentiality", "non-disclosure", "mutual"],
+  "tags": [
+    "nda",
+    "confidentiality",
+    "non-disclosure",
+    "mutual"
+  ],
   "popular": true,
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "purpose", "label": "Why you're sharing information", "type": "textarea", "required": true, "default": "evaluating a possible business relationship between the parties" },
-    { "key": "termYears", "label": "Confidentiality lasts (years)", "type": "number", "default": "3" },
-    { "key": "nonSolicit", "label": "Include a 12-month no-poaching clause", "type": "toggle", "default": "no", "advanced": true }
-  ]
+    {
+      "key": "purpose",
+      "label": "Why you're sharing information",
+      "type": "textarea",
+      "required": true,
+      "default": "evaluating a possible business relationship between the parties"
+    },
+    {
+      "key": "termYears",
+      "label": "Confidentiality lasts (years)",
+      "type": "number",
+      "default": "3"
+    },
+    {
+      "key": "nonSolicit",
+      "label": "Include a 12-month no-poaching clause",
+      "type": "toggle",
+      "default": "no",
+      "advanced": true
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 MUTUAL NON-DISCLOSURE AGREEMENT
