@@ -27,6 +27,7 @@ const PUBLIC = new Set([
   "metrics",
   // E-sign: the random signing token is the key; the route returns only that signer's document.
   "sign/[token]",
+  "client-error",
 ]);
 
 function routeFiles(dir: string, base = dir): string[] {

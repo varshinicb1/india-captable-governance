@@ -4,3 +4,7 @@ e052c1611e6f6cf8b32819eaf0cebe2109b20248:src/lib/billing/billing.test.ts:generic
 2cb887faca451d78efc62934d91c558a00aba6b4:src/lib/access/tenant-sweep.test.ts:generic-api-key:88
 # Same fixture in this branch's original security commit
 1fbe74d69978d516b20fe4bfe6145aea12719c8a:src/lib/access/tenant-sweep.test.ts:generic-api-key:88
+# Test-only fixture password in the firm workspace isolation test (not a real credential)
+003d8eb205203617446e430440b054196cd916b5:src/lib/firm/firm.test.ts:generic-api-key:94
+# Test-only fixture passphrase in the firm isolation test, as merged in #52 (now generated at runtime)
+d07b602fb8630e17290c65a4a85641b8270e91f1:src/lib/firm/firm.test.ts:generic-api-key:94
