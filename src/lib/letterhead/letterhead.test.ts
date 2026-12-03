@@ -178,3 +178,16 @@ describe("seal wording and office stamps", () => {
     expect(resolveMark(sanitizeDesign({}))).toBeNull();
   });
 });
+
+describe("emblem layout and watermark style", () => {
+  it("starts emblem letterheads with the upright colour watermark", () => {
+    expect(defaultDesign("#3aa0d8", "emblem").watermarkStyle).toBe("centred");
+    expect(defaultDesign("#3aa0d8", "executive").watermarkStyle).toBe("diagonal");
+  });
+  it("keeps watermark settings inside safe bounds", () => {
+    const d = sanitizeDesign({ watermarkStyle: "sideways", watermarkScale: 400 }, "#3aa0d8", "executive");
+    expect(d.watermarkStyle).toBe("diagonal");
+    expect(d.watermarkScale).toBe(80);
+    expect(sanitizeDesign({ watermarkStyle: "centred", watermarkScale: 5 }).watermarkScale).toBe(30);
+  });
+});
