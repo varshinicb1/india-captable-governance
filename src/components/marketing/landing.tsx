@@ -23,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import { MascotSlot } from "./mascot-slot";
+import { MeetDhaagu } from "./meet-dhaagu";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
 import { HeroFilm } from "./hero-film";
@@ -470,6 +471,8 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
         </section>
 
         {/* FAQ */}
+        <MeetDhaagu />
+
         <section id="faq" className="scroll-mt-16 border-t border-line">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[1fr_2fr]">
             <div>
