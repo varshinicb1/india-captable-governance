@@ -1,4 +1,7 @@
-import { dhaaguStill, type DhaaguLook } from "@/components/brand/OrbitMascot";
+import type { DhaaguLook } from "@/components/brand/OrbitMascot";
+
+// Plain path helper kept here: this is a server component and cannot call functions exported from a "use client" module.
+const dhaaguStill = (look: DhaaguLook) => `/mascot/dhaagu3d/${look}.webp`;
 
 /** Dhaagu's moments in the product, in his own words. Captions come from the model sheet (design/mascot/dhaagu.py). */
 const MOMENTS: { look: DhaaguLook; line: string; where: string }[] = [
