@@ -12,4 +12,5 @@ export class jsPDF {
     unavailable();
   }
 }
-export default {};
+const stub = {};
+export default stub;
