@@ -16,6 +16,7 @@ import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Badge, Button, Card, NoticeBanner } from "@/components/ui/primitives";
 import { EquityDonutChart, OwnershipSvgBar } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
+import { useMoney } from "@/jurisdictions/react";
 
 interface Props {
   startup: StartupRow;
@@ -25,10 +26,11 @@ interface Props {
 }
 
 export function FounderDashboard({ startup, instruments, drafts, shareLinks: initialLinks }: Props) {
+  const { compact: fmtInrCompact, number: fmtNum, unit: U } = useMoney();
   const [links, setLinks] = useState(initialLinks);
   const [revokingId, setRevokingId] = useState<string | null>(null);
-  const [quickRaiseCr, setQuickRaiseCr] = useState(Math.max(5, Math.round((startup.latestValuationInr || 300_000_000) / 4e7)));
-  const [quickPreCr, setQuickPreCr] = useState(Math.max(15, Math.round((startup.latestValuationInr || 300_000_000) / 1e7)));
+  const [quickRaiseCr, setQuickRaiseCr] = useState(Math.max(5, Math.round((startup.latestValuationInr || 300_000_000) / (4 * U.factor))));
+  const [quickPreCr, setQuickPreCr] = useState(Math.max(15, Math.round((startup.latestValuationInr || 300_000_000) / U.factor)));
   const [poolTiming, setPoolTiming] = useState<PoolTiming>("pre_money");
 
   const domainInstruments: Instrument[] = useMemo(
@@ -72,8 +74,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
   const quickModel = useMemo(() => {
     try {
       return modelRound(domainInstruments, {
-        preMoneyInr: Math.max(1, quickPreCr) * 1e7,
-        investmentInr: Math.max(0, quickRaiseCr) * 1e7,
+        preMoneyInr: Math.max(1, quickPreCr) * U.factor,
+        investmentInr: Math.max(0, quickRaiseCr) * U.factor,
         targetPoolPct: 10,
         poolTiming,
         investorName: "Next round lead",
@@ -83,7 +85,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
     } catch {
       return null;
     }
-  }, [domainInstruments, quickPreCr, quickRaiseCr, poolTiming]);
+  }, [domainInstruments, quickPreCr, quickRaiseCr, poolTiming, U.factor]);
 
   const founderPostPct = quickModel
     ? quickModel.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.afterPct, 0)
@@ -241,7 +243,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               <div className="flex justify-between text-xs">
                 <span className="text-fg-muted">Pre-Money Valuation</span>
                 <span className="font-num font-semibold">
-                  <KineticInrCompact value={quickPreCr * 1e7} />
+                  <KineticInrCompact value={quickPreCr * U.factor} />
                 </span>
               </div>
               <input
@@ -259,7 +261,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               <div className="flex justify-between text-xs">
                 <span className="text-fg-muted">New Capital Raised</span>
                 <span className="font-num font-semibold">
-                  <KineticInrCompact value={quickRaiseCr * 1e7} />
+                  <KineticInrCompact value={quickRaiseCr * U.factor} />
                 </span>
               </div>
               <input

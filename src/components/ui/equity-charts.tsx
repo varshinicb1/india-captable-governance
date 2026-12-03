@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
+import { useMoney } from "@/jurisdictions/react";
 
 import type { EquitySegment } from "./equity-bar";
 
@@ -210,6 +211,7 @@ export function ExitWaterfallAreaChart({
   totalInvestedInr: number;
   onSelectExitCr?: (cr: number) => void;
 }) {
+  const { compact: fmtInrCompact, symbol: CUR, unit: U } = useMoney();
   return (
     <div className="h-80 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -246,13 +248,13 @@ export function ExitWaterfallAreaChart({
             dataKey="exitCr"
             type="number"
             domain={["dataMin", "dataMax"]}
-            tickFormatter={(v: number) => `₹${v}Cr`}
+            tickFormatter={(v: number) => `${CUR}${v}${U.short}`}
             tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
-            tickFormatter={(v: number) => `₹${v}Cr`}
+            tickFormatter={(v: number) => `${CUR}${v}${U.short}`}
             tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
@@ -266,7 +268,7 @@ export function ExitWaterfallAreaChart({
                 <div className="rounded-xl surface-card px-4 py-3 shadow-2xl text-xs space-y-1.5 min-w-52 backdrop-blur-md">
                   <div className="flex items-center justify-between border-b border-line pb-1.5">
                     <span className="font-semibold text-fg">
-                      Exit {fmtInrCompact(p.exitCr * 1e7)}
+                      Exit {fmtInrCompact(p.exitCr * U.factor)}
                     </span>
                     {totalInvestedInr > 0 && (
                       <span className="font-num text-xs font-semibold text-accent">
@@ -277,20 +279,20 @@ export function ExitWaterfallAreaChart({
                   <div className="space-y-1 font-num">
                     <div className="flex justify-between gap-4">
                       <span className="text-accent">Founders / Common</span>
-                      <span className="font-semibold">₹{p.foundersCr.toFixed(2)} Cr</span>
+                      <span className="font-semibold">{CUR}{p.foundersCr.toFixed(2)} {U.short}</span>
                     </div>
                     <div className="flex justify-between gap-4">
                       <span className="text-fg-secondary">CCPS Investors</span>
-                      <span className="font-semibold">₹{p.investorsCr.toFixed(2)} Cr</span>
+                      <span className="font-semibold">{CUR}{p.investorsCr.toFixed(2)} {U.short}</span>
                     </div>
                     <div className="flex justify-between gap-4">
                       <span className="text-due dark:text-due">ESOP / Phantom</span>
-                      <span className="font-semibold">₹{p.esopCr.toFixed(2)} Cr</span>
+                      <span className="font-semibold">{CUR}{p.esopCr.toFixed(2)} {U.short}</span>
                     </div>
                     {p.obligationsCr > 0 && (
                       <div className="flex justify-between gap-4">
                         <span className="text-late dark:text-late">RBF Obligations</span>
-                        <span className="font-semibold">₹{p.obligationsCr.toFixed(2)} Cr</span>
+                        <span className="font-semibold">{CUR}{p.obligationsCr.toFixed(2)} {U.short}</span>
                       </div>
                     )}
                   </div>
@@ -308,7 +310,7 @@ export function ExitWaterfallAreaChart({
             strokeDasharray="4 4"
             strokeWidth={2}
             label={{
-              value: `Selected ₹${selectedExitCr} Cr`,
+              value: `Selected ${CUR}${selectedExitCr} ${U.short}`,
               position: "insideTopRight",
               fill: "var(--chart-1)",
               fontSize: 11,

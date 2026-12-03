@@ -9,6 +9,7 @@ import { listAccessibleStartupIds, pickActiveFirmId } from "@/lib/access/account
 import { requirePermission, requireSession } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
+import { jurisdictionColumns } from "@/jurisdictions/registry";
 
 export async function GET(req: Request) {
   try {
@@ -58,13 +59,15 @@ export async function POST(req: Request) {
       slug = `${base}-${n}`;
     }
 
+    const place = jurisdictionColumns(d.country ?? firm.country);
     const [created] = await db
       .insert(schema.startups)
       .values({
         firmId: firm.id,
+        ...place,
         slug,
         name: d.name,
-        cin: d.cin || "CIN pending",
+        cin: d.cin || (place.country === "IN" ? "CIN pending" : ""),
         sector: d.sector || "Unspecified",
         city: d.city || "—",
         state: d.state || "—",
@@ -88,7 +91,7 @@ export async function POST(req: Request) {
       resourceType: "startup",
       resourceId: created!.id,
       summary: `Added client company ${created!.name}`,
-      metadata: { slug, cin: created!.cin },
+      metadata: { slug, cin: created!.cin, country: created!.country, jurisdiction: created!.jurisdiction },
       silentRealtime: true,
     });
     publishGovernanceEvent({ type: "startup.created", startupSlug: slug, summary: `Added ${created!.name}`, actor });

@@ -122,6 +122,8 @@ export const createStartupSchema = z.object({
   faceValueInr: z.coerce.number().finite().positive().max(100_000).default(10),
   authorisedShares: z.coerce.number().int().min(1, "Authorised shares must be at least 1").max(1e12),
   founderName: z.string().trim().max(160).default(""),
+  /** ISO country of registration; defaults to the organisation's country. */
+  country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Choose a country from the list.").optional(),
 });
 
 export const stakeholderProfileSchema = z.object({

@@ -75,7 +75,8 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
   );
   const [activeAgent, setActiveAgent] = useState<OpsDocCategory>(defaultForJurisdiction.category);
   const [jurisdictionFilter, setJurisdictionFilter] = useState<"ALL" | "IN" | "US">(
-    requestedTemplate ? "ALL" : letterhead.jurisdiction,
+    // Countries without their own document set see every template (they are labelled IN / US).
+    requestedTemplate ? "ALL" : letterhead.jurisdiction === "IN" || letterhead.jurisdiction === "US" ? (letterhead.jurisdiction as "IN" | "US") : "ALL",
   );
   const [templateSearch, setTemplateSearch] = useState("");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(defaultForJurisdiction.id);

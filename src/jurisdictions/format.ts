@@ -24,6 +24,8 @@ export interface Formatter {
   longDate(iso: string): string;
   /** Currency symbol on its own ("₹", "$", "£", "CA$" outside Canada). */
   symbol: string;
+  /** Big-number unit for valuation inputs: crore in India, million elsewhere. */
+  unit: { short: string; long: string; factor: number };
 }
 
 const cache = new Map<string, Formatter>();
@@ -55,6 +57,7 @@ function indianFormatter(loc: string): Formatter {
     currency: "INR",
     locale: loc,
     symbol: "₹",
+    unit: { short: "Cr", long: "Crore", factor: 1e7 },
     money: (n) => `₹${inr.format(Math.round(n))}`,
     money2: (n) => `₹${inr2.format(n)}`,
     compact: (n) => {
@@ -87,6 +90,7 @@ function intlFormatter(l: Pick<LocaleSpec, "currency" | "numberLocale">): Format
     currency: l.currency,
     locale: loc,
     symbol,
+    unit: { short: "M", long: "million", factor: 1e6 },
     money: (n) => whole.format(Math.round(n)),
     money2: (n) => two.format(n),
     compact: (n) => short.format(n),

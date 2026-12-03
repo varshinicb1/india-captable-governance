@@ -41,6 +41,7 @@ export default async function StartupPage({
   return (
     <StartupWorkspace
       defaultTab={defaultTab}
+      canEditCountry={can("company:update")}
       initial={{
         startup,
         instruments,

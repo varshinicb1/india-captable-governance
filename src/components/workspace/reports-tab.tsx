@@ -18,6 +18,7 @@ import { applicableItems, closingProgress, type ClosingPhase, type ClosingState 
 import { buildZip } from "@/lib/onboarding/kit-files";
 import { fmtInrCompact, fmtNum } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Select } from "@/components/ui/primitives";
+import { useMoney } from "@/jurisdictions/react";
 
 interface Round {
   id: string;
@@ -62,6 +63,7 @@ export function ReportsTab({
   filings: FilingPack[];
   shareLinks: ShareLinkWithState[];
 }) {
+  const { compact: fmtInrCompact, number: fmtNum } = useMoney();
   const [rounds, setRounds] = useState<Round[]>([]);
   const [canEdit, setCanEdit] = useState(false);
   const [scheduled, setScheduled] = useState(false);

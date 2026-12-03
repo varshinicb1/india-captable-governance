@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { statutoryDeadlines } from "./statutory-calendar";
+import { statutoryDeadlines, type StatutoryItem } from "./statutory-calendar";
+import { loadPack, packSummary, resolvePackCode } from "@/jurisdictions/registry";
 import { listOverrides, overrideMap } from "@/lib/registers/g2-store";
 
 /**
@@ -37,7 +38,14 @@ export async function ensureAutoCalendar(companyId: string): Promise<number> {
   const company = rowsOf(
     await db.execute(sql`SELECT "jurisdiction", "gstin" FROM "company_letterheads" WHERE "id" = ${companyId} LIMIT 1`),
   )[0];
-  if (!company || String(company.jurisdiction) !== "IN") {
+  if (!company) {
+    refreshed.set(companyId, today);
+    return 0;
+  }
+  // Outside India the company's jurisdiction pack lists the deadlines; the basic pack lists none.
+  const country = String(company.jurisdiction);
+  const fromPack = country !== "IN";
+  if (fromPack && !packSummary(resolvePackCode({ country })).features.filings) {
     refreshed.set(companyId, today);
     return 0;
   }
@@ -49,10 +57,18 @@ export async function ensureAutoCalendar(companyId: string): Promise<number> {
     return 0;
   }
   const staff = rowsOf(await db.execute(sql`SELECT 1 FROM "hr_employees" WHERE "company_id" = ${companyId} LIMIT 1`));
-  const items = statutoryDeadlines(today, addDaysIso(today, HORIZON_DAYS), {
-    gst: String(company.gstin ?? "").trim().length === 15,
-    payroll: staff.length > 0,
-  });
+  const items: StatutoryItem[] = fromPack
+    ? await loadPack(resolvePackCode({ country })).then((p) =>
+        p.filings.recurring(today, addDaysIso(today, HORIZON_DAYS), {
+          entityType: p.entityTypes.find((e) => e.default)?.id ?? "company",
+          indirectTax: String(company.gstin ?? "").trim().length > 0,
+          payroll: staff.length > 0,
+        }),
+      )
+    : statutoryDeadlines(today, addDaysIso(today, HORIZON_DAYS), {
+        gst: String(company.gstin ?? "").trim().length === 15,
+        payroll: staff.length > 0,
+      });
   if (items.length === 0) return 0;
   // Government extensions (platform-wide, or set by the company's organisation) replace the standard dates.
   const firmId = rowsOf(

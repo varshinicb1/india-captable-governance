@@ -7,6 +7,8 @@ export const firms = pgTable("firms", {
   registrationNote: text("registration_note").notNull().default("Synthetic demo CA/CS practice — not a real firm"),
   /** "practice" = CA/CS firm managing many companies; "company" = a startup's own workspace. */
   kind: text("kind").notNull().default("practice"),
+  /** Country picked at sign-up (ISO 3166-1 alpha-2): the default for companies this organisation adds. */
+  country: text("country").notNull().default("IN"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   /** Soft delete: set by the owner; every access check treats a deleted organisation as gone. */
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -26,6 +28,21 @@ export const startups = pgTable("startups", {
   faceValueInr: doublePrecision("face_value_inr").notNull().default(10),
   authorisedShares: integer("authorised_shares").notNull(),
   latestValuationInr: doublePrecision("latest_valuation_inr").notNull().default(0),
+  /** ISO 3166-1 alpha-2 country of registration. Every row before countries existed is India. */
+  country: text("country").notNull().default("IN"),
+  /** Jurisdiction pack code (src/jurisdictions): "in", "us-de", "gb", "ca", or "basic-<cc>". */
+  jurisdiction: text("jurisdiction").notNull().default("in"),
+  /** ISO 4217 reporting currency for every amount on this company's records. */
+  currency: text("currency").notNull().default("INR"),
+  /** Entity type id from the pack ("private", "opc", "llp", "c-corp", "ltd"); null = pack default. */
+  entityType: text("entity_type"),
+  /**
+   * Currency-neutral copies of the *_inr amounts (expand step of expand-then-contract). A database trigger keeps
+   * them equal to the *_inr columns on every insert and update, so readers can move over one by one; the *_inr
+   * columns are dropped only after every reader and writer uses these.
+   */
+  faceValue: doublePrecision("face_value"),
+  latestValuation: doublePrecision("latest_valuation"),
   founderName: text("founder_name").notNull(),
   summary: text("summary").notNull(),
   nextAction: text("next_action").notNull(),
@@ -41,6 +58,8 @@ export const instruments = pgTable("instruments", {
   shares: doublePrecision("shares").notNull().default(0),
   vestedShares: doublePrecision("vested_shares").notNull().default(0),
   investedInr: doublePrecision("invested_inr").notNull().default(0),
+  /** Currency-neutral copy of invested_inr, kept in sync by trigger (see startups.faceValue). */
+  investedAmount: doublePrecision("invested_amount"),
   conversionRatio: doublePrecision("conversion_ratio").notNull().default(1),
   liqMultiple: doublePrecision("liq_multiple").notNull().default(1),
   participating: boolean("participating").notNull().default(false),
@@ -51,6 +70,10 @@ export const instruments = pgTable("instruments", {
   discountPct: doublePrecision("discount_pct").notNull().default(0),
   capInr: doublePrecision("cap_inr").notNull().default(0),
   paidToDateInr: doublePrecision("paid_to_date_inr").notNull().default(0),
+  /** Currency-neutral copies of strike_inr, cap_inr and paid_to_date_inr, kept in sync by trigger. */
+  strikePrice: doublePrecision("strike_price"),
+  capAmount: doublePrecision("cap_amount"),
+  paidToDate: doublePrecision("paid_to_date"),
   accruedYears: doublePrecision("accrued_years").notNull().default(0),
   issueDate: text("issue_date"),
   notes: text("notes"),
@@ -180,6 +203,8 @@ export const securitiesEvents = pgTable(
     quantity: doublePrecision("quantity").notNull().default(0),
     pricePerUnit: doublePrecision("price_per_unit").notNull().default(0),
     amountInr: doublePrecision("amount_inr").notNull().default(0),
+    /** Currency-neutral copy of amount_inr, kept in sync by trigger (see startups.faceValue). */
+    amount: doublePrecision("amount"),
     source: text("source").notNull().default("manual"),
     batchId: uuid("batch_id"),
     notes: text("notes"),

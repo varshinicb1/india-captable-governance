@@ -37,6 +37,7 @@ import { BASIS_LABEL, ownershipOnBasis, type OwnershipBasis } from "@/lib/domain
 import { vestingWithTerms, type Milestone } from "@/lib/capital/vesting";
 import { fmtInr, fmtInr2, fmtNum, fmtPct, HOLDER_TYPE_LABEL } from "@/lib/format";
 import { Badge, Card, cn, Field, Input, NoticeBanner, Select } from "@/components/ui/primitives";
+import { useMoney } from "@/jurisdictions/react";
 
 /**
  * Equity tools: calculators for the equity and ESOP work a CS or founder does between rounds.
@@ -246,6 +247,7 @@ function AlertsTool({ slug }: { slug: string }) {
 }
 
 function BasisTool({ instruments }: { instruments: Instrument[] }) {
+  const { number: fmtNum } = useMoney();
   const [basis, setBasis] = useState<OwnershipBasis>("fully_diluted");
   const r = useMemo(() => ownershipOnBasis(instruments, basis), [instruments, basis]);
   return (
@@ -273,6 +275,7 @@ function BasisTool({ instruments }: { instruments: Instrument[] }) {
 }
 
 function PoolTool({ instruments, slug, onRefresh }: { instruments: Instrument[]; slug: string; onRefresh?: () => void }) {
+  const { number: fmtNum } = useMoney();
   const apply = useApply(slug, onRefresh);
   const [planned, setPlanned] = useState(0);
   const [rate, setRate] = useState(0);
@@ -313,6 +316,7 @@ function PoolTool({ instruments, slug, onRefresh }: { instruments: Instrument[];
 }
 
 function ConversionsTool({ instruments, startup }: { instruments: Instrument[]; startup: StartupRow }) {
+  const { money: fmtInr, money2: fmtInr2, number: fmtNum } = useMoney();
   const [pre, setPre] = useState(Math.max(10, Math.round((startup.latestValuationInr || 300_000_000) / 1e7)));
   const [inv, setInv] = useState(Math.max(2, Math.round(pre * 0.2)));
   const [pool, setPool] = useState(0);
@@ -360,6 +364,7 @@ function ConversionsTool({ instruments, startup }: { instruments: Instrument[]; 
 }
 
 function AntiDilutionTool({ instruments }: { instruments: Instrument[] }) {
+  const { money2: fmtInr2, number: fmtNum } = useMoney();
   const series = [...new Set(instruments.filter((i) => i.kind === "ccps").map((i) => i.series))];
   const [method, setMethod] = useState<AntiDilutionMethod>("broad_weighted");
   const [newPrice, setNewPrice] = useState(50);
@@ -415,6 +420,7 @@ function AntiDilutionTool({ instruments }: { instruments: Instrument[] }) {
 }
 
 function ExerciseTool() {
+  const { money: fmtInr } = useMoney();
   const [options, setOptions] = useState(1_000);
   const [strike, setStrike] = useState(10);
   const [fmv, setFmv] = useState(250);
@@ -473,6 +479,7 @@ function ExerciseTool() {
 }
 
 function VestingTool() {
+  const { number: fmtNum } = useMoney();
   const [grantDate, setGrantDate] = useState("2025-04-01");
   const [asOf, setAsOf] = useState(today());
   const [timeOptions, setTimeOptions] = useState(4_800);
@@ -584,6 +591,7 @@ function VestingTool() {
 }
 
 function ClassesTool({ instruments, startup }: { instruments: Instrument[]; startup: StartupRow }) {
+  const { money: fmtInr, number: fmtNum } = useMoney();
   const series = useMemo(() => [...new Set(instruments.filter((i) => i.kind === "equity" && i.shares > 0).map((i) => i.series))], [instruments]);
   const fv = startup.faceValueInr || 10;
   const blank = (s: string): ClassTerms => ({ series: s, votesPerShare: 1, issuePriceInr: fv, calledUpInr: fv, paidUpInr: fv, sweat: false, sweatIssuedOn: null });
@@ -672,6 +680,7 @@ function ClassesTool({ instruments, startup }: { instruments: Instrument[]; star
 }
 
 function LeaverTool({ instruments, slug, onRefresh }: { instruments: Instrument[]; slug: string; onRefresh?: () => void }) {
+  const { number: fmtNum } = useMoney();
   const apply = useApply(slug, onRefresh);
   const grants = instruments.filter((i) => i.kind === "esop_grant" && i.shares > 0);
   const [id, setId] = useState(grants[0]?.id ?? "");
@@ -760,6 +769,7 @@ function LeaverTool({ instruments, slug, onRefresh }: { instruments: Instrument[
 }
 
 function CorporateTool({ instruments, startup }: { instruments: Instrument[]; startup: StartupRow }) {
+  const { money: fmtInr, money2: fmtInr2, number: fmtNum } = useMoney();
   const [type, setType] = useState<CorporateAction["type"]>("split");
   const [ratio, setRatio] = useState(10);
   const [bonusFor, setBonusFor] = useState(1);
@@ -822,6 +832,7 @@ function CorporateTool({ instruments, startup }: { instruments: Instrument[]; st
 }
 
 function ProRataTool({ instruments, startup }: { instruments: Instrument[]; startup: StartupRow }) {
+  const { money: fmtInr, number: fmtNum } = useMoney();
   const [mode, setMode] = useState<"rights" | "prorata">("rights");
   const [shares, setShares] = useState(10_000);
   const [roundCr, setRoundCr] = useState(10);
@@ -882,6 +893,7 @@ function ProRataTool({ instruments, startup }: { instruments: Instrument[]; star
 }
 
 function TransferTool({ instruments }: { instruments: Instrument[] }) {
+  const { money: fmtInr, number: fmtNum } = useMoney();
   const sellers = [...new Set(instruments.filter((i) => (i.kind === "equity" || i.kind === "ccps") && i.shares > 0).map((i) => i.holder))];
   const [seller, setSeller] = useState(sellers[0] ?? "");
   const [buyer, setBuyer] = useState("New buyer");
@@ -961,6 +973,7 @@ function TransferTool({ instruments }: { instruments: Instrument[] }) {
 }
 
 function ExpenseTool({ instruments }: { instruments: Instrument[] }) {
+  const { money: fmtInr, money2: fmtInr2 } = useMoney();
   const granted = instruments.filter((i) => i.kind === "esop_grant").reduce((a, i) => a + i.shares, 0);
   const strikeGuess = instruments.find((i) => i.kind === "esop_grant" && i.strikeInr > 0)?.strikeInr ?? 10;
   const [grantDate, setGrantDate] = useState(today());
@@ -1020,6 +1033,7 @@ function ExpenseTool({ instruments }: { instruments: Instrument[] }) {
 }
 
 function LiquidityTool({ instruments }: { instruments: Instrument[] }) {
+  const { money: fmtInr, number: fmtNum } = useMoney();
   const holders = useMemo(() => {
     const m = new Map<string, number>();
     for (const i of instruments) {

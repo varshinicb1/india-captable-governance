@@ -8,7 +8,8 @@ import { BookOpenCheck, Calculator, FileBarChart, FileStack, FileText, FolderLoc
 import dynamic from "next/dynamic";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
-import { fmtInrCompact } from "@/lib/format";
+import { JurisdictionProvider, jurisdictionView } from "@/jurisdictions/react";
+import { CountrySetting } from "./country-setting";
 import { Badge } from "@/components/ui/primitives";
 import { CapTableTab } from "./cap-table-tab";
 import { RoundModelerTab } from "./round-modeler-tab";
@@ -41,9 +42,24 @@ export interface WorkspaceInitialData {
   filings: FilingPack[];
 }
 
-export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial: WorkspaceInitialData; defaultTab?: string }) {
+export function StartupWorkspace({
+  initial,
+  defaultTab = "captable",
+  canEditCountry = false,
+}: {
+  initial: WorkspaceInitialData;
+  defaultTab?: string;
+  canEditCountry?: boolean;
+}) {
   const [data, setData] = useState<WorkspaceInitialData>(initial);
-  const [activeTab, setActiveTab] = useState<string>(defaultTab);
+  const place = useMemo(
+    () => jurisdictionView(data.startup),
+    [data.startup.jurisdiction, data.startup.country, data.startup.currency], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // Tabs a company's country doesn't have (statutory filings outside India, until its pack exists) fall back to the cap table.
+  const hiddenTabs = useMemo(() => new Set(place.features.filings ? [] : ["filings"]), [place.features.filings]);
+  const [activeTab, setActiveTabRaw] = useState<string>(hiddenTabs.has(defaultTab) ? "captable" : defaultTab);
+  const setActiveTab = useCallback((t: string) => setActiveTabRaw(hiddenTabs.has(t) ? "captable" : t), [hiddenTabs]);
   // Follow ?tab= when it changes on the same page (the guided tour links straight to a tab).
   const [tabFromUrl, setTabFromUrl] = useState(defaultTab);
   if (tabFromUrl !== defaultTab) {
@@ -95,6 +111,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
   const activeLinks = data.shareLinks.filter((l) => l.state === "active").length;
 
   return (
+    <JurisdictionProvider company={data.startup}>
     <div className="page space-y-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 no-print">
         <div className="space-y-2" data-tour="company-header">
@@ -107,26 +124,47 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
             {data.startup.name}
           </h1>
           <p className="text-xs text-fg-muted flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-num">{data.startup.cin}</span>
-            <span>·</span>
+            {data.startup.cin && (
+              <>
+                <span className="font-num">{data.startup.cin}</span>
+                <span>·</span>
+              </>
+            )}
             <span>
               {data.startup.city}, {data.startup.state} (Inc. {data.startup.incorporationYear})
             </span>
             <span>·</span>
             <span className="font-num font-medium text-fg">
-              Valuation {fmtInrCompact(data.startup.latestValuationInr)}
+              Valuation {place.fmt.compact(data.startup.latestValuationInr)}
             </span>
+            {place.country !== "IN" && (
+              <>
+                <span>·</span>
+                <span>
+                  {place.name} · {place.fmt.currency}
+                </span>
+              </>
+            )}
           </p>
         </div>
 
-        <Link
-          href={`/founder/${data.startup.slug}`}
-          className="btn btn-secondary btn-sm justify-center shrink-0"
-        >
-          <UserRound className="h-3.5 w-3.5" />
-          Open Founder View
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canEditCountry && <CountrySetting slug={data.startup.slug} country={data.startup.country} onChanged={refresh} />}
+          <Link
+            href={`/founder/${data.startup.slug}`}
+            className="btn btn-secondary btn-sm justify-center shrink-0"
+          >
+            <UserRound className="h-3.5 w-3.5" />
+            Open Founder View
+          </Link>
+        </div>
       </div>
+      {place.tier === "basic" && (
+        <p className="text-sm text-fg-secondary no-print">
+          Stakethread doesn&apos;t track {place.name}&apos;s statutory filings yet. Your cap table, equity plan, registers and data room work as
+          usual; check local filing requirements with your adviser.
+        </p>
+      )}
 
       <RadixTabs.Root value={activeTab} onValueChange={setActiveTab} className="space-y-7">
         <RadixTabs.List
@@ -149,7 +187,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
             { id: "dataroom", label: "Data Room", icon: FolderLock, badge: `${activeLinks} active` },
             { id: "reports", label: "Reports", icon: FileBarChart },
             { id: "privacy", label: "Privacy & Export", icon: ShieldCheck },
-          ].map((tab) => {
+          ].filter((tab) => !hiddenTabs.has(tab.id)).map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTab === tab.id;
             return (
@@ -235,5 +273,6 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
         </RadixTabs.Content>
       </RadixTabs.Root>
     </div>
+    </JurisdictionProvider>
   );
 }
