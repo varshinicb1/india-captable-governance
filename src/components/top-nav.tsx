@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { usePathname, useRouter } from "next/navigation";
 import { Drawer } from "vaul";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
   ArrowRight,
@@ -186,14 +187,21 @@ export function TopNav({
                 aria-current={active ? "page" : undefined}
                 data-tour={sec.tour}
                 className={cn(
-                  "flex h-10 items-center gap-3 rounded-[14px] px-3 text-[14px] font-medium transition-colors duration-100",
-                  active
-                    ? "bg-rail-raised text-rail-strong font-semibold shadow-[inset_0_1px_0_var(--glass-edge),0_4px_12px_-6px_rgba(13,21,29,0.25)]"
-                    : "text-rail-fg hover:text-rail-strong hover:bg-rail-raised",
+                  "relative flex h-10 items-center gap-3 rounded-[14px] px-3 text-[14px] font-medium leading-none transition-colors duration-150",
+                  active ? "text-rail-strong font-semibold" : "text-rail-fg hover:text-rail-strong hover:bg-rail-raised/60",
                 )}
               >
-                <sec.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
-                <span>{sec.label}</span>
+                {active && (
+                  // One glass lozenge that glides between sections instead of blinking
+                  <motion.span
+                    layoutId="rail-active"
+                    aria-hidden
+                    className="absolute inset-0 rounded-[14px] bg-rail-raised shadow-[inset_0_1px_0_var(--glass-edge),0_1px_2px_rgba(13,21,29,0.06),0_6px_14px_-8px_rgba(13,21,29,0.3)]"
+                    transition={{ type: "spring", bounce: 0.18, duration: 0.42 }}
+                  />
+                )}
+                <sec.icon className="relative h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.1 : 1.8} />
+                <span className="relative">{sec.label}</span>
               </Link>
             );
           })}
@@ -269,7 +277,7 @@ export function TopNav({
               <img src="/brand/logo.svg" alt="" className="h-9 w-9 rounded-xl" />
             </Link>
             <div className="min-w-0 flex items-center gap-5">
-              <p className="text-[17px] font-semibold tracking-[-0.025em] text-fg truncate">{pageTitle}</p>
+              <p className="text-[17px] font-semibold tracking-[-0.022em] leading-none text-fg truncate">{pageTitle}</p>
               {activeSection && activeSection.pages.length > 1 && (
                 <nav aria-label={`${activeSection.label} pages`} className="glass hidden md:flex items-center gap-0.5 rounded-full p-1">
                   {activeSection.pages.map((pg) => (
@@ -278,11 +286,19 @@ export function TopNav({
                       href={pg.href}
                       aria-current={pg === activePage ? "page" : undefined}
                       className={cn(
-                        "rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-100 whitespace-nowrap",
-                        pg === activePage ? "bg-surface-solid text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+                        "relative inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium leading-none transition-colors duration-150 whitespace-nowrap",
+                        pg === activePage ? "text-fg" : "text-fg-muted hover:text-fg",
                       )}
                     >
-                      {pg.label}
+                      {pg === activePage && (
+                        <motion.span
+                          layoutId="section-tab-active"
+                          aria-hidden
+                          className="absolute inset-0 rounded-full bg-surface-solid shadow-[inset_0_1px_0_var(--glass-edge),0_1px_3px_rgba(13,21,29,0.12)]"
+                          transition={{ type: "spring", bounce: 0.2, duration: 0.38 }}
+                        />
+                      )}
+                      <span className="relative">{pg.label}</span>
                     </Link>
                   ))}
                 </nav>
@@ -299,7 +315,7 @@ export function TopNav({
               >
                 <Search className="h-4 w-4" />
                 <span className="hidden md:inline flex-1 text-left">Ask or do anything…</span>
-                <kbd className="hidden md:inline rounded-md border border-line px-1.5 py-px text-[11px] font-mono text-fg-muted">⌘K</kbd>
+                <kbd className="hidden md:inline-flex h-5 items-center rounded-md border border-line bg-surface-subtle px-1.5 font-sans text-[11px] font-medium leading-none text-fg-muted">⌘K</kbd>
               </button>
               <div className="relative hidden lg:block">
                 <button
@@ -382,7 +398,7 @@ export function TopNav({
           type="button"
           onClick={() => setMoreOpen(true)}
           className={cn(
-            "flex-1 flex flex-col items-center gap-1 text-[10.5px] font-bold cursor-pointer",
+            "flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold leading-none tracking-[0.005em] cursor-pointer",
             activeSection && ![today, equity, money].includes(activeSection) ? "text-fg" : "text-rail-muted",
           )}
         >
@@ -570,10 +586,21 @@ function MobileTab({ href, label, icon: Icon, active }: { href: string; label: s
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn("flex-1 flex flex-col items-center gap-1 text-[10.5px] font-bold", active ? "text-fg" : "text-rail-muted")}
+      className={cn(
+        "relative flex-1 flex flex-col items-center gap-1 py-1 text-[11px] font-semibold leading-none tracking-[0.005em] transition-colors duration-150",
+        active ? "text-fg" : "text-rail-muted",
+      )}
     >
-      <Icon className={cn("h-[22px] w-[22px]", active ? "text-brand" : "")} strokeWidth={1.75} />
-      {label}
+      {active && (
+        <motion.span
+          layoutId="tab-active"
+          aria-hidden
+          className="absolute inset-x-1.5 -inset-y-1 rounded-[20px] bg-rail-raised shadow-[inset_0_1px_0_var(--glass-edge)]"
+          transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+        />
+      )}
+      <Icon className={cn("relative h-[22px] w-[22px]", active ? "text-brand" : "")} strokeWidth={active ? 2.1 : 1.75} />
+      <span className="relative">{label}</span>
     </Link>
   );
 }

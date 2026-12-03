@@ -609,7 +609,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                     <select
                       value={selectedEmployeeId}
                       onChange={(e) => handleEmployeeAutofill(e.target.value)}
-                      className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
+                      className="field"
                     >
                       <option value="">— Manual entry —</option>
                       {employees.map((e) => (
@@ -636,7 +636,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                           setCustomBody(null);
                           setFieldValues((prev) => ({ ...prev, [f.key]: e.target.value }));
                         }}
-                        className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs text-fg"
+                        className="field"
                       />
                     </div>
                   ))}
@@ -806,7 +806,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                                   setViewingVaultDoc({ ...doc, status: "signed" });
                                   void handleStatusChange(doc.id, "signed");
                                 }}
-                                className="rounded-lg bg-accent hover:bg-accent-hover dark:bg-white dark:text-canvas dark:hover:bg-surface-subtle text-white px-2.5 py-1 text-xs font-semibold mr-1 cursor-pointer"
+                                className="btn btn-primary btn-sm mr-1"
                               >
                                 Sign &amp; Seal
                               </button>
@@ -814,7 +814,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                             <button
                               type="button"
                               onClick={() => setViewingVaultDoc(doc)}
-                              className="rounded-lg border border-line px-2 py-1 text-xs font-medium hover:bg-black/[0.04] mr-1 cursor-pointer"
+                              className="btn btn-secondary btn-sm mr-1"
                             >
                               View
                             </button>

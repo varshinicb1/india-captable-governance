@@ -187,7 +187,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                     <Link
                       href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=legal-consultant-ip`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand transition"
+                      className="btn btn-secondary btn-sm"
                     >
                       <FileText className="h-3 w-3" />
                       Draft PIIA
@@ -224,20 +224,20 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
             <form onSubmit={handleAdd} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium mb-1">Full Name / Agency</label>
-                <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="field" />
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Email</label>
-                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" />
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Scope / Deliverables</label>
-                <input required value={roleScope} onChange={(e) => setRoleScope(e.target.value)} placeholder="Frontend Architecture / Legal Counsel" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input required value={roleScope} onChange={(e) => setRoleScope(e.target.value)} placeholder="Frontend Architecture / Legal Counsel" className="field" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium mb-1">Tax Regime</label>
-                  <select value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs">
+                  <select value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)} className="field">
                     <option value="India Sec 194J (10% TDS)">India 194J (10% TDS)</option>
                     <option value="India Sec 194C (2% TDS)">India 194C (2% TDS)</option>
                     <option value="US Form W-9 / 1099-NEC">US W-9 / 1099-NEC</option>
@@ -246,16 +246,16 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                 </div>
                 <div>
                   <label className="block text-xs font-medium mb-1">Monthly Rate ({cur})</label>
-                  <input required type="number" min={0} value={monthlyRate} onChange={(e) => setMonthlyRate(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
+                  <input required type="number" min={0} value={monthlyRate} onChange={(e) => setMonthlyRate(e.target.value)} className="field font-num" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">{isUs ? "W-9 / EIN Reference" : "PAN / GSTIN"}</label>
-                <input value={taxId} onChange={(e) => setTaxId(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono" />
+                <input value={taxId} onChange={(e) => setTaxId(e.target.value)} className="field font-mono" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting} className="rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold cursor-pointer">
+                <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary btn-sm">Cancel</button>
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-sm">
                   {submitting ? "Adding…" : "Add Contractor"}
                 </button>
               </div>

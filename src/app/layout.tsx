@@ -13,6 +13,8 @@ import { SITE, SITE_URL } from "@/lib/site";
 
 const body = Inter({
   subsets: ["latin"],
+  // Optical size axis: Inter switches to its tighter "Display" cut at headline sizes, like SF Pro does
+  axes: ["opsz"],
   variable: "--font-body",
   display: "swap",
 });
@@ -92,6 +94,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       suppressHydrationWarning
       className={`${body.variable} ${jetBrainsMono.variable}`}
     >
+      <head>
+        {/* Apply the saved theme before first paint, so dark mode never flashes white */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("sutraledger-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>
           <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
