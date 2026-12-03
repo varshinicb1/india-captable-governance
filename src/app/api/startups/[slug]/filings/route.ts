@@ -1,20 +1,21 @@
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { getDb, schema } from "@/db";
-import { getStartupBySlug } from "@/lib/queries";
 import { filingStatusSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { getCompanyFilings } from "@/lib/filings/queue";
 
-export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const startup = await getStartupBySlug(slug);
-    if (!startup) return NextResponse.json({ error: "Company not found" }, { status: 404 });
+    const g = await requirePermission(req, "filings:read", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
     return NextResponse.json(await getCompanyFilings(startup));
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to build filing packs" }, { status: 500 });
+    return serverError(err, "Failed to build filing packs");
   }
 }
 
@@ -22,15 +23,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
 export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const startup = await getStartupBySlug(slug);
-    if (!startup) return NextResponse.json({ error: "Company not found" }, { status: 404 });
+    const g = await requirePermission(req, "filings:write", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
     const parsed = filingStatusSchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
     }
     const d = parsed.data;
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
     const db = await getDb();
     const t = schema.filingStatuses;
     const values = {
@@ -40,7 +41,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
       status: d.status,
       srn: d.status === "filed" ? d.srn : null,
       filedOn: d.status === "filed" ? (d.filedOn ?? new Date().toISOString().slice(0, 10)) : null,
-      reviewer: session?.name ?? null,
+      reviewer: g.ctx.name,
       updatedBy: actor,
       updatedAt: new Date(),
     };
@@ -65,6 +66,6 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
     publishGovernanceEvent({ type: "filing.updated", startupSlug: startup.slug, summary: `${d.form} ${label}`, actor });
     return NextResponse.json({ status: saved });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to update filing" }, { status: 500 });
+    return serverError(err, "Failed to update filing");
   }
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getFirmOverview } from "@/lib/queries";
+import { requirePageDataScope } from "@/lib/access/server";
 import { CapTableImport } from "@/components/import/cap-table-import";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
-  const { clients } = await getFirmOverview();
+  const { scope } = await requirePageDataScope("/import", "captable:write");
+  const { clients } = await getFirmOverview({ startupIds: scope.startupIds });
   return (
     <CapTableImport
       initialCompany={company}

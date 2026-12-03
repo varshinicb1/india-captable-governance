@@ -222,7 +222,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           <p className="text-xs text-fg-secondary leading-relaxed">
             {snap.authPosture.passwordKdf}. {snap.authPosture.csrfProtection}.
           </p>
-          <Link href="/portal" className="inline-block text-xs font-medium text-accent hover:underline">
+          <Link href="/account" className="inline-block text-xs font-medium text-accent hover:underline">
             Manage MFA &amp; Sessions in Portal →
           </Link>
         </Card>

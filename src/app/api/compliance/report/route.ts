@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
+import { getDataScope } from "@/lib/access/accounts";
+import { requireSession } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { getComplianceSnapshot } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
+    const g = await requireSession(req);
+    if (!g.ok) return g.response;
     const url = new URL(req.url);
     const format = url.searchParams.get("format") === "json" ? "json" : "markdown";
-    const snap = await getComplianceSnapshot();
+    const snap = await getComplianceSnapshot(await getDataScope(g.ctx.user.id, "compliance:read"));
 
     if (format === "json") {
       return new NextResponse(JSON.stringify(snap, null, 2), {
@@ -53,9 +58,6 @@ export async function GET(req: Request) {
       },
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to build compliance pack" },
-      { status: 500 },
-    );
+    return serverError(err, "Build compliance pack");
   }
 }

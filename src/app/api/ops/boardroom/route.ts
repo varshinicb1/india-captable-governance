@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   createBoardMeeting,
@@ -12,12 +14,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const companyId = new URL(req.url).searchParams.get("company");
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const meetings = await listBoardMeetings(companyId);
     return NextResponse.json({ meetings }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load board meetings" },
+      { error: (logger.error("Failed to load board meetings", { error: err instanceof Error ? err.message : String(err) }), "Failed to load board meetings") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -30,12 +34,14 @@ export async function POST(req: Request) {
   }
   try {
     const body = (await req.json()) as Record<string, unknown>;
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    if (!g.ok) return g.response;
     const meetingTitle = typeof body.meetingTitle === "string" ? body.meetingTitle.trim() : "";
     if (meetingTitle.length < 3) {
       return NextResponse.json({ error: "Meeting or resolution title is required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
     const meeting = await createBoardMeeting({
-      companyId: typeof body.companyId === "string" ? body.companyId : undefined,
+      companyId: g.ctx.companyId,
       meetingTitle,
       meetingType:
         body.meetingType === "Written Consent" || body.meetingType === "AGM / Stockholder"
@@ -47,7 +53,7 @@ export async function POST(req: Request) {
     });
 
     await appendAuditEntry({
-      actor: "Company Secretary",
+      actor: g.ctx.actor,
       action: "BOARD_MEETING_CONVENED",
       resourceType: "ops_board_meeting",
       resourceId: meeting.id,
@@ -59,7 +65,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ meeting, meetings }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to convene meeting" },
+      { error: (logger.error("Failed to convene meeting", { error: err instanceof Error ? err.message : String(err) }), "Failed to convene meeting") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -75,9 +81,11 @@ export async function PATCH(req: Request) {
     if (!body.id || !body.status) {
       return NextResponse.json({ error: "Valid meeting id and status required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
+    const g = await requireOpsRecordAccess(req, "write", "ops_board_meetings", body.id);
+    if (!g.ok) return g.response;
     await updateBoardMeetingStatus(body.id, body.status);
     await appendAuditEntry({
-      actor: "Company Secretary",
+      actor: g.ctx.actor,
       action: "BOARD_MINUTES_UPDATED",
       resourceType: "ops_board_meeting",
       resourceId: body.id,
@@ -87,7 +95,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true, id: body.id, status: body.status }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to update meeting" },
+      { error: (logger.error("Failed to update meeting", { error: err instanceof Error ? err.message : String(err) }), "Failed to update meeting") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

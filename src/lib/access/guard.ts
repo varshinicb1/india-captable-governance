@@ -1,0 +1,138 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { getActiveSessionFromRequest, type SessionPayload } from "@/lib/security/auth";
+import {
+  ensureUserHasWorkspace,
+  getOrgRole,
+  getStartupAccess,
+  pickActiveFirmId,
+  type StartupRow,
+  type UserMemberships,
+  type UserRow,
+} from "./accounts";
+import { hasPermission, orgPermissions, type CompanyRole, type OrgRole, type Permission } from "./rbac";
+
+export interface AccessContext {
+  session: SessionPayload;
+  user: UserRow;
+  userId: string;
+  email: string;
+  name: string;
+  /** Organisation the check was made against (the company's organisation for company-scoped checks). */
+  firmId: string | null;
+  orgRole: OrgRole | null;
+  companyRole: CompanyRole | null;
+  startup: StartupRow | null;
+  /** For investors / ESOP holders: the cap-table holder whose holdings they may see. */
+  holderName: string | null;
+  permissions: Set<Permission>;
+  memberships: UserMemberships;
+  /** "Name (role)" for audit entries. */
+  actor: string;
+}
+
+export type GuardResult<T> = { ok: true; ctx: T } | { ok: false; response: NextResponse };
+
+export interface AccessScope {
+  firmId?: string | null;
+  startupId?: string | null;
+  startupSlug?: string | null;
+}
+
+export interface GuardOptions {
+  /** Require a verified email (team management, billing, ownership changes). */
+  requireVerifiedEmail?: boolean;
+}
+
+const deny = (status: 401 | 403 | 404, error: string, code: string) =>
+  ({ ok: false, response: NextResponse.json({ error, code }, { status, headers: { "cache-control": "no-store" } }) }) as const;
+
+export async function requireSession(
+  req: Request,
+): Promise<GuardResult<{ session: SessionPayload; user: UserRow; memberships: UserMemberships }>> {
+  const session = await getActiveSessionFromRequest(req);
+  if (!session) return deny(401, "Please sign in to continue.", "unauthenticated");
+  const db = await getDb();
+  const [user] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, session.userId)).limit(1);
+  if (!user || user.deletedAt) return deny(401, "Please sign in to continue.", "unauthenticated");
+  const memberships = await ensureUserHasWorkspace(user);
+  return { ok: true, ctx: { session, user, memberships } };
+}
+
+/**
+ * Authenticates the request and checks `perm` (one or several) in the given scope.
+ *  - `startupId` / `startupSlug`: checks the user's organisation role on the company's organisation plus any
+ *    company-level role. A user with no access at all gets 404 so company existence isn't leaked.
+ *  - `firmId`: organisation-level check.
+ *  - no scope: the user's active organisation.
+ */
+export async function requirePermission(
+  req: Request,
+  perm: Permission | Permission[],
+  scope: AccessScope = {},
+  options: GuardOptions = {},
+): Promise<GuardResult<AccessContext>> {
+  const base = await requireSession(req);
+  if (!base.ok) return base;
+  const { session, user, memberships } = base.ctx;
+
+  if (options.requireVerifiedEmail && !user.emailVerifiedAt) {
+    return deny(403, "Verify your email address first. We sent you a link when you signed up.", "email_unverified");
+  }
+
+  const common = {
+    session,
+    user,
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    memberships,
+  };
+
+  if (scope.startupId || scope.startupSlug) {
+    const access = await getStartupAccess(user.id, { startupId: scope.startupId ?? undefined, startupSlug: scope.startupSlug ?? undefined });
+    if (!access) return deny(404, "Company not found.", "not_found");
+    if (!hasPermission(access.permissions, perm)) {
+      return deny(403, "Your role doesn't allow this action for this company.", "forbidden");
+    }
+    const roleLabel = access.orgRole ?? access.companyRole ?? "member";
+    return {
+      ok: true,
+      ctx: {
+        ...common,
+        firmId: access.startup.firmId,
+        orgRole: access.orgRole,
+        companyRole: access.companyRole,
+        startup: access.startup,
+        holderName: access.holderName,
+        permissions: access.permissions,
+        actor: `${user.name} (${roleLabel})`,
+      },
+    };
+  }
+
+  const firmId = scope.firmId ?? pickActiveFirmId(user, memberships);
+  const orgRole = firmId ? await getOrgRole(user.id, firmId) : null;
+  const permissions = orgPermissions(orgRole);
+  if (!firmId || !orgRole) return deny(403, "You're not a member of this organisation.", "forbidden");
+  if (!hasPermission(permissions, perm)) return deny(403, "Your role doesn't allow this action.", "forbidden");
+  return {
+    ok: true,
+    ctx: {
+      ...common,
+      firmId,
+      orgRole,
+      companyRole: null,
+      startup: null,
+      holderName: null,
+      permissions,
+      actor: `${user.name} (${orgRole})`,
+    },
+  };
+}
+
+/** Standard body for a request that re-confirms the password before a sensitive action. */
+export function reauthFailed(): NextResponse {
+  return NextResponse.json({ error: "Your password is incorrect.", code: "reauth_failed" }, { status: 403 });
+}

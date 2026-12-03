@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getFirmFilingQueue } from "@/lib/filings/queue";
+import { requirePageDataScope } from "@/lib/access/server";
 import { FilingQueue } from "@/components/filings/filing-queue";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function FilingsPage() {
-  const companies = await getFirmFilingQueue();
+  const { scope } = await requirePageDataScope("/filings", "filings:read");
+  const companies = await getFirmFilingQueue(undefined, scope.startupIds);
   return <FilingQueue companies={companies} />;
 }

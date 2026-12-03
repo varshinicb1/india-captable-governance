@@ -100,7 +100,8 @@ export function CommandPalette({
       { id: "nav-filings", group: "Go to", label: "Filings", hint: "MCA and RBI packs", icon: "compliance", run: () => go("/filings") },
       { id: "nav-compliance", group: "Go to", label: "Compliance checks", hint: "Companies Act, FEMA, DPDP", icon: "compliance", run: () => go("/compliance") },
       { id: "nav-audit", group: "Go to", label: "Audit log", hint: "Tamper-proof history", icon: "audit", run: () => go("/audit") },
-      { id: "nav-portal", group: "Go to", label: "Settings & security", hint: "Profile, 2FA, sessions", icon: "auth", run: () => go("/portal") },
+      { id: "nav-portal", group: "Go to", label: "Account & security", hint: "Profile, 2FA, sessions", icon: "auth", run: () => go("/account") },
+      { id: "nav-team", group: "Go to", label: "Team & roles", hint: "Invite people, set what they can see", icon: "auth", run: () => go("/settings/team") },
       { id: "tab-waterfall", group: "Go to", label: "Exit payouts (waterfall)", hint: "Who gets what at exit", icon: "waterfall", run: () => go(`/startups/${activeSlug}?tab=waterfall`) },
       { id: "tab-dataroom", group: "Go to", label: "Data room", hint: "Share with investors", icon: "dataroom", run: () => go(`/startups/${activeSlug}?tab=dataroom`) },
       {

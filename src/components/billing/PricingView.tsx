@@ -459,7 +459,7 @@ export function PricingView({
                   {status.subscription.planId} Plan · {status.subscription.status}
                 </h3>
               </div>
-              <Link href="/portal" className="text-xs font-medium hover:underline" style={{ color: accentHex }}>
+              <Link href="/account" className="text-xs font-medium hover:underline" style={{ color: accentHex }}>
                 Manage in Portal →
               </Link>
             </div>

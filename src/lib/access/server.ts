@@ -1,0 +1,74 @@
+import { cookies, headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { SESSION_COOKIE_NAME } from "@/lib/security/auth";
+import type { CompanyLetterhead } from "@/lib/ops/store";
+import { getDataScope, listAccessibleStartupIds } from "./accounts";
+import { requirePermission, requireSession, type AccessContext } from "./guard";
+import { listCompaniesForUser, requireOpsAccess } from "./ops-guard";
+import type { Permission } from "./rbac";
+
+/**
+ * Server components can't receive a Request, so we rebuild a minimal one from the incoming cookies and
+ * reuse exactly the same guards as the API routes. One code path for authorization.
+ */
+async function internalRequest(): Promise<Request> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE_NAME)?.value ?? "";
+  const h = await headers();
+  return new Request("http://internal.local/", {
+    headers: {
+      cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+      "user-agent": h.get("user-agent") ?? "",
+    },
+  });
+}
+
+function toAuth(path: string): never {
+  redirect(`/auth?next=${encodeURIComponent(path)}`);
+}
+
+/** Signed-in user or redirect to sign-in. */
+export async function requirePageSession(path: string) {
+  const g = await requireSession(await internalRequest());
+  if (!g.ok) toAuth(path);
+  return g.ctx;
+}
+
+/** Signed-in user, or null for public pages that adapt to sign-in state. */
+export async function getPageSession() {
+  const g = await requireSession(await internalRequest());
+  return g.ok ? g.ctx : null;
+}
+
+/** Company page access: redirects to sign-in, or 404s when the user can't see the company. */
+export async function requirePageStartupAccess(slug: string, perm: Permission, path: string): Promise<AccessContext> {
+  const req = await internalRequest();
+  const g = await requirePermission(req, perm, { startupSlug: slug });
+  if (!g.ok) {
+    if (g.response.status === 401) toAuth(path);
+    notFound();
+  }
+  return g.ctx;
+}
+
+/** Ops pages: resolves the requested (or default) ops company and the list the user may switch between. */
+export async function requirePageOpsAccess(
+  company: string | null | undefined,
+  path: string,
+): Promise<{ ctx: AccessContext; companyId: string; companies: CompanyLetterhead[] }> {
+  const req = await internalRequest();
+  const g = await requireOpsAccess(req, "read", company ?? null);
+  if (!g.ok) {
+    if (g.response.status === 401) toAuth(path);
+    notFound();
+  }
+  return { ctx: g.ctx, companyId: g.ctx.companyId, companies: await listCompaniesForUser(g.ctx) };
+}
+
+/** Scope for portfolio-wide pages (compliance, portal, filings, import). */
+export async function requirePageDataScope(path: string, perm: Permission = "company:read") {
+  const ctx = await requirePageSession(path);
+  return { ctx, scope: await getDataScope(ctx.user.id, perm) };
+}
+
+export { listAccessibleStartupIds };

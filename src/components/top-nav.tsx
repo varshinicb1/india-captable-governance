@@ -110,7 +110,7 @@ export function TopNav({
   }, [pathname]);
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
-  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/share")) {
+  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share")) {
     return <main className="min-h-screen">{children}</main>;
   }
 
@@ -145,7 +145,7 @@ export function TopNav({
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
-    activeSection?.label ?? (pathname === "/portal" ? "Settings" : pathname === "/pricing" ? "Plan & billing" : "SutraLedger");
+    activeSection?.label ?? (pathname === "/account" ? "Account & security" : pathname === "/settings/team" ? "Team & roles" : pathname === "/pricing" ? "Plan & billing" : "SutraLedger");
 
   const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
     { label: "Issue invoice", hint: "GST filled for you", href: "/invoices", icon: ReceiptText, tone: "bg-pos-soft text-pos" },
@@ -641,7 +641,8 @@ function AccountMenu({
           <p className="text-xs text-fg-muted truncate">{user.email}</p>
         </div>
       )}
-      <MenuRow icon={Settings} label="Settings & security" onClick={() => onNavigate("/portal")} />
+      <MenuRow icon={Settings} label="Account & security" onClick={() => onNavigate("/account")} />
+      <MenuRow icon={Users} label="Team & roles" onClick={() => onNavigate("/settings/team")} />
       <MenuRow icon={CreditCard} label="Plan & billing" onClick={() => onNavigate("/pricing")} />
       <MenuRow icon={CalendarClock} label="All deadlines" onClick={() => onNavigate("/calendar")} />
       <MenuRow icon={BookOpenCheck} label="Audit log" onClick={() => onNavigate("/audit")} />

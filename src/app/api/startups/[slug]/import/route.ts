@@ -1,12 +1,12 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { getStartupBySlug } from "@/lib/queries";
 import { importCommitSchema } from "@/lib/validation";
 import { encryptOptionalField } from "@/lib/security/crypto";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { creationEvent, deleteLedgerFor, ensureLedger, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
 
@@ -18,8 +18,9 @@ import { creationEvent, deleteLedgerFor, ensureLedger, recordEvents, upsertStake
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const startup = await getStartupBySlug(slug);
-    if (!startup) return NextResponse.json({ error: "Company not found" }, { status: 404 });
+    const g = await requirePermission(req, "captable:write", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const startup = g.ctx.startup!;
 
     const parsed = importCommitSchema.safeParse(await req.json());
     if (!parsed.success) {
@@ -31,8 +32,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     }
     const { rows, mode, fileName, format } = parsed.data;
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
     const batchId = crypto.randomUUID();
     const db = await getDb();
 
@@ -139,6 +139,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
 
     return NextResponse.json({ batchId, imported: rows.length, holders, removed }, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Import failed" }, { status: 500 });
+    return serverError(err, "Import failed");
   }
 }

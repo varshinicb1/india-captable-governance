@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead} from "@/lib/ops/store";
 import { LetterheadStudio } from "@/components/ops/letterhead-studio";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,9 @@ export default async function LetterheadPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
-  const [letterhead, companies] = await Promise.all([getLetterhead(company), listCompanies()]);
+  const access = await requirePageOpsAccess(company, "/letterhead");
+  const companyId = access.companyId;
+  const [letterhead, companies] = await Promise.all([getLetterhead(companyId), Promise.resolve(access.companies)]);
 
   return (
     <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Letterhead Studio…</div>}>

@@ -1,32 +1,37 @@
 import { NextResponse } from "next/server";
-import { listAuditEntries, verifyAuditChain } from "@/lib/security/audit-chain";
+import { listVisibleAuditEntries } from "@/lib/access/audit-scope";
+import { requireSession } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
+import { verifyAuditChain } from "@/lib/security/audit-chain";
 import { listStartups } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Audit trail entries the caller may see: entries for companies where they hold audit:read, entries about
+ * their organisations, and their own account activity. Chain verification still covers the whole ledger.
+ */
 export async function GET(req: Request) {
   try {
+    const g = await requireSession(req);
+    if (!g.ok) return g.response;
     const url = new URL(req.url);
-    const limit = Math.min(250, Math.max(1, Number(url.searchParams.get("limit") ?? 100)));
-    const [entries, verification, startups] = await Promise.all([
-      listAuditEntries(limit),
+    const limit = Math.min(250, Math.max(1, Number(url.searchParams.get("limit") ?? 100) || 100));
+    const [visible, verification, startups] = await Promise.all([
+      listVisibleAuditEntries(g.ctx.user, g.ctx.memberships, limit),
       verifyAuditChain(),
       listStartups(),
     ]);
     const startupMap = new Map(startups.map((s) => [s.id, { name: s.name, slug: s.slug }]));
-
     return NextResponse.json({
       verification,
-      entries: entries.map((e) => ({
+      entries: visible.map((e) => ({
         ...e,
-        startupName: e.startupId ? startupMap.get(e.startupId)?.name ?? null : null,
-        startupSlug: e.startupId ? startupMap.get(e.startupId)?.slug ?? null : null,
+        startupName: e.startupId ? (startupMap.get(e.startupId)?.name ?? null) : null,
+        startupSlug: e.startupId ? (startupMap.get(e.startupId)?.slug ?? null) : null,
       })),
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load audit ledger" },
-      { status: 500 },
-    );
+    return serverError(err, "Load audit trail");
   }
 }

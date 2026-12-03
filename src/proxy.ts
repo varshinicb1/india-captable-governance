@@ -31,6 +31,8 @@ const PROTECTED_ROUTES = [
   "/compliance",
   "/audit",
   "/portal",
+  "/account",
+  "/settings",
 ];
 
 /**

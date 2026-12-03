@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
+import { assignOpsCompanyToFirm, listCompaniesForUser, requireOpsAccess } from "@/lib/access/ops-guard";
+import { requirePermission } from "@/lib/access/guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   getLetterhead,
-  listCompanies,
-  saveLetterhead,
+    saveLetterhead,
   type CompanyJurisdiction,
   type LetterheadStyle,
 } from "@/lib/ops/store";
@@ -16,12 +18,13 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export async function GET(req: Request) {
   try {
-    const companyId = new URL(req.url).searchParams.get("company");
-    const [letterhead, companies] = await Promise.all([getLetterhead(companyId), listCompanies()]);
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    if (!g.ok) return g.response;
+    const [letterhead, companies] = await Promise.all([getLetterhead(g.ctx.companyId), listCompaniesForUser(g.ctx)]);
     return NextResponse.json({ letterhead, companies }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load letterhead" },
+      { error: (logger.error("Failed to load letterhead", { error: err instanceof Error ? err.message : String(err) }), "Failed to load letterhead") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }
@@ -35,7 +38,13 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const companyId = typeof body.id === "string" ? body.id.trim() : typeof body.companyId === "string" ? body.companyId.trim() : undefined;
+    const g = await requireOpsAccess(
+      req,
+      "write",
+      typeof body.id === "string" ? body.id : typeof body.companyId === "string" ? body.companyId : null,
+    );
+    if (!g.ok) return g.response;
+    const companyId = g.ctx.companyId;
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     if (companyName.length < 2) {
       return NextResponse.json(
@@ -100,7 +109,7 @@ export async function POST(req: Request) {
     );
 
     await appendAuditEntry({
-      actor: "Letterhead settings",
+      actor: g.ctx.actor,
       action: "LETTERHEAD_UPDATED",
       resourceType: "company_letterhead",
       resourceId: letterhead.id,
@@ -116,7 +125,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ letterhead, saved: true }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to save letterhead" },
+      { error: (logger.error("Failed to save letterhead", { error: err instanceof Error ? err.message : String(err) }), "Failed to save letterhead") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },
     );
   }

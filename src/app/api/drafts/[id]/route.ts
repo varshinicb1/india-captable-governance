@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { patchDraftSchema } from "@/lib/validation";
 import { DISCLAIMER } from "@/lib/drafts";
 import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -23,6 +24,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const db = await getDb();
     const [existing] = await db.select().from(schema.drafts).where(eq(schema.drafts.id, id)).limit(1);
     if (!existing) return NextResponse.json({ error: "Draft not found" }, { status: 404 });
+
+    const g = await requirePermission(req, parsed.data.status === "reviewed_by_human" ? "drafts:review" : "drafts:write", { startupId: existing.startupId });
+    if (!g.ok) return g.response;
 
     const nextStatus = parsed.data.status ?? existing.status;
     if (nextStatus === "reviewed_by_human") {
@@ -59,8 +63,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       .where(eq(schema.drafts.id, id))
       .returning();
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : updated!.reviewer || "demo-workspace";
+    const actor = g.ctx.actor;
 
     await appendAuditEntry({
       startupId: existing.startupId,
@@ -86,10 +89,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       },
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to update draft" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to update draft");
   }
 }
 
@@ -97,11 +97,14 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   try {
     const { id } = await ctx.params;
     const db = await getDb();
+    const [target] = await db.select().from(schema.drafts).where(eq(schema.drafts.id, id)).limit(1);
+    if (!target) return NextResponse.json({ error: "Draft not found" }, { status: 404 });
+    const g = await requirePermission(req, "drafts:write", { startupId: target.startupId });
+    if (!g.ok) return g.response;
     const [deleted] = await db.delete(schema.drafts).where(eq(schema.drafts.id, id)).returning();
     if (!deleted) return NextResponse.json({ error: "Draft not found" }, { status: 404 });
 
-    const session = await getActiveSessionFromRequest(req);
-    const actor = session ? `${session.name} (${session.role})` : "demo-workspace";
+    const actor = g.ctx.actor;
     await appendAuditEntry({
       startupId: deleted.startupId,
       actor,
@@ -116,9 +119,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
 
     return NextResponse.json({ deletedId: deleted.id });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to delete draft" },
-      { status: 500 },
-    );
+    return serverError(err, "Failed to delete draft");
   }
 }

@@ -1,35 +1,28 @@
 import { NextResponse } from "next/server";
-import { clearSessionCookie, getActiveSessionFromRequest, revokeAllUserSessions } from "@/lib/security/auth";
+import { requireSession } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
+import { clearSessionCookie, revokeAllUserSessions } from "@/lib/security/auth";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
+/** Signs the user out on every device, including this one. */
 export async function POST(req: Request) {
   try {
-    const session = await getActiveSessionFromRequest(req);
-    if (!session) return NextResponse.json({ error: "Sign in first to revoke sessions." }, { status: 401 });
-
-    const nextVersion = await revokeAllUserSessions(session.userId);
-    if (nextVersion === null) return NextResponse.json({ error: "Account not found." }, { status: 404 });
-
+    const g = await requireSession(req);
+    if (!g.ok) return g.response;
+    await revokeAllUserSessions(g.ctx.user.id);
     await appendAuditEntry({
-      actor: `${session.name} (${session.role})`,
+      actor: g.ctx.user.name,
       action: "auth.sessions_revoked_all",
       resourceType: "workspace_user",
-      resourceId: session.userId,
-      summary: `Globally revoked all active sessions for ${session.name} (sessionVersion → ${nextVersion})`,
-      metadata: { sessionVersion: nextVersion },
+      resourceId: g.ctx.user.id,
+      summary: `${g.ctx.user.name} signed out on all devices`,
+      metadata: {},
       silentRealtime: true,
     });
-    publishGovernanceEvent({
-      type: "auth.event",
-      summary: `Revoked all active sessions for ${session.name}`,
-      actor: session.name,
-    });
-
-    const res = NextResponse.json({ ok: true, sessionVersion: nextVersion });
+    const res = NextResponse.json({ ok: true });
     res.headers.set("set-cookie", clearSessionCookie());
     return res;
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Revocation failed" }, { status: 500 });
+    return serverError(err, "Sign out everywhere");
   }
 }

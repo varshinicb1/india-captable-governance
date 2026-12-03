@@ -1,77 +1,63 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { ensureUserHasWorkspace, pickActiveFirmId } from "@/lib/access/accounts";
+import { publicUser, serverError } from "@/lib/access/http";
+import { orgPermissions } from "@/lib/access/rbac";
+import { isEmailConfigured } from "@/lib/email/mailer";
 import { getActiveSessionFromRequest } from "@/lib/security/auth";
-import { buildGoogleCallbackUrl, isGoogleOAuthConfigured } from "@/lib/security/google-oauth";
-import { getFirmOverview } from "@/lib/queries";
-import { verifyAuditChain } from "@/lib/security/audit-chain";
+import { isDemoSignInEnabled, isGoogleOAuthConfigured } from "@/lib/security/google-oauth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const [session, overview, audit] = await Promise.all([
-      getActiveSessionFromRequest(req),
-      getFirmOverview(),
-      verifyAuditChain(),
-    ]);
-
-    const workspaceStats = {
-      managedStartups: overview.clients.length,
-      pendingDrafts: overview.clients.reduce((a, c) => a + c.pendingReviewDrafts, 0),
-      activeLinks: overview.clients.reduce((a, c) => a + c.activeLinksCount, 0),
-      auditChainValid: audit.valid,
-      auditEntries: audit.totalEntries,
+    const flags = {
+      googleOAuthConfigured: isGoogleOAuthConfigured(),
+      demoSignInEnabled: isDemoSignInEnabled(),
+      emailConfigured: isEmailConfigured(),
     };
-
-    const googleOAuthConfigured = isGoogleOAuthConfigured();
-    const callbackUrl = buildGoogleCallbackUrl(req);
-
-    if (!session) {
-      return NextResponse.json({
-        authenticated: false,
-        mode: "zero-friction-local-demo",
-        googleOAuthConfigured,
-        callbackUrl,
-        workspaceStats,
-        user: null,
-      });
-    }
+    const noStore = { headers: { "cache-control": "no-store" } };
+    const session = await getActiveSessionFromRequest(req);
+    if (!session) return NextResponse.json({ authenticated: false, user: null, ...flags }, noStore);
 
     const db = await getDb();
     const [user] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, session.userId)).limit(1);
-    if (!user) {
-      return NextResponse.json({
-        authenticated: false,
-        mode: "zero-friction-local-demo",
-        googleOAuthConfigured,
-        callbackUrl,
-        workspaceStats,
-        user: null,
-      });
-    }
+    if (!user) return NextResponse.json({ authenticated: false, user: null, ...flags }, noStore);
 
-    return NextResponse.json({
-      authenticated: true,
-      mode: "hardened-session",
-      googleOAuthConfigured,
-      callbackUrl,
-      workspaceStats,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        authProvider: user.authProvider,
-        avatarUrl: user.avatarUrl,
-        firmName: user.firmName,
-        mfaEnabled: user.mfaEnabled,
-        mfaVerified: session.mfaVerified,
-        sessionVersion: user.sessionVersion,
-        createdAt: user.createdAt,
+    const memberships = await ensureUserHasWorkspace(user);
+    const activeFirmId = pickActiveFirmId(user, memberships);
+    const activeOrg = memberships.orgs.find((o) => o.firmId === activeFirmId) ?? null;
+    const activeFirmName =
+      activeOrg?.firmName ?? memberships.companies.find((c) => c.firmId === activeFirmId)?.startupName ?? "";
+
+    return NextResponse.json(
+      {
+        authenticated: true,
+        ...flags,
+        user: { ...publicUser(user), firmName: activeFirmName, mfaVerified: session.mfaVerified },
+        session: { id: session.sid, expiresAt: new Date(session.exp * 1000).toISOString() },
+        activeOrganisation: activeOrg
+          ? {
+              id: activeOrg.firmId,
+              name: activeOrg.firmName,
+              kind: activeOrg.firmKind,
+              role: activeOrg.role,
+              permissions: [...orgPermissions(activeOrg.role)],
+            }
+          : null,
+        organisations: memberships.orgs.map((o) => ({ id: o.firmId, name: o.firmName, kind: o.firmKind, role: o.role })),
+        companies: memberships.companies.map((c) => ({
+          id: c.startupId,
+          slug: c.startupSlug,
+          name: c.startupName,
+          organisationId: c.firmId,
+          role: c.role,
+        })),
       },
-    });
+      noStore,
+    );
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to check session" }, { status: 500 });
+    return serverError(err, "Session check");
   }
 }

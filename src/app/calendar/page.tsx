@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead} from "@/lib/ops/store";
 import { listComplianceDeadlines } from "@/lib/ops/extended-store";
 import { ComplianceCalendar } from "@/components/ops/compliance-calendar";
 
@@ -18,10 +19,12 @@ export default async function CalendarPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/calendar");
+  const companyId = access.companyId;
   const [activeCompany, companies, deadlines] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listComplianceDeadlines(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listComplianceDeadlines(companyId),
   ]);
 
   return (

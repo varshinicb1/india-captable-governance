@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies, listOpsDocuments } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead, listOpsDocuments } from "@/lib/ops/store";
 import {
   listBoardMeetings,
   listComplianceDeadlines,
@@ -22,13 +23,15 @@ export default async function AutomationsPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/automations");
+  const companyId = access.companyId;
   const [activeCompany, companies, documents, contractors, meetings, deadlines] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listOpsDocuments(company),
-    listContractors(company),
-    listBoardMeetings(company),
-    listComplianceDeadlines(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listOpsDocuments(companyId),
+    listContractors(companyId),
+    listBoardMeetings(companyId),
+    listComplianceDeadlines(companyId),
   ]);
 
   const allIpSigned = contractors.length === 0 || contractors.every((c) => c.ipAssigned);

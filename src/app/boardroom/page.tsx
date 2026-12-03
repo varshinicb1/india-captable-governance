@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead} from "@/lib/ops/store";
 import { listBoardMeetings } from "@/lib/ops/extended-store";
 import { BoardroomHub } from "@/components/ops/boardroom-hub";
 
@@ -18,10 +19,12 @@ export default async function BoardroomPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
+  const access = await requirePageOpsAccess(company, "/boardroom");
+  const companyId = access.companyId;
   const [activeCompany, companies, meetings] = await Promise.all([
-    getLetterhead(company),
-    listCompanies(),
-    listBoardMeetings(company),
+    getLetterhead(companyId),
+    Promise.resolve(access.companies),
+    listBoardMeetings(companyId),
   ]);
 
   return (
