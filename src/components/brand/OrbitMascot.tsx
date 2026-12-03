@@ -97,7 +97,7 @@ function LottieOrbit({
 
 /**
  * Orbit, SutraLedger's guide. Shows up where a human would: greetings, empty states,
- * errors, loading and the app tour. Animated with Lottie (Rive instead when RIVE_ENABLED=1); the
+ * errors, loading and the app tour. Animated with Rive (Lottie when RIVE_ENABLED=0); the
  * pose images show while it loads. A new still pose fades in through a touch of blur, so the
  * swap reads as one character changing rather than two images.
  */

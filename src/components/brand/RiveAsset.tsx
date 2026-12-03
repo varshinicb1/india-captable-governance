@@ -91,8 +91,8 @@ function RiveCanvas({
 }
 
 /**
- * An animated UI element. Rive plays only when RIVE_ENABLED=1 (the free Rive plan adds a splash);
- * otherwise the Lottie version plays, and the static fallback covers loading and failures, so
+ * An animated UI element. Rive plays by default (set RIVE_ENABLED=0 to skip it, since the free Rive plan adds a splash);
+ * when it is off, the Lottie version plays, and the static fallback covers loading and failures, so
  * nothing shifts or breaks.
  */
 export function RiveAsset(props: RiveAssetProps) {

@@ -127,8 +127,8 @@ export const dynamic = "force-dynamic";
 
 // Rive files are optional: each UI element upgrades from its static fallback as soon as its
 // .riv is added to /public. Listed on <body data-rive> so the client never requests a missing file.
-// Off unless RIVE_ENABLED=1: the current exports come from a free Rive workspace, which plays a
-// branded splash before each artboard. Flip the switch once they are re-exported from a paid plan.
+// On by default. The exports come from a free Rive workspace, so each artboard opens with a short
+// Rive splash. Set RIVE_ENABLED=0 to fall back to the splash-free Lottie versions.
 const RIVE_FILES: Record<string, string> = {
   orbit: "mascot/orbit.riv",
   loader: "rive/loader.riv",
@@ -137,7 +137,7 @@ const RIVE_FILES: Record<string, string> = {
   "theme-toggle": "rive/theme-toggle.riv",
   hero: "rive/hero.riv",
 };
-const AVAILABLE_RIVE = (process.env.RIVE_ENABLED === "1" ? Object.entries(RIVE_FILES) : [])
+const AVAILABLE_RIVE = (process.env.RIVE_ENABLED !== "0" ? Object.entries(RIVE_FILES) : [])
   .filter(([, file]) => existsSync(path.join(process.cwd(), "public", file)))
   .map(([name]) => name)
   .join(" ");
