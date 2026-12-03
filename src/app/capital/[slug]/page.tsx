@@ -7,6 +7,7 @@ import { listCapitalEntries } from "@/lib/capital/store";
 import { buildCapitalOverview } from "@/lib/capital/capital";
 import { grantVesting } from "@/lib/capital/vesting";
 import { CapitalDesk } from "@/components/capital/capital-desk";
+import { JurisdictionProvider } from "@/jurisdictions/react";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export default async function CapitalPage({ params }: { params: Promise<{ slug: 
   const holders = [...new Set(instruments.map((i) => i.holder))].sort();
   const series = [...new Set(instruments.map((i) => i.series))].sort();
   return (
+    <JurisdictionProvider company={{ jurisdiction: startup.jurisdiction, country: startup.country, currency: startup.currency }}>
     <CapitalDesk
       startup={{ slug: startup.slug, name: startup.name, faceValueInr: startup.faceValueInr, authorisedShares: startup.authorisedShares }}
       overview={overview}
@@ -62,5 +64,6 @@ export default async function CapitalPage({ params }: { params: Promise<{ slug: 
       accountingUrl={ACCOUNTING_APP.url}
       accountingName={ACCOUNTING_APP.name}
     />
+    </JurisdictionProvider>
   );
 }

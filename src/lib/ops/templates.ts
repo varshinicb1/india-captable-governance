@@ -18,9 +18,10 @@ function fmtDate(d?: string): string {
   return new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
 }
 
-export function fmtMoney(amount: number, currency: "INR" | "USD" = "INR"): string {
+export function fmtMoney(amount: number, currency: string = "INR"): string {
   if (currency === "USD") return `$${Math.round(amount).toLocaleString("en-US")}`;
-  return `₹${Math.round(amount).toLocaleString("en-IN")}`;
+  if (currency === "INR" || !/^[A-Z]{3}$/.test(currency)) return `₹${Math.round(amount).toLocaleString("en-IN")}`;
+  return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 0 }).format(Math.round(amount));
 }
 
 export function computeIndianMonthlyPayroll(annualCtcInr: number) {

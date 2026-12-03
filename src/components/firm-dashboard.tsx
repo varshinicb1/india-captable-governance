@@ -15,7 +15,8 @@ import {
   Users,
 } from "lucide-react";
 import type { StartupRow } from "@/lib/queries";
-import { fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
+import { fmtNum, fmtPct } from "@/lib/format";
+import { companyFormatter } from "@/jurisdictions/registry";
 import { Badge, Card, Input } from "@/components/ui/primitives";
 import { OwnershipSvgBar } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt } from "@/components/ui/kinetic-number";
@@ -108,7 +109,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                 <Link
                   key={c.startup.id}
                   href={`/startups/${c.startup.slug}`}
-                  title={`${c.startup.name}: ${fmtInrCompact(c.startup.latestValuationInr)} (${pct.toFixed(1)}%)`}
+                  title={`${c.startup.name}: ${companyFormatter(c.startup).compact(c.startup.latestValuationInr)} (${pct.toFixed(1)}%)`}
                   style={{ width: `${Math.max(pct, 2)}%`, backgroundColor: color }}
                   className="h-full transition-opacity hover:opacity-80"
                 />
@@ -129,7 +130,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                 >
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                   <span className="font-medium">{shortName}</span>
-                  <span className="font-num text-fg-muted">{fmtInrCompact(c.startup.latestValuationInr)}</span>
+                  <span className="font-num text-fg-muted">{companyFormatter(c.startup).compact(c.startup.latestValuationInr)}</span>
                   <span className="font-num text-xs text-fg-faint">({pct.toFixed(0)}%)</span>
                 </Link>
               );
@@ -310,7 +311,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                     </div>
                     <div className="text-right shrink-0">
                       <p className="font-num text-lg font-semibold text-fg">
-                        {fmtInrCompact(c.startup.latestValuationInr)}
+                        {companyFormatter(c.startup).compact(c.startup.latestValuationInr)}
                       </p>
                       <p className="text-xs text-fg-muted">{c.startup.sector}</p>
                     </div>
@@ -362,7 +363,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                     </span>
                     {c.unconvertedNotesCount > 0 && (
                       <Badge tone="neutral" className="shrink-0 font-num">
-                        {fmtInrCompact(c.unconvertedNotesInr)} notes
+                        {companyFormatter(c.startup).compact(c.unconvertedNotesInr)} notes
                       </Badge>
                     )}
                   </div>

@@ -335,6 +335,12 @@ export interface CheckoutSession {
 export async function startCheckout(actor: BillingActor, planCode: PlanCode, companiesIn?: number): Promise<CheckoutSession> {
   const { keyId } = requireRazorpayCredentials();
   const conn = await db();
+  // Razorpay bills in rupees with Indian GST. Organisations outside India wait for the international provider
+  // (Paddle or Stripe), so nobody is charged in the wrong currency or without their own sales tax.
+  const [org] = await conn.select({ country: schema.firms.country }).from(schema.firms).where(eq(schema.firms.id, actor.orgId)).limit(1);
+  if (org && org.country !== "IN") {
+    throw new BillingError("Paid plans outside India open soon. Your trial keeps working until then; write to us to be told first.", 409, "region_unavailable");
+  }
   const companies = normalizeCompanyCount(planCode, companiesIn);
   const state = await loadState(actor.orgId, conn);
   if (!profileComplete(state.org)) {

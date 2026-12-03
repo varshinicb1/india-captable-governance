@@ -12,6 +12,7 @@ import { STAMP_DUTY_ISSUE_RATE, STAMP_DUTY_TRANSFER_RATE } from "@/lib/capital/c
 import { fmtInr, fmtInr2, fmtInrCompact, fmtNum, KIND_LABEL } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, Select, cn } from "@/components/ui/primitives";
 import { AccountingUpsell } from "./accounting-upsell";
+import { useMoney } from "@/jurisdictions/react";
 
 interface Props {
   startup: { slug: string; name: string; faceValueInr: number; authorisedShares: number };
@@ -57,6 +58,7 @@ const scheduleLabel = (g: GrantVesting) =>
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function CapitalDesk({ startup, overview, vesting, history, holders, series, canWrite, accountingUrl, accountingName }: Props) {
+  const { money: fmtInr, money2: fmtInr2, compact: fmtInrCompact, number: fmtNum } = useMoney();
   const router = useRouter();
   const [form, setForm] = useState<CapitalEntryKind | null>(null);
   const [prefill, setPrefill] = useState<Record<string, string>>({});
@@ -643,6 +645,7 @@ function EntryForm({
 
 
 function HistorySection({ history }: { history: CapEvent[] }) {
+  const { number: fmtNum } = useMoney();
   const versions = useMemo(() => capTableVersions(history), [history]);
   const [date, setDate] = useState(versions[0] ?? today());
   const snap = useMemo(() => capTableAsOf(history, date), [history, date]);

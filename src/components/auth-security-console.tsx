@@ -1,12 +1,29 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Briefcase } from "lucide-react";
 import { Button, Field, Input, cn } from "@/components/ui/primitives";
 import { AuthShell, FormError, FormSuccess, PasswordChecklist, PasswordInput, PasswordMatchHint, postJson } from "@/components/auth/auth-shell";
 import { passwordPolicyErrors } from "@/lib/security/password-policy";
+import { countryList } from "@/jurisdictions/countries";
+import { globalPacksEnabled } from "@/jurisdictions/registry";
+
+const noSubscribe = () => () => {};
+
+/** A first guess at the sign-up country from the browser's time zone; India unless it clearly says otherwise. */
+function guessCountry(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    if (/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Montreal)/.test(tz)) return "CA";
+    if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Indiana)/.test(tz) || tz === "Pacific/Honolulu") return "US";
+    if (tz === "Europe/London") return "GB";
+  } catch {
+    /* fall through */
+  }
+  return "IN";
+}
 
 export function GoogleLogo({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -59,6 +76,11 @@ export function AuthSecurityConsole({
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<"practice" | "company">("company");
   const [orgName, setOrgName] = useState("");
+  // Guess from the browser's time zone after hydration (the server renders India), until the person picks one.
+  const guessed = useSyncExternalStore(noSubscribe, guessCountry, () => "IN");
+  const [picked, setCountry] = useState<string | null>(null);
+  const country = picked ?? guessed;
+  const countries = useMemo(() => (globalPacksEnabled() ? countryList() : []), []);
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   const go = (m: Mode) => {
@@ -126,6 +148,7 @@ export function AuthSecurityConsole({
         password,
         accountType,
         organisationName: inviteToken ? undefined : orgName,
+        country: inviteToken || !countries.length ? undefined : country,
         inviteToken: inviteToken ?? undefined,
         acceptTerms,
       });
@@ -327,6 +350,20 @@ export function AuthSecurityConsole({
                 onChange={(e) => setOrgName(e.target.value)}
                 placeholder={accountType === "company" ? "Acme Technologies Pvt Ltd" : "Sharma & Associates"}
               />
+            </Field>
+          )}
+          {!inviteToken && countries.length > 0 && (
+            <Field
+              label={accountType === "company" ? "Country where the company is registered" : "Country your firm works in"}
+              hint="Sets the currency, registers, filings and templates. You can set each company's country later."
+            >
+              <select className="field w-full" value={country} onChange={(e) => setCountry(e.target.value)} autoComplete="country">
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             </Field>
           )}
           <div className="space-y-1.5">

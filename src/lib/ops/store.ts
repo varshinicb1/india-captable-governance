@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { currencyFor } from "@/jurisdictions/countries";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { defaultDesign, parseDesignJson, type LetterheadDesign, type TemplateId } from "@/lib/letterhead/design";
@@ -7,8 +8,13 @@ export type LetterheadStyle = TemplateId;
 export type OpsDocCategory = "hr" | "cs" | "legal";
 export type OpsDocStatus = "draft" | "review" | "signed";
 export type HrPortalRole = "Founder / Admin" | "HR Manager" | "CA / CS" | "Employee";
-export type CompanyJurisdiction = "IN" | "US";
-export type CompanyCurrency = "INR" | "USD";
+/**
+ * Country of the operations profile: ISO 3166-1 alpha-2. "IN" and "US" have their own letterhead and document
+ * defaults here; other countries get neutral defaults, and their rules come from the jurisdiction pack
+ * (src/jurisdictions). Every existing row is "IN" or "US".
+ */
+export type CompanyJurisdiction = "IN" | "US" | (string & {});
+export type CompanyCurrency = "INR" | "USD" | (string & {});
 
 export interface CompanyLetterhead {
   id: string;
@@ -437,7 +443,7 @@ export async function createCompany(input: {
     .toLowerCase()
     .slice(0, 18);
   const id = `${slugBase || "co"}-${crypto.randomBytes(2).toString("hex")}`;
-  const currency: CompanyCurrency = input.jurisdiction === "US" ? "USD" : "INR";
+  const currency: CompanyCurrency = input.jurisdiction === "US" ? "USD" : input.jurisdiction === "IN" ? "INR" : currencyFor(input.jurisdiction);
   const nowIso = new Date().toISOString();
 
   const record: CompanyLetterhead = {
@@ -446,7 +452,7 @@ export async function createCompany(input: {
     jurisdiction: input.jurisdiction,
     currency,
     companyName: input.companyName.trim(),
-    tagline: input.jurisdiction === "US" ? "Delaware C-Corporation" : "Private Limited Company",
+    tagline: input.jurisdiction === "US" ? "Delaware C-Corporation" : input.jurisdiction === "IN" ? "Private Limited Company" : "",
     // Never invent registration numbers, emails or phone numbers: they would print on real letterheads.
     cin: input.cin?.trim().toUpperCase() || "",
     gstin: input.gstin?.trim().toUpperCase() || "",

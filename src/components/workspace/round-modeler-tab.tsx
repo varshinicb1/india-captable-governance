@@ -12,6 +12,7 @@ import { DilutionBarChart } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
 import dynamic from "next/dynamic";
 import type { ScenarioInputs } from "@/components/capital/saved-scenarios";
+import { useMoney } from "@/jurisdictions/react";
 
 // Saved scenarios load in the browser only, so they stay out of the Worker bundle.
 const SavedScenarios = dynamic(() => import("@/components/capital/saved-scenarios"), { ssr: false });
@@ -22,7 +23,8 @@ interface Props {
 }
 
 export function RoundModelerTab({ startup, instruments }: Props) {
-  const defaultPreCr = Math.max(10, Math.round((startup.latestValuationInr || 300_000_000) / 1e7));
+  const { money2: fmtInr2, compact: fmtInrCompact, number: fmtNum, symbol: CUR, unit: U } = useMoney();
+  const defaultPreCr = Math.max(10, Math.round((startup.latestValuationInr || 300_000_000) / U.factor));
   const [preMoneyCr, setPreMoneyCr] = useState<number>(defaultPreCr);
   const [investmentCr, setInvestmentCr] = useState<number>(Math.max(5, Math.round(defaultPreCr * 0.25)));
   const [targetPoolPct, setTargetPoolPct] = useState<number>(10);
@@ -34,8 +36,8 @@ export function RoundModelerTab({ startup, instruments }: Props) {
   const { result, altResult, error } = useMemo(() => {
     try {
       const baseInput = {
-        preMoneyInr: Math.max(0.1, preMoneyCr) * 1e7,
-        investmentInr: Math.max(0, investmentCr) * 1e7,
+        preMoneyInr: Math.max(0.1, preMoneyCr) * U.factor,
+        investmentInr: Math.max(0, investmentCr) * U.factor,
         targetPoolPct: Math.min(49, Math.max(0, targetPoolPct)),
         investorName,
         seriesLabel,
@@ -50,7 +52,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
     } catch (err) {
       return { result: null, altResult: null, error: err instanceof Error ? err.message : "Invalid inputs" };
     }
-  }, [instruments, preMoneyCr, investmentCr, targetPoolPct, poolTiming, convertNotes, investorName, seriesLabel]);
+  }, [instruments, preMoneyCr, investmentCr, targetPoolPct, poolTiming, convertNotes, investorName, seriesLabel, U.factor]);
 
   const founderComparison = useMemo(() => {
     if (!result || !altResult) return null;
@@ -121,10 +123,10 @@ export function RoundModelerTab({ startup, instruments }: Props) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Field label="Pre-Money Valuation (₹ Cr)" hint={`= ${fmtInrCompact(preMoneyCr * 1e7)}`}>
+          <Field label={`Pre-Money Valuation (${CUR} ${U.short})`} hint={`= ${fmtInrCompact(preMoneyCr * U.factor)}`}>
             <Input type="number" min={1} step={1} value={preMoneyCr} onChange={(e) => setPreMoneyCr(Number(e.target.value) || 0)} />
           </Field>
-          <Field label="New Investment Raised (₹ Cr)" hint={`= ${fmtInrCompact(investmentCr * 1e7)}`}>
+          <Field label={`New Investment Raised (${CUR} ${U.short})`} hint={`= ${fmtInrCompact(investmentCr * U.factor)}`}>
             <Input type="number" min={0} step={1} value={investmentCr} onChange={(e) => setInvestmentCr(Number(e.target.value) || 0)} />
           </Field>
           <Field label="Target Unallocated ESOP (%)" hint="0% = no top-up">
@@ -317,7 +319,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
                         <td className="px-3 py-3 font-sans">
                           <Badge tone="blue">{c.basis}</Badge>
                         </td>
-                        <td className="px-3 py-3 text-right">₹{c.conversionPriceInr.toFixed(4)}</td>
+                        <td className="px-3 py-3 text-right">{CUR}{c.conversionPriceInr.toFixed(4)}</td>
                         <td className="px-6 py-3 text-right font-semibold">{fmtNum(c.sharesIssued)}</td>
                       </tr>
                     ))}

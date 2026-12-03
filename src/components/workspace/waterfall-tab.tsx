@@ -9,6 +9,7 @@ import { fmtInr2, fmtInrCompact, fmtPct, KIND_LABEL } from "@/lib/format";
 import { Badge, Card, Field, Input } from "@/components/ui/primitives";
 import { ExitWaterfallAreaChart, OwnershipSvgBar, type WaterfallCurvePoint } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticMultiple, KineticPrice } from "@/components/ui/kinetic-number";
+import { useMoney } from "@/jurisdictions/react";
 
 interface Props {
   startup: StartupRow;
@@ -19,12 +20,13 @@ const PRESETS_CR = [15, 50, 100, 250, 500, 1000];
 const CURVE_SAMPLES_CR = [10, 25, 50, 75, 100, 150, 200, 300, 450, 600, 800, 1000, 1250, 1500];
 
 export function WaterfallTab({ startup, instruments }: Props) {
-  const defaultExitCr = Math.max(50, Math.round(((startup.latestValuationInr || 300_000_000) * 1.5) / 1e7));
+  const { money2: fmtInr2, compact: fmtInrCompact, symbol: CUR, unit: U } = useMoney();
+  const defaultExitCr = Math.max(50, Math.round(((startup.latestValuationInr || 300_000_000) * 1.5) / U.factor));
   const [exitCr, setExitCr] = useState<number>(defaultExitCr);
 
   const result = useMemo(() => {
-    return exitWaterfall(instruments, Math.max(0, exitCr) * 1e7);
-  }, [instruments, exitCr]);
+    return exitWaterfall(instruments, Math.max(0, exitCr) * U.factor);
+  }, [instruments, exitCr, U.factor]);
 
   const totalInvestedInr = useMemo(
     () => instruments.filter((i) => i.holderType === "investor").reduce((a, i) => a + Math.max(0, i.investedInr), 0),
@@ -32,25 +34,25 @@ export function WaterfallTab({ startup, instruments }: Props) {
   );
 
   const scenarios = useMemo(() => {
-    const points = [...new Set([...PRESETS_CR, defaultExitCr])].sort((a, b) => a - b).map((cr) => cr * 1e7);
+    const points = [...new Set([...PRESETS_CR, defaultExitCr])].sort((a, b) => a - b).map((cr) => cr * U.factor);
     return exitWaterfallScenarios(instruments, points);
-  }, [instruments, defaultExitCr]);
+  }, [instruments, defaultExitCr, U.factor]);
 
   const curvePoints: WaterfallCurvePoint[] = useMemo(() => {
     const crGrid = [...new Set([...CURVE_SAMPLES_CR, Math.max(10, Math.min(1500, exitCr))])].sort((a, b) => a - b);
     const evaluated = exitWaterfallScenarios(
       instruments,
-      crGrid.map((cr) => cr * 1e7),
+      crGrid.map((cr) => cr * U.factor),
     );
     return evaluated.map((s) => ({
-      exitCr: Math.round((s.exitValueInr / 1e7) * 100) / 100,
-      foundersCr: Math.round((s.founderPayoutInr / 1e7) * 100) / 100,
-      investorsCr: Math.round((s.investorPayoutInr / 1e7) * 100) / 100,
-      esopCr: Math.round((s.employeeAdvisorPayoutInr / 1e7) * 100) / 100,
-      obligationsCr: Math.round((s.obligationsPaidInr / 1e7) * 100) / 100,
+      exitCr: Math.round((s.exitValueInr / U.factor) * 100) / 100,
+      foundersCr: Math.round((s.founderPayoutInr / U.factor) * 100) / 100,
+      investorsCr: Math.round((s.investorPayoutInr / U.factor) * 100) / 100,
+      esopCr: Math.round((s.employeeAdvisorPayoutInr / U.factor) * 100) / 100,
+      obligationsCr: Math.round((s.obligationsPaidInr / U.factor) * 100) / 100,
       investorMoic: totalInvestedInr > 0 ? s.investorPayoutInr / totalInvestedInr : 0,
     }));
-  }, [instruments, exitCr, totalInvestedInr]);
+  }, [instruments, exitCr, totalInvestedInr, U.factor]);
 
   const groupTotals = useMemo(() => {
     const byId = new Map(instruments.map((i) => [`${i.holder}|${i.series}|${i.kind}`, i.holderType]));
@@ -92,7 +94,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                     : "bg-surface-subtle text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
                 }`}
               >
-                ₹{cr} Cr
+                {CUR}{cr} {U.short}
               </button>
             ))}
           </div>
@@ -103,7 +105,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-fg-secondary">Net Exit Equity Proceeds</span>
               <span className="font-num text-lg font-semibold text-accent">
-                <KineticInrCompact value={exitCr * 1e7} />
+                <KineticInrCompact value={exitCr * U.factor} />
               </span>
             </div>
             <input
@@ -117,13 +119,13 @@ export function WaterfallTab({ startup, instruments }: Props) {
               className="w-full accent-accent cursor-pointer"
             />
             <div className="flex justify-between text-xs font-num text-fg-muted">
-              <span>₹10 Cr</span>
-              <span>₹250 Cr</span>
-              <span>₹750 Cr</span>
-              <span>₹1,500 Cr</span>
+              <span>{CUR}10 {U.short}</span>
+              <span>{CUR}250 {U.short}</span>
+              <span>{CUR}750 {U.short}</span>
+              <span>{CUR}1,500 {U.short}</span>
             </div>
           </div>
-          <Field label="Exact Exit Value (₹ Crore)">
+          <Field label={`Exact Exit Value (${CUR} ${U.long})`}>
             <Input
               type="number"
               min={0}
@@ -139,10 +141,10 @@ export function WaterfallTab({ startup, instruments }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-fg">
-                Continuous Exit Payout Curve (₹10 Cr → ₹1,500 Cr)
+                Continuous Exit Payout Curve ({CUR}10 {U.short} → {CUR}1,500 {U.short})
               </p>
               <p className="text-xs text-fg-muted">
-                Hover for exact ₹ Cr proceeds &amp; Investor MOIC · Click any valuation on the curve to jump the slider
+                Hover for exact {CUR} {U.short} proceeds &amp; Investor MOIC · Click any valuation on the curve to jump the slider
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-fg-secondary">
@@ -302,11 +304,11 @@ export function WaterfallTab({ startup, instruments }: Props) {
             <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06] font-num">
               {scenarios.map((s) => {
                 const denom = Math.max(1, s.exitValueInr);
-                const selected = Math.round(s.exitValueInr / 1e7) === exitCr;
+                const selected = Math.round(s.exitValueInr / U.factor) === exitCr;
                 return (
                   <tr
                     key={s.exitValueInr}
-                    onClick={() => setExitCr(Math.round(s.exitValueInr / 1e7))}
+                    onClick={() => setExitCr(Math.round(s.exitValueInr / U.factor))}
                     className={`cursor-pointer transition-colors ${
                       selected
                         ? "bg-brand/8 dark:bg-brand/12"
@@ -314,7 +316,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
                     }`}
                   >
                     <td className="px-6 py-3 font-semibold">{fmtInrCompact(s.exitValueInr)}</td>
-                    <td className="px-3 py-3 text-right text-fg-muted">₹{s.pricePerCommonShareInr.toFixed(2)}</td>
+                    <td className="px-3 py-3 text-right text-fg-muted">{CUR}{s.pricePerCommonShareInr.toFixed(2)}</td>
                     <td className="px-3 py-3 text-right font-medium text-accent">
                       {fmtInrCompact(s.founderPayoutInr)}
                     </td>
