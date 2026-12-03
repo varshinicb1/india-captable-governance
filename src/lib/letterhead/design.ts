@@ -16,6 +16,7 @@ export const TEMPLATE_IDS = [
   "geometric",
   "footerled",
   "corner",
+  "emblem",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -45,7 +46,12 @@ export const TEMPLATES: TemplateMeta[] = [
   { id: "geometric", name: "Bauhaus", desc: "Circle and square shapes from your logo", category: "Creative", font: "tech" },
   { id: "footerled", name: "Clean top", desc: "Logo only on top, all details in the footer", category: "Startup", font: "modern" },
   { id: "corner", name: "Corner", desc: "Brand corner block and a coloured footer bar", category: "Corporate", font: "geometric" },
+  { id: "emblem", name: "Emblem", desc: "Large logo, bold capital name on a brand rule, icon footer", category: "Corporate", font: "geometric" },
 ];
+
+/** How the watermark sits behind the text: tilted and grey, or upright in the brand colours (like a printed letterhead). */
+export const WATERMARK_STYLES = ["diagonal", "centred"] as const;
+export type WatermarkStyle = (typeof WATERMARK_STYLES)[number];
 
 export const FONT_PAIR_IDS = ["modern", "editorial", "corporate", "classic", "geometric", "luxe", "tech"] as const;
 export type FontPairId = (typeof FONT_PAIR_IDS)[number];
@@ -181,6 +187,10 @@ export interface LetterheadDesign {
   markSub: string;
   markInk: MarkInk;
   markDate: boolean;
+  /** Watermark placement: tilted grey (default) or an upright, full-colour emblem in the middle of the page. */
+  watermarkStyle: WatermarkStyle;
+  /** Watermark logo width as a share of the page width, in percent (30 to 80). */
+  watermarkScale: number;
 }
 
 export function defaultDesign(
@@ -229,6 +239,8 @@ export function defaultDesign(
     markSub: "",
     markInk: "red",
     markDate: true,
+    watermarkStyle: templateStyle === "emblem" ? "centred" : "diagonal",
+    watermarkScale: 60,
   };
 }
 
@@ -314,6 +326,9 @@ export function sanitizeDesign(
     markSub: str(d.markSub, 28),
     markInk: oneOf(d.markInk, ["red", "blue", "green", "black", "brand"] as const, "red"),
     markDate: d.markDate !== false,
+    watermarkStyle: oneOf(d.watermarkStyle, WATERMARK_STYLES, base.watermarkStyle),
+    watermarkScale:
+      typeof d.watermarkScale === "number" && Number.isFinite(d.watermarkScale) ? Math.round(Math.min(80, Math.max(30, d.watermarkScale))) : base.watermarkScale,
   };
 }
 
