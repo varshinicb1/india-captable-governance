@@ -52,6 +52,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/billing/webhook",
   "/api/billing/status",
   "/api/invitations/",
+  // Public REST API and calendar feeds: each route checks its own API key or feed token.
+  "/api/v1/",
   // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
   "/api/notifications/cron",
 ];

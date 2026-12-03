@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/security/auth";
+import { POLICY_HEADER } from "@/lib/security/org-policy";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { getDataScope, listAccessibleStartupIds } from "./accounts";
 import { requirePermission, requireSession, type AccessContext } from "./guard";
@@ -19,8 +20,17 @@ async function internalRequest(): Promise<Request> {
     headers: {
       cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
       "user-agent": h.get("user-agent") ?? "",
+      // Organisation IP allowlists need the caller's address (set by Cloudflare, not the client).
+      ...(h.get("cf-connecting-ip") ? { "cf-connecting-ip": h.get("cf-connecting-ip")! } : {}),
+      ...(!h.get("cf-connecting-ip") && h.get("x-forwarded-for") ? { "x-forwarded-for": h.get("x-forwarded-for")! } : {}),
     },
   });
+}
+
+/** Organisation policy blocks get a page that says why, instead of a bare 404. */
+function policyRedirect(res: Response): void {
+  const v = res.headers.get(POLICY_HEADER);
+  if (v) redirect(`/account?policy=${encodeURIComponent(v)}`);
 }
 
 function toAuth(path: string): never {
@@ -46,6 +56,7 @@ export async function requirePageStartupAccess(slug: string, perm: Permission, p
   const g = await requirePermission(req, perm, { startupSlug: slug });
   if (!g.ok) {
     if (g.response.status === 401) toAuth(path);
+    policyRedirect(g.response);
     notFound();
   }
   return g.ctx;
@@ -61,6 +72,7 @@ export async function requirePageOpsAccess(
   const g = await requireOpsAccess(req, "read", company ?? null, area);
   if (!g.ok) {
     if (g.response.status === 401) toAuth(path);
+    policyRedirect(g.response);
     notFound();
   }
   return { ctx: g.ctx, companyId: g.ctx.companyId, companies: await listCompaniesForUser(g.ctx) };
