@@ -36,7 +36,7 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
     <div className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-4 py-16">
       <div className="w-full rounded-3xl border border-line bg-surface p-8 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.16)] space-y-6">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-2 rounded-full border border-pos/25 bg-pos/10 px-3 py-1 text-xs font-medium text-pos dark:text-pos">
             <ShieldCheck className="h-3.5 w-3.5" />
             Your workspace data is safe
           </span>
@@ -92,7 +92,7 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
             onClick={() => void handleCopy()}
             className="inline-flex items-center gap-1 font-medium text-fg-secondary hover:underline cursor-pointer"
           >
-            {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+            {copied ? <Check className="h-3 w-3 text-pos" /> : <Copy className="h-3 w-3" />}
             {copied ? "Copied reference" : "Copy reference"}
           </button>
         </div>

@@ -263,9 +263,7 @@ export function CapTableImport({ companies, initialCompany }: { companies: Impor
         <div className="space-y-2 max-w-2xl">
           <h1 className="page-title text-fg">Import a cap table</h1>
           <p className="text-[13px] text-fg-secondary leading-relaxed">
-            Drop in the Excel or CSV your client already has: a founder spreadsheet, a Carta or Qapita export, a register of
-            members or an ESOP grant list. We find the header row, read the classes and Indian number formats, and show every
-            row before anything is saved. Registers and filing packs build themselves from what you import.
+            Drop in any Excel or CSV cap table. You check every row before it&apos;s saved.
           </p>
         </div>
         <StepIndicator step={step} />
@@ -420,7 +418,7 @@ export function CapTableImport({ companies, initialCompany }: { companies: Impor
                 </p>
               ))}
               {overAuthorised && (
-                <p className="flex items-start gap-2 text-[13px] text-amber-800 dark:text-amber-300">
+                <p className="flex items-start gap-2 text-[13px] text-due dark:text-due">
                   <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
                   Issued shares would exceed authorised capital. The filing queue will raise an SH-7 pack for the increase.
                 </p>
@@ -565,9 +563,9 @@ export function CapTableImport({ companies, initialCompany }: { companies: Impor
                           <td className="px-3 py-2.5 font-num text-fg-secondary whitespace-nowrap">{r.issueDate ?? "—"}</td>
                           <td className="px-3 pr-6 py-2.5 min-w-[200px]">
                             {r.errors.length > 0 ? (
-                              <span className="text-xs text-rose-700 dark:text-rose-300">{r.errors.join("; ")}</span>
+                              <span className="text-xs text-late dark:text-late">{r.errors.join("; ")}</span>
                             ) : r.warnings.length > 0 ? (
-                              <span className="text-xs text-amber-800 dark:text-amber-300">{r.warnings.join("; ")}</span>
+                              <span className="text-xs text-due dark:text-due">{r.warnings.join("; ")}</span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-xs text-accent">
                                 <CheckCircle2 className="h-3.5 w-3.5" /> Ready
@@ -669,7 +667,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
       <p
         className={cn(
           "mt-1.5 font-num text-xl font-semibold",
-          tone === "warn" ? "text-amber-700 dark:text-amber-300" : tone === "error" ? "text-rose-700 dark:text-rose-300" : "text-fg",
+          tone === "warn" ? "text-due dark:text-due" : tone === "error" ? "text-late dark:text-late" : "text-fg",
         )}
       >
         {value}

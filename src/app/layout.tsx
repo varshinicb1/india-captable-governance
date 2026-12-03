@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
-import { Hanken_Grotesk, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
@@ -17,15 +17,15 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
     id: "welcome",
     title: "Hi, I'm Orbit",
     description:
-      "I'll show you around SutraLedger in under a minute: where your companies, people, money and paperwork live. You can replay this any time from App Tour in the sidebar.",
+      "I'll show you around SutraLedger in under a minute: where your companies, people, money and paperwork live. Replay it any time from the ? button.",
     pose: "wave",
     badge: "Welcome",
     route: "/dashboard",
   },
   {
     id: "overview",
-    title: "Your morning view",
-    description: "Profit, receivables, payroll and the next filings due, for whichever entity you pick at the top of the page.",
+    title: "Today: just tap and go",
+    description: "Everything that needs you, most urgent first. Each item has one button: file, collect, settle or sign.",
     pose: "point",
     route: "/dashboard",
     target: '[data-tour="nav:/dashboard"]',
@@ -71,8 +71,8 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
   },
   {
     id: "search",
-    title: "Lost? Press ⌘K",
-    description: "Jump to any screen, company or action from the keyboard. It's the fastest way around.",
+    title: "Type what you want",
+    description: "Press ⌘K and type \"pay TDS\" or \"add hire\". It jumps straight there.",
     pose: "point",
     target: '[data-tour="search"]',
   },
@@ -86,9 +86,8 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
   },
 ];
 
-const body = Hanken_Grotesk({
+const body = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-body",
   display: "swap",
 });
@@ -97,14 +96,6 @@ const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-jetbrains",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -172,7 +163,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${body.variable} ${jetBrainsMono.variable} ${newsreader.variable}`}
+      className={`${body.variable} ${jetBrainsMono.variable}`}
     >
       <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>

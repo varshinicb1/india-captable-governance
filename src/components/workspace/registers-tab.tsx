@@ -132,7 +132,7 @@ export function RegistersTab({
       </div>
 
       {registers.reconciliation.length > 0 && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 dark:border-amber-800/50 dark:bg-amber-950/30 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-200">
+        <div className="flex items-start gap-2 rounded-xl border border-due/80 bg-due-soft dark:border-due/50 dark:bg-due-soft px-4 py-3 text-[13px] text-due dark:text-due">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>
             {registers.reconciliation.length} holding{registers.reconciliation.length === 1 ? "" : "s"} on the cap table don&apos;t match the ledger (
@@ -297,7 +297,7 @@ export function RegistersTab({
                                           {h.counterparty ? ` (${h.quantity < 0 ? "to" : "from"} ${h.counterparty})` : ""}
                                         </td>
                                         <td className="py-1.5">{h.series}</td>
-                                        <td className={cn("py-1.5 text-right font-num", h.quantity < 0 && "text-rose-700 dark:text-rose-300")}>
+                                        <td className={cn("py-1.5 text-right font-num", h.quantity < 0 && "text-late dark:text-late")}>
                                           {h.quantity > 0 ? "+" : ""}
                                           {fmtNum(h.quantity)}
                                         </td>
@@ -470,7 +470,7 @@ function Detail({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
       <dt className="text-fg-muted">{label}</dt>
-      <dd className={cn(value ? "text-fg" : "text-amber-700 dark:text-amber-300")}>{value || "Not on file"}</dd>
+      <dd className={cn(value ? "text-fg" : "text-due dark:text-due")}>{value || "Not on file"}</dd>
     </div>
   );
 }
@@ -479,7 +479,7 @@ function Metric({ label, value, hint, tone }: { label: string; value: string; hi
   return (
     <Card className="p-5">
       <p className="text-xs font-medium text-fg-muted">{label}</p>
-      <p className={cn("mt-1.5 font-num text-xl font-semibold", tone === "warn" ? "text-amber-700 dark:text-amber-300" : "text-fg")}>{value}</p>
+      <p className={cn("mt-1.5 font-num text-xl font-semibold", tone === "warn" ? "text-due dark:text-due" : "text-fg")}>{value}</p>
       {hint && <p className="mt-1 text-xs text-fg-muted">{hint}</p>}
     </Card>
   );
@@ -774,7 +774,7 @@ function TransferModal({
             <p>
               Consideration {fmtInr(consideration)} · stamp duty on the SH-4 at 0.015%: <span className="font-num text-fg">{fmtInr(Math.ceil(consideration * STAMP_DUTY_RATE))}</span>
             </p>
-            {crossBorder && <p className="text-violet-700 dark:text-violet-300">Resident ↔ non-resident transfer: an FC-TRS pack (due within 60 days) will appear in Filings.</p>}
+            {crossBorder && <p className="text-chart-4 dark:text-chart-4">Resident ↔ non-resident transfer: an FC-TRS pack (due within 60 days) will appear in Filings.</p>}
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

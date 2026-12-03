@@ -43,9 +43,9 @@ const AGENT_TABS: Array<{ id: OpsDocCategory; label: string }> = [
 ];
 
 const STATUS_BADGE: Record<OpsDocStatus, { label: string; cls: string }> = {
-  draft: { label: "Draft", cls: "bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/20" },
-  review: { label: "CA / CS Review", cls: "bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-500/20" },
-  signed: { label: "Signed & Sealed", cls: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/20" },
+  draft: { label: "Draft", cls: "bg-due/12 text-due dark:text-due border-due/20" },
+  review: { label: "CA / CS Review", cls: "bg-chart-2/12 text-chart-2 dark:text-chart-2 border-chart-2/20" },
+  signed: { label: "Signed & Sealed", cls: "bg-pos/12 text-pos dark:text-pos border-pos/20" },
 };
 
 export function DocumentStudio({ letterhead, companies, initialDocuments, employees }: DocumentStudioProps) {
@@ -300,7 +300,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           <h1
             className="page-title text-fg"
           >
-            Document Studio
+            Documents
           </h1>
 
           {/* Top-Level Draft Studio vs Vault Switcher (Vault is 1-click away!) */}
@@ -313,11 +313,11 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-medium transition cursor-pointer ${
                 workspaceView === "draft"
-                  ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
+                  ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
                   : "text-fg-secondary"
               }`}
             >
-              <FileSignature className="h-3.5 w-3.5 text-[#047857]" />
+              <FileSignature className="h-3.5 w-3.5 text-brand" />
               <span>Draft Studio</span>
             </button>
             <button
@@ -325,11 +325,11 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               onClick={() => setWorkspaceView("vault")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-medium transition cursor-pointer ${
                 workspaceView === "vault"
-                  ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
+                  ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
                   : "text-fg-secondary"
               }`}
             >
-              <Archive className="h-3.5 w-3.5 text-[#047857]" />
+              <Archive className="h-3.5 w-3.5 text-brand" />
               <span>Vault</span>
               <span className="font-num text-xs rounded-md bg-black/[0.06] dark:bg-white/[0.1] px-1.5 py-0.5">
                 {documents.length}
@@ -339,7 +339,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
 
           <Link
             href={`/letterhead?company=${encodeURIComponent(letterhead.id)}`}
-            className="text-xs text-fg-muted hover:text-[#047857] transition hidden xl:inline"
+            className="text-xs text-fg-muted hover:text-brand transition hidden xl:inline"
           >
             Edit letterhead &amp; watermark →
           </Link>
@@ -396,7 +396,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                   onClick={() => setBuilderTab("templates")}
                   className={`rounded-md px-3 py-1 font-semibold transition cursor-pointer ${
                     builderTab === "templates"
-                      ? "bg-white dark:bg-[#222226] text-[#09090b] dark:text-white shadow-2xs"
+                      ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
                       : "text-fg-muted"
                   }`}
                 >
@@ -407,7 +407,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                   onClick={() => setBuilderTab("fields")}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-semibold transition cursor-pointer ${
                     builderTab === "fields"
-                      ? "bg-white dark:bg-[#222226] text-[#09090b] dark:text-white shadow-2xs"
+                      ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
                       : "text-fg-muted"
                   }`}
                 >
@@ -434,8 +434,8 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                         onClick={() => switchAgent(tab.id)}
                         className={`rounded-lg py-1.5 px-2 text-xs font-medium transition cursor-pointer truncate ${
                           active
-                            ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
-                            : "text-fg-secondary hover:text-[#09090b]"
+                            ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
+                            : "text-fg-secondary hover:text-fg"
                         }`}
                       >
                         {tab.label.split(" ")[0]} <span className="font-num text-xs text-fg-muted">({cnt})</span>
@@ -470,7 +470,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                         onClick={() => setJurisdictionFilter(code)}
                         className={`rounded-lg px-2 py-1 font-medium transition cursor-pointer ${
                           jurisdictionFilter === code
-                            ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
+                            ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
                             : "text-fg-muted"
                         }`}
                       >
@@ -489,7 +489,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                         key={tpl.id}
                         className={`rounded-md px-3.5 py-2.5 border transition ${
                           active
-                            ? "border-[#047857] bg-[#047857]/[0.05] dark:bg-[#10b981]/[0.1]"
+                            ? "border-brand bg-brand/[0.05] dark:bg-brand/[0.1]"
                             : "border-line hover:border-black/20"
                         }`}
                       >
@@ -509,7 +509,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                           </p>
                         </button>
                         {active && (
-                          <div className="mt-2 pt-2 border-t border-[#047857]/15 flex items-center justify-between">
+                          <div className="mt-2 pt-2 border-t border-brand/15 flex items-center justify-between">
                             <span className="text-xs text-fg-secondary truncate pr-2">
                               {tpl.fields.length} editable parameters
                             </span>
@@ -543,7 +543,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                   <button
                     type="button"
                     onClick={() => setBuilderTab("templates")}
-                    className="text-xs font-medium text-fg-muted hover:text-[#09090b] shrink-0 cursor-pointer"
+                    className="text-xs font-medium text-fg-muted hover:text-fg shrink-0 cursor-pointer"
                   >
                     Change
                   </button>
@@ -599,7 +599,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                       <button
                         type="button"
                         onClick={() => setCustomBody(null)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#047857] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline cursor-pointer"
                       >
                         <RotateCcw className="h-3 w-3" />
                         Reset
@@ -683,7 +683,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                             <button
                               type="button"
                               onClick={() => setViewingVaultDoc(doc)}
-                              className="font-semibold text-fg hover:text-[#047857] text-left cursor-pointer"
+                              className="font-semibold text-fg hover:text-brand text-left cursor-pointer"
                             >
                               {doc.title}
                             </button>
@@ -712,7 +712,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                                   setViewingVaultDoc({ ...doc, status: "signed" });
                                   void handleStatusChange(doc.id, "signed");
                                 }}
-                                className="rounded-lg bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-2.5 py-1 text-xs font-semibold mr-1 cursor-pointer"
+                                className="rounded-lg bg-accent hover:bg-accent-hover dark:bg-white dark:text-canvas dark:hover:bg-surface-subtle text-white px-2.5 py-1 text-xs font-semibold mr-1 cursor-pointer"
                               >
                                 Sign &amp; Seal
                               </button>
@@ -728,7 +728,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                               type="button"
                               onClick={() => handleDeleteWithUndo(doc)}
                               aria-label="Delete document"
-                              className="rounded-lg p-1.5 text-fg-muted hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
+                              className="rounded-lg p-1.5 text-fg-muted hover:text-late hover:bg-late-soft dark:hover:bg-late-soft transition cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -751,7 +751,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                 <button
                   type="button"
                   onClick={() => setViewingVaultDoc(null)}
-                  className="text-xs font-medium text-fg-muted hover:text-[#09090b] cursor-pointer"
+                  className="text-xs font-medium text-fg-muted hover:text-fg cursor-pointer"
                 >
                   Close preview
                 </button>

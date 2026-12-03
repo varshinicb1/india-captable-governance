@@ -116,10 +116,10 @@ export function AutomationsHub({
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Autonomous Company OS</span>
+            <span>Runs the busywork for you</span>
           </div>
           <h1 className="page-title text-fg mt-0.5">
-            Autopilot Workflows &amp; Diligence Engine
+            Autopilot
           </h1>
         </div>
 
@@ -128,7 +128,7 @@ export function AutomationsHub({
             type="text"
             value={copilotPrompt}
             onChange={(e) => setCopilotPrompt(e.target.value)}
-            placeholder="Command: 'Run month-end close' or 'Fix diligence gaps'…"
+            placeholder="Try “close the month” or “fix diligence gaps”"
             className="flex-1 h-9 rounded-lg border border-line bg-surface px-3 text-[13px] text-fg placeholder:text-fg-faint hover:border-line-strong focus:border-fg/40 focus:ring-3 focus:ring-fg/[0.07] focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow]"
           />
           <button
@@ -147,7 +147,7 @@ export function AutomationsHub({
         <section className="rounded-xl border border-accent/25 bg-accent-soft p-4 space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-fg flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-pos" />
               Executed: {lastRun.title}
             </p>
             <Link href="/audit" className="text-xs font-semibold text-accent hover:underline">
@@ -186,7 +186,7 @@ export function AutomationsHub({
                 <span
                   key={chk.label}
                   className={`inline-flex items-center gap-1 text-xs font-medium ${
-                    chk.passed ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"
+                    chk.passed ? "text-pos dark:text-pos" : "text-due dark:text-due"
                   }`}
                 >
                   <span>{chk.passed ? "✓" : "!"}</span>
@@ -269,7 +269,7 @@ export function AutomationsHub({
                 esopOptions: hireEsops,
               })
             }
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-white dark:text-slate-950 disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />
             <span>{runningId === "new_hire_autopilot" ? "Executing…" : "Run New-Hire Autopilot"}</span>
@@ -306,7 +306,7 @@ export function AutomationsHub({
             type="button"
             disabled={runningId !== null}
             onClick={() => runAutomation("intercompany_ip_shield", "US ↔ India Intercompany IP Shield")}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-white dark:text-slate-950 disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />
             <span>{runningId === "intercompany_ip_shield" ? "Executing…" : "Run Cross-Border IP Shield"}</span>
@@ -343,7 +343,7 @@ export function AutomationsHub({
             type="button"
             disabled={runningId !== null}
             onClick={() => runAutomation("month_end_close", "Autonomous Month-End Financial Close")}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 dark:bg-white dark:text-slate-950 disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />
             <span>{runningId === "month_end_close" ? "Closing Month…" : "Run Month-End Close"}</span>

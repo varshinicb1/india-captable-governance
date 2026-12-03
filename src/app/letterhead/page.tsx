@@ -20,7 +20,7 @@ export default async function LetterheadPage({
   const [letterhead, companies] = await Promise.all([getLetterhead(company), listCompanies()]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Letterhead Studio…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Letterhead Studio…</div>}>
       <LetterheadStudio key={letterhead.id} initial={letterhead} companies={companies} />
     </Suspense>
   );

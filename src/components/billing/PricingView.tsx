@@ -86,7 +86,7 @@ export function PricingView({
   headline,
   subheadline,
   defaultCurrency = "INR",
-  accentHex = "#0071e3",
+  accentHex = "var(--brand)",
   plans,
 }: PricingViewProps) {
   const [interval, setInterval] = React.useState<"year" | "month">("year");
@@ -223,13 +223,13 @@ export function PricingView({
       {/* Cohesive Header with Calm System Status */}
       <div className="text-center max-w-2xl mx-auto space-y-4">
         {status?.authenticated && (
-        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 dark:bg-zinc-900/80 px-3 py-1 text-xs font-medium text-fg-secondary shadow-2xs">
+        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 dark:bg-surface/80 px-3 py-1 text-xs font-medium text-fg-secondary shadow-2xs">
           <Building2 className="h-3.5 w-3.5" style={{ color: accentHex }} />
           <span>ML Dynamic Solutions Private Limited · {productName}</span>
           {lastUpdatedLabel && (
             <>
-              <span className="text-zinc-300 dark:text-zinc-700">·</span>
-              <span className="text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="text-fg-faint">·</span>
+              <span className="text-xs font-medium tabular-nums text-pos dark:text-pos">
                 {lastUpdatedLabel}
               </span>
             </>
@@ -279,8 +279,8 @@ export function PricingView({
               onClick={() => setCurrency("INR")}
               className={`rounded-full px-3 py-1.5 transition cursor-pointer ${
                 currency === "INR"
-                  ? "bg-zinc-100 dark:bg-zinc-800 font-semibold text-zinc-900 dark:text-white"
-                  : "text-fg-muted hover:text-zinc-900 dark:hover:text-white"
+                  ? "bg-surface-subtle dark:bg-surface-subtle font-semibold text-fg dark:text-white"
+                  : "text-fg-muted hover:text-fg dark:hover:text-white"
               }`}
             >
               INR (₹ · UPI / GST)
@@ -290,8 +290,8 @@ export function PricingView({
               onClick={() => setCurrency("USD")}
               className={`rounded-full px-3 py-1.5 transition cursor-pointer ${
                 currency === "USD"
-                  ? "bg-zinc-100 dark:bg-zinc-800 font-semibold text-zinc-900 dark:text-white"
-                  : "text-fg-muted hover:text-zinc-900 dark:hover:text-white"
+                  ? "bg-surface-subtle dark:bg-surface-subtle font-semibold text-fg dark:text-white"
+                  : "text-fg-muted hover:text-fg dark:hover:text-white"
               }`}
             >
               USD ($ · Card)
@@ -302,7 +302,7 @@ export function PricingView({
 
       {/* Actionable Confirmation Banner with 1-Click Undo */}
       {banner && (
-        <div className="mx-auto max-w-3xl rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-800 dark:text-emerald-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-pos/25 bg-pos/10 px-4 py-3 text-xs font-medium text-pos dark:text-pos flex flex-wrap items-center justify-between gap-3">
           <span>{banner.text}</span>
           <div className="flex items-center gap-2 shrink-0">
             {banner.undoPlanId && (
@@ -313,7 +313,7 @@ export function PricingView({
                   const prev = plans.find((p) => p.id === banner.undoPlanId);
                   if (prev) void handleCheckout(prev, true);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 px-2.5 py-1 text-xs font-semibold cursor-pointer transition"
+                className="inline-flex items-center gap-1 rounded-lg bg-pos/15 hover:bg-pos/25 px-2.5 py-1 text-xs font-semibold cursor-pointer transition"
               >
                 <RotateCcw className="h-3 w-3" />
                 Undo change
@@ -324,7 +324,7 @@ export function PricingView({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleCancelToggle(banner.undoCancel!)}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 px-2.5 py-1 text-xs font-semibold cursor-pointer transition"
+                className="inline-flex items-center gap-1 rounded-lg bg-pos/15 hover:bg-pos/25 px-2.5 py-1 text-xs font-semibold cursor-pointer transition"
               >
                 <RotateCcw className="h-3 w-3" />
                 Undo
@@ -433,7 +433,7 @@ export function PricingView({
                     className={`w-full rounded-xl py-2.5 px-4 text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
                       isPro
                         ? "text-white hover:opacity-92"
-                        : "border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                        : "border border-line-strong dark:border-line hover:bg-surface-subtle dark:hover:bg-surface"
                     }`}
                     style={isPro ? { backgroundColor: accentHex } : undefined}
                   >
@@ -529,7 +529,7 @@ export function PricingView({
                       <th className="py-2 pl-3 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+                  <tbody className="divide-y divide-line/70 dark:divide-line/70">
                     {status.invoices.map((inv) => (
                       <tr key={inv.id}>
                         <td className="py-2.5 pr-3 font-mono font-medium">{inv.invoiceNumber}</td>
@@ -543,7 +543,7 @@ export function PricingView({
                           {formatMoney(inv.total, inv.currency)}
                         </td>
                         <td className="py-2.5 pl-3 text-right">
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-600 dark:text-emerald-400">
+                          <span className="rounded-full bg-pos/15 px-2 py-0.5 text-xs font-semibold uppercase text-pos dark:text-pos">
                             {inv.status}
                           </span>
                         </td>
@@ -618,14 +618,14 @@ export function PricingView({
 
             {/* Service Recovery Card inside Checkout (preserves all user inputs!) */}
             {recoveryError && (
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-3 text-xs">
+              <div className="rounded-2xl border border-due/30 bg-due/10 p-4 space-y-3 text-xs">
                 <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <AlertTriangle className="h-4 w-4 text-due dark:text-due shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="font-semibold text-amber-900 dark:text-amber-200">
+                    <p className="font-semibold text-due dark:text-due">
                       Nothing was charged — your details are preserved
                     </p>
-                    <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
+                    <p className="text-due/90 dark:text-due/90 leading-relaxed">
                       {recoveryError.message}
                     </p>
                     <p className="font-mono text-xs opacity-70">Ref: {recoveryError.refId}</p>
@@ -647,7 +647,7 @@ export function PricingView({
                       setCurrency((c) => (c === "INR" ? "USD" : "INR"));
                       setRecoveryError(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-600/30 px-3 py-1.5 text-xs font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-due/30 px-3 py-1.5 text-xs font-medium cursor-pointer"
                   >
                     Switch to {currency === "INR" ? "USD Card" : "INR UPI/GST"}
                   </button>
