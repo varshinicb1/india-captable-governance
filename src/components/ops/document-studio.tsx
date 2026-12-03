@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -27,6 +27,9 @@ import type {
 } from "@/lib/ops/store";
 import { DOC_TEMPLATES } from "@/lib/ops/templates";
 import { LetterheadSheet } from "./letterhead-sheet";
+import { CompanySeal, cityFromAddress } from "./company-seal";
+import { exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
+import { sealColor } from "@/lib/letterhead/design";
 import { CompanySwitcher } from "./company-switcher";
 import { renderDocBody } from "@/components/templates/doc-body";
 
@@ -79,6 +82,10 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
   const [documents, setDocuments] = useState<OpsDocumentRecord[]>(initialDocuments);
   const [viewingVaultDoc, setViewingVaultDoc] = useState<OpsDocumentRecord | null>(null);
   const [saving, setSaving] = useState(false);
+  const [signerId, setSignerId] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const previewRef = useRef<HTMLElement>(null);
+  const sealRef = useRef<HTMLDivElement>(null);
 
   const template = useMemo(
     () => DOC_TEMPLATES.find((t) => t.id === selectedTemplateId) ?? DOC_TEMPLATES[0]!,
@@ -277,16 +284,32 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
     toast.success("Copied document text.");
   };
 
-  const handleDownloadWord = () => {
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${activePreviewTitle}</title><style>body{font-family:Georgia,serif;margin:40px;color:#0f1b16;line-height:1.6}h1{font-size:20px;margin:0;color:${letterhead.accentColor}}p.meta{font-size:11px;color:#555;border-bottom:2px solid ${letterhead.accentColor};padding-bottom:10px}pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:12px;line-height:1.65;margin-top:24px}</style></head><body><h1>${letterhead.companyName}</h1><p class="meta">${letterhead.registeredAddress} · ${letterhead.email} · ${letterhead.cin} · ${letterhead.gstin}</p><pre>${activePreviewBody.replace(/</g, "&lt;")}</pre></body></html>`;
-    const blob = new Blob([html], { type: "application/msword" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${activePreviewTitle.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.doc`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Downloaded Word (.doc) file.");
+  const handleDownloadWord = async () => {
+    try {
+      const svg = letterhead.design.showSeal ? sealRef.current?.querySelector("svg") : null;
+      await exportDocx(
+        letterhead,
+        { title: activePreviewTitle, body: activePreviewBody, signatoryId: signerId, sealPng: svg ? svgDataUrl(svg) : null },
+        safeFileName(activePreviewTitle, "docx"),
+      );
+      toast.success("Word document downloaded with your letterhead.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't create the Word file.");
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    const node = previewRef.current?.querySelector<HTMLElement>("article");
+    if (!node) return;
+    setPdfBusy(true);
+    try {
+      await exportPdf(node, letterhead.design.paper, safeFileName(activePreviewTitle, "pdf"));
+      toast.success("PDF downloaded.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't create the PDF.");
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   const signedCount = documents.filter((d) => d.status === "signed").length;
@@ -366,19 +389,28 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           </button>
           <button
             type="button"
-            onClick={handleDownloadWord}
+            onClick={() => void handleDownloadWord()}
             className="btn btn-secondary btn-sm"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>.doc</span>
+            <span>Word</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDownloadPdf()}
+            disabled={pdfBusy}
+            className="btn btn-secondary btn-sm"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>{pdfBusy ? "Making PDF…" : "PDF"}</span>
           </button>
           <button
             type="button"
             onClick={() => window.print()}
             className="btn btn-secondary btn-sm"
+            aria-label="Print"
           >
             <Printer className="h-3.5 w-3.5" />
-            <span>PDF</span>
           </button>
           <button
             type="button"
@@ -630,8 +662,37 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           </section>
 
           {/* Right Panel: Sticky Live Watermarked Official Letterhead Preview */}
-          <section className="xl:col-span-7 xl:sticky xl:top-20 space-y-2.5">
+          <section ref={previewRef} className="xl:col-span-7 xl:sticky xl:top-20 space-y-2.5">
+            {letterhead.design.signatories.length > 1 && (
+              <div className="no-print flex justify-end">
+                <select
+                  value={signerId ?? letterhead.design.defaultSignatoryId ?? ""}
+                  onChange={(e) => setSignerId(e.target.value)}
+                  className="h-8 rounded-full border border-line bg-surface-solid/70 px-3 text-xs font-semibold text-fg cursor-pointer"
+                  aria-label="Signed by"
+                >
+                  {letterhead.design.signatories.map((sg) => (
+                    <option key={sg.id} value={sg.id}>
+                      Signed by {sg.name || "unnamed"}{sg.title ? `, ${sg.title}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div ref={sealRef} aria-hidden="true" className="fixed -left-[9999px] top-0">
+              <CompanySeal
+                companyName={letterhead.companyName}
+                city={cityFromAddress(letterhead.registeredAddress)}
+                regNo={letterhead.cin}
+                logoDataUrl={letterhead.logoDataUrl}
+                showLogo={letterhead.design.sealLogo}
+                color={sealColor(letterhead.design)}
+                style={letterhead.design.sealStyle}
+                size={240}
+              />
+            </div>
             <LetterheadSheet
+              signatoryId={signerId}
               letterhead={letterhead}
               documentTitle={activePreviewTitle}
               documentSubtitle={activePreviewSub}

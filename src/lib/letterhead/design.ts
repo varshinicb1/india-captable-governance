@@ -1,4 +1,4 @@
-import { isHex, normalizeHex } from "./color";
+import { ensureContrastOnWhite, isHex, normalizeHex } from "./color";
 import { analyzeColorCounts, hexesFromSvgDataUrl, paletteFromAccent, type LetterheadPalette } from "./palette";
 
 export const TEMPLATE_IDS = [
@@ -62,6 +62,20 @@ export const FONT_PAIRS: Array<{ id: FontPairId; name: string; heading: string; 
 
 export type IdKey = "cin" | "gstin" | "pan" | "tan" | "llpin" | "udyam" | "iec";
 
+export interface Signatory {
+  id: string;
+  name: string;
+  title: string;
+  signatureDataUrl: string | null;
+}
+
+export const SEAL_STYLES = ["round", "stamp", "emboss"] as const;
+export type SealStyle = (typeof SEAL_STYLES)[number];
+export const SEAL_INKS = ["brand", "blue", "red", "black"] as const;
+export type SealInk = (typeof SEAL_INKS)[number];
+
+export const MAX_SIGNATORIES = 10;
+
 export interface LetterheadDesign {
   version: 1;
   palette: LetterheadPalette;
@@ -78,9 +92,14 @@ export interface LetterheadDesign {
   formerName: string;
   corporateAddress: string;
   showIds: Record<IdKey, boolean>;
+  /** Signature of the default signatory (kept for older readers). */
   signatureDataUrl: string | null;
+  signatories: Signatory[];
+  defaultSignatoryId: string | null;
   showSeal: boolean;
-  sealInk: "brand" | "stamp";
+  sealStyle: SealStyle;
+  sealInk: SealInk;
+  sealLogo: boolean;
   showSignatory: boolean;
 }
 
@@ -110,8 +129,12 @@ export function defaultDesign(
     corporateAddress: "",
     showIds: { cin: true, gstin: true, pan: false, tan: false, llpin: true, udyam: true, iec: true },
     signatureDataUrl: null,
+    signatories: [],
+    defaultSignatoryId: null,
     showSeal: false,
+    sealStyle: "round",
     sealInk: "brand",
+    sealLogo: true,
     showSignatory: true,
   };
 }
@@ -119,6 +142,8 @@ export function defaultDesign(
 const str = (v: unknown, max = 200): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T =>
   typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : fallback;
+const safeImage = (v: unknown): string | null =>
+  typeof v === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(v) && v.length <= 250_000 ? v : null;
 const hex = (v: unknown, fallback: string) => (typeof v === "string" && isHex(v) ? normalizeHex(v) : fallback);
 
 /** Accepts anything (stored JSON, request body) and returns a complete, safe design. */
@@ -137,9 +162,23 @@ export function sanitizeDesign(
   for (const key of Object.keys(showIds) as IdKey[]) {
     if (typeof ids[key] === "boolean") showIds[key] = ids[key] as boolean;
   }
-  const sig = typeof d.signatureDataUrl === "string" && d.signatureDataUrl.startsWith("data:image/") && d.signatureDataUrl.length <= 250_000
-    ? d.signatureDataUrl
-    : null;
+  const sig = safeImage(d.signatureDataUrl);
+  const signatories: Signatory[] = Array.isArray(d.signatories)
+    ? d.signatories
+        .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
+        .slice(0, MAX_SIGNATORIES)
+        .map((x, i) => ({
+          id: (str(x.id, 40).replace(/[^a-zA-Z0-9_-]/g, "") || `sig${i + 1}`),
+          name: str(x.name, 80),
+          title: str(x.title, 80),
+          signatureDataUrl: safeImage(x.signatureDataUrl),
+        }))
+        .filter((x) => x.name || x.signatureDataUrl)
+    : [];
+  const defaultSignatoryId =
+    typeof d.defaultSignatoryId === "string" && signatories.some((x) => x.id === d.defaultSignatoryId)
+      ? d.defaultSignatoryId
+      : signatories[0]?.id ?? null;
   return {
     version: 1,
     palette: {
@@ -162,8 +201,12 @@ export function sanitizeDesign(
     corporateAddress: str(d.corporateAddress, 240),
     showIds,
     signatureDataUrl: sig,
+    signatories,
+    defaultSignatoryId,
     showSeal: d.showSeal === true,
-    sealInk: d.sealInk === "stamp" ? "stamp" : "brand",
+    sealStyle: oneOf(d.sealStyle, SEAL_STYLES, "round"),
+    sealInk: d.sealInk === "stamp" ? "blue" : oneOf(d.sealInk, SEAL_INKS, "brand"),
+    sealLogo: d.sealLogo !== false,
     showSignatory: d.showSignatory !== false,
   };
 }
@@ -180,4 +223,26 @@ export function parseDesignJson(
   } catch {
     return defaultDesign(accentColor, templateStyle, logoDataUrl);
   }
+}
+
+/** The person who signs: a chosen signatory, the default one, or the legacy single signatory. */
+export function resolveSignatory(
+  design: LetterheadDesign,
+  fallback: { signatoryName: string; signatoryTitle: string },
+  signatoryId?: string | null,
+): Signatory {
+  const list = design.signatories ?? [];
+  const pick = (signatoryId && list.find((s) => s.id === signatoryId)) || list.find((s) => s.id === design.defaultSignatoryId) || list[0];
+  if (pick) return pick;
+  return { id: "default", name: fallback.signatoryName, title: fallback.signatoryTitle, signatureDataUrl: design.signatureDataUrl };
+}
+
+export const SEAL_INK_COLORS: Record<Exclude<SealInk, "brand">, string> = {
+  blue: "#27408b",
+  red: "#a61b29",
+  black: "#1d1f22",
+};
+
+export function sealColor(design: LetterheadDesign): string {
+  return design.sealInk === "brand" ? ensureContrastOnWhite(design.palette.primary, 4.5) : SEAL_INK_COLORS[design.sealInk];
 }

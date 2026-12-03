@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { getLetterhead, listCompanies, listHrEmployees } from "@/lib/ops/store";
 import { LetterheadStudio } from "@/components/ops/letterhead-studio";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +18,13 @@ export default async function LetterheadPage({
 }) {
   const { company } = await searchParams;
   const [letterhead, companies] = await Promise.all([getLetterhead(company), listCompanies()]);
+  const employees = (await listHrEmployees(letterhead.id).catch(() => []))
+    .filter((e) => e.status !== "exited")
+    .map((e) => ({ id: e.id, fullName: e.fullName, designation: e.designation }));
 
   return (
     <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading letterhead…</div>}>
-      <LetterheadStudio key={letterhead.id} initial={letterhead} companies={companies} />
+      <LetterheadStudio key={letterhead.id} initial={letterhead} companies={companies} employees={employees} />
     </Suspense>
   );
 }

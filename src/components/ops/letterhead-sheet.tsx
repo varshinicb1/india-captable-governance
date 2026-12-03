@@ -3,7 +3,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { ensureContrastOnWhite, mix, readableOn } from "@/lib/letterhead/color";
-import { sanitizeDesign, type IdKey, type LetterheadDesign } from "@/lib/letterhead/design";
+import { resolveSignatory, sanitizeDesign, sealColor, type IdKey, type LetterheadDesign } from "@/lib/letterhead/design";
+import { CompanySeal, cityFromAddress } from "./company-seal";
 import { FONT_STACKS, LETTERHEAD_FONT_VARS } from "./letterhead-fonts";
 
 interface LetterheadSheetProps {
@@ -21,6 +22,8 @@ interface LetterheadSheetProps {
    */
   renderBody?: (signatureFor: (name: string, title: string) => ReactNode) => ReactNode;
   className?: string;
+  /** Which saved signatory signs this document (defaults to the company's default signatory). */
+  signatoryId?: string | null;
 }
 
 function getInitials(name: string): string {
@@ -34,14 +37,6 @@ function getInitials(name: string): string {
   if (!first) return "CO";
   if (!second) return first.slice(0, 2).toUpperCase();
   return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase();
-}
-
-/** "14th Main, HSR Layout, Bengaluru, Karnataka 560102, India" -> "Bengaluru" */
-function cityFromAddress(address: string): string {
-  const parts = address.split(",").map((p) => p.trim()).filter(Boolean);
-  const pinIdx = parts.findIndex((p) => /\b\d{5,6}\b/.test(p));
-  if (pinIdx > 0) return parts[pinIdx - 1]!.replace(/\b\d{5,6}\b/, "").trim();
-  return parts.length >= 3 ? parts[parts.length - 3]! : parts[0] ?? "";
 }
 
 function displayHost(url: string): string {
@@ -83,6 +78,7 @@ export function LetterheadSheet({
   executionSeal = null,
   blank = false,
   className = "",
+  signatoryId = null,
   renderBody,
 }: LetterheadSheetProps) {
   const lh = letterhead;
@@ -683,43 +679,56 @@ export function LetterheadSheet({
   }
 
   /* --------------------------- Signature & seal --------------------------- */
-  const sealColor = design.sealInk === "stamp" ? "#27408b" : accentText;
-  const sealName = lh.companyName.toUpperCase().slice(0, 46);
-  const sealCity = (cityFromAddress(lh.registeredAddress) || (isUs ? "USA" : "INDIA")).toUpperCase().slice(0, 16);
-  const sealId = `seal-${lh.id}`.replace(/[^a-z0-9-]/gi, "");
+  const signer = resolveSignatory(design, lh, signatoryId);
+  const sealCity = cityFromAddress(lh.registeredAddress) || (isUs ? "USA" : "INDIA");
+  const seal = (
+    <CompanySeal
+      companyName={lh.companyName}
+      city={sealCity}
+      regNo={design.sealStyle === "round" ? (design.entityType === "llp" ? design.llpin : lh.cin) : undefined}
+      logoDataUrl={lh.logoDataUrl}
+      showLogo={design.sealLogo}
+      color={sealColor(design)}
+      style={design.sealStyle}
+      size={design.sealStyle === "stamp" ? 78 : 96}
+      realistic
+      className="opacity-[0.88] mix-blend-multiply"
+    />
+  );
 
-  const signatureFor = (signerName: string, signerTitle: string) => (
-    <div className="flex items-end justify-between gap-6 mt-8">
+  // Draw a signature block for any signer. A saved signature image is shown only for the matching person,
+  // never someone else's.
+  const signatureFor = (signerName: string, signerTitle: string) => {
+    const wanted = signerName.trim().toLowerCase();
+    const match =
+      (signer.name.trim().toLowerCase() === wanted ? signer : null) ??
+      design.signatories.find((x) => x.name.trim().toLowerCase() === wanted) ??
+      null;
+    return renderSignatureBlock({
+      name: signerName || signer.name,
+      title: signerTitle || match?.title || signer.title,
+      signatureDataUrl: wanted ? match?.signatureDataUrl ?? null : signer.signatureDataUrl,
+    });
+  };
+  const renderSignatureBlock = (who: { name: string; title: string; signatureDataUrl: string | null }) => (
+    <div className="flex items-end gap-6 mt-8">
       <div className="relative">
-        <p className="text-[10.5px] text-[#3a424a]">For {lh.companyName}</p>
+        {design.showSeal && design.sealStyle === "stamp" ? null : <p className="text-[10.5px] text-[#3a424a]">For {lh.companyName}</p>}
         <div className="h-[54px] flex items-end">
-          {design.signatureDataUrl && (
+          {who.signatureDataUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={design.signatureDataUrl} alt="Signature" className="max-h-[50px] max-w-[180px] object-contain mix-blend-multiply" />
+            <img src={who.signatureDataUrl} alt={`Signature of ${who.name}`} className="max-h-[50px] max-w-[180px] object-contain mix-blend-multiply" />
           )}
         </div>
         <div className="w-44 border-t border-black/30 pt-1">
-          <p className="text-[11px] font-semibold" style={{ color: ink }}>{signerName || "Authorised Signatory"}</p>
-          <p className="text-[10px] text-[#5b636b]">{signerTitle || "Director"}</p>
+          <p className="text-[11px] font-semibold" style={{ color: ink }}>{who.name || "Authorised Signatory"}</p>
+          <p className="text-[10px] text-[#5b636b]">{who.title || "Director"}</p>
         </div>
-        {design.showSeal && (
-          <svg aria-hidden="true" width="92" height="92" viewBox="0 0 100 100" className="absolute -right-24 bottom-0 -rotate-12 opacity-80 mix-blend-multiply">
-            <defs>
-              <path id={`${sealId}-top`} d="M 50,50 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" />
-            </defs>
-            <circle cx="50" cy="50" r="47" fill="none" stroke={sealColor} strokeWidth="2" />
-            <circle cx="50" cy="50" r="27" fill="none" stroke={sealColor} strokeWidth="1" />
-            <text fontSize={sealName.length > 34 ? 6.2 : 7.4} fontWeight="700" fill={sealColor} letterSpacing="0.6" fontFamily="Arial, sans-serif">
-              <textPath href={`#${sealId}-top`} startOffset="0">{sealName} ★</textPath>
-            </text>
-            <text x="50" y="47" textAnchor="middle" fontSize="7.5" fontWeight="700" fill={sealColor} fontFamily="Arial, sans-serif">{sealCity}</text>
-            <text x="50" y="58" textAnchor="middle" fontSize="9" fill={sealColor}>★</text>
-          </svg>
-        )}
       </div>
+      {design.showSeal && <div className="shrink-0 -mb-2">{seal}</div>}
     </div>
   );
-  const signature = design.showSignatory ? signatureFor(lh.signatoryName, lh.signatoryTitle) : null;
+  const signature = design.showSignatory ? renderSignatureBlock(signer) : design.showSeal ? <div className="mt-8">{seal}</div> : null;
 
   const padT = compact ? 28 : 44;
   const padB = compact ? 22 : 32;
