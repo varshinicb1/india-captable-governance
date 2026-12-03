@@ -172,6 +172,12 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--marigold)]" />
                 For Indian startups and their CA &amp; CS firms
               </p>
+              <Link
+                href="/switch-from-pulley"
+                className="mt-3 ml-0 inline-flex items-center gap-1.5 text-[13px] text-fg-secondary underline-offset-2 hover:text-fg hover:underline sm:ml-2"
+              >
+                Moving from Pulley? Import your cap table here →
+              </Link>
               <h1 className="mt-6 font-editorial text-[42px] leading-[1.02] text-fg sm:text-[58px] lg:text-[66px]">
                 Who owns your company, <em className="text-accent">and the paperwork</em> that proves it.
               </h1>

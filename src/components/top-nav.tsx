@@ -64,6 +64,7 @@ const PUBLIC_INFO_ROUTES = new Set([
   "/shipping-policy",
   "/cookie-policy",
   "/contact",
+  "/switch-from-pulley",
 ]);
 
 export function TopNav({
