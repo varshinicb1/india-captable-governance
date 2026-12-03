@@ -262,7 +262,7 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     const live = await liveGet();
     expect(live.status).toBe(200);
 
-    const ready = await readyGet();
+    const ready = await readyGet(new Request("http://localhost/api/health/ready"));
     expect(ready.status).toBe(200);
     const readyJson = (await ready.json()) as { ok: boolean; auditChain: { valid: boolean } };
     expect(readyJson.ok).toBe(true);

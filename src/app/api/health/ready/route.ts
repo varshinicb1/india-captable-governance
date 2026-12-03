@@ -8,8 +8,16 @@ import { listCircuitSnapshots } from "@/lib/resilience/circuit-breaker";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    // ?light=1 (status page, uptime monitor): database only, skipping the audit-chain walk.
+    if (new URL(req.url).searchParams.get("light") === "1") {
+      const db = await checkDbHealth();
+      return NextResponse.json(
+        { ok: db.primary.ok, status: db.primary.ok ? "ready" : "degraded", ts: new Date().toISOString() },
+        { status: db.primary.ok ? 200 : 503, headers: { "cache-control": "no-store" } },
+      );
+    }
     const [db, audit] = await Promise.all([checkDbHealth(), verifyAuditChain()]);
     return NextResponse.json({
       ok: db.primary.ok,
