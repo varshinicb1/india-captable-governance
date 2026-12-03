@@ -13,7 +13,7 @@ import { fmtInr, fmtNum } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Employee and investor portal — Stakethread",
+  title: "Employee and investor portal",
   description: "Which option grants employees have accepted online, and who still needs an invite.",
 };
 

@@ -5,7 +5,7 @@ import { EquityPortal } from "@/components/portal/equity-portal";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "My equity — Stakethread",
+  title: "My equity",
   description: "Your option grants, vesting timeline and an estimate of what your equity is worth.",
 };
 
