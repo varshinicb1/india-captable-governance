@@ -47,11 +47,14 @@ export const metadata: Metadata = {
     url: "/",
     title: SITE.title,
     description: SITE.description,
+    // A static file, not app/opengraph-image.png: that becomes a route with the PNG inlined twice in the Worker.
+    images: [{ url: "/og/stakethread-card.png", width: 1200, height: 630, alt: "Stakethread: who owns your company, and the paperwork that proves it." }],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE.title,
     description: SITE.description,
+    images: ["/og/stakethread-card.png"],
   },
   appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
