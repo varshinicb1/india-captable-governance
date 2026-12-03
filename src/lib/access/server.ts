@@ -61,6 +61,9 @@ export async function requirePageOpsAccess(
   const g = await requireOpsAccess(req, "read", company ?? null, area);
   if (!g.ok) {
     if (g.response.status === 401) toAuth(path);
+    // Employees and investors invited to one company have no operations workspace: send them to their equity portal.
+    const s = await requireSession(req);
+    if (s.ok && s.ctx.memberships.orgs.length === 0 && s.ctx.memberships.companies.some((c) => c.holderName?.trim())) redirect("/me");
     notFound();
   }
   return { ctx: g.ctx, companyId: g.ctx.companyId, companies: await listCompaniesForUser(g.ctx) };

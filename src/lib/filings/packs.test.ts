@@ -55,7 +55,7 @@ describe("buildFilingPacks", () => {
     const forms = packs.map((p) => p.form).sort();
     expect(forms).toEqual(["FC-GPR", "FLA", "MGT-14", "PAS-3"]);
     const pas3 = packs.find((p) => p.form === "PAS-3")!;
-    // Private placement: 15 days from the 18 Nov allotment (s.42(9)), not the 30 days for other allotments.
+    // Private placement: 15 days from the 18 Nov allotment (s.42(8): "within fifteen days from the date of the allotment"), not the 30 days for other allotments.
     expect(pas3.dueDate).toBe("2026-12-03");
     expect(pas3.daysLeft).toBe(1);
     expect(pas3.urgency).toBe("due_soon");

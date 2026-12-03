@@ -131,7 +131,7 @@ export function TopNav({
   }, [pathname]);
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
-  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share") || pathname.startsWith("/sign/")) {
+  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share") || pathname.startsWith("/disclose/") || pathname.startsWith("/sign/")) {
     return (
       <main id="main" tabIndex={-1} className="min-h-screen outline-none">
         {children}

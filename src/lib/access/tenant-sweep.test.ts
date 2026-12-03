@@ -20,7 +20,7 @@ const SLUG = "kaveri-agritech";
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 // Token-addressed routes are tested by their own suites (a token, not a session, grants access).
-const SKIP = [/^share\//, /^invitations\/\[token\]/, /^auth\//, /^sign\//];
+const SKIP = [/^share\//, /^disclose\//, /^invitations\/\[token\]/, /^auth\//, /^sign\//];
 
 function routeDirs(dir: string, base = dir): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

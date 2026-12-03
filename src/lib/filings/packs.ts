@@ -6,7 +6,7 @@
  * filing. Nothing here files anything; packs are working drafts for professional review.
  *
  * Rules (as of 2026; review against current law before relying on them):
- * - PAS-3, return of allotment: within 15 days of a private placement (s.42(9)); within 30 days of other
+ * - PAS-3, return of allotment: within 15 days of a private placement (s.42(8), as substituted by the Companies (Amendment) Act, 2017; late filing penalised under s.42(9)); within 30 days of other
  *   allotments such as rights or bonus issues (s.39(4), Rule 12 of the Companies (Prospectus and Allotment of
  *   Securities) Rules, 2014). Packs assume a private placement, the usual case for a round, so they show the
  *   earlier date.
@@ -208,10 +208,10 @@ export function buildFilingPacks(input: {
           authority: "MCA",
           title: `Return of allotment · ${fmtDate(date)}`,
           purpose: `${num(totalQty)} ${classes.join(", ")} allotted to ${evs.length} allottee${evs.length === 1 ? "" : "s"}`,
-          law: "s.39(4) and s.42(9) of the Companies Act, 2013; Rule 12 and 14 of the Prospectus and Allotment Rules",
+          law: "s.39(4) and s.42(8) of the Companies Act, 2013; Rule 12 and 14 of the Prospectus and Allotment Rules",
           triggerDate: date,
           dueDate: due,
-          dueRule: "15 days from the date of allotment for a private placement (s.42(9)); 30 days for a rights or bonus issue (Rule 12(1))",
+          dueRule: "15 days from the date of allotment for a private placement (s.42(8)); 30 days for a rights or bonus issue (Rule 12(1))",
           fields: [
             ...companyFields,
             { label: "Date of allotment", value: fmtDate(date) },
