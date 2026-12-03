@@ -158,7 +158,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${isUs ? "cs-us-board-consent" : "cs-board-esop"}`}
-                className="rounded-md border border-line px-3 py-1.5 text-xs font-medium hover:border-brand transition"
+                className="btn btn-secondary btn-sm"
               >
                 Open Resolution
               </Link>
@@ -192,12 +192,12 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
             <form onSubmit={handleConvene} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium mb-1">Title</label>
-                <input required value={meetingTitle} onChange={(e) => setMeetingTitle(e.target.value)} placeholder={isUs ? "Written Consent — Series Seed SAFE Approval" : "Q1 Board Meeting — ESOP & Bank Mandate"} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input required value={meetingTitle} onChange={(e) => setMeetingTitle(e.target.value)} placeholder={isUs ? "Written Consent — Series Seed SAFE Approval" : "Q1 Board Meeting — ESOP & Bank Mandate"} className="field" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium mb-1">Type</label>
-                  <select value={meetingType} onChange={(e) => setMeetingType(e.target.value as OpsBoardMeetingRecord["meetingType"])} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs">
+                  <select value={meetingType} onChange={(e) => setMeetingType(e.target.value as OpsBoardMeetingRecord["meetingType"])} className="field">
                     <option value="Board Meeting">Board Meeting</option>
                     <option value="Written Consent">Written Consent</option>
                     <option value="AGM / Stockholder">AGM / Stockholder</option>
@@ -205,20 +205,20 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
                 </div>
                 <div>
                   <label className="block text-xs font-medium mb-1">Date</label>
-                  <input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
+                  <input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} className="field font-num" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Quorum / Directors</label>
-                <input value={quorumStatus} onChange={(e) => setQuorumStatus(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input value={quorumStatus} onChange={(e) => setQuorumStatus(e.target.value)} className="field" />
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Agenda / Resolutions Summary</label>
-                <textarea required rows={3} value={agendaSummary} onChange={(e) => setAgendaSummary(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <textarea required rows={3} value={agendaSummary} onChange={(e) => setAgendaSummary(e.target.value)} className="field" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting} className="rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold cursor-pointer">
+                <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary btn-sm">Cancel</button>
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-sm">
                   {submitting ? "Saving…" : "Add to Minute Book"}
                 </button>
               </div>

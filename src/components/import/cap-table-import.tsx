@@ -592,14 +592,14 @@ export function CapTableImport({ companies, initialCompany }: { companies: Impor
             {company && company.instrumentCount > 0 ? (
               <div className="flex flex-col sm:flex-row gap-3 text-[13px]">
                 <label className="flex items-start gap-2 cursor-pointer">
-                  <input type="radio" name="mode" checked={mode === "append"} onChange={() => setMode("append")} className="mt-0.5 accent-[var(--brand)]" />
+                  <input type="radio" name="mode" checked={mode === "append"} onChange={() => setMode("append")} className="mt-0.5" />
                   <span>
                     <span className="font-medium text-fg">Add to the existing cap table</span>
                     <span className="block text-xs text-fg-muted">Keeps the {company.instrumentCount} rows already there</span>
                   </span>
                 </label>
                 <label className="flex items-start gap-2 cursor-pointer">
-                  <input type="radio" name="mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="mt-0.5 accent-[var(--brand)]" />
+                  <input type="radio" name="mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="mt-0.5" />
                   <span>
                     <span className="font-medium text-fg">Replace it</span>
                     <span className="block text-xs text-fg-muted">Clears current rows and their history first</span>

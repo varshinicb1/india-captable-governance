@@ -313,7 +313,7 @@ function TreeRow({ node, depth, onEdit }: { node: OrgTreeNode; depth: number; on
 
 function PersonForm({ draft, members, onChange }: { draft: Draft; members: OrgMember[]; onChange: (d: Draft) => void }) {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => onChange({ ...draft, [k]: v });
-  const input = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-brand/35";
+  const input = "field";
   const lbl = "block text-xs font-medium text-fg-secondary mb-1";
   const director = ["director", "independent-director", "nominee-director"].includes(draft.role);
   const managers = members.filter((m) => m.id !== draft.id && !(draft.id && createsCycle(members, draft.id, m.id)));

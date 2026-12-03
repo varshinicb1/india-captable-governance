@@ -350,7 +350,7 @@ export function HrPortal({
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                       <Link
                         href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${slipTpl}&empId=${encodeURIComponent(emp.id)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand hover:text-brand transition"
+                        className="btn btn-secondary btn-sm"
                       >
                         <ReceiptIndianRupee className="h-3 w-3" />
                         {isUs ? "Paystub" : "Payslip"}
@@ -358,7 +358,7 @@ export function HrPortal({
                       {canAddEmployee && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${offerTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand hover:text-brand transition"
+                          className="btn btn-secondary btn-sm"
                         >
                           <FileText className="h-3 w-3" />
                           Offer
@@ -367,7 +367,7 @@ export function HrPortal({
                       {activeRole === "CA / CS" && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${eqTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand hover:text-brand transition"
+                          className="btn btn-secondary btn-sm"
                         >
                           <FileText className="h-3 w-3" />
                           {isUs ? "83(b)" : "ESOP Res."}
@@ -419,7 +419,7 @@ export function HrPortal({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Kavya Subramanian"
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                  className="field"
                 />
               </div>
               <div>
@@ -432,7 +432,7 @@ export function HrPortal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="kavya@company.in"
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                  className="field"
                 />
               </div>
               <div>
@@ -442,7 +442,7 @@ export function HrPortal({
                 <select
                   value={portalRole}
                   onChange={(e) => setPortalRole(e.target.value as HrPortalRole)}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                  className="field"
                 >
                   <option value="Employee">Employee</option>
                   <option value="HR Manager">HR Manager</option>
@@ -458,7 +458,7 @@ export function HrPortal({
                   required
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                  className="field"
                 />
               </div>
               <div>
@@ -470,7 +470,7 @@ export function HrPortal({
                   value={designation}
                   onChange={(e) => setDesignation(e.target.value)}
                   placeholder="Product Engineer"
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                  className="field"
                 />
               </div>
               <div>
@@ -483,7 +483,7 @@ export function HrPortal({
                   min={0}
                   value={annualCtcInr}
                   onChange={(e) => setAnnualCtcInr(e.target.value)}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
+                  className="field font-num"
                 />
               </div>
               <div>
@@ -495,7 +495,7 @@ export function HrPortal({
                   min={0}
                   value={esopOptions}
                   onChange={(e) => setEsopOptions(e.target.value)}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
+                  className="field font-num"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -506,7 +506,7 @@ export function HrPortal({
                   type="date"
                   value={joiningDate}
                   onChange={(e) => setJoiningDate(e.target.value)}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
+                  className="field font-num"
                 />
               </div>
 
@@ -514,14 +514,14 @@ export function HrPortal({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-accent hover:bg-accent-hover dark:bg-white dark:text-canvas dark:hover:bg-surface-subtle text-white px-4 py-2 text-xs font-semibold cursor-pointer"
+                  className="btn btn-primary btn-sm"
                 >
                   {submitting ? "Adding…" : "Add to Roster"}
                 </button>

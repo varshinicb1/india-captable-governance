@@ -376,7 +376,7 @@ export function FinanceLedger({
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
                         href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=legal-mou&partner=${encodeURIComponent(tx.commissionAgent || "Partner")}&commissionPct=${encodeURIComponent(String(tx.commissionRatePct))}`}
-                        className="rounded-md border border-line bg-surface hover:border-brand px-2.5 py-2 text-xs font-medium text-fg transition"
+                        className="btn btn-secondary btn-sm"
                       >
                         Draft MoU
                       </Link>
@@ -384,7 +384,7 @@ export function FinanceLedger({
                         type="button"
                         disabled={settlingId === tx.id}
                         onClick={() => handleSettleCommission(tx.id)}
-                        className="rounded-md bg-accent hover:bg-accent-hover dark:bg-white dark:text-canvas dark:hover:bg-surface-subtle disabled:opacity-60 text-white px-3 py-2 text-xs font-semibold cursor-pointer"
+                        className="btn btn-primary btn-sm"
                       >
                         {settlingId === tx.id ? "Settling…" : "Mark Paid"}
                       </button>
@@ -570,7 +570,7 @@ export function FinanceLedger({
                     value={partyName}
                     onChange={(e) => setPartyName(e.target.value)}
                     placeholder={txType === "pay_in" ? "e.g. Acme India Pvt Ltd" : "e.g. AWS / Payroll"}
-                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                    className="field"
                   />
                 </div>
                 <div>
@@ -580,7 +580,7 @@ export function FinanceLedger({
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                    className="field"
                   >
                     {txType === "pay_in" ? (
                       <>
@@ -610,7 +610,7 @@ export function FinanceLedger({
                     value={amountInr}
                     onChange={(e) => setAmountInr(e.target.value)}
                     placeholder="500000"
-                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
+                    className="field font-num"
                   />
                 </div>
                 <div>
@@ -621,7 +621,7 @@ export function FinanceLedger({
                     type="date"
                     value={txDate}
                     onChange={(e) => setTxDate(e.target.value)}
-                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
+                    className="field font-num"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -632,7 +632,7 @@ export function FinanceLedger({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Annual governance license / Q4 retainer"
-                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                    className="field"
                   />
                 </div>
 
@@ -649,7 +649,7 @@ export function FinanceLedger({
                         step="0.5"
                         value={commissionRatePct}
                         onChange={(e) => setCommissionRatePct(e.target.value)}
-                        className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num"
+                        className="field font-num"
                       />
                     </div>
                     <div>
@@ -660,7 +660,7 @@ export function FinanceLedger({
                         value={commissionAgent}
                         onChange={(e) => setCommissionAgent(e.target.value)}
                         placeholder="e.g. Vikram Menon"
-                        className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                        className="field"
                       />
                     </div>
                     {previewCommission > 0 && (
@@ -676,14 +676,14 @@ export function FinanceLedger({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-accent hover:bg-accent-hover dark:bg-white dark:text-canvas dark:hover:bg-surface-subtle text-white px-4 py-2 text-xs font-semibold cursor-pointer"
+                  className="btn btn-primary btn-sm"
                 >
                   {submitting ? "Recording…" : "Save Entry"}
                 </button>
