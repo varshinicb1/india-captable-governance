@@ -18,6 +18,9 @@ import { GET as opsCompaniesGet } from "@/app/api/ops/companies/route";
 import { GET as opsHrGet } from "@/app/api/ops/hr/route";
 import { GET as opsInvoicesGet } from "@/app/api/ops/invoices/route";
 import { GET as opsFinanceGet } from "@/app/api/ops/finance/route";
+import { GET as opsDocsGet, POST as opsDocsPost } from "@/app/api/ops/documents/route";
+import { GET as opsBoardGet } from "@/app/api/ops/boardroom/route";
+import { POST as opsLetterheadPost } from "@/app/api/ops/letterhead/route";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-access-test-"));
 
@@ -186,5 +189,76 @@ describe("Organisation isolation and role enforcement", () => {
     expect(hr.employees).toHaveLength(0);
     const inv = await (await opsInvoicesGet(me("http://localhost/api/ops/invoices"))).text();
     expect(inv).not.toMatch(/ML Dynamic|Vidyuth/i);
+  });
+
+  it("gives department roles only their own area (HR, finance, legal, company secretary)", async () => {
+    const owner = requester(await signIn());
+    async function join(email: string, name: string, role: string) {
+      const link = await captureEmailLink(async () => {
+        const r = await invitePost(
+          owner("http://localhost/api/org/invitations", { method: "POST", headers: json, body: JSON.stringify({ email, role }) }),
+        );
+        expect(r.status, await r.clone().text()).toBe(201);
+      });
+      const token = new URL(link).searchParams.get("token");
+      const { res, cookie } = await register(email, name, { inviteToken: token });
+      expect(res.status).toBe(201);
+      return requester(cookie!);
+    }
+    const hr = await join("hira@hr.example", "Hira Patel", "hr");
+    const fin = await join("farid@finance.example", "Farid Khan", "finance");
+    const legal = await join("lata@legal.example", "Lata Menon", "legal");
+    const cs = await join("chitra@cs.example", "Chitra Iyer", "company_secretary");
+    const co = "?company=mldynamic";
+
+    // HR: payroll yes, the books and board work no.
+    expect((await opsHrGet(hr(`http://localhost/api/ops/hr${co}`))).status).toBe(200);
+    expect((await opsFinanceGet(hr(`http://localhost/api/ops/finance${co}`))).status).toBe(404);
+    expect((await opsInvoicesGet(hr(`http://localhost/api/ops/invoices${co}`))).status).toBe(404);
+    expect((await opsBoardGet(hr(`http://localhost/api/ops/boardroom${co}`))).status).toBe(404);
+
+    // Finance: books and invoices yes, salaries no.
+    expect((await opsFinanceGet(fin(`http://localhost/api/ops/finance${co}`))).status).toBe(200);
+    expect((await opsInvoicesGet(fin(`http://localhost/api/ops/invoices${co}`))).status).toBe(200);
+    expect((await opsHrGet(fin(`http://localhost/api/ops/hr${co}`))).status).toBe(404);
+
+    // Company secretary: board work yes, payroll and books no.
+    expect((await opsBoardGet(cs(`http://localhost/api/ops/boardroom${co}`))).status).toBe(200);
+    expect((await opsHrGet(cs(`http://localhost/api/ops/hr${co}`))).status).toBe(404);
+    expect((await opsFinanceGet(cs(`http://localhost/api/ops/finance${co}`))).status).toBe(404);
+
+    // The vault shows each role only its own category of papers.
+    const docsFor = async (who: typeof hr) =>
+      ((await (await opsDocsGet(who(`http://localhost/api/ops/documents${co}`))).json()) as { documents: { category: string }[] }).documents;
+    const all = await docsFor(owner);
+    expect(new Set(all.map((d) => d.category)).size).toBeGreaterThan(1);
+    expect((await docsFor(hr)).every((d) => d.category === "hr")).toBe(true);
+    expect((await docsFor(legal)).every((d) => d.category === "legal")).toBe(true);
+    expect((await docsFor(cs)).every((d) => d.category === "cs" || d.category === "legal")).toBe(true);
+
+    // Legal can save a contract but not an HR letter.
+    const save = (who: typeof hr, category: string) =>
+      opsDocsPost(
+        who("http://localhost/api/ops/documents", {
+          method: "POST",
+          headers: json,
+          body: JSON.stringify({ companyId: "mldynamic", category, docType: "custom", title: "Test paper", bodyText: "A test document body." }),
+        }),
+      );
+    expect((await save(legal, "legal")).status).toBe(201);
+    expect((await save(legal, "hr")).status).toBe(404);
+    expect((await save(hr, "hr")).status).toBe(201);
+
+    // Only people who run the whole company (or the company secretary) can change the letterhead.
+    const lh = (who: typeof hr) =>
+      opsLetterheadPost(
+        who("http://localhost/api/ops/letterhead", {
+          method: "POST",
+          headers: json,
+          body: JSON.stringify({ companyId: "mldynamic", companyName: "Hijack Pvt Ltd" }),
+        }),
+      );
+    expect((await lh(fin)).status).toBe(404);
+    expect((await lh(hr)).status).toBe(404);
   });
 });

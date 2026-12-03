@@ -36,7 +36,7 @@ export async function PATCH(req: Request) {
     if (!body.id || !body.status) {
       return NextResponse.json({ error: "Valid deadline id and status required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
-    const g = await requireOpsRecordAccess(req, "write", "ops_compliance_deadlines", body.id);
+    const g = await requireOpsRecordAccess(req, "write", "ops_compliance_deadlines", body.id, "secretarial");
     if (!g.ok) return g.response;
     await updateComplianceDeadlineStatus(body.id, body.status);
     await appendAuditEntry({

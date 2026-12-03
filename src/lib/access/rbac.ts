@@ -11,10 +11,20 @@
  * (billing, files) without pulling in the database.
  */
 
-export const ORG_ROLES = ["owner", "admin", "professional", "billing_admin", "viewer"] as const;
+export const ORG_ROLES = [
+  "owner",
+  "admin",
+  "professional",
+  "company_secretary",
+  "finance",
+  "hr",
+  "legal",
+  "billing_admin",
+  "viewer",
+] as const;
 export type OrgRole = (typeof ORG_ROLES)[number];
 
-export const COMPANY_ROLES = ["company_admin", "founder", "investor", "employee", "auditor"] as const;
+export const COMPANY_ROLES = ["company_admin", "founder", "client_user", "investor", "employee", "auditor"] as const;
 export type CompanyRole = (typeof COMPANY_ROLES)[number];
 
 export const PERMISSIONS = [
@@ -46,8 +56,18 @@ export const PERMISSIONS = [
   "audit:read",
   "compliance:read",
   "compliance:manage",
+  /** Every company-operations area (HR, finance, legal, secretarial, brand). */
   "ops:read",
   "ops:write",
+  /** One operations area each, for team members who should only see their own department. */
+  "hr:read",
+  "hr:write",
+  "finance:read",
+  "finance:write",
+  "legal:read",
+  "legal:write",
+  "secretarial:read",
+  "secretarial:write",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -78,6 +98,64 @@ const ORG_MATRIX: Record<OrgRole, ReadonlySet<Permission>> = {
     "compliance:read",
     "ops:read",
     "ops:write",
+  ]),
+  company_secretary: new Set<Permission>([
+    "org:read",
+    "members:read",
+    "company:read",
+    "company:update",
+    "captable:read",
+    "captable:write",
+    "holdings:read_own",
+    "drafts:read",
+    "drafts:write",
+    "documents:read",
+    "documents:write",
+    "filings:read",
+    "filings:write",
+    "audit:read",
+    "compliance:read",
+    "compliance:manage",
+    "secretarial:read",
+    "secretarial:write",
+    "legal:read",
+    "legal:write",
+  ]),
+  finance: new Set<Permission>([
+    "org:read",
+    "members:read",
+    "billing:read",
+    "company:read",
+    "captable:read",
+    "holdings:read_own",
+    "documents:read",
+    "filings:read",
+    "compliance:read",
+    "finance:read",
+    "finance:write",
+  ]),
+  hr: new Set<Permission>([
+    "org:read",
+    "members:read",
+    "company:read",
+    "holdings:read_own",
+    "documents:read",
+    "compliance:read",
+    "hr:read",
+    "hr:write",
+  ]),
+  legal: new Set<Permission>([
+    "org:read",
+    "members:read",
+    "company:read",
+    "holdings:read_own",
+    "drafts:read",
+    "drafts:write",
+    "documents:read",
+    "documents:write",
+    "compliance:read",
+    "legal:read",
+    "legal:write",
   ]),
   billing_admin: new Set<Permission>(["org:read", "members:read", "billing:read", "billing:manage"]),
   viewer: new Set<Permission>([
@@ -132,6 +210,16 @@ const COMPANY_MATRIX: Record<CompanyRole, ReadonlySet<Permission>> = {
     "compliance:read",
     "ops:read",
     "ops:write",
+  ]),
+  client_user: new Set<Permission>([
+    "company:read",
+    "captable:read",
+    "holdings:read_own",
+    "drafts:read",
+    "documents:read",
+    "documents:write",
+    "filings:read",
+    "compliance:read",
   ]),
   investor: new Set<Permission>(["company:read", "captable:read", "holdings:read_own", "documents:read", "filings:read"]),
   employee: new Set<Permission>(["company:read", "holdings:read_own"]),
@@ -192,16 +280,56 @@ export function effectivePermissions(input: {
   return out;
 }
 
+/** True when the set holds at least one of `options`. */
+export function hasAnyPermission(perms: ReadonlySet<Permission>, options: Permission[]): boolean {
+  return options.some((p) => perms.has(p));
+}
+
+/** Company-operations areas. A role may work in one area without seeing the others. */
+export const OPS_AREAS = ["hr", "finance", "legal", "secretarial"] as const;
+export type OpsArea = (typeof OPS_AREAS)[number];
+
+/** Permissions that open an operations area in a mode: the all-areas ops permission or the area's own. */
+export function opsAreaPermissions(mode: "read" | "write", area?: OpsArea | null): Permission[] {
+  const all: Permission = mode === "write" ? "ops:write" : "ops:read";
+  if (!area) return [all];
+  return [all, `${area}:${mode}` as Permission];
+}
+
+/** Vault documents are filed as HR, company-secretarial or legal papers; each belongs to one area. */
+export function docCategoryArea(category: string): OpsArea {
+  return category === "hr" ? "hr" : category === "cs" ? "secretarial" : "legal";
+}
+
+/** True when these permissions open the area in this mode. */
+export function canUseArea(perms: ReadonlySet<Permission>, area: OpsArea, mode: "read" | "write" = "read"): boolean {
+  return hasAnyPermission(perms, opsAreaPermissions(mode, area));
+}
+
+/** Any operations access at all (used to list the companies a person can open). */
+export const ANY_OPS_READ: Permission[] = ["ops:read", "hr:read", "finance:read", "legal:read", "secretarial:read"];
+
 export function hasPermission(perms: ReadonlySet<Permission>, needed: Permission | Permission[]): boolean {
   const list = Array.isArray(needed) ? needed : [needed];
   return list.every((p) => perms.has(p));
 }
 
 /** Higher number = more authority. Used to stop people granting roles above their own. */
-const ORG_RANK: Record<OrgRole, number> = { owner: 100, admin: 80, professional: 50, billing_admin: 40, viewer: 10 };
+const ORG_RANK: Record<OrgRole, number> = {
+  owner: 100,
+  admin: 80,
+  professional: 50,
+  company_secretary: 50,
+  finance: 40,
+  hr: 40,
+  legal: 40,
+  billing_admin: 40,
+  viewer: 10,
+};
 const COMPANY_RANK: Record<CompanyRole, number> = {
   company_admin: 70,
   founder: 60,
+  client_user: 40,
   auditor: 30,
   investor: 20,
   employee: 10,
@@ -247,6 +375,16 @@ export const ORG_ROLE_LABELS: Record<OrgRole, { label: string; description: stri
     label: "CA / CS professional",
     description: "Works on every client company: cap tables, drafts, filings, documents and reviews.",
   },
+  company_secretary: {
+    label: "Company secretary",
+    description: "Board and shareholder meetings, statutory registers, ROC filings, resolutions and the compliance calendar.",
+  },
+  finance: {
+    label: "Finance",
+    description: "Books, invoices, contractor payouts and GST/TDS dates. Can see the cap table but not change it.",
+  },
+  hr: { label: "HR", description: "Employees, offer letters, payroll and HR policies. Nothing in finance, legal or the cap table." },
+  legal: { label: "Legal", description: "Contracts, NDAs and the document vault. No payroll, books or cap table edits." },
   billing_admin: { label: "Billing admin", description: "Manages the subscription, invoices and payment methods only." },
   viewer: { label: "Viewer", description: "Read-only access to every company in the organisation." },
 };
@@ -254,6 +392,10 @@ export const ORG_ROLE_LABELS: Record<OrgRole, { label: string; description: stri
 export const COMPANY_ROLE_LABELS: Record<CompanyRole, { label: string; description: string }> = {
   company_admin: { label: "Company admin", description: "Manages this company's records, documents and people." },
   founder: { label: "Founder / director", description: "Edits the cap table, drafts and documents for this company." },
+  client_user: {
+    label: "Client (portal)",
+    description: "A CA/CS firm's client. Sees their own company's filings, documents and deadlines and can upload papers.",
+  },
   investor: { label: "Investor / shareholder", description: "Read-only cap table, filings and shared documents." },
   employee: { label: "Employee / ESOP holder", description: "Sees only their own holdings and grants." },
   auditor: { label: "Auditor", description: "Read-only access to records, filings and the audit trail." },

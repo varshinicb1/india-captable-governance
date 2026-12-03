@@ -19,7 +19,7 @@ export default async function InvoicesPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
-  const access = await requirePageOpsAccess(company, "/invoices");
+  const access = await requirePageOpsAccess(company, "/invoices", "finance");
   const companyId = access.companyId;
   const [activeCompany, companies, invoices] = await Promise.all([
     getLetterhead(companyId),

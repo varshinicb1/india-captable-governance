@@ -1,5 +1,6 @@
 import { listAccessibleStartupIds, requirePageOpsAccess } from "@/lib/access/server";
 import { Suspense } from "react";
+import { areaFilter } from "@/lib/access/ops-scope";
 import {
   getLetterhead,
   listFinanceTransactions,
@@ -26,6 +27,8 @@ export default async function DashboardPage({
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/dashboard");
   const companyId = access.companyId;
+  // Each role sees only its own areas: HR never gets the books, Finance never gets salaries.
+  const view = areaFilter(access.ctx.permissions);
   const [
     activeCompany,
     companies,
@@ -40,12 +43,12 @@ export default async function DashboardPage({
   ] = await Promise.all([
     getLetterhead(companyId),
     Promise.resolve(access.companies),
-    listHrEmployees(companyId),
-    listOpsDocuments(companyId),
-    listFinanceTransactions(companyId),
-    listInvoices(companyId),
-    listContractors(companyId),
-    listBoardMeetings(companyId),
+    listHrEmployees(companyId).then((r) => view.only("hr", r)),
+    listOpsDocuments(companyId).then((r) => view.documents(r)),
+    listFinanceTransactions(companyId).then((r) => view.only("finance", r)),
+    listInvoices(companyId).then((r) => view.only("finance", r)),
+    listContractors(companyId).then((r) => view.only("finance", r)),
+    listBoardMeetings(companyId).then((r) => view.only("secretarial", r)),
     listComplianceDeadlines(companyId),
     listStartups().then(async (all) => {
       const visible = await listAccessibleStartupIds(access.ctx.user.id);

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { assignOpsCompanyToFirm, listCompaniesForUser } from "@/lib/access/ops-guard";
 import { requirePermission } from "@/lib/access/guard";
+import { ANY_OPS_READ } from "@/lib/access/rbac";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import { createCompany, type CompanyJurisdiction } from "@/lib/ops/store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const g = await requirePermission(req, "ops:read");
+    const g = await requirePermission(req, ANY_OPS_READ, {}, { anyOf: true });
     if (!g.ok) return g.response;
     const companies = await listCompaniesForUser(g.ctx);
     return NextResponse.json({ companies }, { headers: BILLING_NO_STORE_HEADERS });
