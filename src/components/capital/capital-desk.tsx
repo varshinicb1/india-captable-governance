@@ -544,7 +544,7 @@ function EntryForm({
 
   return (
     <Modal open onOpenChange={(o) => !o && onClose()} title={meta.title} description={meta.description}>
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={kind === "receipt" ? "Date received" : kind === "valuation" ? "Report date" : kind === "exercise" ? "Exercise date" : kind === "vesting" ? "Vesting starts" : "Declared on"}>
           <Input type="date" required value={v.entryDate} onChange={set("entryDate")} />
         </Field>

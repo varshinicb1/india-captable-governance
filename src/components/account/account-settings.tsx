@@ -263,7 +263,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
       )}
 
       <Section title="Profile" description="How you appear to your team and in the audit trail.">
-        <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={saveProfile} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Full name">
             <Input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </Field>
