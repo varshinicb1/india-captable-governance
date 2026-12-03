@@ -50,10 +50,10 @@ interface ExecutiveDashboardProps {
 }
 
 const CATEGORY: Record<TodayCategory, { icon: LucideIcon; tone: string; label: string }> = {
-  pay: { icon: Landmark, tone: "bg-late-soft text-late", label: "File" },
+  pay: { icon: Landmark, tone: "bg-brand-soft text-brand", label: "File" },
   collect: { icon: BadgeIndianRupee, tone: "bg-pos-soft text-pos", label: "Collect" },
   approve: { icon: CheckCircle2, tone: "bg-chart-4/10 text-chart-4", label: "Approve" },
-  sign: { icon: FileSignature, tone: "bg-action-soft text-due", label: "Sign" },
+  sign: { icon: FileSignature, tone: "bg-chart-3/12 text-chart-3", label: "Sign" },
   fix: { icon: Wrench, tone: "bg-chart-2/10 text-chart-2", label: "Fix" },
 };
 
@@ -172,8 +172,8 @@ export function ExecutiveDashboard({
   const quick: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
     { label: "Issue invoice", hint: "GST filled for you", href: `/invoices${q}`, icon: ReceiptText, tone: "bg-pos-soft text-pos" },
     { label: "Add a hire", hint: "Offer + ESOP together", href: `/hr${q}`, icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
-    { label: "Model a round", hint: "See dilution live", href: `${capTableHref}?tab=round`, icon: PieChart, tone: "bg-action-soft text-due" },
-    { label: "Draft a document", hint: "On your letterhead", href: `/studio${q}`, icon: FileText, tone: "bg-chart-4/10 text-chart-4" },
+    { label: "Model a round", hint: "See dilution live", href: `${capTableHref}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
+    { label: "Draft a document", hint: "On your letterhead", href: `/studio${q}`, icon: FileText, tone: "bg-due-soft text-due" },
   ];
 
   return (
@@ -195,7 +195,7 @@ export function ExecutiveDashboard({
         )}
       </div>
 
-      <h1 className="text-[26px] sm:text-[30px] font-extrabold tracking-[-0.035em] text-fg leading-tight">
+      <h1 className="text-[30px] sm:text-[40px] font-semibold tracking-[-0.045em] text-fg leading-[1.05]">
         {open.length === 0
           ? `All clear, ${firstName}`
           : `${open.length} thing${open.length === 1 ? "" : "s"} to clear, ${firstName}`}
@@ -204,33 +204,43 @@ export function ExecutiveDashboard({
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5">
         <div className="space-y-5 min-w-0">
           {hero ? (
-            <section className="relative overflow-hidden rounded-[22px] bg-rail text-white dark:ring-1 dark:ring-white/[0.06] p-5 sm:p-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <section className="surface-card relative overflow-hidden !rounded-[28px] p-5 sm:p-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+              {/* Soft light behind the one thing to do first */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full"
-                style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--action) 30%, transparent), transparent 65%)" }}
+                className="pointer-events-none absolute -left-24 -top-32 h-80 w-80 rounded-full blur-2xl"
+                style={{ background: "radial-gradient(circle, var(--aurora-1), transparent 70%)" }}
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute right-0 -bottom-40 h-80 w-96 rounded-full blur-2xl"
+                style={{ background: "radial-gradient(circle, var(--aurora-3), transparent 70%)" }}
               />
               <div className="relative min-w-0 flex-1 basis-72">
-                <p className="text-[11.5px] font-bold uppercase tracking-[0.07em] text-action">
-                  Do this first · {hero.when}
+                <p className="flex items-center gap-2 text-[12.5px] font-medium text-fg-muted">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 motion-safe:animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
+                  </span>
+                  Ready for you · <span className={hero.tone === "late" ? "text-late" : "text-fg-secondary"}>{hero.when}</span>
                 </p>
-                <h2 className="mt-1 text-[22px] sm:text-[24px] font-extrabold tracking-[-0.03em] leading-tight">{hero.title}</h2>
-                <p className="mt-0.5 text-[13.5px] text-rail-muted truncate">{hero.detail}</p>
+                <h2 className="mt-2 text-[24px] sm:text-[30px] font-semibold tracking-[-0.035em] leading-[1.1] text-fg">{hero.title}</h2>
+                <p className="mt-1 text-[14px] text-fg-muted truncate">{hero.detail}</p>
               </div>
               {hero.amount !== null && (
-                <p className="relative text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(hero.amount, cur)}</p>
+                <p className="relative text-[30px] font-semibold tracking-[-0.04em] font-num text-fg">{fmtMoney(hero.amount, cur)}</p>
               )}
               <div className="relative flex w-full sm:w-auto items-center gap-2">
                 <button
                   type="button"
                   onClick={() => act(hero)}
                   disabled={busy === hero.id}
-                  className="btn btn-go h-12 px-6 text-[15px] flex-1 sm:flex-none"
+                  className="btn btn-go h-12 px-7 text-[15px] flex-1 sm:flex-none"
                 >
                   {busy === hero.id ? "Working…" : hero.cta}
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => later(hero)} className="btn h-12 px-4 text-rail-muted hover:text-white">
+                <button type="button" onClick={() => later(hero)} className="btn h-12 px-4 text-fg-muted hover:text-fg hover:bg-surface-subtle">
                   Later
                 </button>
               </div>
@@ -238,7 +248,7 @@ export function ExecutiveDashboard({
           ) : (
             <section className="rounded-[22px] border border-line bg-surface p-8 text-center">
               <PartyPopper className="mx-auto h-8 w-8 text-brand" />
-              <p className="mt-2 text-[17px] font-extrabold tracking-[-0.02em]">Nothing needs you right now</p>
+              <p className="mt-2 text-[17px] font-semibold tracking-[-0.02em]">Nothing needs you right now</p>
               <p className="text-sm text-fg-muted">New deadlines, invoices and approvals land here.</p>
             </section>
           )}
@@ -246,8 +256,8 @@ export function ExecutiveDashboard({
           {rest.length > 0 && (
             <section className="surface-card overflow-hidden">
               <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 pt-4 pb-3">
-                <h2 className="text-[15px] font-extrabold tracking-[-0.02em]">Up next</h2>
-                <div className="ml-auto flex gap-1 rounded-xl bg-surface-subtle p-1 overflow-x-auto max-w-full [scrollbar-width:none]">
+                <h2 className="text-[16px] font-semibold tracking-[-0.02em]">Up next</h2>
+                <div className="ml-auto flex gap-0.5 rounded-full bg-surface-subtle p-1 overflow-x-auto max-w-full [scrollbar-width:none]">
                   {(["all", "pay", "collect", "approve", "sign", "fix"] as const)
                     .filter((k) => k === "all" || counts[k])
                     .map((k) => (
@@ -256,8 +266,8 @@ export function ExecutiveDashboard({
                         type="button"
                         onClick={() => setFilter(k)}
                         className={cn(
-                          "shrink-0 rounded-lg px-2.5 py-1 text-[12.5px] font-bold cursor-pointer",
-                          filter === k ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+                          "shrink-0 rounded-full px-3 py-1 text-[12.5px] font-medium cursor-pointer",
+                          filter === k ? "bg-surface-solid text-fg shadow-sm" : "text-fg-muted hover:text-fg",
                         )}
                       >
                         {k === "all" ? "All" : CATEGORY[k].label} {k === "all" ? rest.length : counts[k]}
@@ -270,25 +280,25 @@ export function ExecutiveDashboard({
                   const C = CATEGORY[item.category];
                   return (
                     <li key={item.id} className="border-t border-line px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3.5 gap-y-2.5">
-                      <span className={cn("h-10 w-10 shrink-0 rounded-xl grid place-items-center", C.tone)}>
+                      <span className={cn("h-10 w-10 shrink-0 rounded-full grid place-items-center", C.tone)}>
                         <C.icon className="h-5 w-5" />
                       </span>
                       <Link href={item.href} className="min-w-0 flex-1 group">
-                        <p className="text-[14.5px] font-bold tracking-[-0.01em] text-fg truncate group-hover:underline">{item.title}</p>
+                        <p className="text-[14.5px] font-semibold tracking-[-0.015em] text-fg truncate group-hover:underline">{item.title}</p>
                         <p className="mt-0.5 flex items-center gap-2 text-[12.5px] text-fg-muted min-w-0">
                           <span className={cn("shrink-0 rounded-full px-2 py-px text-[11.5px] font-bold", TONE_PILL[item.tone])}>{item.when}</span>
                           <span className="truncate">{item.detail}</span>
                         </p>
                       </Link>
                       {item.amount !== null && (
-                        <p className="text-[15px] font-extrabold font-num text-fg shrink-0">{fmtMoney(item.amount, cur)}</p>
+                        <p className="text-[15px] font-semibold font-num text-fg shrink-0">{fmtMoney(item.amount, cur)}</p>
                       )}
                       <div className="flex w-full sm:w-auto items-center gap-1.5 pl-[54px] sm:pl-0">
                         <button
                           type="button"
                           onClick={() => act(item)}
                           disabled={busy === item.id}
-                          className="btn btn-ink btn-sm flex-1 sm:flex-none sm:min-w-[96px]"
+                          className="btn btn-secondary btn-sm flex-1 sm:flex-none sm:min-w-[96px]"
                         >
                           {busy === item.id ? "Working…" : item.cta}
                         </button>
@@ -306,11 +316,11 @@ export function ExecutiveDashboard({
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {quick.map((a) => (
               <Link key={a.label} href={a.href} className="surface-card p-4 flex flex-col gap-2.5 hover:border-line-strong transition-colors">
-                <span className={cn("h-10 w-10 rounded-xl grid place-items-center", a.tone)}>
+                <span className={cn("h-10 w-10 rounded-full grid place-items-center", a.tone)}>
                   <a.icon className="h-5 w-5" />
                 </span>
                 <span>
-                  <span className="block text-[14px] font-bold text-fg">{a.label}</span>
+                  <span className="block text-[14px] font-semibold text-fg">{a.label}</span>
                   <span className="block text-xs text-fg-muted">{a.hint}</span>
                 </span>
               </Link>
@@ -327,7 +337,7 @@ export function ExecutiveDashboard({
                 {netProfit >= 0 ? "In profit" : "Loss"}
               </span>
             </div>
-            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(netProfit, cur)}</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{fmtMoney(netProfit, cur)}</p>
             <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
               <span className="bg-chart-1" style={{ width: `${(totalPayIn / flow) * 100}%` }} />
               <span className="bg-chart-3" style={{ width: `${(totalPayOut / flow) * 100}%` }} />
@@ -347,13 +357,13 @@ export function ExecutiveDashboard({
                 <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-pos-soft text-pos">On time</span>
               )}
             </div>
-            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(openAr, cur)}</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{fmtMoney(openAr, cur)}</p>
             <p className="text-[12.5px] text-fg-muted">{unpaidInvoices} unpaid invoice{unpaidInvoices === 1 ? "" : "s"}</p>
           </Link>
 
           <Link href={`/hr${q}`} className="surface-card p-4 sm:p-5 block hover:border-line-strong transition-colors">
             <div className="text-[12.5px] font-semibold text-fg-muted">Payroll per month</div>
-            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(monthlyPayroll, cur)}</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{fmtMoney(monthlyPayroll, cur)}</p>
             <p className="text-[12.5px] text-fg-muted">
               {headcount} people · {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
             </p>
@@ -368,7 +378,7 @@ export function ExecutiveDashboard({
                 <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-pos-soft text-pos">Ready</span>
               )}
             </div>
-            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{readyScore}%</p>
+            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{readyScore}%</p>
             <div className="mt-2 h-2.5 rounded-full bg-surface-subtle overflow-hidden" aria-hidden>
               <div className="h-full rounded-full bg-brand" style={{ width: `${readyScore}%` }} />
             </div>
@@ -377,7 +387,7 @@ export function ExecutiveDashboard({
                 <li key={g.label} className="flex items-center gap-2 text-[12.5px] font-semibold text-fg-secondary">
                   <CircleAlert className="h-4 w-4 text-due shrink-0" />
                   <span className="truncate">{g.label}</span>
-                  <Link href={g.href} className="ml-auto shrink-0 font-extrabold text-brand hover:underline">
+                  <Link href={g.href} className="ml-auto shrink-0 font-semibold text-brand hover:underline">
                     Fix →
                   </Link>
                 </li>

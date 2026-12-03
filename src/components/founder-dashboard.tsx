@@ -184,10 +184,10 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         <EquityDonutChart
           totalShares={cap.totalFd}
           segments={[
-            { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "#047857" },
-            { label: "Investors", pct: investorTotalPct, shares: investorTotalShares, color: "#334155" },
-            { label: "Employee Grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "#c27803" },
-            { label: "Unallocated ESOP", pct: esopPoolPct, shares: esopPoolShares, color: "#94a3b8" },
+            { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "var(--chart-1)" },
+            { label: "Investors", pct: investorTotalPct, shares: investorTotalShares, color: "var(--chart-2)" },
+            { label: "Employee Grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "var(--chart-3)" },
+            { label: "Unallocated ESOP", pct: esopPoolPct, shares: esopPoolShares, color: "var(--chart-5)" },
           ]}
         />
       </Card>
@@ -356,8 +356,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               height={10}
               ariaLabel="ESOP pool vesting split"
               segments={[
-                { label: "Vested", pct: cap.totalEsopPool > 0 ? (cap.vestedOptions / cap.totalEsopPool) * 100 : 0, color: "#047857" },
-                { label: "Unvested", pct: cap.totalEsopPool > 0 ? (cap.unvestedOptions / cap.totalEsopPool) * 100 : 0, color: "#c27803" },
+                { label: "Vested", pct: cap.totalEsopPool > 0 ? (cap.vestedOptions / cap.totalEsopPool) * 100 : 0, color: "var(--chart-1)" },
+                { label: "Unvested", pct: cap.totalEsopPool > 0 ? (cap.unvestedOptions / cap.totalEsopPool) * 100 : 0, color: "var(--chart-3)" },
                 { label: "Unallocated", pct: cap.totalEsopPool > 0 ? (cap.unallocatedPool / cap.totalEsopPool) * 100 : 0, color: "#b8b4ab" },
               ]}
             />

@@ -492,12 +492,12 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         <EquityDonutChart
           totalShares={cap.totalFd}
           segments={[
-            { label: "Founders", pct: byGroup.founder.pct, shares: byGroup.founder.shares, color: "#047857" },
-            { label: "Investors (CCPS)", pct: byGroup.investor.pct, shares: byGroup.investor.shares, color: "#334155" },
-            { label: "Employees & Grants", pct: byGroup.employee.pct, shares: byGroup.employee.shares, color: "#c27803" },
-            { label: "Unallocated ESOP Pool", pct: byGroup.pool.pct, shares: byGroup.pool.shares, color: "#94a3b8" },
+            { label: "Founders", pct: byGroup.founder.pct, shares: byGroup.founder.shares, color: "var(--chart-1)" },
+            { label: "Investors (CCPS)", pct: byGroup.investor.pct, shares: byGroup.investor.shares, color: "var(--chart-2)" },
+            { label: "Employees & Grants", pct: byGroup.employee.pct, shares: byGroup.employee.shares, color: "var(--chart-3)" },
+            { label: "Unallocated ESOP Pool", pct: byGroup.pool.pct, shares: byGroup.pool.shares, color: "var(--chart-5)" },
             ...(byGroup.advisor.pct > 0
-              ? [{ label: "Advisors", pct: byGroup.advisor.pct, shares: byGroup.advisor.shares, color: "#6366f1" }]
+              ? [{ label: "Advisors", pct: byGroup.advisor.pct, shares: byGroup.advisor.shares, color: "var(--chart-4)" }]
               : []),
           ]}
         />

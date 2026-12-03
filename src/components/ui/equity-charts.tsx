@@ -199,10 +199,10 @@ export function DilutionBarChart({
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 10, right: 16, left: -12, bottom: 20 }} barGap={4}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d4d4d8" strokeOpacity={0.35} />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-strong)" strokeOpacity={0.35} />
           <XAxis
             dataKey="name"
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -211,7 +211,7 @@ export function DilutionBarChart({
             height={48}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
             unit="%"
@@ -243,8 +243,8 @@ export function DilutionBarChart({
               );
             }}
           />
-          <Bar dataKey="before" name="Pre-Round %" fill="#a1a1aa" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
-          <Bar dataKey="after" name="Post-Round %" fill="#047857" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+          <Bar dataKey="before" name="Pre-Round %" fill="var(--chart-5)" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+          <Bar dataKey="after" name="Post-Round %" fill="var(--chart-1)" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -287,35 +287,35 @@ export function ExitWaterfallAreaChart({
         >
           <defs>
             <linearGradient id="wfFounders" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#047857" stopOpacity={0.48} />
-              <stop offset="95%" stopColor="#047857" stopOpacity={0.04} />
+              <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.48} />
+              <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.04} />
             </linearGradient>
             <linearGradient id="wfInvestors" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#27272a" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#27272a" stopOpacity={0.05} />
+              <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0.05} />
             </linearGradient>
             <linearGradient id="wfEsop" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#d97706" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#d97706" stopOpacity={0.05} />
+              <stop offset="5%" stopColor="var(--chart-3)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--chart-3)" stopOpacity={0.05} />
             </linearGradient>
             <linearGradient id="wfOblig" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#e11d48" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#e11d48" stopOpacity={0.05} />
+              <stop offset="5%" stopColor="var(--late)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--late)" stopOpacity={0.05} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d4d4d8" strokeOpacity={0.35} />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-strong)" strokeOpacity={0.35} />
           <XAxis
             dataKey="exitCr"
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v: number) => `₹${v}Cr`}
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
             tickFormatter={(v: number) => `₹${v}Cr`}
-            tick={{ fontSize: 11, fill: "#71717a" }}
+            tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             tickLine={false}
             axisLine={false}
             width={62}
@@ -360,19 +360,19 @@ export function ExitWaterfallAreaChart({
               );
             }}
           />
-          <Area type="monotone" dataKey="obligationsCr" stackId="1" stroke="#e11d48" strokeWidth={1.5} fill="url(#wfOblig)" name="RBF Obligations" isAnimationActive={false} />
-          <Area type="monotone" dataKey="investorsCr" stackId="1" stroke="#27272a" strokeWidth={2} fill="url(#wfInvestors)" name="CCPS Investors" isAnimationActive={false} />
-          <Area type="monotone" dataKey="foundersCr" stackId="1" stroke="#047857" strokeWidth={2} fill="url(#wfFounders)" name="Founders / Common" isAnimationActive={false} />
-          <Area type="monotone" dataKey="esopCr" stackId="1" stroke="#d97706" strokeWidth={1.5} fill="url(#wfEsop)" name="ESOP / Phantom" isAnimationActive={false} />
+          <Area type="monotone" dataKey="obligationsCr" stackId="1" stroke="var(--late)" strokeWidth={1.5} fill="url(#wfOblig)" name="RBF Obligations" isAnimationActive={false} />
+          <Area type="monotone" dataKey="investorsCr" stackId="1" stroke="var(--chart-2)" strokeWidth={2} fill="url(#wfInvestors)" name="CCPS Investors" isAnimationActive={false} />
+          <Area type="monotone" dataKey="foundersCr" stackId="1" stroke="var(--chart-1)" strokeWidth={2} fill="url(#wfFounders)" name="Founders / Common" isAnimationActive={false} />
+          <Area type="monotone" dataKey="esopCr" stackId="1" stroke="var(--chart-3)" strokeWidth={1.5} fill="url(#wfEsop)" name="ESOP / Phantom" isAnimationActive={false} />
           <ReferenceLine
             x={selectedExitCr}
-            stroke="#047857"
+            stroke="var(--chart-1)"
             strokeDasharray="4 4"
             strokeWidth={2}
             label={{
               value: `Selected ₹${selectedExitCr} Cr`,
               position: "insideTopRight",
-              fill: "#047857",
+              fill: "var(--chart-1)",
               fontSize: 11,
               fontWeight: 600,
             }}

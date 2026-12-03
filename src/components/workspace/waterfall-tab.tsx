@@ -330,10 +330,10 @@ export function WaterfallTab({ startup, instruments }: Props) {
                         showLegend={false}
                         ariaLabel={`Exit split at ${fmtInrCompact(s.exitValueInr)}`}
                         segments={[
-                          { label: "RBF", pct: (s.obligationsPaidInr / denom) * 100, color: "#be123c" },
-                          { label: "Investors", pct: (s.investorPayoutInr / denom) * 100, color: "#334155" },
-                          { label: "Founders", pct: (s.founderPayoutInr / denom) * 100, color: "#047857" },
-                          { label: "Employees", pct: (s.employeeAdvisorPayoutInr / denom) * 100, color: "#c27803" },
+                          { label: "RBF", pct: (s.obligationsPaidInr / denom) * 100, color: "var(--late)" },
+                          { label: "Investors", pct: (s.investorPayoutInr / denom) * 100, color: "var(--chart-2)" },
+                          { label: "Founders", pct: (s.founderPayoutInr / denom) * 100, color: "var(--chart-1)" },
+                          { label: "Employees", pct: (s.employeeAdvisorPayoutInr / denom) * 100, color: "var(--chart-3)" },
                         ]}
                       />
                     </td>

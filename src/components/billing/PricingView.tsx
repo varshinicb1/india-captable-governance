@@ -86,7 +86,7 @@ export function PricingView({
   headline,
   subheadline,
   defaultCurrency = "INR",
-  accentHex = "#0071e3",
+  accentHex = "var(--brand)",
   plans,
 }: PricingViewProps) {
   const [interval, setInterval] = React.useState<"year" | "month">("year");

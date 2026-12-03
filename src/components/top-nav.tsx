@@ -199,8 +199,8 @@ export function TopNav({
   const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
     { label: "Issue invoice", hint: "GST filled for you", href: "/invoices", icon: ReceiptText, tone: "bg-pos-soft text-pos" },
     { label: "Add a hire", hint: "Offer letter and ESOP together", href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
-    { label: "Model a round", hint: "See dilution live", href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-action-soft text-due" },
-    { label: "Draft a document", hint: "On your letterhead", href: "/studio", icon: FileText, tone: "bg-chart-4/10 text-chart-4" },
+    { label: "Model a round", hint: "See dilution live", href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
+    { label: "Draft a document", hint: "On your letterhead", href: "/studio", icon: FileText, tone: "bg-chart-4/15 text-due" },
   ];
 
   const go = (href: string) => {
@@ -216,11 +216,11 @@ export function TopNav({
       {/* Desktop: a slim icon rail with seven plain-language sections */}
       <aside
         aria-label="Primary"
-        className="no-print hidden lg:flex fixed inset-y-0 left-0 z-30 w-[84px] flex-col items-center bg-rail py-4 gap-1"
+        className="no-print glass hidden lg:flex fixed top-3 bottom-3 left-3 z-30 w-[76px] flex-col items-center rounded-[28px] py-4 gap-1"
       >
         <Link href="/dashboard" aria-label="SutraLedger home" className="mb-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo.svg" alt="" className="h-10 w-10 rounded-xl" />
+          <img src="/brand/logo.svg" alt="" className="h-10 w-10 rounded-[14px]" />
         </Link>
         {sections.map((sec) => {
           const active = sec === activeSection;
@@ -231,11 +231,11 @@ export function TopNav({
               aria-current={active ? "page" : undefined}
               data-tour={sec.tour}
               className={cn(
-                "group w-[68px] flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-semibold transition-colors duration-100",
-                active ? "bg-rail-raised text-white" : "text-rail-muted hover:text-white hover:bg-white/[0.04]",
+                "group w-[62px] flex flex-col items-center gap-1 rounded-2xl py-2.5 text-[10.5px] font-medium transition-colors duration-100",
+                active ? "bg-rail-raised text-rail-strong" : "text-rail-muted hover:text-rail-strong hover:bg-rail-raised",
               )}
             >
-              <sec.icon className={cn("h-[21px] w-[21px]", active ? "text-action" : "")} strokeWidth={2} />
+              <sec.icon className={cn("h-[21px] w-[21px]", active ? "text-brand" : "")} strokeWidth={1.75} />
               <span>{sec.label}</span>
             </Link>
           );
@@ -246,7 +246,7 @@ export function TopNav({
           onClick={() => window.dispatchEvent(new Event("orbit:open-tour"))}
           aria-label="Take the app tour"
           title="App tour"
-          className="h-10 w-10 grid place-items-center rounded-xl text-rail-muted hover:text-white hover:bg-white/[0.06] cursor-pointer"
+          className="h-10 w-10 grid place-items-center rounded-xl text-rail-muted hover:text-rail-strong hover:bg-rail-raised cursor-pointer"
         >
           <HelpCircle className="h-5 w-5" />
         </button>
@@ -255,7 +255,7 @@ export function TopNav({
           onClick={toggle}
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           title={theme === "dark" ? "Light mode" : "Dark mode"}
-          className="h-10 w-10 grid place-items-center rounded-xl text-rail-muted hover:text-white hover:bg-white/[0.06] cursor-pointer"
+          className="h-10 w-10 grid place-items-center rounded-xl text-rail-muted hover:text-rail-strong hover:bg-rail-raised cursor-pointer"
         >
           {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </button>
@@ -265,7 +265,7 @@ export function TopNav({
             onClick={() => setAccountOpen((v) => !v)}
             aria-label="Account menu"
             aria-expanded={accountOpen}
-            className="h-10 w-10 rounded-full bg-rail-raised text-white text-xs font-bold grid place-items-center ring-2 ring-transparent hover:ring-white/20 cursor-pointer overflow-hidden"
+            className="h-10 w-10 rounded-full bg-gradient-to-br from-chart-1 to-chart-3 text-white text-xs font-semibold grid place-items-center ring-2 ring-transparent hover:ring-brand/30 cursor-pointer overflow-hidden"
           >
             {navUser?.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -277,7 +277,7 @@ export function TopNav({
           {accountOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setAccountOpen(false)} aria-hidden />
-              <div className="popover-enter origin-bottom-left absolute left-12 bottom-0 z-50 w-64 rounded-2xl border border-line bg-surface p-2 shadow-xl">
+              <div className="popover-enter glass-solid origin-bottom-left absolute left-12 bottom-0 z-50 w-64 rounded-3xl p-2">
                 <AccountMenu
                   user={navUser}
                   onNavigate={(href) => {
@@ -295,7 +295,7 @@ export function TopNav({
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col lg:pl-[84px]">
+      <div className="flex min-h-screen flex-col lg:pl-[92px]">
         <header className="no-print glass-topbar sticky top-0 z-20">
           <div className="h-16 px-4 sm:px-8 flex items-center gap-3">
             <Link href="/dashboard" aria-label="SutraLedger home" className="lg:hidden shrink-0">
@@ -303,17 +303,17 @@ export function TopNav({
               <img src="/brand/logo.svg" alt="" className="h-9 w-9 rounded-xl" />
             </Link>
             <div className="min-w-0 flex items-center gap-5">
-              <p className="text-[17px] font-extrabold tracking-[-0.03em] text-fg truncate">{pageTitle}</p>
+              <p className="text-[17px] font-semibold tracking-[-0.025em] text-fg truncate">{pageTitle}</p>
               {activeSection && activeSection.pages.length > 1 && (
-                <nav aria-label={`${activeSection.label} pages`} className="hidden md:flex items-center gap-1 rounded-xl bg-surface-subtle p-1">
+                <nav aria-label={`${activeSection.label} pages`} className="glass hidden md:flex items-center gap-0.5 rounded-full p-1">
                   {activeSection.pages.map((pg) => (
                     <Link
                       key={pg.href}
                       href={pg.href}
                       aria-current={pg === activePage ? "page" : undefined}
                       className={cn(
-                        "rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors duration-100 whitespace-nowrap",
-                        pg === activePage ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+                        "rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-100 whitespace-nowrap",
+                        pg === activePage ? "bg-surface-solid text-fg shadow-sm" : "text-fg-muted hover:text-fg",
                       )}
                     >
                       {pg.label}
@@ -329,10 +329,10 @@ export function TopNav({
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Search or run an action"
                 data-tour="search"
-                className="inline-flex items-center gap-2.5 rounded-xl border border-line bg-surface h-10 px-3 text-[13px] text-fg-muted hover:border-line-strong hover:text-fg transition cursor-pointer md:w-72"
+                className="glass inline-flex items-center gap-2.5 rounded-full h-10 px-3.5 text-[13px] text-fg-muted hover:text-fg transition cursor-pointer md:w-72"
               >
                 <Search className="h-4 w-4" />
-                <span className="hidden md:inline flex-1 text-left">Do anything… “pay TDS”</span>
+                <span className="hidden md:inline flex-1 text-left">Ask or do anything…</span>
                 <kbd className="hidden md:inline rounded-md border border-line px-1.5 py-px text-[11px] font-mono text-fg-muted">⌘K</kbd>
               </button>
               <div className="relative hidden lg:block">
@@ -349,7 +349,7 @@ export function TopNav({
                 {createOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setCreateOpen(false)} aria-hidden />
-                    <div className="popover-enter origin-top-right absolute right-0 top-12 z-50 w-72 rounded-2xl border border-line bg-surface p-2 shadow-xl">
+                    <div className="popover-enter glass-solid origin-top-right absolute right-0 top-12 z-50 w-72 rounded-3xl p-2">
                       <CreateList actions={createActions} onPick={go} />
                     </div>
                   </>
@@ -365,8 +365,8 @@ export function TopNav({
                   href={pg.href}
                   aria-current={pg === activePage ? "page" : undefined}
                   className={cn(
-                    "shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold border",
-                    pg === activePage ? "bg-fg text-canvas border-fg" : "bg-surface text-fg-secondary border-line",
+                    "shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium border",
+                    pg === activePage ? "bg-fg text-canvas border-fg" : "glass text-fg-secondary",
                   )}
                 >
                   {pg.label}
@@ -395,7 +395,7 @@ export function TopNav({
       {/* Phone: floating bottom tab bar with a Create button in thumb reach */}
       <nav
         aria-label="Primary"
-        className="no-print lg:hidden fixed inset-x-3 bottom-3 z-40 flex items-end rounded-[22px] bg-rail px-1.5 pt-2 pb-2 shadow-[0_10px_30px_rgba(4,16,15,0.35)]"
+        className="no-print glass lg:hidden fixed inset-x-3 bottom-3 z-40 flex items-end rounded-[28px] px-1.5 pt-2 pb-2"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         {[today, equity].map((sec) => (
@@ -406,7 +406,7 @@ export function TopNav({
             type="button"
             onClick={() => setCreateOpen(true)}
             aria-label="Create"
-            className="h-12 w-12 -mt-1 rounded-2xl bg-action text-on-action grid place-items-center cursor-pointer"
+            className="btn-go h-12 w-12 -mt-1 rounded-full grid place-items-center cursor-pointer"
           >
             <Plus className="h-6 w-6" strokeWidth={2.6} />
           </button>
@@ -417,7 +417,7 @@ export function TopNav({
           onClick={() => setMoreOpen(true)}
           className={cn(
             "flex-1 flex flex-col items-center gap-1 text-[10.5px] font-bold cursor-pointer",
-            activeSection && ![today, equity, money].includes(activeSection) ? "text-white" : "text-rail-muted",
+            activeSection && ![today, equity, money].includes(activeSection) ? "text-fg" : "text-rail-muted",
           )}
         >
           <MoreHorizontal className="h-[22px] w-[22px]" />
@@ -429,9 +429,9 @@ export function TopNav({
       <Drawer.Root open={createOpen && isMobile} onOpenChange={(o) => !o && setCreateOpen(false)}>
         <Drawer.Portal>
           <Drawer.Overlay className="no-print fixed inset-0 z-50 bg-black/40" />
-          <Drawer.Content aria-describedby={undefined} className="no-print fixed inset-x-0 bottom-0 z-50 rounded-t-3xl bg-surface p-4 pb-8 outline-none">
+          <Drawer.Content aria-describedby={undefined} className="no-print glass-solid fixed inset-x-0 bottom-0 z-50 rounded-t-[32px] p-4 pb-8 outline-none">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
-            <Drawer.Title className="px-2 pb-2 text-[17px] font-extrabold tracking-[-0.03em]">Create</Drawer.Title>
+            <Drawer.Title className="px-2 pb-2 text-[17px] font-semibold tracking-[-0.025em]">Create</Drawer.Title>
             <CreateList actions={createActions} onPick={go} />
           </Drawer.Content>
         </Drawer.Portal>
@@ -441,9 +441,9 @@ export function TopNav({
       <Drawer.Root open={moreOpen} onOpenChange={setMoreOpen}>
         <Drawer.Portal>
           <Drawer.Overlay className="no-print fixed inset-0 z-50 bg-black/40" />
-          <Drawer.Content aria-describedby={undefined} className="no-print fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-3xl bg-surface p-4 pb-8 outline-none">
+          <Drawer.Content aria-describedby={undefined} className="no-print glass-solid fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-[32px] p-4 pb-8 outline-none">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
-            <Drawer.Title className="px-2 pb-3 text-[17px] font-extrabold tracking-[-0.03em]">Everything</Drawer.Title>
+            <Drawer.Title className="px-2 pb-3 text-[17px] font-semibold tracking-[-0.025em]">Everything</Drawer.Title>
             <div className="space-y-4">
               {sections.map((sec) => (
                 <div key={sec.id}>
@@ -458,7 +458,7 @@ export function TopNav({
                         type="button"
                         onClick={() => go(pg.href)}
                         className={cn(
-                          "rounded-xl border px-3 py-3 text-left text-[14px] font-semibold cursor-pointer",
+                          "rounded-2xl border px-3 py-3 text-left text-[14px] font-medium cursor-pointer",
                           pg === activePage ? "border-brand bg-accent-soft text-fg" : "border-line text-fg",
                         )}
                       >
@@ -602,9 +602,9 @@ function MobileTab({ href, label, icon: Icon, active }: { href: string; label: s
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn("flex-1 flex flex-col items-center gap-1 text-[10.5px] font-bold", active ? "text-white" : "text-rail-muted")}
+      className={cn("flex-1 flex flex-col items-center gap-1 text-[10.5px] font-bold", active ? "text-fg" : "text-rail-muted")}
     >
-      <Icon className={cn("h-[22px] w-[22px]", active ? "text-action" : "")} />
+      <Icon className={cn("h-[22px] w-[22px]", active ? "text-brand" : "")} strokeWidth={1.75} />
       {label}
     </Link>
   );
@@ -624,13 +624,13 @@ function CreateList({
           key={a.label}
           type="button"
           onClick={() => onPick(a.href)}
-          className="w-full flex items-center gap-3 rounded-xl p-2.5 text-left hover:bg-surface-subtle cursor-pointer"
+          className="w-full flex items-center gap-3 rounded-2xl p-2.5 text-left hover:bg-surface-subtle cursor-pointer"
         >
-          <span className={cn("h-10 w-10 shrink-0 rounded-xl grid place-items-center", a.tone)}>
+          <span className={cn("h-10 w-10 shrink-0 rounded-full grid place-items-center", a.tone)}>
             <a.icon className="h-5 w-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-[14px] font-bold text-fg">{a.label}</span>
+            <span className="block text-[14px] font-semibold text-fg">{a.label}</span>
             <span className="block text-xs text-fg-muted">{a.hint}</span>
           </span>
           <ArrowRight className="ml-auto h-4 w-4 text-fg-faint" />

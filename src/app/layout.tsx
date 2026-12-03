@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
@@ -85,9 +85,8 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
   },
 ];
 
-const body = Plus_Jakarta_Sans({
+const body = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-body",
   display: "swap",
 });

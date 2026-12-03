@@ -102,7 +102,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
           <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-subtle gap-[2px]">
             {clients.map((c, idx) => {
               const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
-              const palette = ["#18181b", "#047857", "#3f3f46", "#0369a1", "#71717a"];
+              const palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
               const color = palette[idx % palette.length];
               return (
                 <Link
@@ -118,7 +118,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-fg-secondary">
             {clients.map((c, idx) => {
               const pct = totalValuation > 0 ? (c.startup.latestValuationInr / totalValuation) * 100 : 0;
-              const palette = ["#18181b", "#047857", "#3f3f46", "#0369a1", "#71717a"];
+              const palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
               const color = palette[idx % palette.length];
               const shortName = c.startup.name.replace(/\s+Pvt\s+Ltd$/i, "").replace(/\s+(Solutions|Technologies|Analytics|Systems)$/i, "");
               return (
@@ -334,9 +334,9 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                       showLegend={false}
                       ariaLabel={`${c.startup.name} ownership split`}
                       segments={[
-                        { label: "Founders", pct: c.founderPct, color: "#047857" },
-                        { label: "Investors", pct: c.investorPct, color: "#27272a" },
-                        { label: "ESOP Pool", pct: c.esopPct, color: "#d97706" },
+                        { label: "Founders", pct: c.founderPct, color: "var(--chart-1)" },
+                        { label: "Investors", pct: c.investorPct, color: "var(--chart-2)" },
+                        { label: "ESOP Pool", pct: c.esopPct, color: "var(--chart-3)" },
                       ]}
                     />
                     <div className="flex items-center justify-between text-xs font-num text-fg-secondary pt-0.5">
