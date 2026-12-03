@@ -168,8 +168,8 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                     onClick={() => setJurisdiction("IN")}
                     className={`rounded-md py-2 text-xs font-medium border transition cursor-pointer ${
                       jurisdiction === "IN"
-                        ? "border-[#09090b] bg-[#09090b] text-white dark:bg-white dark:text-[#09090b]"
-                        : "border-[#e4e4e7] text-[#52525b]"
+                        ? "border-fg bg-accent text-white dark:bg-white dark:text-canvas"
+                        : "border-line text-fg-secondary"
                     }`}
                   >
                     IN · India Pvt Ltd (INR)
@@ -179,8 +179,8 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                     onClick={() => setJurisdiction("US")}
                     className={`rounded-md py-2 text-xs font-medium border transition cursor-pointer ${
                       jurisdiction === "US"
-                        ? "border-[#09090b] bg-[#09090b] text-white dark:bg-white dark:text-[#09090b]"
-                        : "border-[#e4e4e7] text-[#52525b]"
+                        ? "border-fg bg-accent text-white dark:bg-white dark:text-canvas"
+                        : "border-line text-fg-secondary"
                     }`}
                   >
                     US · Delaware C-Corp (USD)
@@ -250,7 +250,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-[#09090b] dark:bg-white text-white dark:text-[#09090b] px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                  className="rounded-md bg-accent dark:bg-white text-white dark:text-canvas px-3.5 py-1.5 text-xs font-medium cursor-pointer"
                 >
                   {submitting ? "Adding…" : "Add Entity"}
                 </button>

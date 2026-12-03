@@ -433,7 +433,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           </p>
           <div className="mt-2.5 h-1.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
             <div
-              className={`h-full rounded-full transition-[width] duration-300 ease-[var(--ease-out)] ${headroomPct > 85 ? "bg-amber-600" : "bg-accent"}`}
+              className={`h-full rounded-full transition-[width] duration-300 ease-[var(--ease-out)] ${headroomPct > 85 ? "bg-due" : "bg-accent"}`}
               style={{ width: `${headroomPct}%` }}
             />
           </div>
@@ -492,12 +492,12 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         <EquityDonutChart
           totalShares={cap.totalFd}
           segments={[
-            { label: "Founders", pct: byGroup.founder.pct, shares: byGroup.founder.shares, color: "#047857" },
-            { label: "Investors (CCPS)", pct: byGroup.investor.pct, shares: byGroup.investor.shares, color: "#334155" },
-            { label: "Employees & Grants", pct: byGroup.employee.pct, shares: byGroup.employee.shares, color: "#c27803" },
-            { label: "Unallocated ESOP Pool", pct: byGroup.pool.pct, shares: byGroup.pool.shares, color: "#94a3b8" },
+            { label: "Founders", pct: byGroup.founder.pct, shares: byGroup.founder.shares, color: "var(--chart-1)" },
+            { label: "Investors (CCPS)", pct: byGroup.investor.pct, shares: byGroup.investor.shares, color: "var(--chart-2)" },
+            { label: "Employees & Grants", pct: byGroup.employee.pct, shares: byGroup.employee.shares, color: "var(--chart-3)" },
+            { label: "Unallocated ESOP Pool", pct: byGroup.pool.pct, shares: byGroup.pool.shares, color: "var(--chart-5)" },
             ...(byGroup.advisor.pct > 0
-              ? [{ label: "Advisors", pct: byGroup.advisor.pct, shares: byGroup.advisor.shares, color: "#6366f1" }]
+              ? [{ label: "Advisors", pct: byGroup.advisor.pct, shares: byGroup.advisor.shares, color: "var(--chart-4)" }]
               : []),
           ]}
         />
@@ -523,7 +523,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
             </thead>
             <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {cap.holdings.map((h) => (
-                <tr key={`${h.holder}-${h.holderType}`} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025] transition-colors">
+                <tr key={`${h.holder}-${h.holderType}`} className="hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025] transition-colors">
                   <td className="px-6 py-3.5 font-medium text-fg">{h.holder}</td>
                   <td className="px-4 py-3.5">
                     <Badge tone={h.holderType === "founder" ? "blue" : h.holderType === "investor" ? "violet" : h.holderType === "employee" ? "emerald" : "neutral"}>
@@ -577,7 +577,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
                   filterKind === k
                     ? "bg-surface text-fg shadow-[0_1px_2px_rgba(46,38,24,0.12)]"
-                    : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+                    : "bg-surface-subtle text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
                 }`}
               >
                 {k === "all" ? `All (${instruments.length})` : KIND_LABEL[k]}
@@ -602,7 +602,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className={`inline-flex items-center gap-1 hover:text-[#141413] dark:hover:text-[#f5f4f0] transition cursor-pointer ${
+                          className={`inline-flex items-center gap-1 hover:text-fg dark:hover:text-fg-muted transition cursor-pointer ${
                             isRight ? "flex-row-reverse" : ""
                           }`}
                         >
@@ -636,7 +636,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                     <tr
                       key={row.id}
                       onClick={() => setInspectedRow(r)}
-                      className="hover:bg-[#f8f7f4]/90 dark:hover:bg-white/[0.03] transition-colors cursor-pointer group"
+                      className="hover:bg-surface-subtle/90 dark:hover:bg-white/[0.03] transition-colors cursor-pointer group"
                     >
                       {row.getAllCells().map((cell) => (
                         <td key={cell.id} className="px-4 first:pl-6 py-3.5">
@@ -666,7 +666,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                             disabled={deletingId === r.id}
                             onClick={() => handleDelete(r.id, r.holder)}
                             aria-label={`Delete ${r.holder}`}
-                            className="rounded-lg p-1.5 text-fg-muted hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 cursor-pointer disabled:opacity-40"
+                            className="rounded-lg p-1.5 text-fg-muted hover:bg-late-soft dark:hover:bg-late-soft hover:text-late cursor-pointer disabled:opacity-40"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -841,7 +841,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                         </div>
                         <div className="flex justify-between">
                           <span className="font-sans text-fg-muted">Remaining Obligation</span>
-                          <span className="font-semibold text-rose-600 dark:text-rose-400">
+                          <span className="font-semibold text-late dark:text-late">
                             {fmtInrCompact(Math.max(0, inspectedRow.investedInr * inspectedRow.liqMultiple - inspectedRow.paidToDateInr))}
                           </span>
                         </div>

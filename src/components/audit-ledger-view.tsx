@@ -77,10 +77,10 @@ export function AuditLedgerView({
             Cryptographic Corporate Audit Trail
           </p>
           <h1 className="page-title text-fg">
-            SHA-256 Audit Ledger
+            Audit log
           </h1>
           <p className="text-sm text-fg-secondary max-w-2xl leading-relaxed">
-            Every cap-table mutation, secretarial draft generation, CA/CS human review sign-off, data-room revocation, and authentication event chains <code className="font-mono text-xs">prevHash → entryHash</code>.
+            Every change, signed and chained so nobody can quietly edit history.
           </p>
         </div>
 
@@ -91,7 +91,7 @@ export function AuditLedgerView({
       </div>
 
       {verification.valid ? (
-        <div className="rounded-xl border border-line border-l-2 border-l-accent bg-[#f3f1ec]/90 dark:bg-[#121215] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-xl border border-line border-l-2 border-l-accent bg-surface-subtle/90 dark:bg-surface-subtle px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="h-5 w-5 text-accent shrink-0 mt-0.5" />
             <div className="space-y-0.5 min-w-0">
@@ -142,7 +142,7 @@ export function AuditLedgerView({
             </thead>
             <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {filtered.map((e) => (
-                <tr key={e.id} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025] align-top">
+                <tr key={e.id} className="hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025] align-top">
                   <td className="px-5 py-3.5 font-num font-semibold text-fg-muted">#{e.seq}</td>
                   <td className="px-4 py-3.5 space-y-1">
                     <Badge

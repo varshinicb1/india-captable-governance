@@ -120,10 +120,10 @@ export function LetterheadStudio({
           <h1
             className="page-title text-fg mt-1"
           >
-            Company letterhead
+            Letterhead
           </h1>
           <p className="text-sm text-fg-secondary mt-1 max-w-2xl">
-            Add your logo, CIN, GSTIN and signatory once. SutraLedger applies the letterhead to every HR, secretarial and legal document you create.
+            Set it once. Every document uses it automatically.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -155,7 +155,7 @@ export function LetterheadStudio({
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <label className="text-xs font-semibold text-fg flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-[#047857]" />
+                <Sparkles className="h-3.5 w-3.5 text-brand" />
                 Quick Brand Direction
               </label>
               <span className="text-xs font-mono text-fg-muted">
@@ -166,21 +166,21 @@ export function LetterheadStudio({
               <button
                 type="button"
                 onClick={() => applyDesignIdea("fintech")}
-                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-brand transition cursor-pointer"
               >
                 Mercury Editorial
               </button>
               <button
                 type="button"
                 onClick={() => applyDesignIdea("legal")}
-                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-brand transition cursor-pointer"
               >
                 Boardroom CS
               </button>
               <button
                 type="button"
                 onClick={() => applyDesignIdea("saas")}
-                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-[#047857] transition cursor-pointer"
+                className="rounded-md border border-line bg-surface-subtle px-2.5 py-2 text-xs font-medium text-fg hover:border-brand transition cursor-pointer"
               >
                 Modern Obsidian
               </button>
@@ -193,7 +193,7 @@ export function LetterheadStudio({
               Company Logo (PNG, JPG, or SVG)
             </label>
             <div className="flex items-center gap-3">
-              <label className="flex-1 flex items-center justify-center gap-2 rounded-md border border-dashed border-black/[0.18] dark:border-white/[0.18] bg-surface-subtle px-4 py-2.5 text-xs font-medium text-fg-secondary hover:border-[#047857] hover:text-fg transition cursor-pointer">
+              <label className="flex-1 flex items-center justify-center gap-2 rounded-md border border-dashed border-black/[0.18] dark:border-white/[0.18] bg-surface-subtle px-4 py-2.5 text-xs font-medium text-fg-secondary hover:border-brand hover:text-fg transition cursor-pointer">
                 <Upload className="h-3.5 w-3.5" />
                 <span>{form.logoDataUrl ? "Replace Logo Image" : "Upload Logo (max 300 KB)"}</span>
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleLogoUpload} className="hidden" />
@@ -203,7 +203,7 @@ export function LetterheadStudio({
                   type="button"
                   onClick={() => update("logoDataUrl", null)}
                   title="Remove logo"
-                  className="rounded-md border border-line p-2.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
+                  className="rounded-md border border-line p-2.5 text-late hover:bg-late-soft dark:hover:bg-late-soft transition cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -226,7 +226,7 @@ export function LetterheadStudio({
                     onClick={() => update("templateStyle", opt.id)}
                     className={`text-left rounded-md p-3 border transition cursor-pointer ${
                       active
-                        ? "border-[#047857] bg-[#047857]/[0.06] dark:bg-[#10b981]/[0.12]"
+                        ? "border-brand bg-brand/[0.06] dark:bg-brand/[0.12]"
                         : "border-line hover:border-black/20 dark:hover:border-white/20"
                     }`}
                   >
@@ -252,7 +252,7 @@ export function LetterheadStudio({
                   title={sw.name}
                   className={`h-7 w-7 rounded-full border-2 transition cursor-pointer ${
                     form.accentColor.toLowerCase() === sw.hex.toLowerCase()
-                      ? "border-[#09090b] dark:border-white scale-110"
+                      ? "border-fg dark:border-white scale-110"
                       : "border-transparent"
                   }`}
                   style={{ backgroundColor: sw.hex }}
@@ -279,7 +279,7 @@ export function LetterheadStudio({
                 onClick={() => update("watermarkEnabled", !form.watermarkEnabled)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                   form.watermarkEnabled
-                    ? "bg-[#047857]/12 text-accent"
+                    ? "bg-brand/12 text-accent"
                     : "bg-black/[0.06] text-fg-muted"
                 }`}
               >
@@ -310,7 +310,7 @@ export function LetterheadStudio({
                     max={16}
                     value={Math.round((form.watermarkOpacity ?? 0.06) * 100)}
                     onChange={(e) => update("watermarkOpacity", Number(e.target.value) / 100)}
-                    className="w-full accent-[#047857] mt-1.5 cursor-pointer"
+                    className="w-full accent-brand mt-1.5 cursor-pointer"
                   />
                 </div>
               </div>
@@ -443,7 +443,7 @@ export function LetterheadStudio({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="rounded-md bg-[#09090b] dark:bg-white text-white dark:text-[#0f1b16] px-4 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+              className="rounded-md bg-accent dark:bg-white text-white dark:text-canvas px-4 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
             >
               {saving ? "Saving…" : "Save Letterhead"}
             </button>

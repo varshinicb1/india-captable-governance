@@ -40,15 +40,15 @@
                 <Ellipse width="76" height="76" name="Path"/>
                 <Fill name="Fill">
                     <LinearGradient startX="0" startY="-38" endX="0" endY="38" name="Gradient">
-                        <GradientStop colorValue="FF5562D6" position="0"/>
-                        <GradientStop colorValue="FF3A49C0" position="1"/>
+                        <GradientStop colorValue="FF1A8A63" position="0"/>
+                        <GradientStop colorValue="FF11704F" position="1"/>
                     </LinearGradient>
                 </Fill>
             </Shape>
             <!-- Soft ring that expands out -->
             <Shape opacity="0" name="Ring" id="2:24">
                 <Ellipse width="76" height="76" name="Path"/>
-                <Stroke thickness="3" name="Stroke"><SolidColor colorValue="FF5562D6" name="Color"/></Stroke>
+                <Stroke thickness="3" name="Stroke"><SolidColor colorValue="FF1A8A63" name="Color"/></Stroke>
             </Shape>
             <!-- Marigold burst: 8 short rays pointing outward -->
             <Node opacity="0" name="Burst" id="2:25">
@@ -61,7 +61,7 @@
                     <PointsPath isClosed="false" name="NW"><StraightVertex x="-36" y="-36"/><StraightVertex x="-43" y="-43"/></PointsPath>
                     <PointsPath isClosed="false" name="SE"><StraightVertex x="36" y="36"/><StraightVertex x="43" y="43"/></PointsPath>
                     <PointsPath isClosed="false" name="SW"><StraightVertex x="-36" y="36"/><StraightVertex x="-43" y="43"/></PointsPath>
-                    <Stroke thickness="4" cap="round" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                    <Stroke thickness="4" cap="round" name="Stroke"><SolidColor colorValue="FFF2A516" name="Color"/></Stroke>
                 </Shape>
             </Node>
         </Node>

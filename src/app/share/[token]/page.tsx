@@ -53,7 +53,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
         </div>
 
         <Card className="p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-200/70 dark:border-zinc-800/70">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line/70 dark:border-line/70">
             <div>
               <h1 className="text-xl font-semibold tracking-tight">{startup.name}</h1>
               <p className="text-xs font-mono text-fg-muted mt-0.5">{startup.cin}</p>
@@ -80,7 +80,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
 
           {state !== "active" ? (
             <div className="py-12 text-center space-y-3">
-              <div className="mx-auto h-12 w-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <div className="mx-auto h-12 w-12 rounded-2xl bg-late-soft dark:bg-late-soft text-late dark:text-late flex items-center justify-center">
                 <Lock className="h-6 w-6" />
               </div>
               <h2 className="text-lg font-semibold">
@@ -101,9 +101,9 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
 
               <div className="space-y-3">
                 <h2 className="text-sm font-semibold tracking-tight">Documents ({visibleDocs.length + vaultFiles.length})</h2>
-                <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 overflow-hidden">
+                <div className="divide-y divide-line/70 dark:divide-line/70 rounded-2xl border border-line/70 dark:border-line/70 overflow-hidden">
                   {visibleDocs.map((doc) => (
-                    <div key={doc.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-zinc-950/60">
+                    <div key={doc.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-surface/60">
                       <div className="flex items-start gap-3">
                         <FileText className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                         <div>
@@ -118,7 +118,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                     </div>
                   ))}
                   {vaultFiles.map((f) => (
-                    <div key={f.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-zinc-950/60">
+                    <div key={f.id} className="px-4 py-3.5 flex items-start justify-between gap-4 bg-white/60 dark:bg-surface/60">
                       <div className="flex items-start gap-3 min-w-0">
                         <FileText className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                         <div className="min-w-0">
@@ -140,7 +140,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
               {/* Read-Only Watermarked Cap-Table Snapshot */}
               <div className="space-y-3">
                 <h2 className="text-sm font-semibold tracking-tight">Cap table (read only)</h2>
-                <div className="overflow-x-auto rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70">
+                <div className="overflow-x-auto rounded-2xl border border-line/70 dark:border-line/70">
                   <table className="w-full text-left text-xs tabular-nums">
                     <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-fg-muted">
                       <tr>
@@ -149,7 +149,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                         <th className="px-4 py-2.5 font-medium text-right">Ownership</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+                    <tbody className="divide-y divide-line/60 dark:divide-line/60">
                       {cap.holdings.map((h) => (
                         <tr key={`${h.holder}-${h.holderType}`}>
                           <td className="px-4 py-2.5 font-medium">{h.holder}</td>

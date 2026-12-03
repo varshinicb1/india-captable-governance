@@ -137,7 +137,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
               <RadixTabs.Trigger
                 key={tab.id}
                 value={tab.id}
-                className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted transition-colors cursor-pointer hover:text-fg data-[state=active]:text-[#0f766e] dark:data-[state=active]:text-[#2dd4bf] focus-visible:outline-none"
+                className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted transition-colors cursor-pointer hover:text-fg data-[state=active]:text-brand dark:data-[state=active]:text-brand focus-visible:outline-none"
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>

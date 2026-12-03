@@ -76,31 +76,37 @@ export function CommandPalette({
     };
 
     const list: CommandItem[] = [
-      { id: "os-automations", group: "Company OS", label: "Automations", hint: "New-hire onboarding, transfer pricing, month-end close, diligence fixes", icon: "studio", run: () => go("/automations") },
-      { id: "os-letterhead", group: "Company OS", label: "Letterhead and watermark", hint: "Upload logo, watermark, CIN/GSTIN or DE File #/EIN", icon: "letterhead", run: () => go("/letterhead") },
-      { id: "os-studio", group: "Company OS", label: "Document studio (22 templates)", hint: "India & US Offer Letters, PAS-3, DGCL §141(f), IRS 83(b), NDA, MoU", icon: "studio", run: () => go("/studio") },
-      { id: "os-boardroom", group: "Company OS", label: "Boardroom and minute book", hint: "Board meetings, written consents and minutes", icon: "studio", run: () => go("/boardroom") },
-      { id: "os-calendar", group: "Company OS", label: "Compliance calendar (India and US)", hint: "TDS, GST, EPF, ROC, POSH, IRS 83(b), Delaware Franchise Tax", icon: "compliance", run: () => go("/calendar") },
-      { id: "os-filings", group: "Company OS", label: "Filing Queue (all clients)", hint: "PAS-3, MGT-14, FC-GPR, FC-TRS, SH-7, FLA packs", icon: "compliance", run: () => go("/filings") },
-      { id: "os-import", group: "Company OS", label: "Import a cap table", hint: "Excel, CSV, Carta/Qapita export, register of members", icon: "compliance", run: () => go("/import") },
-      { id: "os-hr", group: "Company OS", label: "HR and payroll", hint: "Team directory and India/US payroll", icon: "hr", run: () => go("/hr") },
-      { id: "os-contractors", group: "Company OS", label: "Contractors and vendors", hint: "India 194J/194C & US W-9/1099-NEC + PIIA tracking", icon: "hr", run: () => go("/contractors") },
-      { id: "os-invoices", group: "Company OS", label: "Invoices", hint: "GST and US invoices, payment tracking", icon: "finance", run: () => go("/invoices") },
-      { id: "os-finance", group: "Company OS", label: "Finance ledger", hint: "Revenue, payouts, commissions and net profit", icon: "finance", run: () => go("/finance") },
-      { id: "os-quick-mou", group: "Quick Actions", label: "Draft a partner commission MoU", hint: "Opens the document studio on the MoU template", icon: "studio", run: () => go("/studio?template=legal-mou") },
-      { id: "os-quick-pas3", group: "Quick Actions", label: "Draft a PAS-3 allotment board resolution", hint: "Opens the document studio on your letterhead", icon: "studio", run: () => go("/studio?template=cs-board-allotment") },
-      { id: "nav-dashboard", group: "Workspace", label: "Dashboard", hint: "All your companies at a glance", icon: "firm", run: () => go("/dashboard") },
-      { id: "nav-portal", group: "Account", label: "Account and security", hint: "Profile, two-factor sign-in, password and sessions", icon: "auth", run: () => go("/portal") },
-      { id: "nav-compliance", group: "Governance", label: "Compliance centre", hint: "Companies Act 2013, FEMA, DPDP 2023, SOC 2", icon: "compliance", run: () => go("/compliance") },
-      { id: "nav-audit", group: "Governance", label: "Audit log", hint: "Tamper-evident history of every change", icon: "audit", run: () => go("/audit") },
-      { id: "tab-round", group: "Active Startup Modules", label: "Open round modeller", hint: activeSlug, icon: "round", run: () => go(`/startups/${activeSlug}?tab=round`) },
-      { id: "tab-waterfall", group: "Active Startup Modules", label: "Open exit waterfall", hint: activeSlug, icon: "waterfall", run: () => go(`/startups/${activeSlug}?tab=waterfall`) },
-      { id: "tab-drafts", group: "Active Startup Modules", label: "Open secretarial drafts", hint: activeSlug, icon: "drafts", run: () => go(`/startups/${activeSlug}?tab=drafts`) },
-      { id: "tab-dataroom", group: "Active Startup Modules", label: "Open data room", hint: activeSlug, icon: "dataroom", run: () => go(`/startups/${activeSlug}?tab=dataroom`) },
+      { id: "do-pay-tds", group: "Do it now", label: "Pay TDS / file a deadline", hint: "TDS, GST, PF, ROC", icon: "compliance", run: () => go("/calendar") },
+      { id: "do-invoice", group: "Do it now", label: "Issue an invoice", hint: "GST filled for you", icon: "finance", run: () => go("/invoices") },
+      { id: "do-hire", group: "Do it now", label: "Add a hire", hint: "Offer letter, payroll and ESOP", icon: "hr", run: () => go("/hr") },
+      { id: "do-payroll", group: "Do it now", label: "Run payroll", hint: "PF, PT and TDS worked out", icon: "hr", run: () => go("/hr") },
+      { id: "do-collect", group: "Do it now", label: "Mark an invoice paid", hint: "Updates cash and commissions", icon: "finance", run: () => go("/invoices") },
+      { id: "do-round", group: "Do it now", label: "Model a funding round", hint: "See dilution live", icon: "round", run: () => go(`/startups/${activeSlug}?tab=round`) },
+      { id: "do-pas3", group: "Do it now", label: "Draft a share allotment resolution (PAS-3)", hint: "On your letterhead", icon: "studio", run: () => go("/studio?template=cs-board-allotment") },
+      { id: "do-mou", group: "Do it now", label: "Draft a partner commission MoU", hint: "On your letterhead", icon: "studio", run: () => go("/studio?template=legal-mou") },
+      { id: "do-meeting", group: "Do it now", label: "Call a board meeting", hint: "Notice, agenda and minutes", icon: "studio", run: () => go("/boardroom") },
+      { id: "do-import", group: "Do it now", label: "Import a cap table", hint: "Excel, CSV, Carta or Qapita export", icon: "compliance", run: () => go("/import") },
+      { id: "do-autopilot", group: "Do it now", label: "Close the month / fix diligence gaps", hint: "Autopilot", icon: "studio", run: () => go("/automations") },
+      { id: "nav-dashboard", group: "Go to", label: "Today", hint: "What needs you now", icon: "firm", run: () => go("/dashboard") },
+      { id: "nav-captable", group: "Go to", label: "Cap table", hint: "Who owns what", icon: "round", run: () => go(`/startups/${activeSlug}`) },
+      { id: "nav-hr", group: "Go to", label: "Team & payroll", hint: "People", icon: "hr", run: () => go("/hr") },
+      { id: "nav-contractors", group: "Go to", label: "Contractors", hint: "People", icon: "hr", run: () => go("/contractors") },
+      { id: "nav-finance", group: "Go to", label: "Cash & profit", hint: "Money", icon: "finance", run: () => go("/finance") },
+      { id: "nav-invoices", group: "Go to", label: "Invoices", hint: "Money", icon: "finance", run: () => go("/invoices") },
+      { id: "nav-studio", group: "Go to", label: "Documents", hint: "22 India and US templates", icon: "studio", run: () => go("/studio") },
+      { id: "nav-boardroom", group: "Go to", label: "Board meetings", hint: "Docs", icon: "studio", run: () => go("/boardroom") },
+      { id: "nav-letterhead", group: "Go to", label: "Letterhead", hint: "Docs", icon: "letterhead", run: () => go("/letterhead") },
+      { id: "nav-calendar", group: "Go to", label: "Deadlines", hint: "Comply", icon: "compliance", run: () => go("/calendar") },
+      { id: "nav-filings", group: "Go to", label: "Filings", hint: "MCA and RBI packs", icon: "compliance", run: () => go("/filings") },
+      { id: "nav-compliance", group: "Go to", label: "Compliance checks", hint: "Companies Act, FEMA, DPDP", icon: "compliance", run: () => go("/compliance") },
+      { id: "nav-audit", group: "Go to", label: "Audit log", hint: "Tamper-proof history", icon: "audit", run: () => go("/audit") },
+      { id: "nav-portal", group: "Go to", label: "Settings & security", hint: "Profile, 2FA, sessions", icon: "auth", run: () => go("/portal") },
+      { id: "tab-waterfall", group: "Go to", label: "Exit payouts (waterfall)", hint: "Who gets what at exit", icon: "waterfall", run: () => go(`/startups/${activeSlug}?tab=waterfall`) },
+      { id: "tab-dataroom", group: "Go to", label: "Data room", hint: "Share with investors", icon: "dataroom", run: () => go(`/startups/${activeSlug}?tab=dataroom`) },
       {
         id: "toggle-theme",
         group: "Preferences",
-        label: theme === "dark" ? "Switch to Light Appearance" : "Switch to Dark Appearance",
+        label: theme === "dark" ? "Light mode" : "Dark mode",
         hint: "Appearance toggle",
         icon: "theme",
         run: () => {
@@ -113,16 +119,16 @@ export function CommandPalette({
     for (const s of startups) {
       list.push({
         id: `firm-${s.slug}`,
-        group: "Client Entities",
+        group: "Companies",
         label: s.name,
-        hint: `${s.stage} · Cap Table & Governance`,
+        hint: `${s.stage} · cap table`,
         icon: "firm",
         run: () => go(`/startups/${s.slug}`),
       });
       list.push({
         id: `founder-${s.slug}`,
-        group: "Founder Views",
-        label: `${s.name} — Founder View`,
+        group: "Founder views",
+        label: `${s.name}: founder view`,
         hint: `${s.stage} · Founder dashboard`,
         icon: "founder",
         run: () => go(`/founder/${s.slug}`),
@@ -158,9 +164,9 @@ export function CommandPalette({
       case "waterfall":
         return <Layers className="h-4 w-4 text-fg-secondary" />;
       case "drafts":
-        return <FileText className="h-4 w-4 text-amber-700 dark:text-amber-400" />;
+        return <FileText className="h-4 w-4 text-due dark:text-due" />;
       case "dataroom":
-        return <FolderLock className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />;
+        return <FolderLock className="h-4 w-4 text-pos dark:text-pos" />;
       case "compliance":
         return <FileCheck2 className="h-4 w-4 text-accent" />;
       case "audit":
@@ -176,7 +182,7 @@ export function CommandPalette({
       case "finance":
         return <TrendingUp className="h-4 w-4 text-accent" />;
       case "theme":
-        return theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-fg-muted" />;
+        return theme === "dark" ? <Sun className="h-4 w-4 text-due" /> : <Moon className="h-4 w-4 text-fg-muted" />;
     }
   };
 
@@ -214,7 +220,7 @@ export function CommandPalette({
                 filtered[clampedIndex]!.run();
               }
             }}
-            placeholder="Jump to client entity, Round Modeler, Compliance, Audit, or Portal…"
+            placeholder="What do you want to do? “pay TDS”, “add hire”…"
             className="w-full bg-transparent text-sm text-fg placeholder:text-fg-muted focus:outline-none"
           />
           <kbd className="rounded-md border border-line bg-surface-subtle px-1.5 py-px text-xs font-medium text-fg-muted">

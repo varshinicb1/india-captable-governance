@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const securityHeaders = [
   {
@@ -46,13 +47,27 @@ const securityHeaders = [
   },
 ];
 
+// Set by `npm run cf:build`: the Worker talks to Neon over HTTP, so PGlite is left out.
+const cloudflareBuild = process.env.CF_WORKERS_BUILD === "1";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  serverExternalPackages: cloudflareBuild ? ["pg"] : ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: {
-    "/**": ["./drizzle/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
+    "/**": cloudflareBuild
+      ? ["./drizzle/**/*", "./assets/og/**/*"]
+      : ["./drizzle/**/*", "./assets/og/**/*", "./node_modules/@electric-sql/pglite/dist/**/*"],
   },
+  ...(cloudflareBuild
+    ? {
+        turbopack: { resolveAlias: { "@electric-sql/pglite": "./src/db/pglite-stub.ts" } },
+        webpack: (config: { resolve: { alias: Record<string, string> } }) => {
+          config.resolve.alias["@electric-sql/pglite"] = path.resolve("./src/db/pglite-stub.ts");
+          return config;
+        },
+      }
+    : {}),
   outputFileTracingExcludes: {
     "/**": ["./.data/**/*"],
   },

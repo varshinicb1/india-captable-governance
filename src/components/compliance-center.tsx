@@ -117,10 +117,10 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
             India Corporate &amp; Privacy Technical Readiness
           </p>
           <h1 className="page-title text-fg">
-            Governance &amp; Compliance Center
+            Compliance checks
           </h1>
           <p className="text-sm text-fg-secondary max-w-2xl leading-relaxed">
-            Live control telemetry across Companies Act 2013 secretarial drafts, FEMA / RBI FC-GPR awareness, India DPDP Act 2023 &amp; GDPR controls, and SOC 2 / ISO 27001 technical safeguards.
+            Companies Act, FEMA, DPDP and security controls at a glance.
           </p>
         </div>
 
@@ -194,7 +194,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
               {snap.auditChain.valid ? (
                 <ShieldCheck className="h-3.5 w-3.5 text-accent" />
               ) : (
-                <ShieldAlert className="h-3.5 w-3.5 text-rose-500" />
+                <ShieldAlert className="h-3.5 w-3.5 text-late" />
               )}
               SHA-256 Audit Chain
             </span>
@@ -249,7 +249,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
             </thead>
             <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               {snap.startups.map((st) => (
-                <tr key={st.id} className="hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
+                <tr key={st.id} className="hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025]">
                   <td className="px-6 py-3.5">
                     <Link href={`/startups/${st.slug}`} className="font-semibold hover:text-accent">
                       {st.name}
@@ -257,10 +257,10 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
                     <p className="text-xs font-num text-fg-muted">{st.cin}</p>
                   </td>
                   <td className="px-3 py-3.5 text-right font-num">
-                    <span className={st.needsSh7Attention ? "font-semibold text-amber-700 dark:text-amber-400" : ""}>
+                    <span className={st.needsSh7Attention ? "font-semibold text-due dark:text-due" : ""}>
                       {st.authorisedHeadroomPct}%
                     </span>
-                    {st.needsSh7Attention && <div className="text-xs text-amber-700">Check SH-7</div>}
+                    {st.needsSh7Attention && <div className="text-xs text-due">Check SH-7</div>}
                   </td>
                   <td className="px-3 py-3.5 text-right">
                     <Badge tone={st.draftsPendingHumanReview === 0 ? "emerald" : "amber"}>
@@ -300,8 +300,8 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           <div
             className={`rounded-xl px-4 py-2.5 text-xs font-medium border flex items-center gap-2 ${
               resultMsg.tone === "ok"
-                ? "bg-emerald-50/90 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-                : "bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200"
+                ? "bg-pos-soft border-pos/30 text-pos dark:bg-pos-soft dark:border-pos/30 dark:text-pos"
+                : "bg-late-soft border-late/30 text-late dark:bg-late-soft dark:border-late/30 dark:text-late"
             }`}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
