@@ -18,7 +18,7 @@ authorises the payment method and charges nothing until the trial ends.
 | Several companies | Group Starter   | ₹999 (₹1,179)                    | Starter features, up to 3 companies, 5 team                      |
 |                   | Group Growth    | ₹2,499 (₹2,949)                  | Growth features, up to 5 companies, 15 team                      |
 |                   | Group Scale     | ₹4,999 (₹5,899)                  | Scale features, up to 10 companies, unlimited team               |
-| CA / CS firms     | Practice        | ₹2,499 for 10 clients, +₹199 each | Main features, 5 team                                           |
+| CA / CS firms     | Practice        | ₹1,499 for 5 clients, +₹199 each  | Main features, 5 team                                           |
 |                   | Practice Pro    | ₹4,999 for 25 clients, +₹149 each | Every feature except priority support, 15 team                  |
 |                   | Practice Scale  | ₹9,999 for 75 clients, +₹99 each  | Every feature, unlimited team                                   |
 

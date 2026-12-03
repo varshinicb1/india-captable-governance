@@ -51,9 +51,9 @@ describe("plan pricing", () => {
   });
 
   it("prices practice plans as a base for included clients plus each extra client", () => {
-    expect(periodPricePaise("practice", 1)).toBe(2_499_00); // never below the included 10
-    expect(normalizeCompanyCount("practice", 3)).toBe(10);
-    expect(periodPricePaise("practice", 30)).toBe(2_499_00 + 20 * 199_00);
+    expect(periodPricePaise("practice", 1)).toBe(1_499_00); // never below the included 5
+    expect(normalizeCompanyCount("practice", 3)).toBe(5);
+    expect(periodPricePaise("practice", 30)).toBe(1_499_00 + 25 * 199_00);
     expect(periodPricePaise("practice_pro", 25)).toBe(4_999_00);
     expect(periodPricePaise("practice_scale", 100)).toBe(9_999_00 + 25 * 99_00);
     for (const n of [1, 10, 37, 300]) {
@@ -292,13 +292,13 @@ describe("subscription lifecycle", () => {
 
   it("converts a trial without charging during it", async () => {
     const preview = await previewChange(orgId, "practice", 30);
-    expect(preview).toMatchObject({ kind: "new", dueTodayPaise: 0, recurringPaise: 7_645_22 });
+    expect(preview).toMatchObject({ kind: "new", dueTodayPaise: 0, recurringPaise: 7_639_32 });
     const checkout = await startCheckout(actor, "practice", 30);
     expect(checkout.startsAt).not.toBeNull();
     const s = fake.subs.get(checkout.subscriptionId)!;
     expect(s.quantity).toBe(1);
     expect(s.start_at).toBe(Math.floor(new Date(checkout.startsAt!).getTime() / 1000));
-    expect(fake.plans[0]!.item.amount).toBe(7_645_22); // ₹6,479 + 18% GST, one plan per price point
+    expect(fake.plans[0]!.item.amount).toBe(7_639_32); // ₹6,474 + 18% GST, one plan per price point
 
     // Checkout signature from Razorpay's handler.
     await gatewayEvent(checkout.subscriptionId, "subscription.authenticated", { status: "authenticated" });
@@ -312,7 +312,7 @@ describe("subscription lifecycle", () => {
       checkout.subscriptionId,
       "subscription.charged",
       { status: "active", current_start: start, current_end: start + 30 * 86_400, paid_count: 1 },
-      7_645_22,
+      7_639_32,
     );
     state = await loadState(orgId);
     expect(state.current?.status).toBe("active");
@@ -326,14 +326,14 @@ describe("subscription lifecycle", () => {
     const inv = docs[0]!;
     expect(inv.number).toMatch(/^SL\/\d{4}\/000001$/);
     // Supplier in Karnataka (default), buyer in Maharashtra → IGST.
-    expect(inv).toMatchObject({ kind: "invoice", totalPaise: 7_645_22, taxablePaise: 6_479_00, igstPaise: 1_166_22, cgstPaise: 0, placeOfSupply: "27" });
+    expect(inv).toMatchObject({ kind: "invoice", totalPaise: 7_639_32, taxablePaise: 6_474_00, igstPaise: 1_165_32, cgstPaise: 0, placeOfSupply: "27" });
     expect(inv.customer).toMatchObject({ name: "Acme Advisors LLP", gstin: "27AAPFU0939F1ZV" });
     expect(inv.supplier.registered).toBe(false);
   });
 
   it("ignores replayed webhooks and rejects bad signatures", async () => {
     const sub = fake.subs.get((await loadState(orgId)).current!.rzpSubscriptionId!)!;
-    const first = await gatewayEvent(sub.id, "subscription.charged", {}, 7_645_22, { eventId: "evt_replay" });
+    const first = await gatewayEvent(sub.id, "subscription.charged", {}, 7_639_32, { eventId: "evt_replay" });
     expect(first.res.status).toBe(200);
     const raw = first.raw;
     const again = await handleWebhook(raw, first.sig, "evt_replay");
@@ -372,7 +372,7 @@ describe("subscription lifecycle", () => {
     const old = fake.subs.get((await loadState(orgId)).current!.rzpSubscriptionId!)!;
     // Put the old period half-used so the refund is predictable.
     const start = now() - 15 * 86_400;
-    await gatewayEvent(old.id, "subscription.charged", { current_start: start, current_end: start + 30 * 86_400 }, 7_645_22, { at: now() + 400 });
+    await gatewayEvent(old.id, "subscription.charged", { current_start: start, current_end: start + 30 * 86_400 }, 7_639_32, { at: now() + 400 });
 
     const preview = await previewChange(orgId, "practice_pro", 60);
     expect(preview.kind).toBe("upgrade");
@@ -412,12 +412,12 @@ describe("subscription lifecycle", () => {
   it("schedules a downgrade for the end of the paid period", async () => {
     const cur = (await loadState(orgId)).current!;
     const preview = await previewChange(orgId, "practice", 5);
-    expect(preview).toMatchObject({ kind: "downgrade", dueTodayPaise: 0, companies: 10 });
+    expect(preview).toMatchObject({ kind: "downgrade", dueTodayPaise: 0, companies: 5 });
     const checkout = await startCheckout(actor, "practice", 5);
     expect(new Date(checkout.startsAt!).getTime()).toBe(cur.currentEnd!.getTime());
     await gatewayEvent(checkout.subscriptionId, "subscription.authenticated", { status: "authenticated" }, undefined, { at: now() + 600 });
     const state = await loadState(orgId);
-    expect(state.scheduled?.companies).toBe(10);
+    expect(state.scheduled?.companies).toBe(5);
     expect(state.current?.cancelAtPeriodEnd).toBe(true);
     expect(fake.refunds).toHaveLength(1);
     // Only one change at a time.
