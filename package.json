@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/copy-rive-wasm.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-rive-wasm.mjs",
+    "prebuild": "node scripts/copy-rive-wasm.mjs && node scripts/build-templates.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

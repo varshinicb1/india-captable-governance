@@ -19,6 +19,8 @@ const PROTECTED_ROUTES = [
   "/automations",
   "/letterhead",
   "/studio",
+  "/templates",
+  "/org",
   "/boardroom",
   "/calendar",
   "/hr",

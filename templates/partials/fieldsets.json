@@ -1,0 +1,31 @@
+{
+  "boardMeeting": [
+    { "key": "passedBy", "label": "How was it passed?", "type": "select", "options": ["Board meeting", "Circular resolution (Section 175)"] },
+    { "key": "meetingDate", "label": "Date", "type": "date", "default": "today", "required": true },
+    { "key": "meetingTime", "label": "Time", "default": "11:00 AM", "showIf": "passedBy=Board meeting" },
+    { "key": "meetingPlace", "label": "Venue", "default": "=company.address", "showIf": "passedBy=Board meeting", "help": "Write 'through video conferencing' if held online." }
+  ],
+  "generalMeeting": [
+    { "key": "meetingType", "label": "Meeting", "type": "select", "options": ["Extra-ordinary General Meeting", "Annual General Meeting"] },
+    { "key": "meetingDate", "label": "Date", "type": "date", "default": "today", "required": true },
+    { "key": "meetingTime", "label": "Time", "default": "11:00 AM" },
+    { "key": "meetingPlace", "label": "Venue", "default": "=company.address" }
+  ],
+  "counterparty": [
+    { "key": "cpName", "label": "Other party's name", "required": true, "placeholder": "Acme Technologies Private Limited" },
+    { "key": "cpType", "label": "They are a", "type": "select", "options": ["Company", "Individual", "LLP", "Partnership firm", "Sole proprietorship"] },
+    { "key": "cpAddress", "label": "Their address", "type": "textarea", "required": true, "placeholder": "Registered office or residential address" },
+    { "key": "cpId", "label": "Their CIN / LLPIN / PAN", "placeholder": "Optional", "advanced": true },
+    { "key": "cpSignatory", "label": "Who signs for them", "placeholder": "Name and designation", "showIf": "cpType!=Individual" }
+  ],
+  "agreementTerms": [
+    { "key": "effectiveDate", "label": "Effective date", "type": "date", "default": "today", "required": true },
+    { "key": "disputeCity", "label": "Courts and arbitration seat (city)", "default": "=company.city", "advanced": true }
+  ],
+  "employee": [
+    { "key": "personName", "label": "Employee's full name", "required": true, "placeholder": "Ananya Rao" },
+    { "key": "personAddress", "label": "Employee's address", "type": "textarea", "advanced": true },
+    { "key": "designation", "label": "Designation", "required": true, "placeholder": "Product Manager" },
+    { "key": "department", "label": "Team", "placeholder": "Product", "advanced": true }
+  ]
+}

@@ -1,0 +1,68 @@
+---json
+{
+  "title": "Memorandum of Understanding (MoU)",
+  "summary": "Record what two parties intend to do together before a full contract. Non-binding except for confidentiality and exclusivity.",
+  "docCategory": "legal",
+  "law": "Indian Contract Act, 1872",
+  "tags": ["mou", "memorandum", "collaboration", "partnership", "letter of intent"],
+  "popular": true,
+  "signing": "both",
+  "fieldSets": ["counterparty", "agreementTerms"],
+  "fields": [
+    { "key": "objective", "label": "What you want to achieve together", "type": "textarea", "required": true, "placeholder": "jointly develop and market an AI-based compliance product for Indian SMEs" },
+    { "key": "companyRole", "label": "What your company will do", "type": "textarea", "required": true, "placeholder": "One line per item" },
+    { "key": "cpRole", "label": "What they will do", "type": "textarea", "required": true, "placeholder": "One line per item" },
+    { "key": "commercials", "label": "Money, revenue share or costs (if agreed)", "type": "textarea", "placeholder": "To be agreed in the definitive agreement" },
+    { "key": "validityMonths", "label": "MoU valid for (months)", "type": "number", "default": "6" },
+    { "key": "exclusive", "label": "Exclusive talks during the MoU", "type": "toggle", "default": "no" }
+  ]
+}
+---
+MEMORANDUM OF UNDERSTANDING
+
+This Memorandum of Understanding ("**MoU**") is entered into on {{effectiveDate|date}} BETWEEN
+
+{{> company-party}};
+
+AND
+
+{{> cp-party}}.
+
+**1. OBJECTIVE**
+The parties intend to work together to {{objective}} (the "**Project**").
+
+**2. ROLES**
+The Company will:
+{{companyRole|list}}
+
+{{cpName}} will:
+{{cpRole|list}}
+
+**3. COMMERCIAL UNDERSTANDING**
+{{commercials|or:The commercial terms will be agreed in the definitive agreement.}}
+
+**4. DEFINITIVE AGREEMENT**
+The parties will negotiate in good faith to sign a definitive agreement covering the Project within the term of this MoU.
+
+**5. NATURE OF THIS MOU**
+This MoU records the parties' present intentions and is not legally binding, except clauses 5 to 9{{#if exclusive}} and 10{{/if}}, which are binding. No party is liable to the other for not entering into a definitive agreement.
+
+**6. COSTS**
+Each party bears its own costs in connection with this MoU and the Project unless agreed otherwise in writing.
+
+**7. CONFIDENTIALITY**
+Each party shall keep confidential the terms of this MoU and all non-public information received from the other, and use it only for the Project, for two years from the date of this MoU.
+
+**8. INTELLECTUAL PROPERTY**
+Each party retains its existing intellectual property. Ownership of anything created under the Project will be set out in the definitive agreement.
+
+**9. TERM AND GOVERNING LAW**
+This MoU lasts {{validityMonths|or:6}} months from its date unless replaced by a definitive agreement or ended by either party on 15 days' written notice. It is governed by the laws of India, and the courts at {{disputeCity|or:the city of the Company's registered office}} have exclusive jurisdiction.
+{{#if exclusive}}
+**10. EXCLUSIVITY**
+During the term of this MoU, neither party shall negotiate with any third party for a project substantially similar to the Project.
+{{/if}}
+
+{{> company-sign}}
+
+{{> cp-sign}}

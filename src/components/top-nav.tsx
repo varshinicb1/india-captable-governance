@@ -151,7 +151,7 @@ export function TopNav({
     { label: "Issue invoice", hint: "GST filled for you", href: "/invoices", icon: ReceiptText, tone: "bg-pos-soft text-pos" },
     { label: "Add a hire", hint: "Offer letter and ESOP together", href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
     { label: "Model a round", hint: "See dilution live", href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
-    { label: "Draft a document", hint: "On your letterhead", href: "/studio", icon: FileText, tone: "bg-chart-4/15 text-due" },
+    { label: "Draft a document", hint: "68 ready-to-sign templates", href: "/templates", icon: FileText, tone: "bg-chart-4/15 text-due" },
   ];
 
   const go = (href: string) => {
@@ -535,7 +535,9 @@ function buildSections(slug: string): NavSection[] {
       href: "/studio",
       tour: "nav:/studio",
       pages: [
+        { label: "Templates", href: "/templates", match: exact("/templates") },
         { label: "Documents", href: "/studio", match: exact("/studio") },
+        { label: "Org chart", href: "/org", match: exact("/org") },
         { label: "Board meetings", href: "/boardroom", match: exact("/boardroom") },
         { label: "Letterhead", href: "/letterhead", match: exact("/letterhead") },
       ],

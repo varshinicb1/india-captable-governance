@@ -31,6 +31,7 @@ import { CompanySeal, cityFromAddress } from "./company-seal";
 import { exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
 import { sealColor } from "@/lib/letterhead/design";
 import { CompanySwitcher } from "./company-switcher";
+import { renderDocBody } from "@/components/templates/doc-body";
 
 interface DocumentStudioProps {
   letterhead: CompanyLetterhead;
@@ -361,6 +362,14 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           </div>
 
           <Link
+            href={`/templates?company=${encodeURIComponent(letterhead.id)}`}
+            className="btn btn-primary btn-sm"
+          >
+            <FileSignature className="h-3.5 w-3.5" />
+            <span>All templates</span>
+          </Link>
+
+          <Link
             href={`/letterhead?company=${encodeURIComponent(letterhead.id)}`}
             className="text-xs text-fg-muted hover:text-brand transition hidden xl:inline"
           >
@@ -688,6 +697,9 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               documentTitle={activePreviewTitle}
               documentSubtitle={activePreviewSub}
               bodyText={activePreviewBody}
+              renderBody={
+                activePreviewBody.includes("[[sign:") ? (sig) => renderDocBody(activePreviewBody, sig) : undefined
+              }
               executionSeal={
                 viewingVaultDoc?.status === "signed"
                   ? `SL-${viewingVaultDoc.id.replace("doc_", "").toUpperCase()}-VERIFIED`
@@ -822,6 +834,11 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                 documentTitle={viewingVaultDoc.title}
                 documentSubtitle={`VAULT · ${viewingVaultDoc.status.toUpperCase()}`}
                 bodyText={viewingVaultDoc.bodyText}
+                renderBody={
+                  viewingVaultDoc.bodyText.includes("[[sign:")
+                    ? (sig) => renderDocBody(viewingVaultDoc.bodyText, sig)
+                    : undefined
+                }
                 executionSeal={
                   viewingVaultDoc.status === "signed"
                     ? `SL-${viewingVaultDoc.id.replace("doc_", "").toUpperCase()}-VERIFIED`
