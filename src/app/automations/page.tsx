@@ -50,7 +50,7 @@ export default async function AutomationsPage({
   const readinessScore = Math.round((checks.filter((c) => c.passed).length / checks.length) * 100);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-slate-500">Loading Automations…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Automations…</div>}>
       <AutomationsHub
         key={activeCompany.id}
         activeCompany={activeCompany}

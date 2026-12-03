@@ -40,7 +40,32 @@ async function ensureUserProfileColumns(db: Db) {
   );
 }
 
+/** True inside a Cloudflare Worker (OpenNext build). */
+function onCloudflareWorkers(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+}
+
 async function createPrimary(autoSeed: boolean): Promise<Db> {
+  const onWorkers = onCloudflareWorkers();
+  if (process.env.DATABASE_URL && (onWorkers || process.env.DB_DRIVER === "neon-http")) {
+    // Workers have no local disk and cannot keep TCP pools across requests, so use Neon's
+    // stateless HTTP driver. On Workers, migrations and seeding run at deploy time instead
+    // (`npm run cf:migrate`, which sets DB_DRIVER=neon-http and runs this same path in Node).
+    const { neon } = await import("@neondatabase/serverless");
+    const { drizzle } = await import("drizzle-orm/neon-http");
+    const db = drizzle(neon(process.env.DATABASE_URL), { schema }) as unknown as Db;
+    if (!onWorkers) {
+      const { migrate } = await import("drizzle-orm/neon-http/migrator");
+      await migrate(db as never, { migrationsFolder: resolveMigrationsFolder() });
+      await ensureUserProfileColumns(db);
+      await ensureAccessTables(db);
+      if (autoSeed) {
+        const { seedIfEmpty } = await import("./seed");
+        await seedIfEmpty(db);
+      }
+    }
+    return db;
+  }
   const migrationsFolder = resolveMigrationsFolder();
   if (process.env.DATABASE_URL) {
     const { Pool } = await import("pg");

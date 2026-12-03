@@ -189,7 +189,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           </div>
           <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
             {documents.map((doc) => (
-              <div key={doc.id} className="px-6 py-4 flex items-start justify-between gap-4 hover:bg-[#f8f7f4]/80 dark:hover:bg-white/[0.025]">
+              <div key={doc.id} className="px-6 py-4 flex items-start justify-between gap-4 hover:bg-surface-subtle/80 dark:hover:bg-white/[0.025]">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-fg">{doc.name}</p>
                   <p className="text-xs text-fg-muted mt-0.5">{doc.description}</p>
@@ -222,7 +222,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                 className={`rounded-lg px-3 py-1 text-xs font-medium capitalize transition cursor-pointer ${
                   filterState === st
                     ? "bg-surface text-fg shadow-[0_1px_2px_rgba(46,38,24,0.12)]"
-                    : "bg-[#f4f4f5] text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
+                    : "bg-surface-subtle text-fg-secondary hover:bg-black/[0.08] dark:bg-white/[0.06]"
                 }`}
               >
                 {st}
@@ -281,7 +281,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                       </Button>
                     )}
                     <Button variant="ghost" size="sm" disabled={busyId === l.id} onClick={() => deleteLink(l.id)} aria-label="Delete link">
-                      <Trash2 className="h-3.5 w-3.5 text-fg-muted hover:text-rose-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-fg-muted hover:text-late" />
                     </Button>
                   </div>
                 </div>

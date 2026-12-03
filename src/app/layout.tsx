@@ -1,29 +1,30 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { Hanken_Grotesk, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
 import { GuidedTour, type TourStep } from "@/components/brand/GuidedTour";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
+import { SITE, SITE_URL } from "@/lib/site";
 
 const SUTRA_TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
     title: "Hi, I'm Orbit",
     description:
-      "I'll show you around SutraLedger in under a minute: where your companies, people, money and paperwork live. You can replay this any time from App Tour in the sidebar.",
+      "I'll show you around SutraLedger in under a minute: where your companies, people, money and paperwork live. Replay it any time from the ? button.",
     pose: "wave",
     badge: "Welcome",
     route: "/dashboard",
   },
   {
     id: "overview",
-    title: "Your morning view",
-    description: "Profit, receivables, payroll and the next filings due, for whichever entity you pick at the top of the page.",
+    title: "Today: just tap and go",
+    description: "Everything that needs you, most urgent first. Each item has one button: file, collect, settle or sign.",
     pose: "point",
     route: "/dashboard",
     target: '[data-tour="nav:/dashboard"]',
@@ -69,8 +70,8 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
   },
   {
     id: "search",
-    title: "Lost? Press ⌘K",
-    description: "Jump to any screen, company or action from the keyboard. It's the fastest way around.",
+    title: "Type what you want",
+    description: "Press ⌘K and type \"pay TDS\" or \"add hire\". It jumps straight there.",
     pose: "point",
     target: '[data-tour="search"]',
   },
@@ -84,9 +85,8 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
   },
 ];
 
-const body = Hanken_Grotesk({
+const body = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-body",
   display: "swap",
 });
@@ -98,36 +98,47 @@ const jetBrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "SutraLedger OS — Autonomous Multi-Entity Governance, Legal, HR & Treasury",
-  description:
-    "Run your India Private Limited and US Delaware C-Corp from one audited ledger: cap tables, watermarked legal templates, payroll, GST/US invoicing, and cross-border transfer pricing.",
-  icons: {
-    icon: "/brand/logo.svg",
-  },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE.title, template: "%s · SutraLedger" },
+  description: SITE.description,
+  applicationName: SITE.name,
+  keywords: [...SITE.keywords],
+  authors: [{ name: SITE.legalName }],
+  creator: SITE.legalName,
+  publisher: SITE.legalName,
+  category: "business software",
+  formatDetection: { telephone: false, email: false, address: false },
   openGraph: {
-    title: "SutraLedger OS — India & US Company Operating System",
-    description:
-      "Cap tables, watermarked corporate letterheads, 22 IN & US compliance templates, HR payroll, and autonomous workflows by ML Dynamic Solutions Private Limited.",
     type: "website",
-    siteName: "SutraLedger · ML Dynamic Solutions Private Limited",
+    siteName: SITE.name,
+    locale: SITE.locale,
+    url: "/",
+    title: SITE.title,
+    description: SITE.description,
   },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE.title,
+    description: SITE.description,
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#13120f" },
+  ],
+  colorScheme: "light dark",
 };
 
 export const dynamic = "force-dynamic";
 
 // Rive files are optional: each UI element upgrades from its static fallback as soon as its
 // .riv is added to /public. Listed on <body data-rive> so the client never requests a missing file.
-// Off unless RIVE_ENABLED=1: the current exports come from a free Rive workspace, which plays a
-// branded splash before each artboard. Flip the switch once they are re-exported from a paid plan.
+// On by default. The exports come from a free Rive workspace, so each artboard opens with a short
+// Rive splash. Set RIVE_ENABLED=0 to fall back to the splash-free Lottie versions.
 const RIVE_FILES: Record<string, string> = {
   orbit: "mascot/orbit.riv",
   loader: "rive/loader.riv",
@@ -136,7 +147,7 @@ const RIVE_FILES: Record<string, string> = {
   "theme-toggle": "rive/theme-toggle.riv",
   hero: "rive/hero.riv",
 };
-const AVAILABLE_RIVE = (process.env.RIVE_ENABLED === "1" ? Object.entries(RIVE_FILES) : [])
+const AVAILABLE_RIVE = (process.env.RIVE_ENABLED !== "0" ? Object.entries(RIVE_FILES) : [])
   .filter(([, file]) => existsSync(path.join(process.cwd(), "public", file)))
   .map(([name]) => name)
   .join(" ");
@@ -153,7 +164,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${body.variable} ${jetBrainsMono.variable} ${newsreader.variable}`}
+      className={`${body.variable} ${jetBrainsMono.variable}`}
     >
       <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>

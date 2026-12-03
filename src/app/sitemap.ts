@@ -1,27 +1,22 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 
-const BASE = "https://india-captable-governance-978232153579.us-central1.run.app";
+// Only pages a visitor can open without signing in. Workspace routes redirect to /auth, so listing them wastes crawl budget.
+const PUBLIC_ROUTES: Array<{ path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }> = [
+  { path: "", priority: 1, changeFrequency: "weekly" },
+  { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/contact", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/privacy-policy", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/refund-policy", priority: 0.3, changeFrequency: "yearly" },
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    "",
-    "/letterhead",
-    "/studio",
-    "/boardroom",
-    "/calendar",
-    "/hr",
-    "/contractors",
-    "/invoices",
-    "/finance",
-    "/pricing",
-    "/compliance",
-    "/audit",
-    "/auth",
-    "/portal",
-  ].map((route) => ({
-    url: `${BASE}${route}`,
-    lastModified: new Date(),
-    changeFrequency: route === "" || route === "/pricing" ? "daily" : "weekly",
-    priority: route === "" ? 1 : route === "/pricing" ? 0.9 : 0.7,
+  const lastModified = new Date();
+  return PUBLIC_ROUTES.map(({ path, priority, changeFrequency }) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified,
+    changeFrequency,
+    priority,
   }));
 }

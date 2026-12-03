@@ -28,7 +28,7 @@ export default async function CalendarPage({
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Compliance Calendar…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Compliance Calendar…</div>}>
       <ComplianceCalendar
         key={activeCompany.id}
         activeCompany={activeCompany}

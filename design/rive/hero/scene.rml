@@ -27,15 +27,15 @@
                         <PointsPath isClosed="false" name="Path">
                             <StraightVertex x="-11" y="0"/><StraightVertex x="-3" y="8"/><StraightVertex x="12" y="-8"/>
                         </PointsPath>
-                        <Stroke thickness="5" cap="round" join="round" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                        <Stroke thickness="5" cap="round" join="round" name="Stroke"><SolidColor colorValue="FFF2A516" name="Color"/></Stroke>
                     </Shape>
                     <Shape name="StampRing" id="5:63">
                         <Ellipse width="58" height="58" name="Outer"/>
-                        <Stroke thickness="4" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                        <Stroke thickness="4" name="Stroke"><SolidColor colorValue="FFF2A516" name="Color"/></Stroke>
                     </Shape>
                     <Shape name="StampTint" id="5:64">
                         <Ellipse width="58" height="58" name="Path"/>
-                        <Fill name="Fill"><SolidColor colorValue="1FD98B1F" name="Color"/></Fill>
+                        <Fill name="Fill"><SolidColor colorValue="1FF2A516" name="Color"/></Fill>
                     </Shape>
                 </Node>
                 <Shape x="-30" y="70" name="Signature" id="5:65">
@@ -47,7 +47,7 @@
                         <StraightVertex x="30" y="2"/>
                     </PointsPath>
                     <Stroke thickness="3" cap="round" join="round" name="Stroke">
-                        <SolidColor colorValue="FF3A49C0" name="Color"/>
+                        <SolidColor colorValue="FF1B2733" name="Color"/>
                         <TrimPath start="0" end="0" name="Trim" id="5:66"/>
                     </Stroke>
                 </Shape>
@@ -61,7 +61,7 @@
                 </Shape>
                 <Shape x="-26" y="-72" name="DocTitle" id="5:68">
                     <Rectangle width="72" height="10" cornerRadiusTL="5" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="FF1B2733" name="Color"/></Fill>
                 </Shape>
                 <Shape name="DocPaper" id="5:69">
                     <Rectangle width="160" height="210" cornerRadiusTL="12" name="Path"/>
@@ -70,26 +70,26 @@
                 </Shape>
                 <Shape x="4" y="8" name="DocShadow" id="5:59">
                     <Rectangle width="160" height="210" cornerRadiusTL="12" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="141D1B17" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="140D151D" name="Color"/></Fill>
                 </Shape>
             </Node>
 
             <!-- KPI cards -->
             <Node x="455" y="215" name="Card1" id="5:30">
-                <Shape x="55" y="32" name="Chip" id="5:31"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="2E3A49C0" name="Color"/></Fill></Shape>
-                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:32"><Rectangle width="118" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill></Shape>
+                <Shape x="55" y="32" name="Chip" id="5:31"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="2E1B2733" name="Color"/></Fill></Shape>
+                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:32"><Rectangle width="118" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF1B2733" name="Color"/></Fill></Shape>
                 <Shape x="-45" y="-32" name="Label" id="5:33"><Rectangle width="60" height="8" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill></Shape>
                 <Shape name="Paper" id="5:34"><Rectangle width="190" height="110" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
             </Node>
             <Node x="675" y="215" name="Card2" id="5:35">
-                <Shape x="55" y="32" name="Chip" id="5:36"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="2E3A49C0" name="Color"/></Fill></Shape>
-                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:37"><Rectangle width="96" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3D3A34" name="Color"/></Fill></Shape>
+                <Shape x="55" y="32" name="Chip" id="5:36"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="2E1B2733" name="Color"/></Fill></Shape>
+                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:37"><Rectangle width="96" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3C4752" name="Color"/></Fill></Shape>
                 <Shape x="-45" y="-32" name="Label" id="5:38"><Rectangle width="60" height="8" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill></Shape>
                 <Shape name="Paper" id="5:39"><Rectangle width="190" height="110" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
             </Node>
             <Node x="895" y="215" name="Card3" id="5:40">
-                <Shape x="55" y="32" name="Chip" id="5:41"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="33D98B1F" name="Color"/></Fill></Shape>
-                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:42"><Rectangle width="104" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFD98B1F" name="Color"/></Fill></Shape>
+                <Shape x="55" y="32" name="Chip" id="5:41"><Rectangle width="46" height="16" cornerRadiusTL="8" name="Path"/><Fill name="Fill"><SolidColor colorValue="33F2A516" name="Color"/></Fill></Shape>
+                <Shape x="-75" y="2" scaleX="0" name="Value" id="5:42"><Rectangle width="104" height="20" originX="0" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF2A516" name="Color"/></Fill></Shape>
                 <Shape x="-45" y="-32" name="Label" id="5:43"><Rectangle width="60" height="8" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="808C877E" name="Color"/></Fill></Shape>
                 <Shape name="Paper" id="5:44"><Rectangle width="190" height="110" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill><Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="408C877E" name="Color"/></Stroke></Shape>
             </Node>
@@ -97,9 +97,9 @@
             <!-- Cap table donut card -->
             <Node x="500" y="455" name="CapCard" id="5:45">
                 <Node x="0" y="10" rotation="-1.5707964" name="Donut" id="5:46">
-                    <Shape name="SegFounders" id="5:47"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FF3A49C0" name="Color"/><TrimPath start="0" end="0" name="Trim" id="5:48"/></Stroke></Shape>
-                    <Shape name="SegInvestors" id="5:49"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/><TrimPath start="0.465" end="0.465" name="Trim" id="5:50"/></Stroke></Shape>
-                    <Shape name="SegEsop" id="5:51"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FF9BA6FF" name="Color"/><TrimPath start="0.745" end="0.745" name="Trim" id="5:52"/></Stroke></Shape>
+                    <Shape name="SegFounders" id="5:47"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FF1B2733" name="Color"/><TrimPath start="0" end="0" name="Trim" id="5:48"/></Stroke></Shape>
+                    <Shape name="SegInvestors" id="5:49"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FFF2A516" name="Color"/><TrimPath start="0.465" end="0.465" name="Trim" id="5:50"/></Stroke></Shape>
+                    <Shape name="SegEsop" id="5:51"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FF9AA3AD" name="Color"/><TrimPath start="0.745" end="0.745" name="Trim" id="5:52"/></Stroke></Shape>
                     <Shape name="SegOther" id="5:53"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="FFB9B3A8" name="Color"/><TrimPath start="0.905" end="0.905" name="Trim" id="5:54"/></Stroke></Shape>
                     <Shape name="Track" id="5:55"><Ellipse width="150" height="150" name="Path"/><Stroke thickness="26" name="Stroke"><SolidColor colorValue="1F8C877E" name="Color"/></Stroke></Shape>
                 </Node>
@@ -114,11 +114,11 @@
 
             <!-- Bar chart card -->
             <Node x="745" y="455" name="BarCard" id="5:70">
-                <Shape x="-56" y="110" scaleY="0" name="B1" id="5:71"><Rectangle width="18" height="60" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9BA6FF" name="Color"/></Fill></Shape>
-                <Shape x="-28" y="110" scaleY="0" name="B2" id="5:72"><Rectangle width="18" height="92" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9BA6FF" name="Color"/></Fill></Shape>
-                <Shape x="0" y="110" scaleY="0" name="B3" id="5:73"><Rectangle width="18" height="76" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9BA6FF" name="Color"/></Fill></Shape>
-                <Shape x="28" y="110" scaleY="0" name="B4" id="5:74"><Rectangle width="18" height="124" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill></Shape>
-                <Shape x="56" y="110" scaleY="0" name="B5" id="5:75"><Rectangle width="18" height="164" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFD98B1F" name="Color"/></Fill></Shape>
+                <Shape x="-56" y="110" scaleY="0" name="B1" id="5:71"><Rectangle width="18" height="60" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9AA3AD" name="Color"/></Fill></Shape>
+                <Shape x="-28" y="110" scaleY="0" name="B2" id="5:72"><Rectangle width="18" height="92" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9AA3AD" name="Color"/></Fill></Shape>
+                <Shape x="0" y="110" scaleY="0" name="B3" id="5:73"><Rectangle width="18" height="76" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF9AA3AD" name="Color"/></Fill></Shape>
+                <Shape x="28" y="110" scaleY="0" name="B4" id="5:74"><Rectangle width="18" height="124" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF1B2733" name="Color"/></Fill></Shape>
+                <Shape x="56" y="110" scaleY="0" name="B5" id="5:75"><Rectangle width="18" height="164" originY="1" cornerRadiusTL="4" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF2A516" name="Color"/></Fill></Shape>
                 <Shape name="BarLabel" id="5:76">
                     <Rectangle x="-30" y="-128" width="80" height="9" cornerRadiusTL="4.5" name="T"/>
                     <Rectangle x="0" y="111" width="140" height="1.5" name="Base"/>
@@ -136,23 +136,23 @@
                     <Rectangle x="248" y="316" width="76" height="12" cornerRadiusTL="6" name="N5"/>
                     <Fill name="Fill"><SolidColor colorValue="598C877E" name="Color"/></Fill>
                 </Shape>
-                <Shape x="260" y="214" name="NavActive" id="5:82"><Rectangle width="100" height="12" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF3A49C0" name="Color"/></Fill></Shape>
-                <Shape x="260" y="390" name="Sidebar" id="5:83"><Rectangle width="140" height="470" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF3F0E8" name="Color"/></Fill></Shape>
+                <Shape x="260" y="214" name="NavActive" id="5:82"><Rectangle width="100" height="12" cornerRadiusTL="6" name="Path"/><Fill name="Fill"><SolidColor colorValue="FF1B2733" name="Color"/></Fill></Shape>
+                <Shape x="260" y="390" name="Sidebar" id="5:83"><Rectangle width="140" height="470" cornerRadiusTL="14" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF3F1EC" name="Color"/></Fill></Shape>
                 <Shape name="Dots" id="5:84">
                     <Ellipse x="190" y="124" width="10" height="10" name="D1"/>
                     <Ellipse x="208" y="124" width="10" height="10" name="D2"/>
                     <Ellipse x="226" y="124" width="10" height="10" name="D3"/>
                     <Fill name="Fill"><SolidColor colorValue="668C877E" name="Color"/></Fill>
                 </Shape>
-                <Shape x="600" y="124" name="Search" id="5:85"><Rectangle width="260" height="20" cornerRadiusTL="10" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF3F0E8" name="Color"/></Fill></Shape>
+                <Shape x="600" y="124" name="Search" id="5:85"><Rectangle width="260" height="20" cornerRadiusTL="10" name="Path"/><Fill name="Fill"><SolidColor colorValue="FFF3F1EC" name="Color"/></Fill></Shape>
                 <Shape x="600" y="370" name="Window" id="5:86">
                     <Rectangle width="880" height="540" cornerRadiusTL="22" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="FFFBF9F4" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="FFFBFAF8" name="Color"/></Fill>
                     <Stroke thickness="1.5" name="Stroke"><SolidColor colorValue="4D8C877E" name="Color"/></Stroke>
                 </Shape>
                 <Shape x="606" y="384" name="WindowShadow" id="5:87">
                     <Rectangle width="880" height="540" cornerRadiusTL="22" name="Path"/>
-                    <Fill name="Fill"><SolidColor colorValue="0F1D1B17" name="Color"/></Fill>
+                    <Fill name="Fill"><SolidColor colorValue="0F0D151D" name="Color"/></Fill>
                 </Shape>
             </Node>
         </Node>

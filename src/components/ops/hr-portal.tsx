@@ -161,10 +161,10 @@ export function HrPortal({
           <h1
             className="page-title text-fg"
           >
-            HR, Payroll &amp; ESOP Portal
+            Team &amp; payroll
           </h1>
           <p className="text-xs text-fg-muted mt-0.5 flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#047857] shrink-0" />
+            <ShieldCheck className="h-3.5 w-3.5 text-brand shrink-0" />
             <span>
               <strong className="text-fg">{activeRole}:</strong> {activeRoleMeta.scope}
             </span>
@@ -183,8 +183,8 @@ export function HrPortal({
                   onClick={() => setActiveRole(r.role)}
                   className={`rounded-lg px-2.5 py-1 font-medium transition cursor-pointer ${
                     active
-                      ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
-                      : "text-fg-secondary hover:text-[#09090b]"
+                      ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
+                      : "text-fg-secondary hover:text-fg"
                   }`}
                 >
                   {r.role.replace(" / Admin", "")}
@@ -201,7 +201,7 @@ export function HrPortal({
                 disabled={runningPayroll}
                 className="btn btn-secondary btn-sm disabled:opacity-60"
               >
-                <Play className="h-3.5 w-3.5 text-[#047857]" />
+                <Play className="h-3.5 w-3.5 text-brand" />
                 <span>{runningPayroll ? "Posting…" : "Run Payroll"}</span>
               </button>
               <button
@@ -275,7 +275,7 @@ export function HrPortal({
       <section className="surface-card rounded-2xl p-6 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#047857]" />
+            <Users className="h-4 w-4 text-brand" />
             <h2 className="text-base font-semibold text-fg">
               {activeRole === "Employee" ? "My Employment & Payroll Record" : "Team Directory & Payroll Breakdown"}
             </h2>
@@ -350,7 +350,7 @@ export function HrPortal({
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                       <Link
                         href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${slipTpl}&empId=${encodeURIComponent(emp.id)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand hover:text-brand transition"
                       >
                         <ReceiptIndianRupee className="h-3 w-3" />
                         {isUs ? "Paystub" : "Payslip"}
@@ -358,7 +358,7 @@ export function HrPortal({
                       {canAddEmployee && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${offerTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand hover:text-brand transition"
                         >
                           <FileText className="h-3 w-3" />
                           Offer
@@ -367,7 +367,7 @@ export function HrPortal({
                       {activeRole === "CA / CS" && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${eqTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-[#047857] hover:text-[#047857] transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-brand hover:text-brand transition"
                         >
                           <FileText className="h-3 w-3" />
                           {isUs ? "83(b)" : "ESOP Res."}
@@ -521,7 +521,7 @@ export function HrPortal({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-[#09090b] hover:bg-[#27272a] dark:bg-white dark:text-[#09090b] dark:hover:bg-zinc-200 text-white px-4 py-2 text-xs font-semibold cursor-pointer"
+                  className="rounded-md bg-accent hover:bg-accent-hover dark:bg-white dark:text-canvas dark:hover:bg-surface-subtle text-white px-4 py-2 text-xs font-semibold cursor-pointer"
                 >
                   {submitting ? "Adding…" : "Add to Roster"}
                 </button>
