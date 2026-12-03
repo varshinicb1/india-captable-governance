@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { requirePermission as requireScoped } from "@/lib/access/guard";
 
 /**
  * Permission check for the file vault.
@@ -43,20 +43,29 @@ export function roleAllows(role: string, perm: DocumentPermission): boolean {
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
+/**
+ * Checks the session, the role AND that the user belongs to the company's organisation (or holds
+ * a company-level role on it). Without the organisation check any signed-in user could list,
+ * download or change another organisation's files by guessing a slug or file id (IDOR).
+ * Delegates to the shared guard, which answers 404 for companies the user can't see.
+ */
 export async function requirePermission(req: Request, perm: DocumentPermission, scope?: AccessScope): Promise<AccessResult> {
-  void scope;
-  const session = await getActiveSessionFromRequest(req);
-  if (!session) {
-    return { ok: false, response: NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers: NO_STORE }) };
+  if (!scope?.startupId && !scope?.startupSlug && !scope?.firmId) {
+    // Every file route is company-scoped; refuse rather than fall back to "any signed-in user".
+    return { ok: false, response: NextResponse.json({ error: "Company not found." }, { status: 404, headers: NO_STORE }) };
   }
-  if (!roleAllows(session.role, perm)) {
-    return {
-      ok: false,
-      response: NextResponse.json({ error: "Your role does not allow this action." }, { status: 403, headers: NO_STORE }),
-    };
+  const guarded = await requireScoped(
+    req,
+    perm,
+    scope.startupId || scope.startupSlug
+      ? { startupId: scope.startupId ?? null, startupSlug: scope.startupSlug ?? null }
+      : { firmId: scope.firmId ?? null },
+  );
+  if (!guarded.ok) {
+    const res = guarded.response;
+    res.headers.set("Cache-Control", "no-store");
+    return { ok: false, response: res };
   }
-  return {
-    ok: true,
-    ctx: { userId: session.userId, email: session.email, name: session.name, actor: `${session.name} <${session.email}>` },
-  };
+  const { userId, email, name } = guarded.ctx;
+  return { ok: true, ctx: { userId, email, name, actor: `${name} <${email}>` } };
 }

@@ -131,6 +131,7 @@ describe("file vault API", () => {
   const store = new MemoryStore();
   let editorCookie = "";
   let investorCookie = "";
+  let strangerCookie = "";
   const slug = "kaveri-agritech";
 
   beforeAll(async () => {
@@ -152,8 +153,19 @@ describe("file vault API", () => {
       .insert(schema.workspaceUsers)
       .values({ email: "investor.files@example.com", name: "Files Investor", role: "investor", passwordHash: "x", mfaEnabled: false, sessionVersion: 1 })
       .returning();
+    // Investors only see a company they've been given a company-level role on.
+    const [kaveri] = await db.select().from(schema.startups).where(eq(schema.startups.slug, slug)).limit(1);
+    await db.insert(schema.companyMemberships).values({ startupId: kaveri!.id, userId: inv!.id, role: "investor" });
     investorCookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(
       (await createUserSession({ user: inv!, mfaVerified: true, authMethod: "test" })).token,
+    )}`;
+    // A signed-in user with no link to the company at all.
+    const [stranger] = await db
+      .insert(schema.workspaceUsers)
+      .values({ email: "stranger.files@example.com", name: "Files Stranger", role: "ca_cs", passwordHash: "x", mfaEnabled: false, sessionVersion: 1 })
+      .returning();
+    strangerCookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(
+      (await createUserSession({ user: stranger!, mfaVerified: true, authMethod: "test" })).token,
     )}`;
   }, 60_000);
 
@@ -195,6 +207,10 @@ describe("file vault API", () => {
     const [stored] = [...store.objects.values()];
     expect(Buffer.from(stored!).includes(Buffer.from("%PDF"))).toBe(false);
 
+    // Another organisation's user can neither list nor upload (cross-tenant IDOR regression).
+    expect((await listRoute(new Request(`http://localhost/api/startups/${slug}/files`, { headers: { cookie: strangerCookie } }), params({ slug }))).status).toBe(404);
+    expect((await uploadRoute(await uploadReq(strangerCookie, "x.pdf", PDF), params({ slug }))).status).toBe(404);
+
     // Investors can read but not upload.
     expect((await uploadRoute(await uploadReq(investorCookie, "x.pdf", PDF), params({ slug }))).status).toBe(403);
     const list = await listRoute(new Request(`http://localhost/api/startups/${slug}/files`, { headers: { cookie: investorCookie } }), params({ slug }));
@@ -213,6 +229,9 @@ describe("file vault API", () => {
     expect(metaJson.versions.map((v) => v.version)).toEqual([2, 1]);
 
     // Download latest and a specific version.
+    // Knowing a file id is not enough for someone outside the company.
+    expect((await downloadRoute(new Request(`http://localhost/api/files/${file.id}/download`, { headers: { cookie: strangerCookie } }), params({ id: file.id }))).status).toBe(404);
+    expect((await deleteRoute(new Request(`http://localhost/api/files/${file.id}`, { method: "DELETE", headers: { cookie: strangerCookie } }), params({ id: file.id }))).status).toBe(404);
     const dl = await downloadRoute(new Request(`http://localhost/api/files/${file.id}/download`, { headers: { cookie: investorCookie } }), params({ id: file.id }));
     expect(dl.status).toBe(200);
     expect(dl.headers.get("content-disposition")).toContain("attachment");

@@ -68,6 +68,8 @@ describe("notification safety", () => {
     expect(safeUrl("/calendar?company=x")).toBe("/calendar?company=x");
     expect(safeUrl("https://evil.example")).toBe("/dashboard");
     expect(safeUrl("//evil.example")).toBe("/dashboard");
+    expect(safeUrl("/\\evil.example")).toBe("/dashboard");
+    expect(safeUrl("/ok\nSet-Cookie: x")).toBe("/dashboard");
   });
 
   it("only accepts real push services", () => {
