@@ -36,7 +36,7 @@ export const CAPABILITIES: Capability[] = [
   { key: "filings", label: "ROC and tax filings", level: rw(["filings:read"], ["filings:write"]) },
   { key: "compliance", label: "Compliance calendar", level: rw(["compliance:read", "ops:read"], ["compliance:manage", "secretarial:write"]) },
   { key: "hr", label: "Employees, payroll, offer letters", level: (p) => (canUseArea(p, "hr", "write") ? "edit" : canUseArea(p, "hr") ? "view" : "none") },
-  { key: "finance", label: "Books, invoices, contractor payouts", level: (p) => (canUseArea(p, "finance", "write") ? "edit" : canUseArea(p, "finance") ? "view" : "none") },
+  { key: "finance", label: "Contractor payouts and earlier books (read-only)", level: (p) => (canUseArea(p, "finance", "write") ? "edit" : canUseArea(p, "finance") ? "view" : "none") },
   { key: "legal", label: "Contracts, NDAs and legal papers", level: (p) => (canUseArea(p, "legal", "write") ? "edit" : canUseArea(p, "legal") ? "view" : "none") },
   { key: "documents", label: "Document vault and data room", level: rw(["documents:read"], ["documents:write"], ["documents:delete"]) },
   { key: "brand", label: "Letterhead, seal and org chart", level: (p) => (hasAnyPermission(p, ["ops:write", "secretarial:write"]) ? "edit" : "none") },

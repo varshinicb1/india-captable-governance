@@ -210,7 +210,7 @@ function buildInstruments(p: SamplePlan): Inst[] {
       issueDate: `${p.year + 3}-${String(between(1, 12)).padStart(2, "0")}-05`,
     });
   } else {
-    // A small angel allotment last week, so there is a live PAS-3 to learn from (due 15 days after allotment).
+    // A small angel allotment last week, so there is a live PAS-3 to learn from (due 30 days after allotment).
     const angelShares = roundTo(between(40, 120) * 1000, 1000);
     out.push({
       holder: `${pick(FIRST)} ${pick(LAST)}`,

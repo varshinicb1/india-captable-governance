@@ -375,13 +375,13 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                   tag: "IN · Companies Act 2013",
                   title: "India Private Limited",
                   Icon: Building2,
-                  items: ["PAS-3, SH-7 and MGT-14 packs", "FC-GPR and FC-TRS for foreign investment", "Statutory registers under Sec 88", "GST invoices and TDS on payroll"],
+                  items: ["PAS-3, SH-7 and MGT-14 packs", "FC-GPR and FC-TRS for foreign investment", "Statutory registers under Sec 88", "Stamp duty, FMV reports and ESOP perquisite workings"],
                 },
                 {
                   tag: "US · Delaware DGCL",
                   title: "Delaware C-Corp",
                   Icon: Globe2,
-                  items: ["§141(f) unanimous written consents", "§83(b) election packets on grant", "Franchise tax and 409A reminders", "W-2 payroll and 1099 contractors"],
+                  items: ["§141(f) unanimous written consents", "§83(b) election packets on grant", "Franchise tax and 409A reminders", "SAFE and convertible note conversions"],
                 },
               ].map(({ tag, title, Icon, items }) => (
                 <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
