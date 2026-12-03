@@ -25,6 +25,7 @@ const PUBLIC = new Set([
   "billing/webhook",
   "billing/plans",
   "metrics",
+  "client-error",
 ]);
 
 function routeFiles(dir: string, base = dir): string[] {

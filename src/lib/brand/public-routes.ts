@@ -8,6 +8,8 @@ export const PUBLIC_INFO_ROUTES: ReadonlySet<string> = new Set([
   "/cookie-policy",
   "/contact",
   "/switch-from-pulley",
+  "/help",
+  "/status",
 ]);
 
 /**

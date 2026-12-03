@@ -58,7 +58,7 @@ const cloudflareBuild = process.env.CF_WORKERS_BUILD === "1";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: cloudflareBuild ? ["pg"] : ["@electric-sql/pglite", "pg"],
+  serverExternalPackages: cloudflareBuild ? [] : ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: {
     "/**": cloudflareBuild
       ? ["./drizzle/**/*", "./assets/og/**/*"]
@@ -73,6 +73,19 @@ const nextConfig: NextConfig = {
             ...Object.fromEntries(
               ["docx", "jspdf", "html-to-image"].map((m) => [m, { browser: m, default: "./src/lib/letterhead/export-server-stub.ts" }]),
             ),
+            // The Worker only ever uses the Neon HTTP driver (src/db/index.ts); the rest run in Node.
+            ...Object.fromEntries(
+              [
+                "pg",
+                "drizzle-orm/node-postgres",
+                "drizzle-orm/node-postgres/migrator",
+                "drizzle-orm/neon-http/migrator",
+                "drizzle-orm/pglite",
+                "drizzle-orm/pglite/migrator",
+              ].map((m) => [m, "./src/db/driver-server-stub.ts"]),
+            ),
+            // QR codes for 2FA setup are drawn in the browser.
+            qrcode: { browser: "qrcode", default: "./src/lib/letterhead/export-server-stub.ts" },
             // Animation engines render only in the browser; keep them out of the Worker too.
             ...Object.fromEntries(
               ["@rive-app/react-canvas", "lottie-web/build/player/lottie_light"].map((m) => [m, { browser: m, default: "./src/lib/brand/animation-server-stub.ts" }]),

@@ -14,3 +14,15 @@ describe("nav registry", () => {
     expect(visibleTo("client", { orgKind: "practice", hasCompany: false })).toBe(false);
   });
 });
+
+describe("company-only users", () => {
+  const member = { orgKind: null, hasCompany: true, companyOnly: true };
+  it("see only member pages", () => {
+    expect(visibleTo("member", member)).toBe(true);
+    expect(visibleTo(undefined, member)).toBe(false);
+    expect(visibleTo("client", member)).toBe(false);
+  });
+  it("hide member pages from organisation users", () => {
+    expect(visibleTo("member", { orgKind: "startup", hasCompany: true })).toBe(false);
+  });
+});

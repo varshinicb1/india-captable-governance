@@ -121,6 +121,15 @@ export function GuidedTour({ appName, authenticated = false }: GuidedTourProps) 
   }, []);
 
   const openChooser = React.useCallback(async () => {
+    // Employees and investors invited to one company have no organisation, so the startup / CA
+    // tours and sample companies are not for them: never show the chooser.
+    const me = (await fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)) as { organisations?: unknown[]; companies?: unknown[] } | null;
+    if (me && (me.organisations?.length ?? 0) === 0 && (me.companies?.length ?? 0) > 0) {
+      writeStore(SEEN_KEY, "1");
+      return;
+    }
     const s = sample ?? (await loadSample());
     if (!s) return;
     setKind(kindFromOrg(s.kind));

@@ -9,6 +9,8 @@ import { TopNav } from "@/components/top-nav";
 import { GuidedTour } from "@/components/brand/GuidedTour";
 import { availableRiveNames } from "@/lib/brand/rive-files";
 import { PwaClient } from "@/components/pwa/pwa-client";
+import { ErrorReporter } from "@/components/pwa/error-reporter";
+import { LangProvider } from "@/lib/i18n/lang";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
 import { SITE, SITE_URL } from "@/lib/site";
@@ -46,11 +48,14 @@ export const metadata: Metadata = {
     url: "/",
     title: SITE.title,
     description: SITE.description,
+    // A static file, not app/opengraph-image.png: that becomes a route with the PNG inlined twice in the Worker.
+    images: [{ url: "/og/stakethread-card.png", width: 1200, height: 630, alt: "Stakethread: who owns your company, and the paperwork that proves it." }],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE.title,
     description: SITE.description,
+    images: ["/og/stakethread-card.png"],
   },
   appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
@@ -107,11 +112,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>
-          <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
-            {children}
-          </TopNav>
-          <GuidedTour appName={SITE.name} authenticated={initialAuthenticated} />
-          <PwaClient authenticated={initialAuthenticated} />
+          <LangProvider>
+            <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
+              {children}
+            </TopNav>
+            <GuidedTour appName={SITE.name} authenticated={initialAuthenticated} />
+            <PwaClient authenticated={initialAuthenticated} />
+            <ErrorReporter />
+          </LangProvider>
         </ThemeProvider>
       </body>
     </html>

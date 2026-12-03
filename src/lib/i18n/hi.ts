@@ -1,0 +1,67 @@
+/**
+ * Hindi UI strings, keyed by the English text. First pass covers navigation and menus; screens
+ * fall back to English for anything not listed. Keep legal and form names (PAS-3, FC-GPR, ESOP)
+ * in English: that is how CAs, CSs and the MCA portal write them.
+ */
+export const HI: Record<string, string> = {
+  // Sections
+  Today: "आज",
+  Equity: "इक्विटी",
+  People: "लोग",
+  Capital: "पूंजी",
+  Docs: "दस्तावेज़",
+  Comply: "अनुपालन",
+  Autopilot: "ऑटोपायलट",
+  // Pages
+  "Cap table": "कैप टेबल",
+  "Founder view": "संस्थापक दृश्य",
+  Import: "आयात",
+  Team: "टीम",
+  Contractors: "ठेकेदार",
+  "Rounds & capital": "राउंड और पूंजी",
+  Templates: "टेम्पलेट",
+  Documents: "दस्तावेज़",
+  "Org chart": "संगठन चार्ट",
+  "Board meetings": "बोर्ड बैठकें",
+  Letterhead: "लेटरहेड",
+  Deadlines: "समय-सीमाएँ",
+  Filings: "फ़ाइलिंग",
+  Checks: "जाँच",
+  "Audit log": "ऑडिट लॉग",
+  Approvals: "मंज़ूरियाँ",
+  "Help & glossary": "सहायता और शब्दकोश",
+  // Account menu and chrome
+  "Account & security": "खाता और सुरक्षा",
+  "Team & roles": "टीम और भूमिकाएँ",
+  "Plan & billing": "प्लान और बिलिंग",
+  "All deadlines": "सभी समय-सीमाएँ",
+  "Sign out": "साइन आउट",
+  "Sign in": "साइन इन",
+  "Light mode": "लाइट मोड",
+  "Dark mode": "डार्क मोड",
+  "App tour": "ऐप टूर",
+  Create: "बनाएँ",
+  More: "और",
+  Everything: "सब कुछ",
+  "Your account": "आपका खाता",
+  "Ask or do anything…": "कुछ भी पूछें या करें…",
+  "Skip to content": "मुख्य सामग्री पर जाएँ",
+  // Create actions
+  "Record money in": "प्राप्त राशि दर्ज करें",
+  "Against a share issue": "शेयर जारी करने के बदले",
+  "Add a hire": "नई भर्ती जोड़ें",
+  "Offer letter and ESOP together": "ऑफ़र लेटर और ESOP एक साथ",
+  "Model a round": "राउंड का मॉडल बनाएँ",
+  "See dilution live": "डाइल्यूशन तुरंत देखें",
+  "Draft a document": "दस्तावेज़ का मसौदा बनाएँ",
+  "68 ready-to-sign templates": "68 तैयार टेम्पलेट",
+  // Footer
+  Terms: "शर्तें",
+  Privacy: "गोपनीयता",
+  Refunds: "रिफ़ंड",
+  Contact: "संपर्क",
+  Help: "सहायता",
+  Status: "स्थिति",
+  Grievances: "शिकायतें",
+  "Drafts need a CA, CS or lawyer to review before filing.": "फ़ाइल करने से पहले मसौदों की जाँच CA, CS या वकील से कराएँ।",
+};
