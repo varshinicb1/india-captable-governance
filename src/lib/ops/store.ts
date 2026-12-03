@@ -447,26 +447,22 @@ export async function createCompany(input: {
     currency,
     companyName: input.companyName.trim(),
     tagline: input.jurisdiction === "US" ? "Delaware C-Corporation" : "Private Limited Company",
-    cin: input.cin?.trim().toUpperCase() || (input.jurisdiction === "US" ? "DE-PENDING" : "U62013KA2026PTC000001"),
-    gstin: input.gstin?.trim().toUpperCase() || (input.jurisdiction === "US" ? "88-0000000" : "29AABCC0000F1Z5"),
-    registeredAddress:
-      input.registeredAddress?.trim() ||
-      (input.jurisdiction === "US" ? "San Francisco, CA, United States" : "Bengaluru, Karnataka, India"),
-    email: `legal@${input.domain.trim().toLowerCase() || "company.com"}`,
-    phone: input.jurisdiction === "US" ? "+1 (415) 000-0000" : "+91 80 0000 0000",
-    website: `https://${input.domain.trim().toLowerCase() || "company.com"}`,
+    // Never invent registration numbers, emails or phone numbers: they would print on real letterheads.
+    cin: input.cin?.trim().toUpperCase() || "",
+    gstin: input.gstin?.trim().toUpperCase() || "",
+    registeredAddress: input.registeredAddress?.trim() || "",
+    email: "",
+    phone: "",
+    website: input.domain.trim() ? `https://${input.domain.trim().toLowerCase()}` : "",
     logoDataUrl: null,
     accentColor: input.jurisdiction === "US" ? "#1e3a8a" : "#047857",
     templateStyle: input.jurisdiction === "US" ? "modern" : "executive",
     watermarkEnabled: true,
     watermarkText: input.companyName.trim().toUpperCase().slice(0, 28),
     watermarkOpacity: 0.06,
-    signatoryName: input.signatoryName?.trim() || "Managing Director",
+    signatoryName: input.signatoryName?.trim() || "",
     signatoryTitle: input.jurisdiction === "US" ? "Director & CEO" : "Director & Authorized Signatory",
-    footerNote:
-      input.jurisdiction === "US"
-        ? `Delaware C-Corporation · ${input.domain.trim().toLowerCase()}`
-        : `Registered under the Companies Act, 2013 · ${input.domain.trim().toLowerCase()}`,
+    footerNote: input.jurisdiction === "US" ? "Delaware C-Corporation" : "",
     design: defaultDesign(input.jurisdiction === "US" ? "#1e3a8a" : "#047857", input.jurisdiction === "US" ? "modern" : "executive"),
     updatedAt: nowIso,
   };
