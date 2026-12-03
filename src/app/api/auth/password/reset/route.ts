@@ -3,14 +3,15 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { parseJson, serverError } from "@/lib/access/http";
-import { consumeAuthToken, sendSecurityNotice } from "@/lib/access/tokens";
+import { consumeAuthToken, peekAuthToken, sendSecurityNotice } from "@/lib/access/tokens";
 import { hashPassword, passwordPolicyErrors, revokeAllUserSessions } from "@/lib/security/auth";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
+import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
   token: z.string().trim().min(20).max(200),
-  password: z.string().min(1).max(128),
+  password: z.string().min(1, "Choose a password.").max(512, PASSWORD_TOO_LONG_MESSAGE),
 });
 
 /** Sets a new password from an emailed link, then signs the account out everywhere. */
@@ -21,8 +22,14 @@ export async function POST(req: Request) {
 
     const db = await getDb();
     // Validate the password before burning the token so a typo doesn't cost the user their link.
+    // This includes the "don't use your email address" rule: it used to run only after the link was used up,
+    // so tripping it left the person with a dead link.
     const preview = parsed.data.password;
-    const policy = passwordPolicyErrors(preview);
+    const pending = await peekAuthToken(parsed.data.token, "password_reset");
+    const [owner] = pending
+      ? await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, pending.userId)).limit(1)
+      : [];
+    const policy = passwordPolicyErrors(preview, owner ? { email: owner.email, name: owner.name } : {});
     if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });
     if (await isBreachedPassword(preview)) return NextResponse.json({ error: BREACHED_PASSWORD_MESSAGE }, { status: 400 });
 

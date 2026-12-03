@@ -91,7 +91,7 @@ export async function POST(req: Request) {
 }
 
 const deleteSchema = z.object({
-  password: z.string().max(128).optional(),
+  password: z.string().max(512).optional(),
   confirmName: z.string().trim().min(1).max(160),
 });
 

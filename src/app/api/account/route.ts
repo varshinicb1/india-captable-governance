@@ -11,7 +11,7 @@ import { clearSessionCookie, hashPassword, revokeAllUserSessions, verifyPassword
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
-  password: z.string().max(128).optional(),
+  password: z.string().max(512).optional(),
   confirm: z.literal("DELETE", { error: 'Type DELETE to confirm.' }),
 });
 

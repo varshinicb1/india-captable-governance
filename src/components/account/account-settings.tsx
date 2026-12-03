@@ -309,8 +309,8 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           )}
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">New password</span>
-            <PasswordInput label="New password" value={newPw} onChange={setNewPw} autoComplete="new-password" />
-            <PasswordChecklist password={newPw} />
+            <PasswordInput label="New password" name="new-password" value={newPw} onChange={setNewPw} autoComplete="new-password" />
+            <PasswordChecklist password={newPw} email={user.email} />
           </div>
           <Button type="submit" disabled={savingPw}>
             <KeyRound className="h-3.5 w-3.5" />

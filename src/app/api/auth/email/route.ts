@@ -10,7 +10,7 @@ import { consumeRateLimit } from "@/lib/security/throttle";
 
 const bodySchema = z.object({
   newEmail: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
-  password: z.string().min(1, "Enter your password.").max(128),
+  password: z.string().min(1, "Enter your password.").max(512),
 });
 
 /** Starts a change of sign-in email. Nothing changes until the link sent to the new address is clicked. */

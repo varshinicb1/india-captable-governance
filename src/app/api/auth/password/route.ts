@@ -7,11 +7,12 @@ import { parseJson, serverError } from "@/lib/access/http";
 import { sendSecurityNotice } from "@/lib/access/tokens";
 import { hashPassword, passwordPolicyErrors, revokeAllUserSessions, verifyPassword } from "@/lib/security/auth";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
+import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
-  currentPassword: z.string().max(128).optional(),
-  newPassword: z.string().min(1).max(128),
+  currentPassword: z.string().max(512).optional(),
+  newPassword: z.string().min(1, "Choose a password.").max(512, PASSWORD_TOO_LONG_MESSAGE),
 });
 
 /** Changes the password. Other devices are signed out; this one stays signed in. */

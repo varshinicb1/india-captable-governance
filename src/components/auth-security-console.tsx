@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Briefcase } from "lucide-react";
 import { Button, Field, Input, cn } from "@/components/ui/primitives";
-import { AuthShell, FormError, FormSuccess, PasswordChecklist, PasswordInput, postJson } from "@/components/auth/auth-shell";
+import { AuthShell, FormError, FormSuccess, PasswordChecklist, PasswordInput, PasswordMatchHint, postJson } from "@/components/auth/auth-shell";
+import { passwordPolicyErrors } from "@/lib/security/password-policy";
 
 export function GoogleLogo({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -51,6 +52,7 @@ export function AuthSecurityConsole({
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
 
@@ -62,6 +64,7 @@ export function AuthSecurityConsole({
   const go = (m: Mode) => {
     setError(null);
     setNotice(null);
+    setConfirmPassword("");
     setMode(m);
   };
 
@@ -113,6 +116,9 @@ export function AuthSecurityConsole({
 
   const onRegister = (e: FormEvent) => {
     e.preventDefault();
+    const policy = passwordPolicyErrors(password, { email });
+    if (policy.length) return setError(policy[0]!);
+    if (password !== confirmPassword) return setError("The two passwords don't match. Retype the password in both fields.");
     void run(async () => {
       const r = await postJson("/api/auth/register", {
         name,
@@ -223,7 +229,7 @@ export function AuthSecurityConsole({
                 Forgot password?
               </button>
             </div>
-            <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
+            <PasswordInput label="Password" name="password" value={password} onChange={setPassword} autoComplete="current-password" />
           </div>
           <Button type="submit" disabled={busy} className="w-full">
             {busy ? "Signing in…" : "Sign in"}
@@ -325,8 +331,20 @@ export function AuthSecurityConsole({
           )}
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">Password</span>
-            <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="new-password" />
-            <PasswordChecklist password={password} />
+            <PasswordInput label="Password" name="new-password" value={password} onChange={setPassword} autoComplete="new-password" />
+            <PasswordChecklist password={password} email={email} />
+          </div>
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-fg-secondary">Confirm password</span>
+            <PasswordInput
+              label="Confirm password"
+              name="confirm-password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              autoComplete="new-password"
+              invalid={Boolean(confirmPassword) && confirmPassword !== password}
+            />
+            <PasswordMatchHint password={password} confirm={confirmPassword} />
           </div>
           <label className="flex items-start gap-2 text-xs text-fg-secondary">
             <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5" required />

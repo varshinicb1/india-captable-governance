@@ -35,6 +35,25 @@ export async function issueAuthToken(
 }
 
 /** Atomically marks the token used and returns it, or null if unknown, expired or already used. */
+/** Looks up a still-valid token without using it up, e.g. to validate a form before burning the link. */
+export async function peekAuthToken(token: string, purpose: AuthTokenPurpose) {
+  if (!token || token.length < 20 || token.length > 200) return null;
+  const db = await getDb();
+  const [row] = await db
+    .select()
+    .from(schema.authTokens)
+    .where(
+      and(
+        eq(schema.authTokens.tokenHash, hashToken(token)),
+        eq(schema.authTokens.purpose, purpose),
+        isNull(schema.authTokens.usedAt),
+        gt(schema.authTokens.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
 export async function consumeAuthToken(token: string, purpose: AuthTokenPurpose) {
   if (!token || token.length < 20 || token.length > 200) return null;
   const db = await getDb();
