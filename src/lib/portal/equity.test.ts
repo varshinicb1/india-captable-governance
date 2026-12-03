@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptanceState, buildHolderEquity, exitScenario, grantTermsFingerprint, optionGain, sharePrice, vestingTimeline } from "./equity";
+import { acceptanceState, financialYear, taxStatements, buildHolderEquity, exitScenario, grantTermsFingerprint, optionGain, sharePrice, vestingTimeline } from "./equity";
 
 const schedule = { startDate: "2024-01-15", totalMonths: 48, cliffMonths: 12, frequencyMonths: 1 as const };
 
@@ -68,5 +68,19 @@ describe("portal equity maths", () => {
     expect(r.optionsValueInr).toBe(990_000);
     expect(r.exerciseCostInr).toBe(10_000);
     expect(r.sharesValueInr).toBe(500_000);
+  });
+
+  it("groups exercise perquisites by Indian financial year", () => {
+    expect(financialYear("2026-03-31")).toBe("FY 2025-26");
+    expect(financialYear("2026-04-01")).toBe("FY 2026-27");
+    const t = taxStatements([
+      { series: "ESOP", options: 100, date: "2026-05-01", strikeInr: 10, fmvInr: 60 },
+      { series: "ESOP", options: 50, date: "2026-06-01", strikeInr: 10, fmvInr: 5 },
+      { series: "ESOP", options: 10, date: "2025-12-01", strikeInr: 10, fmvInr: 40 },
+    ]);
+    expect(t.map((r) => [r.fy, r.perquisiteInr])).toEqual([
+      ["FY 2026-27", 5000],
+      ["FY 2025-26", 300],
+    ]);
   });
 });

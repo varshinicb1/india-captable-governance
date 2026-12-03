@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CalendarClock, CheckCircle2, ChevronDown, FileSignature, Info, PenLine, TrendingUp } from "lucide-react";
@@ -9,6 +10,9 @@ import { Badge, Button, Card, Field, Input, cn } from "@/components/ui/primitive
 import { fmtInr, fmtInrCompact, fmtNum } from "@/lib/format";
 import { exitScenario, type PortalGrant, type VestPoint } from "@/lib/portal/equity";
 import type { PortalCompanyView } from "@/lib/portal/store";
+
+// Browser-only: forms and tax tables stay out of the server (Worker) bundle.
+const HolderActions = dynamic(() => import("./holder-actions"), { ssr: false, loading: () => <div className="skeleton h-40 rounded-2xl" /> });
 
 const fmtDate = (iso: string | null) =>
   iso ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—";
@@ -160,6 +164,15 @@ export function EquityPortal({ view, companies, userName }: Props) {
       {(equity.grants.length > 0 || t.sharesHeld > 0) && (
         <WorthCalculator view={view} />
       )}
+
+      <HolderActions
+        slug={startup.slug}
+        companyName={startup.name}
+        grants={equity.grants.map((g) => ({ id: g.id, series: g.series, exercisable: g.exercisable, strikeInr: g.strikeInr }))}
+        holdings={equity.shares.filter((s) => !s.pendingConversion && s.kind !== "phantom" && s.shares > 0).map((s) => ({ id: s.id, series: s.series, shares: s.shares }))}
+        exercises={equity.exercises}
+        perShareInr={equity.price.perShareInr}
+      />
 
       <p className="flex items-start gap-2 text-[13px] text-fg-muted max-w-3xl">
         <Info className="h-4 w-4 shrink-0 mt-0.5" />

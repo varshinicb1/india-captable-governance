@@ -23,6 +23,40 @@ export interface ExerciseRecord {
   series: string;
   options: number;
   date: string;
+  strikeInr?: number;
+  fmvInr?: number;
+}
+
+/** Indian financial year label (April to March) for a date, like "FY 2026-27". */
+export function financialYear(iso: string): string {
+  const [y, m] = iso.slice(0, 7).split("-").map(Number) as [number, number];
+  const start = m >= 4 ? y : y - 1;
+  return `FY ${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+export interface TaxYearRow {
+  fy: string;
+  exercises: { date: string; series: string; options: number; strikeInr: number; fmvInr: number; perquisiteInr: number }[];
+  perquisiteInr: number;
+}
+
+/**
+ * Perquisite on exercise (Form 12BA inputs): (FMV on exercise date − exercise price) × shares, taxed as salary
+ * in the year of exercise. Grouped by financial year, newest first.
+ */
+export function taxStatements(exercises: ExerciseRecord[]): TaxYearRow[] {
+  const byFy = new Map<string, TaxYearRow>();
+  for (const e of exercises) {
+    const strike = e.strikeInr ?? 0;
+    const fmv = e.fmvInr ?? 0;
+    const perq = Math.max(0, fmv - strike) * Math.max(0, e.options);
+    const fy = financialYear(e.date);
+    const row = byFy.get(fy) ?? { fy, exercises: [], perquisiteInr: 0 };
+    row.exercises.push({ date: e.date, series: e.series, options: e.options, strikeInr: strike, fmvInr: fmv, perquisiteInr: perq });
+    row.perquisiteInr += perq;
+    byFy.set(fy, row);
+  }
+  return [...byFy.values()].sort((a, b) => b.fy.localeCompare(a.fy));
 }
 
 export type PriceBasis = "fmv_report" | "last_round" | "none";
@@ -143,6 +177,7 @@ export interface PortalShareHolding {
 
 export interface HolderEquity {
   grants: PortalGrant[];
+  exercises: ExerciseRecord[];
   shares: PortalShareHolding[];
   price: SharePrice;
   totals: {
@@ -227,6 +262,7 @@ export function buildHolderEquity(input: {
   const fdUnits = sharesHeld + sum(grants, (g) => g.granted - g.exercised);
   return {
     grants,
+    exercises: input.exercises,
     shares,
     price,
     totals: {

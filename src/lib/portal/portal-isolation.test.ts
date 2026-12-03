@@ -11,6 +11,7 @@ import { POST as invitePost } from "@/app/api/org/invitations/route";
 import { GET as portalGet } from "@/app/api/portal/[slug]/route";
 import { POST as acceptGrant } from "@/app/api/portal/[slug]/grants/[id]/accept/route";
 import { GET as acceptancesGet } from "@/app/api/portal/[slug]/acceptances/route";
+import { GET as requestsGet, PATCH as requestsPatch, POST as requestsPost } from "@/app/api/portal/[slug]/requests/route";
 import { DELETE as updatesDelete, GET as updatesGet, POST as updatesPost } from "@/app/api/portal/[slug]/updates/route";
 
 /**
@@ -215,5 +216,67 @@ describe("Employee portal isolation", () => {
       updatesDelete(who(`http://localhost/api/portal/${SLUG}/updates?id=${saved.id}`, { method: "DELETE" }), p(SLUG));
     expect((await del(investor)).status).toBe(403);
     expect((await del(owner)).status).toBe(200);
+  }, 120_000);
+
+  it("lets holders send exercise, transfer and KYC requests about their own holdings only", async () => {
+    const owner = requester(await signIn());
+    const company = (await (await startupGet(owner(`http://localhost/api/startups/${SLUG}`), p(SLUG))).json()) as { startup: { id: string } };
+    const emp = await inviteAndRegister(owner, company.startup.id, "emp3@kaveri.example", "Emp Three", "employee", "Core Engineering ESOPs");
+    const inv = await inviteAndRegister(owner, company.startup.id, "lp2@malnad.example", "Lata Two", "investor", "Malnad Seed Syndicate");
+    const url = `http://localhost/api/portal/${SLUG}/requests`;
+    const post = (who: ReturnType<typeof requester>, body: unknown) => requestsPost(who(url, { method: "POST", headers: json, body: JSON.stringify(body) }), p(SLUG));
+    const patch = (who: ReturnType<typeof requester>, body: unknown) => requestsPatch(who(url, { method: "PATCH", headers: json, body: JSON.stringify(body) }), p(SLUG));
+
+    const empView = (await (await portalGet(emp(`http://localhost/api/portal/${SLUG}`), p(SLUG))).json()) as {
+      view: { equity: { grants: { id: string; exercisable: number }[] } };
+    };
+    const grant = empView.view.equity.grants[0]!;
+    const invView = (await (await portalGet(inv(`http://localhost/api/portal/${SLUG}`), p(SLUG))).json()) as {
+      view: { equity: { shares: { id: string; shares: number }[] } };
+    };
+    const holding = invView.view.equity.shares[0]!;
+
+    // Exercise: limits, and nobody can exercise someone else's grant.
+    expect((await post(emp, { kind: "exercise", grantId: grant.id, options: grant.exercisable + 1 })).status).toBe(400);
+    expect((await post(inv, { kind: "exercise", grantId: grant.id, options: 1 })).status).toBe(404);
+    const ex = await post(emp, { kind: "exercise", grantId: grant.id, options: 1000 });
+    expect(ex.status).toBe(201);
+    const exId = ((await ex.json()) as { request: { id: string } }).request.id;
+
+    // Transfer: only own holding, only up to what is held.
+    expect((await post(emp, { kind: "transfer", holdingId: holding.id, shares: 1, transferee: "Buyer", pricePerShareInr: 30 })).status).toBe(404);
+    expect((await post(inv, { kind: "transfer", holdingId: holding.id, shares: holding.shares + 1, transferee: "Buyer", pricePerShareInr: 30 })).status).toBe(400);
+    expect((await post(inv, { kind: "transfer", holdingId: holding.id, shares: 100, transferee: "Buyer LLP", pricePerShareInr: 30 })).status).toBe(201);
+
+    // KYC: validated, stored sealed, shown masked.
+    expect((await post(inv, { kind: "kyc", pan: "BAD", address: "12 MG Road, Bengaluru 560001", residentStatus: "resident" })).status).toBe(400);
+    const kyc = await post(inv, { kind: "kyc", pan: "abcde1234f", address: "12 MG Road, Bengaluru 560001", residentStatus: "resident", fatherOrSpouseName: "R Prabhu" });
+    expect(kyc.status).toBe(201);
+    const kycId = ((await kyc.json()) as { request: { id: string } }).request.id;
+    const invList = await (await requestsGet(inv(url), p(SLUG))).text();
+    expect(invList).not.toContain("ABCDE1234F");
+    expect(invList).not.toContain("Core Engineering");
+
+    // Holders see only their own; only admins see all or decide; others can't cancel.
+    const empList = (await (await requestsGet(emp(url), p(SLUG))).json()) as { requests: { id: string }[] };
+    expect(empList.requests.map((r) => r.id)).toEqual([exId]);
+    expect((await requestsGet(emp(`${url}?scope=all`), p(SLUG))).status).toBe(403);
+    expect((await patch(emp, { id: kycId, action: "approve" })).status).toBe(403);
+    expect((await patch(inv, { id: exId, action: "cancel" })).status).toBe(404);
+    const all = (await (await requestsGet(owner(`${url}?scope=all`), p(SLUG))).json()) as { requests: unknown[] };
+    expect(all.requests.length).toBeGreaterThanOrEqual(3);
+
+    // Approving KYC fills the register of members; deciding twice is refused.
+    expect((await patch(owner, { id: kycId, action: "approve", note: "Thanks" })).status).toBe(200);
+    expect((await patch(owner, { id: kycId, action: "reject" })).status).toBe(409);
+    const ledger = await (await startupGet(owner(`http://localhost/api/startups/${SLUG}`), p(SLUG))).json() as {
+      stakeholders: { name: string; pan: string | null; fatherOrSpouseName: string | null }[];
+    };
+    const sh = ledger.stakeholders.find((x) => x.name === "Malnad Seed Syndicate");
+    expect(sh?.pan).toBe("ABCDE1234F");
+    expect(sh?.fatherOrSpouseName).toBe("R Prabhu");
+
+    // The holder can cancel their own waiting request.
+    expect((await patch(emp, { id: exId, action: "cancel" })).status).toBe(200);
   }, 120_000);
 });

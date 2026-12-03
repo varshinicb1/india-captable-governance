@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { and, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { notifyUsers } from "@/lib/portal/requests";
 import { archiveUpdate, createUpdate, listUpdates, updateInputSchema } from "@/lib/portal/updates";
 
 const noStore = { "cache-control": "no-store" };
@@ -36,6 +39,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       resourceId: update.id,
       summary: `Investor update published: ${update.title}`,
     });
+    const db = await getDb();
+    const investors = await db
+      .select({ userId: schema.companyMemberships.userId })
+      .from(schema.companyMemberships)
+      .where(and(eq(schema.companyMemberships.startupId, startup.id), eq(schema.companyMemberships.role, "investor")));
+    await notifyUsers(
+      investors.map((i) => i.userId),
+      { kind: "investor_update", dedupeKey: `investor_update:${update.id}`, title: `${startup.name}: ${update.title}`, body: update.period, url: "/investor", severity: "info" },
+    );
     return NextResponse.json({ update }, { status: 201, headers: noStore });
   } catch (err) {
     return serverError(err, "Publish investor update");

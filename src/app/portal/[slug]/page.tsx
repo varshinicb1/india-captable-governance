@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { requirePageStartupAccess } from "@/lib/access/server";
 import { companyGrantStatus } from "@/lib/portal/store";
 import { listUpdates } from "@/lib/portal/updates";
-import { UpdateComposer } from "@/components/portal/update-composer";
+import { RequestInbox, UpdateComposer } from "@/components/portal/portal-admin-lazy";
 import { Badge, Card } from "@/components/ui/primitives";
 import { OrbitNote } from "@/components/brand/OrbitMascot";
 import { fmtInr, fmtNum } from "@/lib/format";
@@ -106,6 +106,8 @@ export default async function PortalAdminPage({ params }: { params: Promise<{ sl
           </ul>
         )}
       </Card>
+
+      <RequestInbox slug={startup.slug} />
 
       <UpdateComposer slug={startup.slug} investors={investors} updates={updates} />
     </div>

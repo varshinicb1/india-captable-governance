@@ -144,7 +144,7 @@ function capitalFor(entries: CapitalEntry[], holder: string) {
       : [],
   );
   const exercises = entries.flatMap((e) =>
-    e.kind === "exercise" && sameHolder(e.data.holder, holder) ? [{ series: e.data.series, options: e.data.options, date: e.entryDate }] : [],
+    e.kind === "exercise" && sameHolder(e.data.holder, holder) ? [{ series: e.data.series, options: e.data.options, date: e.entryDate, strikeInr: e.data.strikeInr, fmvInr: e.data.fmvInr }] : [],
   );
   return { latestVal, schedules, exercises };
 }
