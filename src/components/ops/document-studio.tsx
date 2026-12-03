@@ -27,6 +27,7 @@ import type {
 } from "@/lib/ops/store";
 import { DOC_TEMPLATES } from "@/lib/ops/templates";
 import { LetterheadSheet } from "./letterhead-sheet";
+import { sealFor } from "@/lib/templates/seal";
 import { CompanySeal, sealPropsFromDesign } from "./company-seal";
 import { OfficeStamp } from "./office-stamp";
 import { resolveMark } from "@/lib/letterhead/design";
@@ -287,9 +288,12 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
     toast.success("Copied document text.");
   };
 
+  // Seal only where the document type calls for it (share certificates, resolutions); never on payroll or HR letters.
+  const docSeal = viewingVaultDoc ? undefined : sealFor(selectedTemplateId);
+
   const handleDownloadWord = async () => {
     try {
-      const svg = letterhead.design.showSeal ? sealRef.current?.querySelector("svg") : null;
+      const svg = (docSeal ?? letterhead.design.showSeal) ? sealRef.current?.querySelector("svg") : null;
       const mark = resolveMark(letterhead.design);
       const mSvg = mark ? markRef.current?.querySelector("svg") : null;
       await exportDocx(
@@ -301,6 +305,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           sealPng: svg ? svgDataUrl(svg) : null,
           markPng: mSvg ? svgDataUrl(mSvg) : null,
           markPlacement: mark?.shape === "word" ? "top" : "signature",
+          showSeal: docSeal ?? letterhead.design.showSeal,
           signLayout: measureSignLayout(previewRef.current?.querySelector<HTMLElement>("article") ?? null),
         },
         safeFileName(activePreviewTitle, "docx"),
@@ -718,6 +723,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
             </div>
             <LetterheadSheet
               signatoryId={signerId}
+              showSeal={docSeal}
               letterhead={letterhead}
               documentTitle={activePreviewTitle}
               documentSubtitle={activePreviewSub}
