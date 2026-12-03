@@ -7,6 +7,7 @@ import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { getCompanyFilings } from "@/lib/filings/queue";
 import { gateFeature } from "@/lib/billing/gates";
+import { notifyCompanyMembers } from "@/lib/notifications/sweep";
 
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
@@ -70,6 +71,21 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
       silentRealtime: true,
     });
     publishGovernanceEvent({ type: "filing.updated", startupSlug: startup.slug, summary: `${d.form} ${label}`, actor });
+    if (d.status !== "to_prepare") {
+      await notifyCompanyMembers({
+        startupId: startup.id,
+        exceptUserId: g.ctx.userId,
+        perm: "filings:read",
+        notification: {
+          kind: "activity",
+          dedupeKey: `filing:${startup.id}:${d.packKey}:${d.status}`,
+          title: `${d.form} ${label}`,
+          body: `${startup.name} · by ${g.ctx.name}`,
+          url: `/startups/${encodeURIComponent(startup.slug)}?tab=filings`,
+          severity: "info",
+        },
+      });
+    }
     return NextResponse.json({ status: saved });
   } catch (err) {
     return serverError(err, "Failed to update filing");

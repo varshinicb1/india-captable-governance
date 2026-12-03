@@ -1,3 +1,4 @@
+import { ensureAutoCalendar } from "@/lib/filings/auto-calendar";
 import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -473,6 +474,8 @@ export async function listComplianceDeadlines(companyId?: string | null): Promis
   await ensureExtendedOpsTables();
   const db = await getDb();
   const cid = companyId?.trim() || DEFAULT_COMPANY_ID;
+  // New Indian companies get their recurring statutory dates filled in automatically.
+  await ensureAutoCalendar(cid).catch(() => 0);
   const rows = rowsOf(
     await db.execute(sql`SELECT * FROM "ops_compliance_deadlines" WHERE "company_id" = ${cid} ORDER BY "due_date" ASC`),
   );

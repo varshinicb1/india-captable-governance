@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>You're offline</title>
+<link rel="icon" href="/brand/logo.svg">
+<style>
+  :root { --canvas:#ece9e2; --fg:#0d151d; --muted:#5b6670; --glass:rgba(255,255,255,.58); --rim:rgba(255,255,255,.7); --ink:#1b2733; --ink-fg:#f4f3ef;
+          --w1:#f3dcae; --w2:#cfdccf; --w3:#d5dde4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --canvas:#0b0c0e; --fg:#f4f3ef; --muted:#9aa3ab; --glass:rgba(30,32,36,.6); --rim:rgba(255,255,255,.08); --ink:#f4f3ef; --ink-fg:#0d151d;
+            --w1:rgba(242,165,22,.16); --w2:rgba(76,150,110,.16); --w3:rgba(110,130,150,.16); }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; color:var(--fg);
+         font:15px/1.5 -apple-system, "Inter", "Segoe UI", Roboto, sans-serif; background:var(--canvas);
+         background-image: radial-gradient(40rem 30rem at 15% 10%, var(--w1), transparent 60%),
+                           radial-gradient(36rem 28rem at 85% 20%, var(--w2), transparent 60%),
+                           radial-gradient(40rem 30rem at 50% 100%, var(--w3), transparent 60%); }
+  .card { width:100%; max-width:400px; text-align:center; padding:32px 24px; border-radius:28px; background:var(--glass);
+          border:1px solid var(--rim); -webkit-backdrop-filter:blur(40px) saturate(190%); backdrop-filter:blur(40px) saturate(190%);
+          box-shadow: 0 20px 60px rgba(0,0,0,.12); }
+  img { width:56px; height:56px; border-radius:16px; }
+  h1 { font-size:20px; letter-spacing:-.02em; margin:16px 0 6px; }
+  p { margin:0 0 20px; color:var(--muted); font-size:14px; }
+  button { appearance:none; border:0; cursor:pointer; padding:11px 20px; border-radius:999px; background:var(--ink); color:var(--ink-fg);
+           font:600 14px/1 inherit; font-family:inherit; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img src="/brand/logo.svg" alt="">
+    <h1>You're offline</h1>
+    <p>Your cap table and filings stay safe on our servers. Reconnect and we'll pick up where you left off.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+  <script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>
