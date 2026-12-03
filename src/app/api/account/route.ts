@@ -78,6 +78,7 @@ export async function DELETE(req: Request) {
       silentRealtime: true,
     });
     await sendEmail({
+      kind: "account",
       to: originalEmail,
       subject: "Your Stakethread account was deleted",
       text: `Hi ${originalName},\n\nYour Stakethread account and personal details have been deleted. Company records you contributed to (such as statutory registers) stay with those companies as the law requires.`,

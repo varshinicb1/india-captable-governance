@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Download, KeyRound, LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
-import { Badge, Button, Card, Field, Input, Modal } from "@/components/ui/primitives";
+import { Badge, Button, Card, Field, Input, Modal, NoticeBanner } from "@/components/ui/primitives";
+import { CalendarFeedCard } from "@/components/security/calendar-feed-card";
 import { FormError, PasswordChecklist, PasswordInput, postJson } from "@/components/auth/auth-shell";
 import { notifyAuthChanged } from "@/components/auth-security-console";
 import { NotificationSettings } from "@/components/notifications/notification-settings";
@@ -75,7 +76,7 @@ function describeDevice(ua: string | null): string {
 
 const fmt = (d: string) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
-export function AccountSettings({ initialUser, organisations, welcome }: { initialUser: AccountUser; organisations: AccountOrg[]; welcome: boolean }) {
+export function AccountSettings({ initialUser, organisations, welcome, policyBlock = null }: { initialUser: AccountUser; organisations: AccountOrg[]; welcome: boolean; policyBlock?: string | null }) {
   const router = useRouter();
   const [user, setUser] = useState(initialUser);
   const hasPassword = user.authProvider === "password" || user.authProvider === "google+password" || user.authProvider === "demo-seed";
@@ -254,6 +255,14 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
         <p className="text-sm text-fg-secondary">Your profile, how you sign in, and the devices signed in to your account.</p>
       </div>
 
+      {policyBlock && (
+        <NoticeBanner tone="rose" title={policyBlock === "org_ip_not_allowed" || policyBlock === "ip_not_allowed" ? "Your organisation only allows access from approved networks" : "Your organisation requires two-step verification"}>
+          {policyBlock === "org_ip_not_allowed" || policyBlock === "ip_not_allowed"
+            ? "Connect from your office network or VPN, or ask an owner to add your address in Security & API."
+            : "Turn it on below, then open the company again."}
+        </NoticeBanner>
+      )}
+
       {welcome && (
         <Card className="p-5 border-line">
           <p className="text-[13px] text-fg">
@@ -411,6 +420,10 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
         </div>
       </Section>
 
+      <Section title="Deadlines in your calendar" description="Subscribe once in Google, Outlook or Apple Calendar. New and changed deadlines show up on their own.">
+        <CalendarFeedCard />
+      </Section>
+
       <Section title="Organisations" description="Where you have access, and your role in each.">
         {organisations.length === 0 ? (
           <p className="text-[13px] text-fg-muted">You&apos;re not part of any organisation yet.</p>
@@ -423,6 +436,11 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
               </li>
             ))}
           </ul>
+        )}
+        {organisations.some((o) => o.role === "owner" || o.role === "admin") && (
+          <a href="/settings/security" className="mt-4 inline-flex text-[13px] text-accent hover:underline">
+            Organisation sign-in rules, API keys and webhooks →
+          </a>
         )}
       </Section>
 

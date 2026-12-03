@@ -25,6 +25,7 @@ import {
   startupsInFirm,
 } from "@/lib/firm/store";
 import { notifyClientUsers } from "@/lib/firm/notify";
+import { listDirectorsForCompanies } from "@/lib/registers/g2-store";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,8 @@ export async function GET(req: Request) {
       getBranding(firmId),
       p.has("members:invite") ? listReferrals(firmId) : Promise.resolve([]),
     ]);
+    // Directors' DSC and KYC dates live in the filings group's director register; only this firm's clients are passed.
+    const directors = p.has("filings:read") ? await listDirectorsForCompanies(clients.map((c) => c.id)) : [];
     const firmName = g.ctx.memberships.orgs.find((o) => o.firmId === firmId)?.firmName ?? "";
     const firmKind = g.ctx.memberships.orgs.find((o) => o.firmId === firmId)?.firmKind ?? "practice";
     return NextResponse.json(
@@ -76,6 +79,9 @@ export async function GET(req: Request) {
         udins,
         branding,
         referrals,
+        directors: directors
+          .filter((d) => d.active)
+          .map((d) => ({ startupId: d.startupId, name: d.name, din: d.din, designation: d.designation, kycLastFiled: d.kycLastFiled, dscExpiry: d.dscExpiry })),
       },
       { headers: noStore },
     );
@@ -174,13 +180,13 @@ export async function POST(req: Request) {
         const created = await createRequests(firmId, [...mine], d, { actor, userId: g.ctx.userId });
         for (const r of created) {
           await notifyClientUsers(r.startupId, {
-            kind: "activity",
+            kind: "document_request",
             dedupeKey: `docreq:new:${r.id}`,
             title: `Your CA/CS asked for: ${r.title}`,
             body: `Due ${r.dueDate}`,
             url: "/requests",
             severity: "info",
-          });
+          }, { deliverNow: created.length === 1 });
         }
         return NextResponse.json({ ok: true, created }, { status: 201 });
       }

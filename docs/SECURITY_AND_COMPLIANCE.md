@@ -76,17 +76,16 @@ keeps 6 hours of point-in-time history, so the nightly backup covers anything ol
 
 ## Backups
 
-1. Neon instant restore (last 6 hours): Neon console > Branches > Restore, pick a time.
-2. Older than 6 hours: Actions > Database backup > pick a run > download the artifact, then
-   ```sh
-   gpg --decrypt db-YYYYMMDDTHHMMZ.dump.gpg > db.dump
-   # restore into a NEW Neon branch first and check it before switching the app over
-   pg_restore --no-owner --no-privileges --clean --if-exists -d "$RESTORE_DATABASE_URL" db.dump
-   ```
-3. Uploaded files live in R2 encrypted under `ENCRYPTION_MASTER_KEY`. Keep that key and
-   `SESSION_SECRET` in a password manager; a database backup is useless for files without it.
+Three layers, all on free plans. Full steps and tested restore times: [RUNBOOK.md](./RUNBOOK.md#4-restore-data).
 
-Test a restore into a throwaway branch once a quarter.
+1. Neon instant restore for the last 6 hours.
+2. A `pre-migrate-<time>` Neon branch saved by `npm run cf:migrate` before every migration.
+3. A nightly backup of every table to R2 (`cloudflare/backup.ts`), encrypted to an offline RSA
+   key the Worker never holds, kept 30 days and restored with `npm run backup:restore`.
+
+Uploaded files live in R2 encrypted under `ENCRYPTION_MASTER_KEY`. Keep that key, `SESSION_SECRET`
+and the backup private key in a password manager; a database backup cannot decrypt PAN, addresses
+or files without the master key.
 
 ## Incident response (CERT-In and DPDP)
 

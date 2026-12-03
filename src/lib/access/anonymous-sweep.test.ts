@@ -21,10 +21,14 @@ const PUBLIC = new Set([
   "auth/google/callback",
   "auth/logout",
   "share/[token]",
+  "disclose/[token]",
   "invitations/[token]",
   "billing/webhook",
   "billing/plans",
   "metrics",
+  // E-sign: the random signing token is the key; the route returns only that signer's document.
+  "sign/[token]",
+  "client-error",
 ]);
 
 function routeFiles(dir: string, base = dir): string[] {
@@ -74,7 +78,7 @@ describe("Signed-out access sweep", () => {
 
 describe("Page guard check", () => {
   // Pages that load data must check the session first. Public-by-design pages are listed here.
-  const PUBLIC_PAGES = new Set(["share/[token]"]);
+  const PUBLIC_PAGES = new Set(["share/[token]", "disclose/[token]", "sign/[token]"]);
   const DATA_IMPORT = /from "@\/lib\/(queries|ops|filings|registers|files|billing\/service)|getDb\(|listCompanies\(/;
   const GUARD = /requirePage\w+|getPageSession|validateSessionToken|verifySessionToken|resolveBillingContext/;
 

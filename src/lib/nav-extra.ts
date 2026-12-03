@@ -21,23 +21,29 @@ export interface ExtraNavPage {
   hint?: string;
   /**
    * Who sees it in the sidebar (pages must still check access themselves):
-   * "practice" = active organisation is a CA/CS practice; "client" = user belongs to any company.
-   * Leave out to show it to everyone.
+   * "practice" = active organisation is a CA/CS practice; "client" = user belongs to any company;
+   * "member" = company-only user (employee or investor invited to one company, no organisation).
+   * Company-only users see ONLY "member" pages; everyone else never sees them unless listed twice.
+   * Leave out to show it to every organisation user.
    */
   when?: NavAudience;
 }
 
-export type NavAudience = "practice" | "client";
+export type NavAudience = "practice" | "client" | "member";
 
 /** What the nav knows about the signed-in user, from /api/auth/me. */
 export interface NavContext {
   orgKind: string | null;
   hasCompany: boolean;
+  /** Belongs to companies only (employee/investor), with no organisation membership. */
+  companyOnly?: boolean;
 }
 
 export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null): boolean {
+  if (ctx?.companyOnly) return when === "member";
   if (!when) return true;
   if (!ctx) return false;
+  if (when === "member") return false;
   return when === "practice" ? ctx.orgKind === "practice" : ctx.hasCompany;
 }
 
@@ -53,16 +59,31 @@ export interface ExtraCommand {
 }
 
 export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
+  // G8: UX, mobile and performance
+  { section: "today", label: "Approvals", href: "/approve", hint: "Read and sign documents and minutes, from your phone too" },
   // G1 to G7: add one line per screen below this comment.
   { section: "today", label: "Practice", href: "/practice", hint: "All clients, staff, document requests, UDIN log, bulk actions", when: "practice" },
   { section: "comply", label: "Document requests", href: "/requests", hint: "What your CA/CS has asked your company for", when: "client" },
+  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "member" },
+  { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "member" },
+  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "client" },
+  { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "client" },
+  { section: "equity", label: "Employee portal", href: "/portal/{slug}", match: "/portal", hint: "Grant acceptance, requests and investor updates" },
 ];
 
 export const EXTRA_COMMANDS: ExtraCommand[] = [
+  // G8: UX, mobile and performance
+  { label: "Help & glossary", hint: "What CCPS, FC-GPR, ROFR and other terms mean", href: "/help", keywords: ["help", "meaning", "explain", "faq"] },
+  { label: "System status", hint: "Is Stakethread up right now?", href: "/status", keywords: ["uptime", "down", "outage", "slow"] },
   // G1 to G7: add one line per palette action below this comment.
+  { label: "Security & API", hint: "Require 2FA, allowed networks, API keys, webhooks", href: "/settings/security", keywords: ["2fa", "mfa", "ip", "allowlist", "api", "webhook", "keys"] },
+  { label: "Add deadlines to my calendar", hint: "Google, Outlook or Apple Calendar link", href: "/account", group: "Do it now", keywords: ["ics", "calendar", "subscribe", "google calendar", "outlook"] },
   { label: "Request documents from clients", hint: "Ask many clients at once, with reminders", href: "/practice?tab=clients", group: "Do it now", keywords: ["chase", "papers", "kyc"], when: "practice" },
   { label: "Add clients from CINs", hint: "Paste CINs or upload a CSV", href: "/practice?tab=onboard", group: "Do it now", keywords: ["onboard", "import", "cin"], when: "practice" },
   { label: "Log a UDIN", hint: "Certificate register for the firm", href: "/practice?tab=udin", group: "Do it now", keywords: ["udin", "certificate"], when: "practice" },
+  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "member" },
+  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "client" },
+  { label: "Write an investor update", hint: "Employee and investor portal", href: "/portal/{slug}", group: "Do it now", keywords: ["investor", "update", "monthly"] },
 ];
 
 export function resolveHref(href: string, slug: string): string {

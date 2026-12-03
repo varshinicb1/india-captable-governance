@@ -17,7 +17,7 @@ export const ALLOT_WITHIN_DAYS = 60;
 export const REFUND_WITHIN_DAYS = 15;
 /**
  * PAS-3, return of allotment. Rule 12(1) of the Companies (Prospectus and Allotment of Securities) Rules: within
- * 30 days of an allotment (ESOP exercise, rights, bonus). A private placement (s.42(9), the usual funding round)
+ * 30 days of an allotment (ESOP exercise, rights, bonus). A private placement (s.42(8), the usual funding round)
  * must be filed within 15 days; the MCA's PAS-3 instruction kit lists both.
  */
 export const PAS3_WITHIN_DAYS = 30;

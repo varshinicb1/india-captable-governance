@@ -43,6 +43,10 @@ export function FilingsTab({
             <Link href="/filings" className="underline underline-offset-2 hover:text-fg">
               See all clients
             </Link>
+            {" · "}
+            <Link href={`/filings/${startup.slug}`} className="underline underline-offset-2 hover:text-fg">
+              Secretarial desk: directors, DIR-3 KYC, late fees, annual filings
+            </Link>
           </p>
         </div>
         <div className="inline-flex rounded-md bg-fg/[0.045] p-0.5 text-xs shrink-0" role="tablist" aria-label="Show">

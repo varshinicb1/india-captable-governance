@@ -1,0 +1,41 @@
+name: Uptime check
+
+# Free uptime monitor: checks the live app every hour, and that last night's encrypted backup exists.
+# (Every 10 minutes used ~4,300 Actions minutes a month, more than a private repo's free 2,000. For
+# faster alerts add a free external monitor on /api/health/live, see docs/RUNBOOK.md.) A failed run makes GitHub email the
+# repository owner (Settings > Notifications > Actions: "Send notifications for failed workflows").
+# Re-checks once after 30 seconds so a single cold start does not page anyone.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      SITE: https://stakethread.mldynamic.com
+    steps:
+      - name: App, sign-in page and database respond
+        run: |
+          check() {
+            curl -fsS -m 15 -o /dev/null -w "%{http_code} %{time_total}s  $1\n" "$SITE$1"
+          }
+          run_all() {
+            check /api/health/live && check "/api/health/ready?light=1" && check /auth
+          }
+          if ! run_all; then
+            echo "First check failed; trying again in 30 seconds."
+            sleep 30
+            run_all || { echo "::error::Stakethread is down: $SITE"; exit 1; }
+          fi
+      - name: Last nightly backup is less than 36 hours old
+        run: |
+          body=$(curl -fsS -m 15 "$SITE/__internal/backup-status") || { echo "::warning::backup status not available yet"; exit 0; }
+          echo "$body"
+          if echo "$body" | grep -q '"lastBackupAt":null'; then echo "::warning::No backup has been made yet."; exit 0; fi
+          echo "$body" | grep -q '"ok":true' || { echo "::error::No good database backup in the last 36 hours. See docs/RUNBOOK.md (Backups)."; exit 1; }

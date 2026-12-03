@@ -24,6 +24,8 @@ export const KIND_LABEL: Record<string, string> = {
   esop_grant: "ESOP grant",
   phantom: "Phantom units",
   rev_share: "Revenue-share",
+  warrant: "Share warrant",
+  sar: "SARs (cash-settled)",
 };
 
 export const HOLDER_TYPE_LABEL: Record<string, string> = {

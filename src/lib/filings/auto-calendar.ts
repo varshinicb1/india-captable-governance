@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { statutoryDeadlines } from "./statutory-calendar";
+import { listOverrides, overrideMap } from "@/lib/registers/g2-store";
 
 /**
  * Fills an Indian company's compliance calendar with its recurring statutory deadlines (TDS, GST, PF/ESI,
@@ -53,6 +54,18 @@ export async function ensureAutoCalendar(companyId: string): Promise<number> {
     payroll: staff.length > 0,
   });
   if (items.length === 0) return 0;
+  // Government extensions (platform-wide, or set by the company's organisation) replace the standard dates.
+  const firmId = rowsOf(
+    await db.execute(sql`SELECT "firm_id" FROM "company_letterheads" WHERE "id" = ${companyId} LIMIT 1`).catch(() => []),
+  )[0]?.firm_id;
+  const overrides = overrideMap(await listOverrides(firmId ? String(firmId) : null).catch(() => []));
+  for (const i of items) {
+    const o = overrides.get(i.key);
+    if (o) {
+      i.dueDate = o.dueDate;
+      i.frequency = `${i.frequency.replace(" · standard due date", "")} · extended${o.reference ? ` (${o.reference})` : ""}`.slice(0, 200);
+    }
+  }
   const soon = addDaysIso(today, 7);
   const values = items.map(
     (i) =>

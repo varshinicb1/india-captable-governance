@@ -3,7 +3,7 @@ import { z } from "zod";
 export const instrumentInputSchema = z.object({
   holder: z.string().trim().min(1, "Stakeholder name is required").max(160),
   holderType: z.enum(["founder", "investor", "employee", "advisor", "pool"]),
-  kind: z.enum(["equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share"]),
+  kind: z.enum(["equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share", "warrant", "sar"]),
   series: z.string().trim().min(1, "Series or class label is required").max(80),
   shares: z.coerce.number().finite().min(0).default(0),
   vestedShares: z.coerce.number().finite().min(0).default(0),
@@ -78,7 +78,7 @@ const optionalText = (max: number) =>
 export const importRowSchema = z.object({
   holder: z.string().trim().min(1).max(160),
   holderType: z.enum(["founder", "investor", "employee", "advisor", "pool"]),
-  kind: z.enum(["equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share"]),
+  kind: z.enum(["equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share", "warrant", "sar"]),
   series: z.string().trim().min(1).max(80),
   shares: z.coerce.number().finite().min(0).default(0),
   vestedShares: z.coerce.number().finite().min(0).default(0),

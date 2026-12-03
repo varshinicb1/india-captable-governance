@@ -4,5 +4,11 @@ e052c1611e6f6cf8b32819eaf0cebe2109b20248:src/lib/billing/billing.test.ts:generic
 2cb887faca451d78efc62934d91c558a00aba6b4:src/lib/access/tenant-sweep.test.ts:generic-api-key:88
 # Same fixture in this branch's original security commit
 1fbe74d69978d516b20fe4bfe6145aea12719c8a:src/lib/access/tenant-sweep.test.ts:generic-api-key:88
+# Test-only fixture password in the G7 security route tests (not a real credential)
+a6f8fd2ee9601b326ec18f421616bb932824afa1:src/lib/security/g7-routes.test.ts:generic-api-key:50
 # Test-only fixture password in the firm workspace isolation test (not a real credential)
 003d8eb205203617446e430440b054196cd916b5:src/lib/firm/firm.test.ts:generic-api-key:94
+# Test-only fixture passphrase in the firm isolation test, as merged in #52 (now generated at runtime)
+d07b602fb8630e17290c65a4a85641b8270e91f1:src/lib/firm/firm.test.ts:generic-api-key:94
+# Test-only fixture password in the equity route test (not a real credential; replaced in the next commit)
+a5b9216316297f299b9b725f7029ff187a21f3f0:src/lib/capital/equity-store.test.ts:generic-api-key:34

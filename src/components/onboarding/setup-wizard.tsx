@@ -479,7 +479,7 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
   return (
     <div className="page max-w-[1120px] space-y-6 pb-24">
       <header className="space-y-3">
-        <p className="eyebrow text-xs font-medium uppercase tracking-wider text-fg-muted">{kind === "practice" ? "Set up your firm" : "Set up your company"}</p>
+        <p className="eyebrow">{kind === "practice" ? "Set up your firm" : "Set up your company"}</p>
         <h1 className="page-title text-fg text-balance">
           {phase === "done" ? `Your kit for ${lh.companyName} is ready` : kind === "practice" ? "Three steps to your firm's branded kit" : "Three steps to your company's branded kit"}
         </h1>

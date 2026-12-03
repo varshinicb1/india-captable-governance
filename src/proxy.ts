@@ -16,6 +16,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 const PROTECTED_ROUTES = [
   "/dashboard",
+  "/approve",
   "/automations",
   "/letterhead",
   "/studio",
@@ -47,13 +48,23 @@ const PROTECTED_ROUTES = [
 const PUBLIC_API_PREFIXES = [
   "/api/auth/",
   "/api/health",
+  // Browser error reports (no session needed, so sign-in page errors are seen too).
+  "/api/client-error",
   "/api/share/",
+  // One-time director disclosure links (MBP-1 / DIR-8): the token is the credential.
+  "/api/disclose/",
   "/api/files/signed",
   "/api/billing/webhook",
   "/api/billing/status",
   "/api/invitations/",
+  // Public REST API and calendar feeds: each route checks its own API key or feed token.
+  "/api/v1/",
+  // E-sign links for directors and members without an account; the token is checked by the route.
+  "/api/sign/",
   // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
   "/api/notifications/cron",
+  // One-click unsubscribe from emails: a signed per-user token, and it can only turn email alerts off.
+  "/api/notifications/unsubscribe",
 ];
 
 export function isPublicApi(pathname: string): boolean {

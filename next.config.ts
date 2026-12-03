@@ -6,13 +6,14 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
+      // Cloudflare Web Analytics (cookieless, injected by Cloudflare) loads its beacon from static.cloudflareinsights.com.
       // Razorpay Checkout loads its script and opens its payment frame from these hosts.
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://checkout.razorpay.com",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://checkout.razorpay.com https://static.cloudflareinsights.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.razorpay.com",
       "font-src 'self' data:",
-      "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com",
-      "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+      "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://cloudflareinsights.com",
+      "frame-src https://api.razorpay.com https://checkout.razorpay.com https://static.cloudflareinsights.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -58,7 +59,7 @@ const cloudflareBuild = process.env.CF_WORKERS_BUILD === "1";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: cloudflareBuild ? ["pg"] : ["@electric-sql/pglite", "pg"],
+  serverExternalPackages: cloudflareBuild ? [] : ["@electric-sql/pglite", "pg"],
   outputFileTracingIncludes: {
     "/**": cloudflareBuild
       ? ["./drizzle/**/*", "./assets/og/**/*"]
@@ -73,6 +74,19 @@ const nextConfig: NextConfig = {
             ...Object.fromEntries(
               ["docx", "jspdf", "html-to-image"].map((m) => [m, { browser: m, default: "./src/lib/letterhead/export-server-stub.ts" }]),
             ),
+            // The Worker only ever uses the Neon HTTP driver (src/db/index.ts); the rest run in Node.
+            ...Object.fromEntries(
+              [
+                "pg",
+                "drizzle-orm/node-postgres",
+                "drizzle-orm/node-postgres/migrator",
+                "drizzle-orm/neon-http/migrator",
+                "drizzle-orm/pglite",
+                "drizzle-orm/pglite/migrator",
+              ].map((m) => [m, "./src/db/driver-server-stub.ts"]),
+            ),
+            // QR codes for 2FA setup are drawn in the browser.
+            qrcode: { browser: "qrcode", default: "./src/lib/letterhead/export-server-stub.ts" },
             // Animation engines render only in the browser; keep them out of the Worker too.
             ...Object.fromEntries(
               ["@rive-app/react-canvas", "lottie-web/build/player/lottie_light"].map((m) => [m, { browser: m, default: "./src/lib/brand/animation-server-stub.ts" }]),

@@ -63,8 +63,11 @@ export async function createInvitation(
   const where = params.startupName ? `${params.startupName} (managed by ${params.firmName})` : params.firmName;
   const acceptUrl = `${appBaseUrl(req)}/auth/invite?token=${encodeURIComponent(token)}`;
   const { delivered } = await sendEmail({
+    kind: "invite",
     to: email,
+    mood: "hello",
     subject: `${params.invitedBy.name} invited you to ${params.startupName ?? params.firmName} on Stakethread`,
+    heading: `Join ${params.startupName ?? params.firmName} on Stakethread`,
     text: `${params.invitedBy.name} invited you to join ${where} on Stakethread as ${roleLabel(params.role)}.\n\nThe invitation works for 7 days. Use this email address (${email}) when you sign in or create your account.`,
     action: { label: "Accept invitation", url: acceptUrl },
   });

@@ -4,14 +4,17 @@
 import handler from "../.open-next/worker.js";
 import { isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
 import { cronToken } from "../src/lib/notifications/cron-token";
+import { handleBackupRequest, runBackup, type BackupEnv } from "./backup";
 
-interface Env {
+interface Env extends BackupEnv {
   CANONICAL_HOST?: string;
   SESSION_SECRET?: string;
   APP_BASE_URL?: string;
   NEXT_PUBLIC_SITE_URL?: string;
   WORKER_SELF_REFERENCE?: { fetch(req: Request): Promise<Response> };
 }
+const BACKUP_CRON = "0 21 * * *";
+
 interface Ctx {
   waitUntil(p: Promise<unknown>): void;
 }
@@ -55,9 +58,18 @@ export default {
         headers: { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" },
       });
     }
+    if (url.pathname.startsWith("/__internal/")) {
+      const internal = await handleBackupRequest(request, env);
+      if (internal) return internal;
+    }
     return handler.fetch(request, env, ctx);
   },
-  async scheduled(_event: unknown, env: Env, ctx: Ctx) {
+  async scheduled(event: { cron?: string }, env: Env, ctx: Ctx) {
+    // "0 21 * * *" (02:30 IST) is the nightly backup; the other cron is the 08:00 IST reminders.
+    if (event?.cron === BACKUP_CRON) {
+      ctx.waitUntil(runBackup(env).then((r) => console.log("backup", JSON.stringify(r))));
+      return;
+    }
     ctx.waitUntil(runReminders(env));
   },
 };

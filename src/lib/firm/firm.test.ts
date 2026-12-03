@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +9,7 @@ import { readCookie, requester, signIn } from "@/test/session";
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import { GET as firmGet, POST as firmPost } from "@/app/api/firm/route";
 import { PATCH as firmPatch } from "@/app/api/firm/[id]/route";
+import { saveG2Record } from "@/lib/registers/g2-store";
 import { GET as reqGet, POST as reqPost } from "@/app/api/startups/[slug]/requests/route";
 import { parseCin, parseOnboardingInput } from "./cin";
 import { checkUdin } from "./udin";
@@ -81,6 +83,8 @@ describe("Workload", () => {
 });
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-firm-"));
+// A throwaway passphrase made fresh on each run, so no fixed credential-like value sits in the repo.
+const TEST_PASSPHRASE = `Firm-Test-${crypto.randomUUID()}`;
 const json = { "content-type": "application/json" };
 const noParams = { params: Promise.resolve({}) };
 const slugP = (slug: string) => ({ params: Promise.resolve({ slug }) });
@@ -91,7 +95,7 @@ async function register(email: string, name: string, organisationName: string) {
     new Request("http://localhost/api/auth/register", {
       method: "POST",
       headers: { ...json, "cf-connecting-ip": `192.0.2.${Math.floor(Math.random() * 200) + 20}` },
-      body: JSON.stringify({ email, name, password: "Firm-Test-Passphrase-88", acceptTerms: true, organisationName }),
+      body: JSON.stringify({ email, name, password: TEST_PASSPHRASE, acceptTerms: true, organisationName }),
     }),
   );
   expect(res.status).toBe(201);
@@ -138,12 +142,20 @@ describe("Firm workspace isolation", () => {
     const kaveriReq = reqs.find((r) => r.startupId === kaveri.id)!;
     const otherReq = reqs.find((r) => r.startupId === other.id)!;
 
+    // A director on the firm's client shows in the firm's DSC & KYC view.
+    const saved = await saveG2Record(kaveri.id, { kind: "director", data: { name: "Meera Rao", din: "01234567", designation: "director", appointedOn: "2024-04-01", dscExpiry: "2026-12-31" } }, me);
+    expect(saved && !("error" in saved)).toBe(true);
+    const withDirs = await (await firmGet(owner("http://localhost/api/firm"))).json();
+    expect(withDirs.directors.some((d: { name: string; startupId: string }) => d.name === "Meera Rao" && d.startupId === kaveri.id)).toBe(true);
+    expect(withDirs.directors.every((d: Record<string, unknown>) => !("email" in d))).toBe(true);
+
     // An outsider firm sees none of it and can change none of it.
     const outsider = await register("partner@outsider-firm.example", "Priya Partner", "Outsider & Co");
     const theirs = await (await firmGet(outsider("http://localhost/api/firm"))).json();
     expect(theirs.clients).toEqual([]);
     expect(theirs.requests).toEqual([]);
-    expect(JSON.stringify(theirs)).not.toMatch(/kaveri|Bank statements/i);
+    expect(theirs.directors).toEqual([]);
+    expect(JSON.stringify(theirs)).not.toMatch(/kaveri|Bank statements|Meera Rao/i);
     for (const body of [
       { action: "assign", startupIds: [kaveri.id], leadUserId: null },
       { action: "request", startupIds: [kaveri.id], title: "Give me everything", dueDate: "2026-12-20" },

@@ -5,7 +5,7 @@ import { PracticeWorkspaceLazy } from "@/components/firm/lazy";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Practice · Stakethread",
+  title: "Practice",
   description: "For CA/CS firms: every client, who owns it, document requests, UDIN log and bulk actions.",
 };
 
