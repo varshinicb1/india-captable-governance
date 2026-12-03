@@ -210,8 +210,8 @@ function ApiKeysPanel({ q }: { q: string }) {
         <details className="rounded-xl border border-line text-[13px]">
           <summary className="cursor-pointer px-4 py-2.5 font-medium text-fg-secondary">How to call the API</summary>
           <div className="px-4 pb-4 space-y-2 text-fg-muted">
-            <p>Send the key in the Authorization header. Every call is read-only and limited to 1,000 an hour per key.</p>
-            <pre className="overflow-x-auto rounded-lg bg-surface-subtle p-3 font-mono text-[12px] text-fg">{`curl -H "Authorization: Bearer stk_live_…" \\
+            <p>Keep the key in an environment variable (here STAKETHREAD_API_KEY) and send it in the Authorization header. Every call is read-only and limited to 1,000 an hour per key.</p>
+            <pre className="overflow-x-auto rounded-lg bg-surface-subtle p-3 font-mono text-[12px] text-fg">{`curl -H "Authorization: Bearer $STAKETHREAD_API_KEY" \\
   ${base}/api/v1/companies`}</pre>
             <ul className="list-disc pl-5 space-y-0.5">
               <li><code className="font-mono">GET /api/v1/companies</code> and <code className="font-mono">/companies/{"{slug}"}</code></li>
