@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
+import { defaultDesign, parseDesignJson, type LetterheadDesign, type TemplateId } from "@/lib/letterhead/design";
 
-export type LetterheadStyle = "executive" | "minimal" | "classic" | "modern";
+export type LetterheadStyle = TemplateId;
 export type OpsDocCategory = "hr" | "cs" | "legal";
 export type OpsDocStatus = "draft" | "review" | "signed";
 export type HrPortalRole = "Founder / Admin" | "HR Manager" | "CA / CS" | "Employee";
@@ -31,6 +32,8 @@ export interface CompanyLetterhead {
   signatoryName: string;
   signatoryTitle: string;
   footerNote: string;
+  /** Extended designer settings: palette, fonts, extra registration numbers, seal and signature. */
+  design: LetterheadDesign;
   updatedAt: string;
 }
 
@@ -146,6 +149,7 @@ async function runEnsureOpsTables(): Promise<void> {
   await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "watermark_enabled" boolean NOT NULL DEFAULT true`);
   await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "watermark_text" text NOT NULL DEFAULT ''`);
   await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "watermark_opacity" real NOT NULL DEFAULT 0.06`);
+  await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "design_json" text NOT NULL DEFAULT ''`);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "ops_documents" (
@@ -393,6 +397,7 @@ function mapCompanyRow(row: Record<string, unknown>): CompanyLetterhead {
     signatoryName: String(row.signatory_name ?? ""),
     signatoryTitle: String(row.signatory_title ?? "Director"),
     footerNote: String(row.footer_note ?? ""),
+    design: parseDesignJson(row.design_json, String(row.accent_color ?? "#047857"), String(row.template_style ?? "executive"), row.logo_data_url ? String(row.logo_data_url) : null),
     updatedAt: String(row.updated_at),
   };
 }
@@ -462,6 +467,7 @@ export async function createCompany(input: {
       input.jurisdiction === "US"
         ? `Delaware C-Corporation · ${input.domain.trim().toLowerCase()}`
         : `Registered under the Companies Act, 2013 · ${input.domain.trim().toLowerCase()}`,
+    design: defaultDesign(input.jurisdiction === "US" ? "#1e3a8a" : "#047857", input.jurisdiction === "US" ? "modern" : "executive"),
     updatedAt: nowIso,
   };
 
@@ -519,6 +525,7 @@ export async function saveLetterhead(
       "signatory_name" = ${next.signatoryName},
       "signatory_title" = ${next.signatoryTitle},
       "footer_note" = ${next.footerNote},
+      "design_json" = ${JSON.stringify(next.design)},
       "updated_at" = ${next.updatedAt}
     WHERE "id" = ${next.id}
   `);
