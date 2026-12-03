@@ -20,7 +20,7 @@ function rowsOf(res: unknown): Array<Record<string, unknown>> {
 }
 
 let ready: Promise<void> | null = null;
-async function ensureOpsTenancy(): Promise<void> {
+export async function ensureOpsTenancy(): Promise<void> {
   ready ??= (async () => {
     await ensureOpsTables();
     await ensureExtendedOpsTables();
