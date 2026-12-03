@@ -13,6 +13,10 @@ async function main() {
   await getDb({ autoSeed: true });
   const { ensureOpsTables } = await import("../src/lib/ops/store");
   await ensureOpsTables();
+  const { ensureExtendedOpsTables } = await import("../src/lib/ops/extended-store");
+  await ensureExtendedOpsTables();
+  const { ensureBillingSchema } = await import("../src/lib/billing/store");
+  await ensureBillingSchema(await getDb());
   console.log("Database migrated and seeded.");
   process.exit(0);
 }
