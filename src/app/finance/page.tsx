@@ -1,60 +1,41 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { requirePageOpsAccess } from "@/lib/access/server";
-import { getLetterhead, listFinanceTransactions } from "@/lib/ops/store";
-import { FinanceLedger, type FinanceSummary } from "@/components/ops/finance-ledger";
+import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
+import { listFinanceTransactions } from "@/lib/ops/store";
+import { fmtMoney } from "@/lib/ops/templates";
+import { listStartups } from "@/lib/queries";
+import { RetiredBooks } from "@/components/capital/retired-books";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pay-In, Pay-Out, Commissions & Profit Ledger — SutraLedger OS",
-  description:
-    "Multi-company treasury ledger tracking India (INR) & US (USD) Pay-Ins, Pay-Outs, partner commissions, and real-time Net Profit margins.",
+  title: "Earlier cash records",
+  robots: { index: false },
 };
 
-export default async function FinancePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ company?: string }>;
-}) {
+/** The old cash & profit ledger, kept read-only. Accounting is not part of this product any more. */
+export default async function FinanceArchivePage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/finance", "finance");
-  const companyId = access.companyId;
-  const [activeCompany, companies, transactions] = await Promise.all([
-    getLetterhead(companyId),
-    Promise.resolve(access.companies),
-    listFinanceTransactions(companyId),
+  const [transactions, visible, startups] = await Promise.all([
+    listFinanceTransactions(access.companyId),
+    listAccessibleStartupIds(access.ctx.user.id),
+    listStartups(),
   ]);
-
-  const totalPayIn = transactions.filter((t) => t.txType === "pay_in").reduce((s, t) => s + t.amountInr, 0);
-  const totalPayOut = transactions.filter((t) => t.txType === "pay_out").reduce((s, t) => s + t.amountInr, 0);
-  const pendingCommissions = transactions
-    .filter((t) => t.commissionStatus === "pending")
-    .reduce((s, t) => s + t.commissionAmountInr, 0);
-  const paidCommissions = transactions
-    .filter((t) => t.commissionStatus === "paid")
-    .reduce((s, t) => s + t.commissionAmountInr, 0);
-  const netProfit = totalPayIn - totalPayOut;
-  const profitMarginPct = totalPayIn > 0 ? Math.round((netProfit / totalPayIn) * 1000) / 10 : 0;
-
-  const summary: FinanceSummary = {
-    totalPayIn,
-    totalPayOut,
-    pendingCommissions,
-    paidCommissions,
-    netProfit,
-    profitMarginPct,
-  };
-
+  const slug = startups.find((s) => visible.has(s.id))?.slug;
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Finance Ledger…</div>}>
-      <FinanceLedger
-        key={activeCompany.id}
-        activeCompany={activeCompany}
-        companies={companies}
-        initialTransactions={transactions}
-        initialSummary={summary}
-      />
-    </Suspense>
+    <RetiredBooks
+      title="Earlier cash records"
+      capitalHref={slug ? `/capital/${slug}` : "/capital"}
+      accountingUrl={process.env.NEXT_PUBLIC_ACCOUNTING_APP_URL ?? ""}
+      accountingName={process.env.NEXT_PUBLIC_ACCOUNTING_APP_NAME ?? ""}
+      rows={transactions.map((t) => ({
+        id: t.id,
+        date: t.txDate,
+        party: t.partyName,
+        detail: [t.txType === "pay_in" ? "In" : "Out", t.category, t.description].filter(Boolean).join(" · "),
+        amount: fmtMoney(t.amountInr),
+        status: t.commissionStatus === "pending" ? `Commission ${fmtMoney(t.commissionAmountInr)} pending` : undefined,
+      }))}
+    />
   );
 }

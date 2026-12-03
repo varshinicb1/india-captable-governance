@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Import a cap table — SutraLedger",
-  description: "Bring a client's cap table in from Excel, CSV or a Carta/Qapita export in minutes.",
+  description: "Bring a client's cap table in from Excel, CSV or a Carta, Pulley or Qapita export in minutes.",
 };
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {

@@ -172,6 +172,12 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--marigold)]" />
                 For Indian startups and their CA &amp; CS firms
               </p>
+              <Link
+                href="/switch-from-pulley"
+                className="mt-3 ml-0 inline-flex items-center gap-1.5 text-[13px] text-fg-secondary underline-offset-2 hover:text-fg hover:underline sm:ml-2"
+              >
+                Moving from Pulley? Import your cap table here →
+              </Link>
               <h1 className="mt-6 font-editorial text-[42px] leading-[1.02] text-fg sm:text-[58px] lg:text-[66px]">
                 Who owns your company, <em className="text-accent">and the paperwork</em> that proves it.
               </h1>
@@ -193,8 +199,8 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </p>
             </div>
             <div className="reveal relative [animation-delay:120ms]">
-              <div className="absolute -top-10 -left-6 z-10 hidden lg:block">
-                <MascotSlot pose="point" size={84} label="Orbit pointing at the product film" />
+              <div className="absolute -top-16 -left-12 z-10 hidden lg:block">
+                <MascotSlot pose="point" size={128} label="Dhaagu pointing at the product film" />
               </div>
               <HeroFilm />
             </div>
@@ -375,13 +381,13 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                   tag: "IN · Companies Act 2013",
                   title: "India Private Limited",
                   Icon: Building2,
-                  items: ["PAS-3, SH-7 and MGT-14 packs", "FC-GPR and FC-TRS for foreign investment", "Statutory registers under Sec 88", "GST invoices and TDS on payroll"],
+                  items: ["PAS-3, SH-7 and MGT-14 packs", "FC-GPR and FC-TRS for foreign investment", "Statutory registers under Sec 88", "Stamp duty, FMV reports and ESOP perquisite workings"],
                 },
                 {
                   tag: "US · Delaware DGCL",
                   title: "Delaware C-Corp",
                   Icon: Globe2,
-                  items: ["§141(f) unanimous written consents", "§83(b) election packets on grant", "Franchise tax and 409A reminders", "W-2 payroll and 1099 contractors"],
+                  items: ["§141(f) unanimous written consents", "§83(b) election packets on grant", "Franchise tax and 409A reminders", "SAFE and convertible note conversions"],
                 },
               ].map(({ tag, title, Icon, items }) => (
                 <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
@@ -493,7 +499,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
         {/* Final CTA */}
         <section className="px-5 pb-20 sm:px-8 sm:pb-28">
           <div className="ledger-paper ledger-paper-soft relative mx-auto flex max-w-6xl flex-col items-center overflow-hidden rounded-3xl border border-line bg-surface px-6 py-14 text-center sm:py-20">
-            <MascotSlot pose="cheer" size={120} label="Orbit cheering" />
+            <MascotSlot pose="cheer" size={140} label="Dhaagu cheering" />
             <h2 className="mt-6 max-w-2xl font-editorial text-[34px] leading-[1.08] sm:text-[48px]">
               Your next allotment could file itself.
             </h2>

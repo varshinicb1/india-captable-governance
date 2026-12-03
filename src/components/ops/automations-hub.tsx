@@ -88,10 +88,8 @@ export function AutomationsHub({
     const q = copilotPrompt.trim().toLowerCase();
     if (!q) return;
 
-    if (q.includes("close") || q.includes("payroll") || q.includes("month")) {
-      await runAutomation("month_end_close", "Month-end close");
-    } else if (q.includes("intercompany") || q.includes("transfer") || q.includes("india")) {
-      await runAutomation("intercompany_ip_shield", "US ↔ India Intercompany IP Shield");
+    if (q.includes("close") || q.includes("payroll") || q.includes("month") || q.includes("invoice")) {
+      toast.info("Bookkeeping lives in our accounting app now. Autopilot handles equity, documents and compliance.");
     } else if (q.includes("diligence") || q.includes("audit") || q.includes("fix") || q.includes("posh")) {
       await runAutomation("diligence_autofix", "Diligence fixes");
     } else if (q.includes("hire") || q.includes("onboard") || q.includes("offer")) {
@@ -131,7 +129,7 @@ export function AutomationsHub({
             type="text"
             value={copilotPrompt}
             onChange={(e) => setCopilotPrompt(e.target.value)}
-            placeholder="Try “close the month” or “fix diligence gaps”"
+            placeholder="Try “fix diligence gaps” or “onboard a new hire”"
             className="flex-1 h-9 rounded-lg border border-line bg-surface px-3 text-[13px] text-fg placeholder:text-fg-faint hover:border-line-strong focus:border-fg/40 focus:ring-3 focus:ring-fg/[0.07] focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow]"
           />
           <button
@@ -279,81 +277,7 @@ export function AutomationsHub({
           </button>
         </div>
 
-        {/* Automation 2: US ↔ India Intercompany Transfer Pricing & IP Shield */}
-        {hasIntercompanyPair && (
-        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="h-9 w-9 rounded-lg bg-surface-subtle border border-line text-fg-secondary flex items-center justify-center">
-                <Globe2 className="h-4 w-4" />
-              </div>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
-                US ↔ IN · FEMA / LUT
-              </span>
-            </div>
-            <div>
-              <h2 className="text-[15px] font-semibold text-fg">
-                Intercompany transfer pricing and IP assignment
-              </h2>
-              <p className="text-xs text-fg-secondary mt-1">
-                Calculates cost-plus 12% R&amp;D billing from India payroll, files the parent–subsidiary IP assignment deed, and issues a zero-rated GST export invoice under LUT.
-              </p>
-            </div>
-            <ul className="space-y-1.5 text-xs text-fg-secondary pt-1">
-              <li>• Parent: <strong className="text-fg">Vidyuth Labs, Inc. (US)</strong></li>
-              <li>• R&amp;D Sub: <strong className="text-fg">ML Dynamic Solutions (IN)</strong></li>
-              <li>• Pricing: <strong className="text-fg">Cost + 12% Arm&apos;s-Length Markup</strong></li>
-            </ul>
-          </div>
-
-          <button
-            type="button"
-            disabled={runningId !== null}
-            onClick={() => runAutomation("intercompany_ip_shield", "US ↔ India Intercompany IP Shield")}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
-          >
-            <Play className="h-3.5 w-3.5" />
-            <span>{runningId === "intercompany_ip_shield" ? "Executing…" : "Run Cross-Border IP Shield"}</span>
-          </button>
-        </div>
-        )}
-
-        {/* Automation 3: Autonomous Month-End Close */}
-        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="h-9 w-9 rounded-lg bg-surface-subtle border border-line text-fg-secondary flex items-center justify-center">
-                <TrendingUp className="h-4 w-4" />
-              </div>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-line text-fg-muted">
-                Payroll + Comm + CFO PDF
-              </span>
-            </div>
-            <div>
-              <h2 className="text-[15px] font-semibold text-fg">
-                Month-end financial close
-              </h2>
-              <p className="text-xs text-fg-secondary mt-1">
-                Posts monthly team payroll, sweeps and settles all pending partner commissions, updates Net Profit &amp; Margin, and archives a Board CFO Close Packet on official letterhead.
-              </p>
-            </div>
-            <ul className="space-y-1.5 text-xs text-fg-secondary pt-1">
-              <li>• Entity: <strong className="text-fg">{activeCompany.domain || activeCompany.companyName}</strong></li>
-              <li>• Currency: <strong className="text-fg">{activeCompany.currency}</strong></li>
-              <li>• Audit Trail: <strong className="text-fg">SHA-256 Hash-Chained</strong></li>
-            </ul>
-          </div>
-
-          <button
-            type="button"
-            disabled={runningId !== null}
-            onClick={() => runAutomation("month_end_close", "Month-end close")}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
-          >
-            <Play className="h-3.5 w-3.5" />
-            <span>{runningId === "month_end_close" ? "Closing Month…" : "Run Month-End Close"}</span>
-          </button>
-        </div>
+        {/* Bookkeeping automations (intercompany billing, month-end close) were retired with the accounting screens. */}
       </div>
     </div>
   );

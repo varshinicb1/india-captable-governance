@@ -1,40 +1,41 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { requirePageOpsAccess } from "@/lib/access/server";
-import { getLetterhead} from "@/lib/ops/store";
+import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
 import { listInvoices } from "@/lib/ops/extended-store";
-import { InvoicesStudio } from "@/components/ops/invoices-studio";
+import { fmtMoney } from "@/lib/ops/templates";
+import { listStartups } from "@/lib/queries";
+import { RetiredBooks } from "@/components/capital/retired-books";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Client Invoicing & AR Studio (India GST & US) — SutraLedger OS",
-  description:
-    "Issue watermarked India GST Tax Invoices and US Net-15 SaaS invoices with 1-click Pay-In & commission posting to Finance.",
+  title: "Earlier invoices",
+  robots: { index: false },
 };
 
-export default async function InvoicesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ company?: string }>;
-}) {
+/** The old invoicing screen, kept read-only. Invoicing now lives in the accounting app. */
+export default async function InvoicesArchivePage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/invoices", "finance");
-  const companyId = access.companyId;
-  const [activeCompany, companies, invoices] = await Promise.all([
-    getLetterhead(companyId),
-    Promise.resolve(access.companies),
-    listInvoices(companyId),
+  const [invoices, visible, startups] = await Promise.all([
+    listInvoices(access.companyId),
+    listAccessibleStartupIds(access.ctx.user.id),
+    listStartups(),
   ]);
-
+  const slug = startups.find((s) => visible.has(s.id))?.slug;
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Invoicing Studio…</div>}>
-      <InvoicesStudio
-        key={activeCompany.id}
-        activeCompany={activeCompany}
-        companies={companies}
-        initialInvoices={invoices}
-      />
-    </Suspense>
+    <RetiredBooks
+      title="Earlier invoices"
+      capitalHref={slug ? `/capital/${slug}` : "/capital"}
+      accountingUrl={process.env.NEXT_PUBLIC_ACCOUNTING_APP_URL ?? ""}
+      accountingName={process.env.NEXT_PUBLIC_ACCOUNTING_APP_NAME ?? ""}
+      rows={invoices.map((i) => ({
+        id: i.id,
+        date: i.issueDate,
+        party: i.clientName,
+        detail: [i.invoiceNumber, i.description].filter(Boolean).join(" · "),
+        amount: fmtMoney(i.totalAmount),
+        status: i.status === "paid" ? "Paid" : i.status === "sent" ? "Sent" : "Draft",
+      }))}
+    />
   );
 }

@@ -197,15 +197,6 @@ export function HrPortal({
             <>
               <button
                 type="button"
-                onClick={handleRunMonthlyPayroll}
-                disabled={runningPayroll}
-                className="btn btn-secondary btn-sm disabled:opacity-60"
-              >
-                <Play className="h-3.5 w-3.5 text-brand" />
-                <span>{runningPayroll ? "Posting…" : "Run Payroll"}</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setModalOpen(true)}
                 className="btn btn-primary btn-sm"
               >

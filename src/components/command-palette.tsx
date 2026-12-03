@@ -77,22 +77,20 @@ export function CommandPalette({
 
     const list: CommandItem[] = [
       { id: "do-pay-tds", group: "Do it now", label: "Pay TDS / file a deadline", hint: "TDS, GST, PF, ROC", icon: "compliance", run: () => go("/calendar") },
-      { id: "do-invoice", group: "Do it now", label: "Issue an invoice", hint: "GST filled for you", icon: "finance", run: () => go("/invoices") },
-      { id: "do-hire", group: "Do it now", label: "Add a hire", hint: "Offer letter, payroll and ESOP", icon: "hr", run: () => go("/hr") },
-      { id: "do-payroll", group: "Do it now", label: "Run payroll", hint: "PF, PT and TDS worked out", icon: "hr", run: () => go("/hr") },
-      { id: "do-collect", group: "Do it now", label: "Mark an invoice paid", hint: "Updates cash and commissions", icon: "finance", run: () => go("/invoices") },
+      { id: "do-receipt", group: "Do it now", label: "Record investor money received", hint: "Against a share issue", icon: "finance", run: () => go(`/capital/${activeSlug}`) },
+      { id: "do-hire", group: "Do it now", label: "Add a hire", hint: "Offer letter and ESOP", icon: "hr", run: () => go("/hr") },
+      { id: "do-valuation", group: "Do it now", label: "Add a valuation report", hint: "FMV for issues and ESOPs", icon: "finance", run: () => go(`/capital/${activeSlug}`) },
       { id: "do-round", group: "Do it now", label: "Model a funding round", hint: "See dilution live", icon: "round", run: () => go(`/startups/${activeSlug}?tab=round`) },
       { id: "do-pas3", group: "Do it now", label: "Draft a share allotment resolution (PAS-3)", hint: "On your letterhead", icon: "studio", run: () => go("/studio?template=cs-board-allotment") },
-      { id: "do-mou", group: "Do it now", label: "Draft a partner commission MoU", hint: "On your letterhead", icon: "studio", run: () => go("/studio?template=legal-mou") },
+      { id: "do-mou", group: "Do it now", label: "Draft an MoU", hint: "On your letterhead", icon: "studio", run: () => go("/studio?template=legal-mou") },
       { id: "do-meeting", group: "Do it now", label: "Call a board meeting", hint: "Notice, agenda and minutes", icon: "studio", run: () => go("/boardroom") },
-      { id: "do-import", group: "Do it now", label: "Import a cap table", hint: "Excel, CSV, Carta or Qapita export", icon: "compliance", run: () => go("/import") },
+      { id: "do-import", group: "Do it now", label: "Import a cap table", hint: "Excel, CSV, Carta, Pulley or Qapita export", icon: "compliance", run: () => go("/import") },
       { id: "do-autopilot", group: "Do it now", label: "Close the month / fix diligence gaps", hint: "Autopilot", icon: "studio", run: () => go("/automations") },
       { id: "nav-dashboard", group: "Go to", label: "Today", hint: "What needs you now", icon: "firm", run: () => go("/dashboard") },
       { id: "nav-captable", group: "Go to", label: "Cap table", hint: "Who owns what", icon: "round", run: () => go(`/startups/${activeSlug}`) },
-      { id: "nav-hr", group: "Go to", label: "Team & payroll", hint: "People", icon: "hr", run: () => go("/hr") },
+      { id: "nav-hr", group: "Go to", label: "Team", hint: "People", icon: "hr", run: () => go("/hr") },
       { id: "nav-contractors", group: "Go to", label: "Contractors", hint: "People", icon: "hr", run: () => go("/contractors") },
-      { id: "nav-finance", group: "Go to", label: "Cash & profit", hint: "Money", icon: "finance", run: () => go("/finance") },
-      { id: "nav-invoices", group: "Go to", label: "Invoices", hint: "Money", icon: "finance", run: () => go("/invoices") },
+      { id: "nav-capital", group: "Go to", label: "Rounds & capital", hint: "Money raised, share capital, valuations, dividends", icon: "finance", run: () => go(`/capital/${activeSlug}`) },
       { id: "nav-templates", group: "Go to", label: "Templates", hint: "NDAs, agreements, resolutions, letters", icon: "studio", run: () => go("/templates") },
       { id: "nav-studio", group: "Go to", label: "Documents", hint: "Your saved documents", icon: "studio", run: () => go("/studio") },
       { id: "nav-org", group: "Go to", label: "Org chart", hint: "Directors, reporting lines, signatories", icon: "studio", run: () => go("/org") },
@@ -236,7 +234,7 @@ export function CommandPalette({
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               {/* Static image on purpose: the palette must stay instant */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mascot/orbit-think.webp" alt="" width={64} height={64} />
+              <img src="/mascot/dhaagu/think.svg" alt="" width={64} height={64} />
               <p className="text-sm text-fg-muted">Nothing matches “{query}”. Try a company name or a screen.</p>
             </div>
           ) : (

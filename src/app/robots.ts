@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/site";
 
 const PRIVATE = [
   "/api/", "/auth", "/share/", "/dashboard", "/automations", "/letterhead", "/studio", "/boardroom", "/calendar",
-  "/hr", "/contractors", "/invoices", "/finance", "/startups/", "/founder/", "/compliance", "/audit", "/portal", "/account", "/settings/",
+  "/hr", "/contractors", "/invoices", "/finance", "/capital", "/startups/", "/founder/", "/compliance", "/audit", "/portal", "/account", "/settings/",
   "/import", "/filings",
 ];
 

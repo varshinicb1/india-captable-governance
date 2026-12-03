@@ -1252,3 +1252,24 @@ html {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
+
+/* Share certificates (SH-1): print only the certificates, one per page */
+@media print {
+  body.print-certs * {
+    visibility: hidden !important;
+  }
+  body.print-certs .cert-print,
+  body.print-certs .cert-print * {
+    visibility: visible !important;
+  }
+  body.print-certs .cert-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+  }
+  body.print-certs .cert-sheet {
+    break-after: page;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+}
