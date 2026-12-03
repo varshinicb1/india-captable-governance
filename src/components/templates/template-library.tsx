@@ -36,6 +36,7 @@ import {
 import { buildTemplateContext, cityFromAddress, initialValues, stateFromAddress } from "@/lib/templates/context";
 import { runTemplateCalc } from "@/lib/templates/calcs";
 import { LetterheadSheet } from "@/components/ops/letterhead-sheet";
+import { sealFor } from "@/lib/templates/seal";
 import { CompanySwitcher } from "@/components/ops/company-switcher";
 import { countBlanks, docToPlainText, docToWordHtml, renderDocBody } from "./doc-body";
 
@@ -711,6 +712,7 @@ function Composer({
             letterhead={letterhead}
             documentTitle={tpl.title}
             documentSubtitle={tpl.law?.split("·")[0]?.trim().toUpperCase()}
+            showSeal={sealFor(tpl.id, tpl.shelf)}
             bodyText={plain}
             renderBody={(sig) => renderDocBody(text, sig)}
           />
