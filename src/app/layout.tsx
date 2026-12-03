@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
-import { Hanken_Grotesk, JetBrains_Mono, Newsreader } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
@@ -85,9 +85,9 @@ const SUTRA_TOUR_STEPS: TourStep[] = [
   },
 ];
 
-const body = Hanken_Grotesk({
+const body = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-body",
   display: "swap",
 });
@@ -96,14 +96,6 @@ const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-jetbrains",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -152,7 +144,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${body.variable} ${jetBrainsMono.variable} ${newsreader.variable}`}
+      className={`${body.variable} ${jetBrainsMono.variable}`}
     >
       <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>

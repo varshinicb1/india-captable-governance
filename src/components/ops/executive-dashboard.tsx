@@ -1,69 +1,131 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { OrbitMascot } from "@/components/brand/OrbitMascot";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
-  ArrowUpRight,
-  CalendarClock,
+  ArrowRight,
+  BadgeIndianRupee,
   CheckCircle2,
+  CircleAlert,
   FileSignature,
-  Plus,
+  FileText,
+  Landmark,
+  PartyPopper,
+  PieChart,
   ReceiptText,
-  Sparkles,
+  UserPlus,
+  Wrench,
+  type LucideIcon,
 } from "lucide-react";
-import type {
-  CompanyLetterhead,
-  FinanceTxRecord,
-  OpsDocumentRecord,
-} from "@/lib/ops/store";
-import type { OpsComplianceItem, OpsInvoiceRecord } from "@/lib/ops/extended-store";
+import type { CompanyLetterhead } from "@/lib/ops/store";
+import type { TodayActionCall, TodayCategory, TodayItem } from "@/lib/today/actions";
 import { fmtMoney } from "@/lib/ops/templates";
+import { cn } from "@/components/ui/primitives";
 import { CompanySwitcher } from "./company-switcher";
+
+export interface ReadinessCheck {
+  label: string;
+  ok: boolean;
+  href: string;
+}
 
 interface ExecutiveDashboardProps {
   userName: string;
   activeCompany: CompanyLetterhead;
   companies: CompanyLetterhead[];
+  queue: TodayItem[];
   netProfit: number;
   totalPayIn: number;
+  totalPayOut: number;
   openAr: number;
+  unpaidInvoices: number;
+  overdueInvoices: number;
   monthlyPayroll: number;
   headcount: number;
   contractorCount: number;
-  readinessScore: number;
-  upcomingDeadlines: OpsComplianceItem[];
-  recentDocs: OpsDocumentRecord[];
-  recentInvoices: OpsInvoiceRecord[];
-  pendingCommissions: FinanceTxRecord[];
+  readiness: ReadinessCheck[];
+  capTableHref: string;
 }
 
+const CATEGORY: Record<TodayCategory, { icon: LucideIcon; tone: string; label: string }> = {
+  pay: { icon: Landmark, tone: "bg-late-soft text-late", label: "File" },
+  collect: { icon: BadgeIndianRupee, tone: "bg-pos-soft text-pos", label: "Collect" },
+  approve: { icon: CheckCircle2, tone: "bg-chart-4/10 text-chart-4", label: "Approve" },
+  sign: { icon: FileSignature, tone: "bg-action-soft text-due", label: "Sign" },
+  fix: { icon: Wrench, tone: "bg-chart-2/10 text-chart-2", label: "Fix" },
+};
 
-const DATE_FMT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
-/** "2026-12-07" -> "7 Dec 2026": readable at a glance, still unambiguous. */
-function fmtDate(iso: string) {
-  const d = new Date(`${iso}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? iso : DATE_FMT.format(d);
+const TONE_PILL: Record<TodayItem["tone"], string> = {
+  late: "bg-late-soft text-late",
+  due: "bg-due-soft text-due",
+  info: "bg-surface-subtle text-fg-secondary",
+};
+
+const HONORIFICS = new Set(["cs", "ca", "cpa", "dr", "dr.", "mr", "mr.", "ms", "ms.", "mrs", "mrs.", "adv", "adv."]);
+
+async function runCall(call: TodayActionCall): Promise<void> {
+  const send = async (url: string, body: unknown) => {
+    const res = await fetch(url, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(data.error || "That didn't go through. Try again.");
+    }
+  };
+  switch (call.kind) {
+    case "file-deadline":
+      return send("/api/ops/calendar", { id: call.id, status: "filed" });
+    case "mark-invoice-paid":
+      return send("/api/ops/invoices", { invoiceId: call.invoiceId });
+    case "settle-commission":
+      return send("/api/ops/finance", { txId: call.txId });
+    case "sign-document":
+      return send("/api/ops/documents", { id: call.id, status: "signed" });
+    case "sign-minutes":
+      return send("/api/ops/boardroom", { id: call.id, status: "minutes_signed" });
+    case "open":
+      return;
+  }
 }
+
+const DONE_TOAST: Record<TodayActionCall["kind"], string> = {
+  "file-deadline": "Marked as filed",
+  "mark-invoice-paid": "Marked paid and added to your ledger",
+  "settle-commission": "Commission settled",
+  "sign-document": "Signed and saved to the vault",
+  "sign-minutes": "Minutes signed",
+  open: "",
+};
 
 export function ExecutiveDashboard({
   userName,
   activeCompany,
   companies,
+  queue,
   netProfit,
   totalPayIn,
+  totalPayOut,
   openAr,
+  unpaidInvoices,
+  overdueInvoices,
   monthlyPayroll,
   headcount,
   contractorCount,
-  readinessScore,
-  upcomingDeadlines,
-  recentDocs,
-  recentInvoices,
-  pendingCommissions,
+  readiness,
+  capTableHref,
 }: ExecutiveDashboardProps) {
+  const router = useRouter();
   const cur = activeCompany.currency;
-  // Skip honorifics/credentials ("CS", "CA", "Dr.") so the greeting uses the person's actual first name.
-  const HONORIFICS = new Set(["cs", "ca", "cpa", "dr", "dr.", "mr", "mr.", "ms", "ms.", "mrs", "mrs.", "adv", "adv."]);
+  const q = `?company=${encodeURIComponent(activeCompany.id)}`;
+  const [cleared, setCleared] = useState<string[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [filter, setFilter] = useState<TodayCategory | "all">("all");
+
   const firstName =
     userName
       .replace(/\(.*?\)/g, "")
@@ -71,232 +133,258 @@ export function ExecutiveDashboard({
       .split(/\s+/)
       .find((part) => part && !HONORIFICS.has(part.toLowerCase())) || "there";
 
+  const open = useMemo(() => queue.filter((i) => !cleared.includes(i.id)), [queue, cleared]);
+  const [hero, ...rest] = open;
+  const visible = filter === "all" ? rest : rest.filter((i) => i.category === filter);
+  const total = queue.length;
+  const doneCount = total - open.length;
+  const counts = rest.reduce<Record<string, number>>((acc, i) => {
+    acc[i.category] = (acc[i.category] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const act = async (item: TodayItem) => {
+    if (item.call.kind === "open") {
+      router.push(item.call.href);
+      return;
+    }
+    setBusy(item.id);
+    try {
+      await runCall(item.call);
+      setCleared((c) => [...c, item.id]);
+      toast.success(DONE_TOAST[item.call.kind], {
+        action: { label: "View", onClick: () => router.push(item.href) },
+      });
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const later = (item: TodayItem) => setCleared((c) => [...c, item.id]);
+
+  const readyScore = readiness.length ? Math.round((readiness.filter((r) => r.ok).length / readiness.length) * 100) : 100;
+  const gaps = readiness.filter((r) => !r.ok);
+  const flow = Math.max(totalPayIn + totalPayOut, 1);
+
+  const quick: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
+    { label: "Issue invoice", hint: "GST filled for you", href: `/invoices${q}`, icon: ReceiptText, tone: "bg-pos-soft text-pos" },
+    { label: "Add a hire", hint: "Offer + ESOP together", href: `/hr${q}`, icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
+    { label: "Model a round", hint: "See dilution live", href: `${capTableHref}?tab=round`, icon: PieChart, tone: "bg-action-soft text-due" },
+    { label: "Draft a document", hint: "On your letterhead", href: `/studio${q}`, icon: FileText, tone: "bg-chart-4/10 text-chart-4" },
+  ];
+
   return (
-    <div className="page space-y-10">
-      <CompanySwitcher companies={companies} activeCompany={activeCompany} />
-
-      {/* Executive Welcome + Quick Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <OrbitMascot pose="wave" size={64} className="hidden sm:inline-flex" onClick={() => window.dispatchEvent(new Event("orbit:open-tour"))} ariaLabel="Orbit. Click for a tour" />
-          <div>
-            <h1 className="page-title text-fg">Good to see you, {firstName}</h1>
-            <p className="text-sm text-fg-muted mt-1">Here&apos;s where {activeCompany.companyName} stands today.</p>
+    <div className="page space-y-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <CompanySwitcher companies={companies} activeCompany={activeCompany} />
+        {total > 0 && (
+          <div className="ml-auto flex w-full sm:w-auto items-center gap-3 text-[13px] font-semibold text-fg-secondary">
+            <div className="h-2 flex-1 sm:w-44 rounded-full bg-surface-subtle overflow-hidden" aria-hidden>
+              <div
+                className="h-full rounded-full bg-brand transition-[width] duration-500"
+                style={{ width: `${Math.round((doneCount / total) * 100)}%` }}
+              />
+            </div>
+            <span className="tabular-nums">
+              {doneCount} of {total} cleared
+            </span>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/invoices?company=${encodeURIComponent(activeCompany.id)}`}
-            className="btn btn-secondary btn-sm"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Issue invoice</span>
-          </Link>
-          <Link
-            href={`/studio?company=${encodeURIComponent(activeCompany.id)}`}
-            className="btn btn-secondary btn-sm"
-          >
-            <FileSignature className="h-3.5 w-3.5" />
-            <span>Draft document</span>
-          </Link>
-          <Link
-            href={`/automations?company=${encodeURIComponent(activeCompany.id)}`}
-            className="btn btn-primary btn-sm"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Run autopilot</span>
-          </Link>
-        </div>
+        )}
       </div>
 
-      {/* Unified 4-Cell KPI Strip (Mercury / Stripe style) */}
-      <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
-        <Link href={`/finance?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>Net Operating Profit</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <p className="text-2xl font-semibold font-num text-fg mt-2">
-            {fmtMoney(netProfit, cur)}
-          </p>
-          <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-num">
-            {fmtMoney(totalPayIn, cur)} total collected inflows
-          </p>
-        </Link>
+      <h1 className="text-[26px] sm:text-[30px] font-extrabold tracking-[-0.035em] text-fg leading-tight">
+        {open.length === 0
+          ? `All clear, ${firstName}`
+          : `${open.length} thing${open.length === 1 ? "" : "s"} to clear, ${firstName}`}
+      </h1>
 
-        <Link href={`/invoices?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>Open Receivables (AR)</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <p className="text-2xl font-semibold font-num text-fg mt-2">
-            {fmtMoney(openAr, cur)}
-          </p>
-          <p className="text-xs text-fg-muted mt-1">
-            {recentInvoices.filter((i) => i.status !== "paid").length} unpaid client invoice(s)
-          </p>
-        </Link>
-
-        <Link href={`/hr?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>Monthly Payroll &amp; Team</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <p className="text-2xl font-semibold font-num text-fg mt-2">
-            {fmtMoney(monthlyPayroll, cur)}
-          </p>
-          <p className="text-xs text-fg-muted mt-1">
-            {headcount} employees · {contractorCount} contractors
-          </p>
-        </Link>
-
-        <Link href={`/automations?company=${encodeURIComponent(activeCompany.id)}`} className="p-6 hover:bg-surface-subtle transition block">
-          <div className="flex items-center justify-between text-xs text-fg-muted">
-            <span>Diligence Readiness</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
-          <p className="text-2xl font-semibold font-num text-fg mt-2">
-            {readinessScore}%
-          </p>
-          <p className="text-xs text-fg-muted mt-1">
-            Board, IP, letterhead &amp; tax audit
-          </p>
-        </Link>
-      </div>
-
-      {/* Main 2-Column Operational Workbench */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Statutory Deadlines & Pending Commissions */}
-        <div className="lg:col-span-7 space-y-5">
-          <section className="surface-card rounded-2xl p-6 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarClock className="h-4 w-4 text-fg-muted" />
-                <h2 className="text-[15px] font-semibold text-fg">
-                  Upcoming Statutory Filings
-                </h2>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5">
+        <div className="space-y-5 min-w-0">
+          {hero ? (
+            <section className="relative overflow-hidden rounded-[22px] bg-rail text-white dark:ring-1 dark:ring-white/[0.06] p-5 sm:p-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full"
+                style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--action) 30%, transparent), transparent 65%)" }}
+              />
+              <div className="relative min-w-0 flex-1 basis-72">
+                <p className="text-[11.5px] font-bold uppercase tracking-[0.07em] text-action">
+                  Do this first · {hero.when}
+                </p>
+                <h2 className="mt-1 text-[22px] sm:text-[24px] font-extrabold tracking-[-0.03em] leading-tight">{hero.title}</h2>
+                <p className="mt-0.5 text-[13.5px] text-rail-muted truncate">{hero.detail}</p>
               </div>
-              <Link
-                href={`/calendar?company=${encodeURIComponent(activeCompany.id)}`}
-                className="text-xs font-medium text-fg-muted hover:text-fg"
-              >
-                All deadlines →
-              </Link>
-            </div>
+              {hero.amount !== null && (
+                <p className="relative text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(hero.amount, cur)}</p>
+              )}
+              <div className="relative flex w-full sm:w-auto items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => act(hero)}
+                  disabled={busy === hero.id}
+                  className="btn btn-go h-12 px-6 text-[15px] flex-1 sm:flex-none"
+                >
+                  {busy === hero.id ? "Working…" : hero.cta}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button type="button" onClick={() => later(hero)} className="btn h-12 px-4 text-rail-muted hover:text-white">
+                  Later
+                </button>
+              </div>
+            </section>
+          ) : (
+            <section className="rounded-[22px] border border-line bg-surface p-8 text-center">
+              <PartyPopper className="mx-auto h-8 w-8 text-brand" />
+              <p className="mt-2 text-[17px] font-extrabold tracking-[-0.02em]">Nothing needs you right now</p>
+              <p className="text-sm text-fg-muted">New deadlines, invoices and approvals land here.</p>
+            </section>
+          )}
 
-            <div className="divide-y divide-line text-sm">
-              {upcomingDeadlines.slice(0, 4).map((d) => (
-                <div key={d.id} className="py-3.5 flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="font-medium text-fg truncate">{d.title}</p>
-                    <p className="text-xs text-fg-muted">{d.authority} · {d.frequency}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="font-num font-medium text-fg" title={d.dueDate}>{fmtDate(d.dueDate)}</p>
-                    <span
-                      className={`text-xs font-medium ${
-                        d.status === "due_soon" ? "text-amber-600" : "text-zinc-400"
-                      }`}
-                    >
-                      {d.status === "due_soon" ? "Due soon" : "Scheduled"}
-                    </span>
-                  </div>
+          {rest.length > 0 && (
+            <section className="surface-card overflow-hidden">
+              <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 pt-4 pb-3">
+                <h2 className="text-[15px] font-extrabold tracking-[-0.02em]">Up next</h2>
+                <div className="ml-auto flex gap-1 rounded-xl bg-surface-subtle p-1 overflow-x-auto max-w-full [scrollbar-width:none]">
+                  {(["all", "pay", "collect", "approve", "sign", "fix"] as const)
+                    .filter((k) => k === "all" || counts[k])
+                    .map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setFilter(k)}
+                        className={cn(
+                          "shrink-0 rounded-lg px-2.5 py-1 text-[12.5px] font-bold cursor-pointer",
+                          filter === k ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+                        )}
+                      >
+                        {k === "all" ? "All" : CATEGORY[k].label} {k === "all" ? rest.length : counts[k]}
+                      </button>
+                    ))}
                 </div>
-              ))}
-            </div>
+              </div>
+              <ul>
+                {visible.map((item) => {
+                  const C = CATEGORY[item.category];
+                  return (
+                    <li key={item.id} className="border-t border-line px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3.5 gap-y-2.5">
+                      <span className={cn("h-10 w-10 shrink-0 rounded-xl grid place-items-center", C.tone)}>
+                        <C.icon className="h-5 w-5" />
+                      </span>
+                      <Link href={item.href} className="min-w-0 flex-1 group">
+                        <p className="text-[14.5px] font-bold tracking-[-0.01em] text-fg truncate group-hover:underline">{item.title}</p>
+                        <p className="mt-0.5 flex items-center gap-2 text-[12.5px] text-fg-muted min-w-0">
+                          <span className={cn("shrink-0 rounded-full px-2 py-px text-[11.5px] font-bold", TONE_PILL[item.tone])}>{item.when}</span>
+                          <span className="truncate">{item.detail}</span>
+                        </p>
+                      </Link>
+                      {item.amount !== null && (
+                        <p className="text-[15px] font-extrabold font-num text-fg shrink-0">{fmtMoney(item.amount, cur)}</p>
+                      )}
+                      <div className="flex w-full sm:w-auto items-center gap-1.5 pl-[54px] sm:pl-0">
+                        <button
+                          type="button"
+                          onClick={() => act(item)}
+                          disabled={busy === item.id}
+                          className="btn btn-ink btn-sm flex-1 sm:flex-none sm:min-w-[96px]"
+                        >
+                          {busy === item.id ? "Working…" : item.cta}
+                        </button>
+                        <button type="button" onClick={() => later(item)} className="btn btn-sm text-fg-muted hover:bg-surface-subtle">
+                          Later
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {quick.map((a) => (
+              <Link key={a.label} href={a.href} className="surface-card p-4 flex flex-col gap-2.5 hover:border-line-strong transition-colors">
+                <span className={cn("h-10 w-10 rounded-xl grid place-items-center", a.tone)}>
+                  <a.icon className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block text-[14px] font-bold text-fg">{a.label}</span>
+                  <span className="block text-xs text-fg-muted">{a.hint}</span>
+                </span>
+              </Link>
+            ))}
           </section>
+        </div>
 
-          <section className="surface-card rounded-2xl p-6 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ReceiptText className="h-4 w-4 text-fg-muted" />
-                <h2 className="text-[15px] font-semibold text-fg">
-                  Recent Invoices &amp; Partner Commissions
-                </h2>
-              </div>
-              <Link
-                href={`/finance?company=${encodeURIComponent(activeCompany.id)}`}
-                className="text-xs font-medium text-fg-muted hover:text-fg"
-              >
-                Open ledger →
-              </Link>
+        {/* Glance column: numbers with context, each one a tap away from its detail */}
+        <aside className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3 content-start">
+          <Link href={`/finance${q}`} className="surface-card p-4 sm:p-5 block hover:border-line-strong transition-colors">
+            <div className="flex items-center justify-between text-[12.5px] font-semibold text-fg-muted">
+              Profit so far
+              <span className={cn("rounded-full px-2 py-px text-[11.5px] font-bold", netProfit >= 0 ? "bg-pos-soft text-pos" : "bg-late-soft text-late")}>
+                {netProfit >= 0 ? "In profit" : "Loss"}
+              </span>
             </div>
+            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(netProfit, cur)}</p>
+            <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+              <span className="bg-chart-1" style={{ width: `${(totalPayIn / flow) * 100}%` }} />
+              <span className="bg-chart-3" style={{ width: `${(totalPayOut / flow) * 100}%` }} />
+            </div>
+            <div className="mt-2 flex justify-between text-[12px] font-semibold text-fg-secondary">
+              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-chart-1" />In {fmtMoney(totalPayIn, cur)}</span>
+              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-chart-3" />Out {fmtMoney(totalPayOut, cur)}</span>
+            </div>
+          </Link>
 
-            <div className="divide-y divide-line text-sm">
-              {recentInvoices.slice(0, 3).map((inv) => (
-                <div key={inv.id} className="py-3.5 flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="font-medium text-fg truncate">{inv.clientName}</p>
-                    <p className="text-xs text-fg-muted"><span className="font-mono">{inv.invoiceNumber}</span> · Due {fmtDate(inv.dueDate)}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="font-num font-semibold text-fg">
-                      {fmtMoney(inv.totalAmount, cur)}
-                    </p>
-                    <span className={`text-xs font-medium ${inv.status === "paid" ? "text-emerald-600" : "text-amber-600"}`}>
-                      {inv.status === "paid" ? "Paid" : "Awaiting payment"}
-                    </span>
-                  </div>
-                </div>
-              ))}
-              {pendingCommissions.slice(0, 2).map((pc) => (
-                <div key={pc.id} className="py-3.5 flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="font-medium text-fg truncate">
-                      Commission due · {pc.commissionAgent}
-                    </p>
-                    <p className="text-xs text-fg-muted">{pc.commissionRatePct}% on {pc.partyName}</p>
-                  </div>
-                  <Link
-                    href={`/finance?company=${encodeURIComponent(activeCompany.id)}`}
-                    className="rounded-md border border-line px-2.5 py-1 text-xs font-medium hover:bg-surface-subtle shrink-0"
-                  >
-                    Settle {fmtMoney(pc.commissionAmountInr, cur)}
+          <Link href={`/invoices${q}`} className="surface-card p-4 sm:p-5 block hover:border-line-strong transition-colors">
+            <div className="flex items-center justify-between text-[12.5px] font-semibold text-fg-muted">
+              Owed to you
+              {overdueInvoices > 0 ? (
+                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-late-soft text-late">{overdueInvoices} late</span>
+              ) : (
+                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-pos-soft text-pos">On time</span>
+              )}
+            </div>
+            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(openAr, cur)}</p>
+            <p className="text-[12.5px] text-fg-muted">{unpaidInvoices} unpaid invoice{unpaidInvoices === 1 ? "" : "s"}</p>
+          </Link>
+
+          <Link href={`/hr${q}`} className="surface-card p-4 sm:p-5 block hover:border-line-strong transition-colors">
+            <div className="text-[12.5px] font-semibold text-fg-muted">Payroll per month</div>
+            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{fmtMoney(monthlyPayroll, cur)}</p>
+            <p className="text-[12.5px] text-fg-muted">
+              {headcount} people · {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
+            </p>
+          </Link>
+
+          <div className="surface-card p-4 sm:p-5">
+            <div className="flex items-center justify-between text-[12.5px] font-semibold text-fg-muted">
+              Investor-ready
+              {gaps.length > 0 ? (
+                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-due-soft text-due">{gaps.length} gap{gaps.length === 1 ? "" : "s"}</span>
+              ) : (
+                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-pos-soft text-pos">Ready</span>
+              )}
+            </div>
+            <p className="mt-1 text-[28px] font-extrabold tracking-[-0.035em] font-num">{readyScore}%</p>
+            <div className="mt-2 h-2.5 rounded-full bg-surface-subtle overflow-hidden" aria-hidden>
+              <div className="h-full rounded-full bg-brand" style={{ width: `${readyScore}%` }} />
+            </div>
+            <ul className="mt-3 space-y-1.5">
+              {gaps.slice(0, 3).map((g) => (
+                <li key={g.label} className="flex items-center gap-2 text-[12.5px] font-semibold text-fg-secondary">
+                  <CircleAlert className="h-4 w-4 text-due shrink-0" />
+                  <span className="truncate">{g.label}</span>
+                  <Link href={g.href} className="ml-auto shrink-0 font-extrabold text-brand hover:underline">
+                    Fix →
                   </Link>
-                </div>
+                </li>
               ))}
-            </div>
-          </section>
-        </div>
-
-        {/* Right: Recent Vault Documents & Equity Quick-Jump */}
-        <div className="lg:col-span-5 space-y-5">
-          <section className="surface-card rounded-2xl p-6 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileSignature className="h-4 w-4 text-fg-muted" />
-                <h2 className="text-[15px] font-semibold text-fg">
-                  Document Vault
-                </h2>
-              </div>
-              <Link
-                href={`/studio?company=${encodeURIComponent(activeCompany.id)}`}
-                className="text-xs font-medium text-fg-muted hover:text-fg"
-              >
-                Open studio →
-              </Link>
-            </div>
-
-            <div className="divide-y divide-line text-sm">
-              {recentDocs.slice(0, 4).map((doc) => (
-                <div key={doc.id} className="py-3.5 flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="font-medium text-fg truncate">{doc.title}</p>
-                    <p className="text-xs text-fg-muted mt-0.5">
-                      {doc.category.toUpperCase()} · {doc.counterparty}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 shrink-0">
-                    <CheckCircle2 className="h-3 w-3" />
-                    {doc.status === "signed" ? "Signed" : doc.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-        </div>
+            </ul>
+          </div>
+        </aside>
       </div>
     </div>
   );

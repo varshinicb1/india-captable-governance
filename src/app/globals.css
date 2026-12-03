@@ -4,8 +4,8 @@
 
 @theme inline {
   --font-sans: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
-  --font-display: var(--font-newsreader), Georgia, serif;
+  --font-serif: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-body), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Semantic colour tokens: one neutral ramp + one accent, flipped by .dark */
@@ -23,6 +23,25 @@
   --color-accent-soft: var(--brand-soft);
   --color-on-accent: var(--brand-fg);
   --color-marigold: var(--marigold);
+  --color-rail: var(--rail);
+  --color-rail-raised: var(--rail-raised);
+  --color-rail-fg: var(--rail-fg);
+  --color-rail-muted: var(--rail-muted);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--action-fg);
+  --color-action-soft: var(--action-soft);
+  --color-pos: var(--pos);
+  --color-pos-soft: var(--pos-soft);
+  --color-due: var(--due);
+  --color-due-soft: var(--due-soft);
+  --color-late: var(--late);
+  --color-late-soft: var(--late-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
   /* Readability: nothing in the app renders below ~12px */
   --text-xs: 0.78125rem;
@@ -39,47 +58,87 @@
 }
 
 @layer base {
-  :root {
-    /* "Neel & paper": warm ivory paper, ink text, one indigo (neel) accent */
-    --bg-canvas: #f6f4ef;
-    --bg-sidebar: #efece5;
-    --bg-surface: #fffefb;
-    --bg-surface-subtle: #f1eee7;
-    --border-hairline: rgba(46, 38, 24, 0.1);
-    --border-strong: rgba(46, 38, 24, 0.2);
-    --text-primary: #1d1b17;
-    --text-secondary: #4f4a42;
-    --text-muted: #7a7469;
-    --text-faint: #aaa396;
-    --brand: #3a49c0;
-    --brand-hover: #2d3a9e;
-    --brand-soft: rgba(58, 73, 192, 0.08);
+    :root {
+    /* "Peacock": deep peacock ink, jade for progress and primary actions,
+       saffron reserved for the single most urgent action on a screen */
+    --bg-canvas: #f4f7f6;
+    --bg-sidebar: #082a30;
+    --bg-surface: #ffffff;
+    --bg-surface-subtle: #eef3f2;
+    --border-hairline: #e0e8e6;
+    --border-strong: #c9d6d3;
+    --text-primary: #0b2025;
+    --text-secondary: #38504f;
+    --text-muted: #5d7475;
+    --text-faint: #97a9a9;
+    --brand: #0a7a6d;
+    --brand-hover: #086357;
+    --brand-soft: rgba(10, 122, 109, 0.09);
     --brand-fg: #ffffff;
-    --marigold: #d98b1f;
-    --accent: #1d1b17;
-    --accent-hover: #35322c;
-    --accent-soft: rgba(29, 27, 23, 0.06);
+    --marigold: #ff9e1b;
+    --accent: #0b2025;
+    --accent-hover: #17353b;
+    --accent-soft: rgba(11, 32, 37, 0.06);
+    /* rail + action + status */
+    --rail: #082a30;
+    --rail-raised: #0e3a42;
+    --rail-fg: #cfe3e1;
+    --rail-muted: #7fa3a3;
+    --action: #ff9e1b;
+    --action-hover: #f58f00;
+    --action-fg: #3b2300;
+    --action-soft: #fff2dc;
+    --pos: #0b8a66;
+    --pos-soft: #e1f4ec;
+    --due: #b25500;
+    --due-soft: #fff0de;
+    --late: #c9303a;
+    --late-soft: #fde8e9;
+    --chart-1: #0b8f7f;
+    --chart-2: #2a8bd8;
+    --chart-3: #ff9e1b;
+    --chart-4: #7b4bd1;
+    --chart-5: #97a9a9;
   }
 
   .dark {
-    --bg-canvas: #13120f;
-    --bg-sidebar: #181713;
-    --bg-surface: #1c1b17;
-    --bg-surface-subtle: #25231e;
-    --border-hairline: rgba(246, 241, 231, 0.08);
-    --border-strong: rgba(246, 241, 231, 0.16);
-    --text-primary: #f3efe7;
-    --text-secondary: #bdb6a9;
-    --text-muted: #8f887c;
-    --text-faint: #5f594f;
-    --brand: #9ba6ff;
-    --brand-hover: #b6bdff;
-    --brand-soft: rgba(155, 166, 255, 0.12);
-    --brand-fg: #14162c;
-    --marigold: #f0b35a;
-    --accent: #f3efe7;
+    --bg-canvas: #061619;
+    --bg-sidebar: #04100f;
+    --bg-surface: #0b2227;
+    --bg-surface-subtle: #112d33;
+    --border-hairline: #173a41;
+    --border-strong: #22505a;
+    --text-primary: #e9f3f2;
+    --text-secondary: #b8cfcd;
+    --text-muted: #86a3a2;
+    --text-faint: #4f6f70;
+    --brand: #33c7b2;
+    --brand-hover: #5ad6c4;
+    --brand-soft: rgba(51, 199, 178, 0.13);
+    --brand-fg: #04100f;
+    --marigold: #ffae3d;
+    --accent: #e9f3f2;
     --accent-hover: #ffffff;
-    --accent-soft: rgba(243, 239, 231, 0.08);
+    --accent-soft: rgba(233, 243, 242, 0.08);
+    --rail: #04100f;
+    --rail-raised: #0b2227;
+    --rail-fg: #cfe3e1;
+    --rail-muted: #6f9292;
+    --action: #ffae3d;
+    --action-hover: #ffbe62;
+    --action-fg: #2b1900;
+    --action-soft: rgba(255, 174, 61, 0.13);
+    --pos: #3fd29a;
+    --pos-soft: rgba(63, 210, 154, 0.12);
+    --due: #ffb766;
+    --due-soft: rgba(255, 183, 102, 0.13);
+    --late: #ff7a82;
+    --late-soft: rgba(255, 122, 130, 0.13);
+    --chart-1: #33c7b2;
+    --chart-2: #5aaaf0;
+    --chart-3: #ffae3d;
+    --chart-4: #a985ee;
+    --chart-5: #4f6f70;
   }
 
   html {
@@ -98,7 +157,7 @@
     -moz-osx-font-smoothing: grayscale;
     font-size: 0.875rem;
     line-height: 1.55;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.01em;
     overflow-x: hidden;
   }
 
@@ -144,8 +203,8 @@
 
 .font-editorial {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .font-num {
@@ -162,7 +221,8 @@
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(46, 38, 24, 0.04);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(8, 42, 48, 0.04);
 }
 
 .dark .surface-card {
@@ -186,9 +246,9 @@
 .kpi-strip {
   display: grid;
   border: 1px solid var(--border-hairline);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   background-color: var(--bg-surface);
-  box-shadow: 0 1px 2px rgba(46, 38, 24, 0.04);
+  box-shadow: 0 1px 2px rgba(8, 42, 48, 0.04);
   overflow: hidden;
 }
 
@@ -286,14 +346,14 @@
 /* One page-title style across every workspace screen */
 .page-title {
   font-family: var(--font-display);
-  font-size: 1.875rem;
+  font-size: 1.5rem;
   line-height: 1.15;
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 @media (min-width: 640px) {
   .page-title {
-    font-size: 2.125rem;
+    font-size: 1.75rem;
   }
 }
 
@@ -301,12 +361,12 @@
 .page {
   margin-inline: auto;
   width: 100%;
-  max-width: 1180px;
-  padding: 2.5rem 1.25rem 4rem;
+  max-width: 1240px;
+  padding: 1.25rem 1rem 7rem;
 }
 @media (min-width: 640px) {
   .page {
-    padding: 3rem 2.5rem 5rem;
+    padding: 1.75rem 2rem 4rem;
   }
 }
 
@@ -319,10 +379,10 @@
     gap: 0.375rem;
     height: 2.375rem;
     padding-inline: 1rem;
-    border-radius: 0.5rem;
+    border-radius: 0.6875rem;
     border: 1px solid transparent;
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 700;
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
@@ -354,6 +414,14 @@
       0 1px 2px rgba(0, 0, 0, 0.12),
       inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
+  .btn-go {
+    background-color: var(--action);
+    color: var(--action-fg);
+  }
+  .btn-ink {
+    background-color: var(--text-primary);
+    color: var(--bg-surface);
+  }
   .btn-secondary {
     background-color: var(--bg-surface);
     border-color: var(--border-hairline);
@@ -363,6 +431,12 @@
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover {
       background-color: var(--brand-hover);
+    }
+    .btn-go:hover {
+      background-color: var(--action-hover);
+    }
+    .btn-ink:hover {
+      background-color: var(--accent-hover);
     }
     .btn-secondary:hover {
       background-color: var(--bg-surface-subtle);
