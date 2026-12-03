@@ -229,11 +229,12 @@ export function TopNav({
           <button
             type="button"
             onClick={() => setAccountOpen((v) => !v)}
-            aria-label="Account menu"
             aria-expanded={accountOpen}
+            aria-haspopup="menu"
             className="w-full flex items-center gap-2.5 rounded-[16px] p-2 text-left hover:bg-rail-raised cursor-pointer"
           >
-            <span className="h-9 w-9 shrink-0 rounded-full bg-fg text-canvas text-xs font-semibold grid place-items-center overflow-hidden">
+            {/* Named by its visible text plus "account menu" (WCAG 2.5.3, label in name). */}
+            <span aria-hidden className="h-9 w-9 shrink-0 rounded-full bg-fg text-canvas text-xs font-semibold grid place-items-center overflow-hidden">
               {navUser?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={navUser.avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -245,6 +246,7 @@ export function TopNav({
               <span className="block truncate text-[13px] font-semibold text-fg">{navUser?.name ?? "Your account"}</span>
               <span className="block truncate text-[12px] text-fg-muted">{activeStartup?.name ?? "Workspace"}</span>
             </span>
+            <span className="sr-only">, account menu</span>
           </button>
           {accountOpen && (
             <>
@@ -308,13 +310,13 @@ export function TopNav({
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                aria-label="Search or run an action"
                 data-tour="search"
                 className="glass inline-flex items-center gap-2.5 rounded-full h-10 px-3.5 text-[13px] text-fg-muted hover:text-fg transition cursor-pointer md:w-72"
               >
-                <Search className="h-4 w-4" />
-                <span className="hidden md:inline flex-1 text-left">Ask or do anything…</span>
-                <kbd className="hidden md:inline-flex h-5 items-center rounded-md border border-line bg-surface-subtle px-1.5 font-sans text-[11px] font-medium leading-none text-fg-muted">⌘K</kbd>
+                <Search className="h-4 w-4" aria-hidden />
+                {/* Visible from md up; on phones it stays as the button's accessible name. */}
+                <span className="sr-only md:not-sr-only md:flex-1 md:text-left">Ask or do anything…</span>
+                <kbd aria-hidden className="hidden md:inline-flex h-5 items-center rounded-md border border-line bg-surface-subtle px-1.5 font-sans text-[11px] font-medium leading-none text-fg-muted">⌘K</kbd>
               </button>
               <div className="relative hidden lg:block">
                 <button
