@@ -58,6 +58,8 @@ export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
 
 export const EXTRA_COMMANDS: ExtraCommand[] = [
   // G1 to G7: add one line per palette action below this comment.
+  { label: "Security & API", hint: "Require 2FA, allowed networks, API keys, webhooks", href: "/settings/security", keywords: ["2fa", "mfa", "ip", "allowlist", "api", "webhook", "keys"] },
+  { label: "Add deadlines to my calendar", hint: "Google, Outlook or Apple Calendar link", href: "/account", group: "Do it now", keywords: ["ics", "calendar", "subscribe", "google calendar", "outlook"] },
 ];
 
 export function resolveHref(href: string, slug: string): string {
