@@ -3,8 +3,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { ensureContrastOnWhite, mix, readableOn } from "@/lib/letterhead/color";
-import { resolveSignatory, sanitizeDesign, sealColor, type IdKey, type LetterheadDesign } from "@/lib/letterhead/design";
-import { CompanySeal, cityFromAddress } from "./company-seal";
+import { resolveMark, resolveSignatory, sanitizeDesign, type IdKey, type LetterheadDesign } from "@/lib/letterhead/design";
+import { CompanySeal, sealPropsFromDesign } from "./company-seal";
+import { OfficeStamp } from "./office-stamp";
 import { FONT_STACKS, LETTERHEAD_FONT_VARS } from "./letterhead-fonts";
 
 interface LetterheadSheetProps {
@@ -674,21 +675,32 @@ export function LetterheadSheet({
 
   /* --------------------------- Signature & seal --------------------------- */
   const signer = resolveSignatory(design, lh, signatoryId);
-  const sealCity = cityFromAddress(lh.registeredAddress) || (isUs ? "USA" : "INDIA");
   const seal = (
     <CompanySeal
-      companyName={lh.companyName}
-      city={sealCity}
-      regNo={design.sealStyle === "round" ? (design.entityType === "llp" ? design.llpin : lh.cin) : undefined}
-      logoDataUrl={lh.logoDataUrl}
-      showLogo={design.sealLogo}
-      color={sealColor(design)}
+      {...sealPropsFromDesign(design, lh)}
       style={design.sealStyle}
-      size={design.sealStyle === "stamp" ? 78 : 96}
+      size={design.sealStyle === "stamp" ? 78 : design.sealStyle === "oval" ? 84 : 96}
       realistic
       className="opacity-[0.88] mix-blend-multiply"
     />
   );
+  const mark = resolveMark(design);
+  const markDate = design.markDate ? new Date().toLocaleDateString(isUs ? "en-US" : "en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "";
+  const markEl = mark ? (
+    <OfficeStamp
+      label={mark.label}
+      sub={mark.sub}
+      shape={mark.shape}
+      color={mark.color}
+      companyName={lh.companyName}
+      date={markDate}
+      role={design.sealRole === "Authorised Signatory" ? undefined : design.sealRole}
+      height={mark.shape === "word" ? 46 : 96}
+      realistic
+      className="opacity-[0.86] mix-blend-multiply"
+    />
+  ) : null;
+  const markInRow = markEl && mark?.shape !== "word";
 
   const signature = design.showSignatory ? (
     <div className="flex items-end gap-6 mt-8">
@@ -706,9 +718,13 @@ export function LetterheadSheet({
         </div>
       </div>
       {design.showSeal && <div className="shrink-0 -mb-2">{seal}</div>}
+      {markInRow && <div className="shrink-0 -mb-1">{markEl}</div>}
     </div>
-  ) : design.showSeal ? (
-    <div className="mt-8">{seal}</div>
+  ) : design.showSeal || markInRow ? (
+    <div className="mt-8 flex items-end gap-6">
+      {design.showSeal && seal}
+      {markInRow && markEl}
+    </div>
   ) : null;
 
   const padT = compact ? 28 : 44;
@@ -753,7 +769,12 @@ export function LetterheadSheet({
         {header}
 
         {!blank && (
-          <div className="flex-1">
+          <div className="flex-1 relative">
+            {markEl && !markInRow && (
+              <div className={`absolute right-0 ${documentTitle ? "top-12" : "top-1"} z-10 pointer-events-none`}>
+                {markEl}
+              </div>
+            )}
             {documentTitle && (
               <div className="mt-6 mb-4 flex flex-wrap items-baseline justify-between gap-2 pb-2" style={{ borderBottom: `1px dashed ${mix(primary, "#ffffff", 0.55)}` }}>
                 <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: accentText }}>

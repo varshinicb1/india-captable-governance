@@ -27,9 +27,10 @@ import type {
 } from "@/lib/ops/store";
 import { DOC_TEMPLATES } from "@/lib/ops/templates";
 import { LetterheadSheet } from "./letterhead-sheet";
-import { CompanySeal, cityFromAddress } from "./company-seal";
+import { CompanySeal, sealPropsFromDesign } from "./company-seal";
+import { OfficeStamp } from "./office-stamp";
+import { resolveMark } from "@/lib/letterhead/design";
 import { exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
-import { sealColor } from "@/lib/letterhead/design";
 import { CompanySwitcher } from "./company-switcher";
 
 interface DocumentStudioProps {
@@ -85,6 +86,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
   const [pdfBusy, setPdfBusy] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
   const sealRef = useRef<HTMLDivElement>(null);
+  const markRef = useRef<HTMLDivElement>(null);
 
   const template = useMemo(
     () => DOC_TEMPLATES.find((t) => t.id === selectedTemplateId) ?? DOC_TEMPLATES[0]!,
@@ -286,9 +288,18 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
   const handleDownloadWord = async () => {
     try {
       const svg = letterhead.design.showSeal ? sealRef.current?.querySelector("svg") : null;
+      const mark = resolveMark(letterhead.design);
+      const mSvg = mark ? markRef.current?.querySelector("svg") : null;
       await exportDocx(
         letterhead,
-        { title: activePreviewTitle, body: activePreviewBody, signatoryId: signerId, sealPng: svg ? svgDataUrl(svg) : null },
+        {
+          title: activePreviewTitle,
+          body: activePreviewBody,
+          signatoryId: signerId,
+          sealPng: svg ? svgDataUrl(svg) : null,
+          markPng: mSvg ? svgDataUrl(mSvg) : null,
+          markPlacement: mark?.shape === "word" ? "top" : "signature",
+        },
         safeFileName(activePreviewTitle, "docx"),
       );
       toast.success("Word document downloaded with your letterhead.");
@@ -671,16 +682,26 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               </div>
             )}
             <div ref={sealRef} aria-hidden="true" className="fixed -left-[9999px] top-0">
-              <CompanySeal
-                companyName={letterhead.companyName}
-                city={cityFromAddress(letterhead.registeredAddress)}
-                regNo={letterhead.cin}
-                logoDataUrl={letterhead.logoDataUrl}
-                showLogo={letterhead.design.sealLogo}
-                color={sealColor(letterhead.design)}
-                style={letterhead.design.sealStyle}
-                size={240}
-              />
+              <CompanySeal {...sealPropsFromDesign(letterhead.design, letterhead)} style={letterhead.design.sealStyle} size={240} />
+            </div>
+            <div ref={markRef} aria-hidden="true" className="fixed -left-[9999px] top-0">
+              {(() => {
+                const mark = resolveMark(letterhead.design);
+                if (!mark) return null;
+                const isUs = letterhead.jurisdiction === "US";
+                return (
+                  <OfficeStamp
+                    label={mark.label}
+                    sub={mark.sub}
+                    shape={mark.shape}
+                    color={mark.color}
+                    companyName={letterhead.companyName}
+                    date={letterhead.design.markDate ? new Date().toLocaleDateString(isUs ? "en-US" : "en-IN", { day: "2-digit", month: "short", year: "numeric" }) : ""}
+                    role={letterhead.design.sealRole === "Authorised Signatory" ? undefined : letterhead.design.sealRole}
+                    height={200}
+                  />
+                );
+              })()}
             </div>
             <LetterheadSheet
               signatoryId={signerId}
