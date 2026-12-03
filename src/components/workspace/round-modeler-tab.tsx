@@ -10,6 +10,11 @@ import { fmtInr2, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL } from "@/lib
 import { Badge, Card, Field, Input, NoticeBanner } from "@/components/ui/primitives";
 import { DilutionBarChart } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct, KineticPrice } from "@/components/ui/kinetic-number";
+import dynamic from "next/dynamic";
+import type { ScenarioInputs } from "@/components/capital/saved-scenarios";
+
+// Saved scenarios load in the browser only, so they stay out of the Worker bundle.
+const SavedScenarios = dynamic(() => import("@/components/capital/saved-scenarios"), { ssr: false });
 
 interface Props {
   startup: StartupRow;
@@ -171,6 +176,21 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           )}
         </div>
       </Card>
+
+      <SavedScenarios
+        slug={startup.slug}
+        instruments={instruments}
+        current={{ preMoneyCr, investmentCr, targetPoolPct, poolTiming, convertNotes, investorName, seriesLabel }}
+        onLoad={(s: ScenarioInputs) => {
+          setPreMoneyCr(s.preMoneyCr);
+          setInvestmentCr(s.investmentCr);
+          setTargetPoolPct(s.targetPoolPct);
+          setPoolTiming(s.poolTiming);
+          setConvertNotes(s.convertNotes);
+          setInvestorName(s.investorName);
+          setSeriesLabel(s.seriesLabel);
+        }}
+      />
 
       {error && (
         <NoticeBanner tone="rose" title="Check the inputs">

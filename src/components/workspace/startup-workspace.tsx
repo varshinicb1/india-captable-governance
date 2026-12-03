@@ -200,7 +200,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
         </RadixTabs.Content>
 
         <RadixTabs.Content value="equity" className="focus:outline-none">
-          {activeTab === "equity" && <EquityTools startup={data.startup} instruments={domainInstruments} />}
+          {activeTab === "equity" && <EquityTools startup={data.startup} instruments={domainInstruments} onRefresh={refresh} />}
         </RadixTabs.Content>
 
         <RadixTabs.Content value="drafts" className="focus:outline-none">

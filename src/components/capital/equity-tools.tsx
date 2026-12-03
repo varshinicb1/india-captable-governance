@@ -14,6 +14,7 @@ import {
   Scale,
   ShieldHalf,
   Sprout,
+  Timer,
   TrendingDown,
 } from "lucide-react";
 import type { Instrument } from "@/lib/domain/types";
@@ -31,6 +32,7 @@ import { DEFAULT_TERMS, reviewTransfer } from "@/lib/domain/transfer-rights";
 import { blackScholesCall, esopExpenseSchedule, tranchesFor } from "@/lib/domain/indas102";
 import { liquidityProgramme } from "@/lib/domain/buyback";
 import { BASIS_LABEL, ownershipOnBasis, type OwnershipBasis } from "@/lib/domain/basis";
+import { vestingWithTerms, type Milestone } from "@/lib/capital/vesting";
 import { fmtInr, fmtInr2, fmtNum, fmtPct, HOLDER_TYPE_LABEL } from "@/lib/format";
 import { Badge, Card, cn, Field, Input, NoticeBanner, Select } from "@/components/ui/primitives";
 
@@ -52,7 +54,8 @@ type ToolId =
   | "prorata"
   | "transfer"
   | "expense"
-  | "liquidity";
+  | "liquidity"
+  | "vesting";
 
 const TOOLS: { id: ToolId; label: string; icon: typeof PieChart }[] = [
   { id: "alerts", label: "Valuation expiry", icon: AlarmClock },
@@ -61,6 +64,7 @@ const TOOLS: { id: ToolId; label: string; icon: typeof PieChart }[] = [
   { id: "conversions", label: "Pending conversions", icon: FileClock },
   { id: "antidilution", label: "Anti-dilution", icon: ShieldHalf },
   { id: "exercise", label: "Exercise and tax", icon: Banknote },
+  { id: "vesting", label: "Vesting terms", icon: Timer },
   { id: "leaver", label: "Leavers", icon: DoorOpen },
   { id: "corporate", label: "Split and bonus", icon: GitFork },
   { id: "prorata", label: "Pro-rata and rights", icon: BadgePercent },
@@ -164,6 +168,34 @@ function ErrorNote({ error }: { error: string | null }) {
   ) : null;
 }
 
+/** Posts an equity action (leaver, pool top-up) and reports the result in plain words. */
+function useApply(slug: string, onDone?: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const run = async (body: Record<string, unknown>, success: (r: Record<string, unknown>) => string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/startups/${slug}/equity`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const j = (await res.json().catch(() => ({}))) as { error?: string; result?: Record<string, unknown> };
+      if (!res.ok) setMsg({ ok: false, text: res.status === 403 ? "Your role can view the cap table but not change it." : (j.error ?? "That didn't work. Try again.") });
+      else {
+        setMsg({ ok: true, text: success(j.result ?? {}) });
+        onDone?.();
+      }
+    } catch {
+      setMsg({ ok: false, text: "Network problem. Try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, msg, run };
+}
+
+function ApplyNote({ msg }: { msg: { ok: boolean; text: string } | null }) {
+  return msg ? <p className={cn("text-sm", msg.ok ? "text-pos" : "text-late")}>{msg.text}</p> : null;
+}
+
 /* ---------------------------------------------------------------- tools */
 
 function AlertsTool({ slug }: { slug: string }) {
@@ -236,7 +268,8 @@ function BasisTool({ instruments }: { instruments: Instrument[] }) {
   );
 }
 
-function PoolTool({ instruments }: { instruments: Instrument[] }) {
+function PoolTool({ instruments, slug, onRefresh }: { instruments: Instrument[]; slug: string; onRefresh?: () => void }) {
+  const apply = useApply(slug, onRefresh);
   const [planned, setPlanned] = useState(0);
   const [rate, setRate] = useState(0);
   const [target, setTarget] = useState(10);
@@ -257,6 +290,20 @@ function PoolTool({ instruments }: { instruments: Instrument[] }) {
       </div>
       {h.messages.length > 0 && <Checks items={h.messages.map((m) => ({ label: m, tone: h.level === "out" ? "late" : "due" }))} />}
       <ErrorNote error={t.error} />
+      {t.value && t.value.topUp > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={apply.busy}
+            onClick={() => apply.run({ action: "pool_topup", targetPct: target }, (r) => `Added ${fmtNum(Number(r.added ?? 0))} options to the pool. The ESOP register is updated.`)}
+          >
+            Add {fmtNum(t.value.topUp)} options to the pool
+          </button>
+          <span className="text-xs text-fg-muted">Only after members pass the special resolution.</span>
+        </div>
+      )}
+      <ApplyNote msg={apply.msg} />
     </Section>
   );
 }
@@ -421,7 +468,119 @@ function ExerciseTool() {
   );
 }
 
-function LeaverTool({ instruments }: { instruments: Instrument[] }) {
+function VestingTool() {
+  const [grantDate, setGrantDate] = useState("2025-04-01");
+  const [asOf, setAsOf] = useState(today());
+  const [timeOptions, setTimeOptions] = useState(4_800);
+  const [months, setMonths] = useState(48);
+  const [cliff, setCliff] = useState(12);
+  const [freq, setFreq] = useState<1 | 3 | 12>(1);
+  const [milestones, setMilestones] = useState<Milestone[]>([{ label: "Product launch", options: 1_000, achievedOn: null }]);
+  const [trigger, setTrigger] = useState<"none" | "single" | "double">("double");
+  const [pct, setPct] = useState(100);
+  const [coc, setCoc] = useState("");
+  const [term, setTerm] = useState("");
+  const [windowM, setWindowM] = useState(12);
+  const r = safe(() =>
+    vestingWithTerms(
+      {
+        timeOptions,
+        schedule: timeOptions > 0 ? { startDate: grantDate, totalMonths: months, cliffMonths: cliff, frequencyMonths: freq } : null,
+        milestones: milestones.filter((m) => m.options > 0),
+        acceleration: trigger === "none" ? null : { trigger, pct, changeOfControlOn: coc || null, terminatedOn: term || null, windowMonths: windowM },
+      },
+      grantDate,
+      asOf,
+    ),
+  );
+  const setM = (k: number, patch: Partial<Milestone>) => setMilestones((ms) => ms.map((m, i) => (i === k ? { ...m, ...patch } : m)));
+  return (
+    <Section
+      title="Cliff, milestone and acceleration terms"
+      intro="Model grants that mix time vesting, milestones and change-of-control acceleration. Indian law needs at least a year between grant and vesting (Rule 12(6)), so anything that would vest earlier waits for the first anniversary."
+    >
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Grant date">
+          <Input type="date" value={grantDate} onChange={(e) => setGrantDate(e.target.value)} />
+        </Field>
+        <Field label="Show vesting as of">
+          <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+        </Field>
+        <NumField label="Time-based options" value={timeOptions} onChange={setTimeOptions} />
+        <Field label="Vests every">
+          <Select value={freq} onChange={(e) => setFreq(Number(e.target.value) as 1 | 3 | 12)}>
+            <option value={1}>Month</option>
+            <option value={3}>Quarter</option>
+            <option value={12}>Year</option>
+          </Select>
+        </Field>
+        <NumField label="Vesting period (months)" value={months} onChange={setMonths} min={1} />
+        <NumField label="Cliff (months)" value={cliff} onChange={setCliff} />
+      </div>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg-muted">Milestones</p>
+        {milestones.map((m, k) => (
+          <div key={k} className="grid gap-3 sm:grid-cols-[1fr_140px_170px_auto] items-end">
+            <Field label="Milestone">
+              <Input value={m.label} onChange={(e) => setM(k, { label: e.target.value })} />
+            </Field>
+            <NumField label="Options" value={m.options} onChange={(n) => setM(k, { options: n })} />
+            <Field label="Met on">
+              <Input type="date" value={m.achievedOn ?? ""} onChange={(e) => setM(k, { achievedOn: e.target.value || null })} />
+            </Field>
+            <button type="button" className="btn btn-ghost btn-sm mb-0.5" onClick={() => setMilestones((ms) => ms.filter((_, i) => i !== k))}>
+              Remove
+            </button>
+          </div>
+        ))}
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMilestones((ms) => [...ms, { label: "New milestone", options: 0, achievedOn: null }])}>
+          Add milestone
+        </button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Field label="Acceleration">
+          <Select value={trigger} onChange={(e) => setTrigger(e.target.value as "none" | "single" | "double")}>
+            <option value="none">None</option>
+            <option value="single">Single trigger (sale alone)</option>
+            <option value="double">Double trigger (sale + let go)</option>
+          </Select>
+        </Field>
+        {trigger !== "none" && (
+          <>
+            <NumField label="Unvested that accelerates (%)" value={pct} onChange={setPct} />
+            <Field label="Change of control on">
+              <Input type="date" value={coc} onChange={(e) => setCoc(e.target.value)} />
+            </Field>
+            {trigger === "double" && (
+              <>
+                <Field label="Let go on">
+                  <Input type="date" value={term} onChange={(e) => setTerm(e.target.value)} />
+                </Field>
+                <NumField label="Window after the sale (months)" value={windowM} onChange={setWindowM} />
+              </>
+            )}
+          </>
+        )}
+      </div>
+      <ErrorNote error={r.error} />
+      {r.value && (
+        <>
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
+            <Stat label="Granted" value={fmtNum(r.value.granted)} />
+            <Stat label="Vested by time" value={fmtNum(r.value.timeVested)} />
+            <Stat label="Vested by milestones" value={fmtNum(r.value.milestoneVested)} />
+            <Stat label="Accelerated" value={fmtNum(r.value.accelerated)} tone={r.value.accelerated > 0 ? "pos" : undefined} />
+            <Stat label="Total vested" value={fmtNum(r.value.vested)} sub={`${fmtNum(r.value.unvested)} unvested`} />
+          </div>
+          {r.value.notes.length > 0 && <Checks items={r.value.notes.map((n) => ({ label: n, tone: "info" }))} />}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function LeaverTool({ instruments, slug, onRefresh }: { instruments: Instrument[]; slug: string; onRefresh?: () => void }) {
+  const apply = useApply(slug, onRefresh);
   const grants = instruments.filter((i) => i.kind === "esop_grant" && i.shares > 0);
   const [id, setId] = useState(grants[0]?.id ?? "");
   const g = grants.find((x) => x.id === id);
@@ -481,7 +640,25 @@ function LeaverTool({ instruments }: { instruments: Instrument[] }) {
                 <Stat label="Lapse if not exercised" value={fmtNum(r.value.lapseIfNotExercised)} />
               </div>
               <p className="text-sm text-fg-secondary">{r.value.note}</p>
-              <p className="text-xs text-fg-muted">To record it, reduce the grant and add the lapsed options back to the pool on the Cap Table tab. The register of ESOPs updates itself.</p>
+              {r.value.returnToPoolNow > 0 && g && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={apply.busy}
+                    onClick={() =>
+                      apply.run(
+                        { action: "leaver", instrumentId: g.id, type, leavingDate: date, vestedAtLeaving: vestedNow, exercised, exerciseWindowMonths: windowM, badLeaverForfeitsVested: forfeit },
+                        (x) => `Recorded. ${fmtNum(Number(x.lapsed ?? 0))} options lapsed and went back to the pool; the ESOP register shows the lapse.`,
+                      )
+                    }
+                  >
+                    Record this leaver
+                  </button>
+                  <span className="text-xs text-fg-muted">Updates the cap table, the pool and the ESOP register (SH-6).</span>
+                </div>
+              )}
+              <ApplyNote msg={apply.msg} />
             </>
           )}
         </>
@@ -825,7 +1002,7 @@ function LiquidityTool({ instruments }: { instruments: Instrument[] }) {
   );
 }
 
-export default function EquityTools({ startup, instruments }: { startup: StartupRow; instruments: Instrument[] }) {
+export default function EquityTools({ startup, instruments, onRefresh }: { startup: StartupRow; instruments: Instrument[]; onRefresh?: () => void }) {
   const [tool, setTool] = useState<ToolId>("alerts");
   return (
     <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -864,11 +1041,12 @@ export default function EquityTools({ startup, instruments }: { startup: Startup
       <div className="min-w-0 space-y-4">
         {tool === "alerts" && <AlertsTool slug={startup.slug} />}
         {tool === "basis" && <BasisTool instruments={instruments} />}
-        {tool === "pool" && <PoolTool instruments={instruments} />}
+        {tool === "pool" && <PoolTool instruments={instruments} slug={startup.slug} onRefresh={onRefresh} />}
         {tool === "conversions" && <ConversionsTool instruments={instruments} startup={startup} />}
         {tool === "antidilution" && <AntiDilutionTool instruments={instruments} />}
         {tool === "exercise" && <ExerciseTool />}
-        {tool === "leaver" && <LeaverTool instruments={instruments} />}
+        {tool === "vesting" && <VestingTool />}
+        {tool === "leaver" && <LeaverTool instruments={instruments} slug={startup.slug} onRefresh={onRefresh} />}
         {tool === "corporate" && <CorporateTool instruments={instruments} startup={startup} />}
         {tool === "prorata" && <ProRataTool instruments={instruments} startup={startup} />}
         {tool === "transfer" && <TransferTool instruments={instruments} />}
