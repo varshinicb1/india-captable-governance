@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { listSoleOwnedFirms } from "@/lib/access/accounts";
@@ -18,7 +18,8 @@ const bodySchema = z.object({
 /**
  * Deletes the signed-in user's account (DPDP Act 2023 right to erasure). Personal details are erased and
  * memberships removed; audit entries keep only an opaque id so statutory records stay intact.
- * Blocked while the user is the only owner of an organisation.
+ * Blocked while the user is the only owner of an organisation that has companies or other members;
+ * an empty organisation they alone own is deleted with the account.
  */
 export async function DELETE(req: Request) {
   try {
@@ -31,7 +32,27 @@ export async function DELETE(req: Request) {
     if (hasPassword && (!parsed.data.password || !verifyPassword(parsed.data.password, user.passwordHash))) {
       return NextResponse.json({ error: "Your password is incorrect." }, { status: 403 });
     }
-    const sole = await listSoleOwnedFirms(user.id);
+    // An empty organisation the user alone owns (no companies, no other members) goes with the account.
+    // Signed-in users always get a personal workspace, so without this a sole owner could never delete
+    // their account: deleting the last organisation just creates a fresh empty one on the next request.
+    const db = await getDb();
+    const soleOwned = await listSoleOwnedFirms(user.id);
+    const disposable: string[] = [];
+    const sole: typeof soleOwned = [];
+    for (const f of soleOwned) {
+      const [company] = await db
+        .select({ id: schema.startups.id })
+        .from(schema.startups)
+        .where(eq(schema.startups.firmId, f.firmId))
+        .limit(1);
+      const [otherMember] = await db
+        .select({ id: schema.orgMemberships.id })
+        .from(schema.orgMemberships)
+        .where(and(eq(schema.orgMemberships.firmId, f.firmId), ne(schema.orgMemberships.userId, user.id)))
+        .limit(1);
+      if (!company && !otherMember) disposable.push(f.firmId);
+      else sole.push(f);
+    }
     if (sole.length > 0) {
       return NextResponse.json(
         {
@@ -43,7 +64,22 @@ export async function DELETE(req: Request) {
       );
     }
 
-    const db = await getDb();
+    if (disposable.length > 0) {
+      await db
+        .update(schema.firms)
+        .set({ deletedAt: new Date() })
+        .where(and(inArray(schema.firms.id, disposable), isNull(schema.firms.deletedAt)));
+      await db
+        .update(schema.invitations)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            inArray(schema.invitations.firmId, disposable),
+            isNull(schema.invitations.acceptedAt),
+            isNull(schema.invitations.revokedAt),
+          ),
+        );
+    }
     const originalEmail = user.email;
     const originalName = user.name;
     await db.delete(schema.orgMemberships).where(eq(schema.orgMemberships.userId, user.id));
