@@ -729,3 +729,10 @@ html {
     scrollbar-width: thin;
   }
 }
+
+/* Tour and onboarding cards: fully opaque so page text never shows through the copy. */
+.tour-card {
+  background-color: var(--bg-surface-solid);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 24px 64px -16px rgba(20, 18, 14, 0.45);
+}

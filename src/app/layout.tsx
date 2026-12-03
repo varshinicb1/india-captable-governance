@@ -6,84 +6,10 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopNav } from "@/components/top-nav";
-import { GuidedTour, type TourStep } from "@/components/brand/GuidedTour";
+import { GuidedTour } from "@/components/brand/GuidedTour";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
 import { SITE, SITE_URL } from "@/lib/site";
-
-const SUTRA_TOUR_STEPS: TourStep[] = [
-  {
-    id: "welcome",
-    title: "Hi, I'm Orbit",
-    description:
-      "I'll show you around SutraLedger in under a minute: where your companies, people, money and paperwork live. Replay it any time from the ? button.",
-    pose: "wave",
-    badge: "Welcome",
-    route: "/dashboard",
-  },
-  {
-    id: "overview",
-    title: "Today: just tap and go",
-    description: "Everything that needs you, most urgent first. Each item has one button: file, collect, settle or sign.",
-    pose: "point",
-    route: "/dashboard",
-    target: '[data-tour="nav:/dashboard"]',
-  },
-  {
-    id: "studio",
-    title: "Documents, on your letterhead",
-    description: "Offer letters, board resolutions, NDAs and 20-odd India and US templates. Fill a few fields, sign, and it lands in the vault.",
-    pose: "think",
-    route: "/studio",
-    target: '[data-tour="nav:/studio"]',
-  },
-  {
-    id: "equity",
-    title: "Cap table and rounds",
-    description: "Who owns what, how a new round dilutes everyone, and what each holder gets at exit.",
-    pose: "point",
-    target: '[data-tour="nav:equity"]',
-  },
-  {
-    id: "people",
-    title: "People and payroll",
-    description: "Add a hire, run payroll with PF, PT and TDS worked out, and issue payslips in one click.",
-    pose: "wave",
-    route: "/hr",
-    target: '[data-tour="nav:/hr"]',
-  },
-  {
-    id: "money",
-    title: "Money in, money out",
-    description: "Every pay-in and pay-out across your India and US entities, with commissions settled automatically.",
-    pose: "point",
-    route: "/finance",
-    target: '[data-tour="nav:/finance"]',
-  },
-  {
-    id: "compliance",
-    title: "Stay on the right side of the law",
-    description: "Deadlines, controls and an audit trail nobody can quietly edit. Drafts are always for a CA or CS to review.",
-    pose: "think",
-    route: "/compliance",
-    target: '[data-tour="nav:/compliance"]',
-  },
-  {
-    id: "search",
-    title: "Type what you want",
-    description: "Press ⌘K and type \"pay TDS\" or \"add hire\". It jumps straight there.",
-    pose: "point",
-    target: '[data-tour="search"]',
-  },
-  {
-    id: "done",
-    title: "You're all set",
-    description: "That's the tour. I'll pop up when there's something worth knowing.",
-    pose: "cheer",
-    badge: "Done",
-    route: "/dashboard",
-  },
-];
 
 const body = Inter({
   subsets: ["latin"],
@@ -171,11 +97,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
             {children}
           </TopNav>
-          <GuidedTour
-            appName="SutraLedger"
-            storageKey="sutraledger:tour-seen:v3"
-            steps={SUTRA_TOUR_STEPS}
-          />
+          <GuidedTour appName={SITE.name} />
         </ThemeProvider>
       </body>
     </html>

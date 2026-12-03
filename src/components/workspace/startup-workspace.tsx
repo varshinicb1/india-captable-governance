@@ -34,6 +34,12 @@ export interface WorkspaceInitialData {
 export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial: WorkspaceInitialData; defaultTab?: string }) {
   const [data, setData] = useState<WorkspaceInitialData>(initial);
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
+  // Follow ?tab= when it changes on the same page (the guided tour links straight to a tab).
+  const [tabFromUrl, setTabFromUrl] = useState(defaultTab);
+  if (tabFromUrl !== defaultTab) {
+    setTabFromUrl(defaultTab);
+    setActiveTab(defaultTab);
+  }
   const [syncing, setSyncing] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -81,7 +87,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
   return (
     <div className="page space-y-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 no-print">
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="company-header">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="blue">{data.startup.stage}</Badge>
             <Badge tone="neutral">{data.startup.sector}</Badge>
@@ -137,6 +143,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
               <RadixTabs.Trigger
                 key={tab.id}
                 value={tab.id}
+                data-tour={`tab:${tab.id}`}
                 className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted transition-colors cursor-pointer hover:text-fg data-[state=active]:text-brand dark:data-[state=active]:text-brand focus-visible:outline-none"
               >
                 <Icon className="h-3.5 w-3.5" />
