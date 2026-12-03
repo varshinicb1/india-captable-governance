@@ -116,11 +116,11 @@ export function ApprovalInbox({
             )}
           </div>
         ) : (
-          <ul className="mt-6 grid gap-3">
+          <ul className="mt-6 grid grid-cols-1 gap-3">
             {pending.map((item) => {
               const Icon = item.kind === "document" ? FileSignature : NotebookPen;
               return (
-                <li key={item.id}>
+                <li key={item.id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => open(item.id)}

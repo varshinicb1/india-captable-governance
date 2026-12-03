@@ -25,6 +25,14 @@ import type { NavStartupItem } from "./top-nav";
 import { EXTRA_COMMANDS, EXTRA_NAV_PAGES, resolveHref, visibleTo, type NavContext } from "@/lib/nav-extra";
 import { loadGlossary, searchGlossary, slugifyTerm, type GlossaryTerm } from "@/lib/help/glossary";
 
+interface SearchHit {
+  type: "company" | "person" | "document";
+  id: string;
+  label: string;
+  hint: string;
+  href: string;
+}
+
 interface CommandItem {
   id: string;
   group: string;
@@ -54,6 +62,24 @@ export function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const [glossary, setGlossary] = useState<GlossaryTerm[]>([]);
+  const [found, setFound] = useState<{ q: string; results: SearchHit[] }>({ q: "", results: [] });
+
+  // Global search (companies, people, data-room documents) for signed-in users, debounced.
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || !navCtx || q.length < 2) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal, cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<{ results: SearchHit[] }>) : { results: [] }))
+        .then((j) => setFound({ q, results: j.results }))
+        .catch(() => {});
+    }, 180);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [query, open, navCtx]);
 
   // The glossary is a static file; fetch it the first time the palette opens.
   useEffect(() => {
@@ -197,8 +223,16 @@ export function CommandPalette({
         i.group.toLowerCase().includes(q) ||
         (i.keywords?.toLowerCase().includes(q) ?? false),
     );
-    return [...matches, ...terms];
-  }, [items, query, glossary, onOpenChange, router]);
+    const SEARCH_GROUP = { company: "Companies", person: "People", document: "Documents" } as const;
+    const SEARCH_ICON = { company: "firm", person: "founder", document: "dataroom" } as const;
+    const hits: CommandItem[] =
+      found.q === query.trim()
+        ? found.results
+            .filter((h) => !matches.some((m) => m.id === `firm-${h.href.split("/").pop()}` && h.type === "company"))
+            .map((h) => ({ id: `hit-${h.type}-${h.id}`, group: SEARCH_GROUP[h.type], label: h.label, hint: h.hint, icon: SEARCH_ICON[h.type], run: () => go(h.href) }))
+        : [];
+    return [...matches, ...hits, ...terms];
+  }, [items, query, glossary, found, onOpenChange, router]);
 
   const clampedIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1));
 
@@ -247,7 +281,7 @@ export function CommandPalette({
     >
       {/* Deliberately no open/close animation: a palette is opened hundreds of times a day. */}
       <div
-        className="w-full max-w-xl rounded-2xl bg-surface border border-line shadow-[0_24px_64px_-12px_rgba(0,0,0,0.3)] overflow-hidden"
+        className="glass-solid w-full max-w-xl rounded-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line">
@@ -271,8 +305,8 @@ export function CommandPalette({
                 filtered[clampedIndex]!.run();
               }
             }}
-            placeholder="What do you want to do? “pay TDS”, “add hire”…"
-            className="w-full bg-transparent text-sm text-fg placeholder:text-fg-muted focus:outline-none"
+            placeholder="Search people, documents, or ask…"
+            className="w-full bg-transparent text-sm text-fg placeholder:text-fg-muted outline-none focus:outline-none focus-visible:outline-none focus-visible:shadow-none"
           />
           <kbd className="rounded-md border border-line bg-surface-subtle px-1.5 py-px text-xs font-medium text-fg-muted">
             ESC
