@@ -1139,4 +1139,135 @@ html {
     box-shadow: none !important;
     margin: 0 !important;
   }
+/* ───────────── Public site: hero film + before/after (marketing only) ───────────── */
+.hero-film-frame {
+  background-color: var(--bg-surface-solid);
+  background-image: url("/media/film/poster-light.v1.webp");
+  background-size: cover;
+  background-position: center;
+  box-shadow: var(--glass-shadow-raised);
+}
+.dark .hero-film-frame {
+  background-image: url("/media/film/poster-dark.v1.webp");
+}
+.hero-film-toggle {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-surface-solid) 72%, transparent);
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
+  transition: transform 160ms var(--ease-out);
+}
+.hero-film-toggle:hover {
+  transform: scale(1.06);
+}
+.hero-film-toggle:focus-visible,
+.hero-film-chapter:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.hero-film-track {
+  display: block;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  overflow: hidden;
+}
+.hero-film-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-primary);
+}
+.hero-film-chapter.is-active > span:last-child {
+  color: var(--text-primary);
+}
+.hero-film-chapter:hover > span:last-child {
+  color: var(--text-secondary);
+}
+
+.ba {
+  --ba: 52%;
+  touch-action: pan-y;
+}
+.ba-before {
+  clip-path: inset(0 calc(100% - var(--ba)) 0 0);
+}
+.ba-sheet {
+  background: var(--bg-surface-solid);
+  position: relative;
+}
+.ba-sheet-row {
+  display: grid;
+  grid-template-columns: 28px 1.4fr 0.8fr 1fr 0.7fr;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+}
+.ba-sheet-row > span {
+  padding: 9px 8px;
+  border-right: 1px solid var(--border-hairline);
+  min-width: 0;
+  white-space: nowrap;
+}
+.ba-sheet-row > span:first-child {
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--bg-surface-subtle);
+}
+.ba-sheet-head {
+  background: var(--bg-surface-subtle);
+  color: var(--text-muted);
+}
+.ba-bad {
+  color: var(--late);
+  background: var(--late-soft);
+  box-shadow: inset 0 0 0 1.5px var(--late);
+  font-weight: 600;
+}
+.ba-note {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  max-width: 170px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #f7d57e;
+  color: #3a2a05;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  transform: rotate(3deg);
+  box-shadow: 0 14px 24px -14px rgba(46, 38, 24, 0.55);
+}
+.ba-divider {
+  left: var(--ba);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-primary);
+  z-index: 3;
+}
+.ba-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  translate: -50% -50%;
+  color: var(--bg-surface-solid);
+  background: var(--text-primary);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+}
+.ba-range {
+  z-index: 4;
+}
+.ba-range:focus-visible ~ .ba-divider .ba-knob,
+.ba:has(.ba-range:focus-visible) .ba-knob {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }

@@ -6,6 +6,8 @@ import { Landing } from "@/components/marketing/landing";
 import { FAQ } from "@/components/marketing/faq-data";
 import { PAID_PLANS, PLANS } from "@/lib/billing/catalog";
 import { SITE, SITE_URL } from "@/lib/site";
+import { FILM } from "@/components/marketing/film-data";
+import { COMPANY } from "@/lib/legal/company";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +28,15 @@ function structuredData() {
       brand: { "@type": "Brand", name: SITE.name, logo: `${SITE_URL}/brand/logo.svg` },
       url: SITE_URL,
       logo: `${SITE_URL}/brand/logo.svg`,
-      address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressRegion: "Karnataka", addressCountry: "IN" },
+      legalName: COMPANY.legalName,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: COMPANY.registeredOffice.lines.slice(0, 2).join(", "),
+        addressLocality: COMPANY.registeredOffice.city,
+        addressRegion: COMPANY.registeredOffice.state,
+        postalCode: COMPANY.registeredOffice.pin,
+        addressCountry: "IN",
+      },
       contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SITE.supportEmail, areaServed: ["IN", "US"] },
     },
     {
@@ -56,6 +66,17 @@ function structuredData() {
         url: `${SITE_URL}/pricing`,
       })),
       featureList: PLANS.practice_pro.highlights.join("; "),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      name: FILM.name,
+      description: FILM.description,
+      thumbnailUrl: [`${SITE_URL}${FILM.sources.light.poster}`],
+      contentUrl: `${SITE_URL}${FILM.sources.light.mp4}`,
+      uploadDate: "2026-12-03",
+      duration: `PT${FILM.duration}S`,
+      publisher: { "@id": `${SITE_URL}/#organization` },
     },
     {
       "@context": "https://schema.org",

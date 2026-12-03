@@ -15,3 +15,5 @@ AGENTS.md
 public/rive/rive.wasm
 .open-next
 .dev.vars
+design/hyperframes/**/renders/
+design/hyperframes/**/.hyperframes/

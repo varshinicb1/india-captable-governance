@@ -1,0 +1,173 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[{"id":"theme","type":"enum","label":"Theme","default":"light","options":[{"value":"light","label":"Light"},{"value":"dark","label":"Dark"}]}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1200, height=1000" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      /* Brand tokens, copied from src/app/globals.css (glass system, Dec 2026). */
+      :root {
+        --ground: #ece9e2;
+        --wall-1: #f3dcae;
+        --wall-2: #cfdccf;
+        --wall-3: #d5dde4;
+        --wall-4: #e8d3c3;
+        --card: rgba(255, 255, 255, 0.78);
+        --card-solid: #fbfaf7;
+        --edge: rgba(255, 255, 255, 0.9);
+        --line: rgba(13, 21, 29, 0.09);
+        --line-strong: rgba(13, 21, 29, 0.16);
+        --ink: #0d151d;
+        --ink-2: #3c4752;
+        --muted: #5f6870;
+        --faint: #9aa0a5;
+        --brand: #1b2733;
+        --marigold: #f2a516;
+        --due: #8a5800;
+        --due-soft: rgba(242, 165, 22, 0.18);
+        --pos: #11704f;
+        --pos-soft: rgba(17, 112, 79, 0.12);
+        --late: #c0322b;
+        --late-soft: rgba(192, 50, 43, 0.12);
+        --c1: #1b2733;
+        --c2: #11704f;
+        --c3: #d99a1e;
+        --c4: #b5654a;
+        --c5: #b9bcb8;
+        --shadow: 0 2px 4px rgba(46, 38, 24, 0.06), 0 40px 80px -30px rgba(46, 38, 24, 0.35);
+        --sheet: #ffffff;
+        --sheet-head: #eef0ec;
+      }
+      html[data-theme="dark"] {
+        --ground: #0b0c0e;
+        --wall-1: rgba(242, 165, 22, 0.2);
+        --wall-2: rgba(76, 150, 110, 0.2);
+        --wall-3: rgba(110, 130, 150, 0.22);
+        --wall-4: rgba(180, 100, 80, 0.16);
+        --card: rgba(32, 33, 37, 0.82);
+        --card-solid: #1a1b1e;
+        --edge: rgba(255, 255, 255, 0.12);
+        --line: rgba(255, 255, 255, 0.08);
+        --line-strong: rgba(255, 255, 255, 0.16);
+        --ink: #f4f3ef;
+        --ink-2: #c9ccd0;
+        --muted: #9a9fa6;
+        --faint: #6b7077;
+        --brand: #f4f3ef;
+        --due: #f5b43c;
+        --pos: #4cc08f;
+        --pos-soft: rgba(76, 192, 143, 0.16);
+        --late: #ff6b5e;
+        --late-soft: rgba(255, 107, 94, 0.16);
+        --c1: #e9e7e1;
+        --c2: #4cc08f;
+        --c3: #f5b43c;
+        --c4: #e08a6c;
+        --c5: #5b5f66;
+        --shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 40px 80px -30px rgba(0, 0, 0, 0.85);
+        --sheet: #17181b;
+        --sheet-head: #222428;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1200px;
+        height: 1000px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: Inter, sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(40% 55% at 10% 12%, var(--wall-1), transparent 70%),
+          radial-gradient(45% 60% at 92% 8%, var(--wall-2), transparent 70%),
+          radial-gradient(50% 60% at 72% 100%, var(--wall-3), transparent 70%),
+          radial-gradient(35% 45% at 18% 94%, var(--wall-4), transparent 70%),
+          var(--ground);
+      }
+      /* Shared pieces the scenes use */
+      .glass {
+        background: var(--card);
+        border: 1.5px solid var(--edge);
+        border-radius: 36px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(24px);
+      }
+      .step {
+        position: absolute;
+        left: 90px;
+        top: 70px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+      .step b {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--ground);
+        font-size: 26px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-size: 26px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .pill.pos {
+        background: var(--pos-soft);
+        color: var(--pos);
+      }
+      .pill.late {
+        background: var(--late-soft);
+        color: var(--late);
+      }
+      .pill.due {
+        background: var(--due-soft);
+        color: var(--due);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="22" data-width="1200" data-height="1000">
+      <div id="stage"></div>
+      <div id="sheet" data-composition-id="sheet" data-composition-src="compositions/sheet.html" data-start="0" data-duration="4.25" data-track-index="1" data-track-kind="graphics" data-width="1200" data-height="1000"></div>
+      <div id="ledger" data-composition-id="ledger" data-composition-src="compositions/ledger.html" data-start="4.25" data-duration="4.25" data-track-index="1" data-track-kind="graphics" data-width="1200" data-height="1000"></div>
+      <div id="rounds" data-composition-id="rounds" data-composition-src="compositions/rounds.html" data-start="8.5" data-duration="4.25" data-track-index="1" data-track-kind="graphics" data-width="1200" data-height="1000"></div>
+      <div id="paper" data-composition-id="paper" data-composition-src="compositions/paper.html" data-start="12.75" data-duration="4.25" data-track-index="1" data-track-kind="graphics" data-width="1200" data-height="1000"></div>
+      <div id="deadlines" data-composition-id="deadlines" data-composition-src="compositions/deadlines.html" data-start="17" data-duration="5" data-track-index="1" data-track-kind="graphics" data-width="1200" data-height="1000"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const vars = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      document.documentElement.setAttribute("data-theme", vars.theme === "dark" ? "dark" : "light");
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
