@@ -7,6 +7,7 @@ import { ensureLedger, recordEvents, todayIso } from "@/lib/registers/ledger";
 import { leaverOutcome } from "@/lib/domain/leaver";
 import { poolTopUp } from "@/lib/domain/pool";
 import type { Instrument } from "@/lib/domain/types";
+import type { ClassTerms } from "@/lib/domain/share-classes";
 
 /**
  * G1 equity records and actions.
@@ -64,6 +65,19 @@ export const roundScenarioSchema = z.object({
 });
 export type RoundScenarioInputs = z.infer<typeof roundScenarioSchema>;
 
+const perShare = z.coerce.number().min(0).max(1e9);
+export const classTermsSchema = z
+  .object({
+    series: z.string().trim().min(1).max(80),
+    votesPerShare: z.coerce.number().min(0).max(1000),
+    issuePriceInr: perShare,
+    calledUpInr: perShare,
+    paidUpInr: perShare,
+    sweat: z.boolean(),
+    sweatIssuedOn: isoDate.nullable().optional(),
+  })
+  .refine((t) => t.calledUpInr <= t.issuePriceInr + 1e-9 && t.paidUpInr <= t.calledUpInr + 1e-9, "Paid ≤ called up ≤ issue price per share");
+
 export const equityActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save_scenario"), name: z.string().trim().min(1, "Name the scenario").max(80), inputs: roundScenarioSchema }),
   z.object({
@@ -76,6 +90,7 @@ export const equityActionSchema = z.discriminatedUnion("action", [
     exerciseWindowMonths: z.coerce.number().int().min(0).max(240).default(3),
     badLeaverForfeitsVested: z.boolean().default(true),
   }),
+  z.object({ action: z.literal("class_terms"), terms: classTermsSchema }),
   z.object({ action: z.literal("pool_topup"), targetPct: z.coerce.number().min(0.5).max(49), series: z.string().trim().max(120).optional() }),
 ]);
 export type EquityAction = z.infer<typeof equityActionSchema>;
@@ -95,7 +110,7 @@ export async function listScenarios(startupId: string): Promise<SavedScenario[]>
   await ensureEquityTables();
   const db = await getDb();
   const rows = rowsOf(
-    await db.execute(sql`SELECT * FROM "equity_scenarios" WHERE "startup_id" = ${startupId} AND "deleted_at" IS NULL ORDER BY "created_at" DESC LIMIT ${MAX_SCENARIOS}`),
+    await db.execute(sql`SELECT * FROM "equity_scenarios" WHERE "startup_id" = ${startupId} AND "kind" = 'round' AND "deleted_at" IS NULL ORDER BY "created_at" DESC LIMIT ${MAX_SCENARIOS}`),
   );
   return rows.map((r) => ({
     id: String(r.id),
@@ -110,7 +125,7 @@ export async function listScenarios(startupId: string): Promise<SavedScenario[]>
 export async function saveScenario(startupId: string, name: string, inputs: RoundScenarioInputs, actor: string): Promise<SavedScenario | { error: string }> {
   await ensureEquityTables();
   const db = await getDb();
-  const count = rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM "equity_scenarios" WHERE "startup_id" = ${startupId} AND "deleted_at" IS NULL`));
+  const count = rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM "equity_scenarios" WHERE "startup_id" = ${startupId} AND "kind" = 'round' AND "deleted_at" IS NULL`));
   if (Number(count[0]?.n ?? 0) >= MAX_SCENARIOS) return { error: `You can keep up to ${MAX_SCENARIOS} scenarios. Delete one first.` };
   const id = `scn_${crypto.randomBytes(6).toString("hex")}`;
   await db.execute(sql`
@@ -124,7 +139,7 @@ export async function deleteScenario(startupId: string, id: string): Promise<boo
   await ensureEquityTables();
   const db = await getDb();
   const rows = rowsOf(
-    await db.execute(sql`UPDATE "equity_scenarios" SET "deleted_at" = now() WHERE "id" = ${id} AND "startup_id" = ${startupId} AND "deleted_at" IS NULL RETURNING "id"`),
+    await db.execute(sql`UPDATE "equity_scenarios" SET "deleted_at" = now() WHERE "id" = ${id} AND "startup_id" = ${startupId} AND "kind" = 'round' AND "deleted_at" IS NULL RETURNING "id"`),
   );
   return rows.length > 0;
 }
@@ -264,5 +279,26 @@ export async function applyPoolTopUp(
       },
     ]);
     return { added: topUp, series: pool.series };
+  });
+}
+
+/**
+ * Share class terms (DVR votes, partly-paid calls, sweat equity), one live row per series, stored in
+ * equity_scenarios with kind 'class_terms' so no extra table is needed.
+ */
+export async function listClassTerms(startupId: string): Promise<ClassTerms[]> {
+  await ensureEquityTables();
+  const db = await getDb();
+  const rows = rowsOf(await db.execute(sql`SELECT "inputs" FROM "equity_scenarios" WHERE "startup_id" = ${startupId} AND "kind" = 'class_terms' AND "deleted_at" IS NULL ORDER BY "name"`));
+  return rows.map((r) => (typeof r.inputs === "string" ? JSON.parse(r.inputs) : r.inputs) as ClassTerms);
+}
+
+export async function saveClassTerms(startupId: string, t: ClassTerms, actor: string): Promise<void> {
+  await ensureEquityTables();
+  const db = await getDb();
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`UPDATE "equity_scenarios" SET "deleted_at" = now() WHERE "startup_id" = ${startupId} AND "kind" = 'class_terms' AND "name" = ${t.series} AND "deleted_at" IS NULL`);
+    const id = `cls_${crypto.randomBytes(6).toString("hex")}`;
+    await tx.execute(sql`INSERT INTO "equity_scenarios" ("id", "startup_id", "kind", "name", "inputs", "created_by") VALUES (${id}, ${startupId}, 'class_terms', ${t.series}, ${JSON.stringify(t)}::jsonb, ${actor})`);
   });
 }

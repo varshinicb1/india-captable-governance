@@ -107,6 +107,18 @@ describe("equity route", () => {
     expect(regs.reconciliation).toHaveLength(0);
   });
 
+  it("saves share class terms per series and validates paid ≤ called ≤ issue price", async () => {
+    const terms = { series: "Equity", votesPerShare: 1, issuePriceInr: 10, calledUpInr: 10, paidUpInr: 5, sweat: false };
+    expect((await POST(owner(URL_, json({ action: "class_terms", terms })), params)).status).toBe(200);
+    expect((await POST(owner(URL_, json({ action: "class_terms", terms: { ...terms, paidUpInr: 12 } })), params)).status).toBe(400);
+    expect((await POST(outsider(URL_, json({ action: "class_terms", terms })), params)).status).toBeGreaterThanOrEqual(400);
+    // Saving again replaces the series' terms rather than duplicating them.
+    expect((await POST(owner(URL_, json({ action: "class_terms", terms: { ...terms, paidUpInr: 10 } })), params)).status).toBe(200);
+    const j = (await (await GET(owner(URL_), params)).json()) as { classTerms: { series: string; paidUpInr: number }[]; scenarios: unknown[] };
+    expect(j.classTerms).toEqual([expect.objectContaining({ series: "Equity", paidUpInr: 10 })]);
+    expect(j.scenarios.every((s) => (s as { kind: string }).kind === "round")).toBe(true);
+  });
+
   it("tops up the pool to a target and refuses when it already meets it", async () => {
     const res = await POST(owner(URL_, json({ action: "pool_topup", targetPct: 20 })), params);
     expect(res.status).toBe(200);

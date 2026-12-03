@@ -31,12 +31,12 @@ export const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function openingType(kind: string): LedgerEventType {
   if (kind === "esop_pool") return "pool_created";
-  if (kind === "esop_grant" || kind === "phantom") return "grant";
+  if (kind === "esop_grant" || kind === "phantom" || kind === "sar") return "grant";
   return "allotment";
 }
 
 function unitPrice(i: Pick<InstrumentRow, "kind" | "shares" | "investedInr" | "strikeInr">): number {
-  if (i.kind === "esop_grant" || i.kind === "phantom") return i.strikeInr;
+  if (i.kind === "esop_grant" || i.kind === "phantom" || i.kind === "sar") return i.strikeInr;
   return i.shares > 0 ? Math.round((i.investedInr / i.shares) * 10000) / 10000 : 0;
 }
 

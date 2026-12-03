@@ -324,3 +324,62 @@ describe("valuation alerts", () => {
     expect(valuationAlerts([v("2026-08-01", "fema")], "2026-12-03")[1]!.status).toBe("expired");
   });
 });
+
+import { buildCapTable } from "./captable";
+import { exitWaterfall } from "./waterfall";
+import { classReport, sweatAnnualLimitInr } from "./share-classes";
+
+describe("warrants and SARs", () => {
+  it("warrants count in fully diluted, cash-settled SARs do not", () => {
+    const cap = buildCapTable([...table(), mk({ holder: "Lender", kind: "warrant", series: "Warrant 2026", shares: 50_000, strikeInr: 120 }), mk({ holder: "Ravi", holderType: "employee", kind: "sar", series: "SAR 2026", shares: 10_000, strikeInr: 50 })]);
+    expect(cap.totalFd).toBe(850_000);
+    expect(cap.totalIssued).toBe(700_000);
+    expect(cap.warrantShares).toBe(50_000);
+    expect(cap.phantomUnits).toBe(10_000);
+  });
+  it("in the waterfall warrants exercise only above strike and SARs settle in cash", () => {
+    const inst = [mk({ holder: "F1", holderType: "founder", shares: 1_000 }), mk({ holder: "Lender", kind: "warrant", shares: 1_000, strikeInr: 100 }), mk({ holder: "Ravi", holderType: "employee", kind: "sar", shares: 100, strikeInr: 0 })];
+    const low = exitWaterfall(inst, 100_000); // ₹100 a share before warrants: not worth exercising
+    expect(low.payouts.find((p) => p.holder === "Lender")!.amountInr).toBe(0);
+    const high = exitWaterfall(inst, 1_000_000);
+    expect(high.payouts.find((p) => p.holder === "Lender")!.treatment).toBe("warrants exercised (net of strike)");
+    expect(high.payouts.find((p) => p.holder === "Ravi")!.treatment).toBe("SARs cash settlement");
+  });
+});
+
+describe("share classes", () => {
+  const today = "2026-12-03";
+  it("DVR shares change voting power and are checked against 74%", () => {
+    const inst = [mk({ holder: "F1", series: "Equity", shares: 600 }), mk({ holder: "F2", series: "DVR", shares: 400 })];
+    const r = classReport(inst, [{ series: "DVR", votesPerShare: 10, issuePriceInr: 10, calledUpInr: 10, paidUpInr: 10, sweat: false }], { faceValueInr: 10, incorporationYear: 2021, today });
+    expect(r.totalVotes).toBe(4_600);
+    expect(r.voting[0]!.holder).toBe("F2");
+    expect(r.voting[0]!.votingPct).toBeCloseTo((4_000 / 4_600) * 100, 10);
+    expect(r.voting[0]!.economicPct).toBe(40);
+    expect(r.checks[0]!.ok).toBe(false);
+  });
+  it("partly-paid shares vote by paid-up share and show calls in arrears", () => {
+    const inst = [mk({ holder: "A", series: "Equity", shares: 100 }), mk({ holder: "B", series: "Partly paid", shares: 100 })];
+    const r = classReport(inst, [{ series: "Partly paid", votesPerShare: 1, issuePriceInr: 10, calledUpInr: 10, paidUpInr: 5, sweat: false }], { faceValueInr: 10, incorporationYear: 2021, today });
+    expect(r.voting.find((v) => v.holder === "B")!.votes).toBe(50);
+    expect(r.calls[0]).toMatchObject({ arrearsInr: 500, uncalledInr: 0, paidInr: 500 });
+  });
+  it("sweat equity limits: 50% for a young start-up, lock-in 3 years, annual cap", () => {
+    const inst = [mk({ holder: "A", series: "Equity", shares: 700 }), mk({ holder: "CTO", series: "Sweat 2026", shares: 300 })];
+    const r = classReport(inst, [{ series: "Sweat 2026", votesPerShare: 1, issuePriceInr: 10, calledUpInr: 10, paidUpInr: 10, sweat: true, sweatIssuedOn: "2026-06-01" }], { faceValueInr: 10, incorporationYear: 2021, today });
+    expect(r.sweat[0]!.lockInUntil).toBe("2029-06-01");
+    expect(r.checks[0]!.ok).toBe(true); // 30% ≤ 50%
+    const old = classReport(inst, [{ series: "Sweat 2026", votesPerShare: 1, issuePriceInr: 10, calledUpInr: 10, paidUpInr: 10, sweat: true }], { faceValueInr: 10, incorporationYear: 2010, today });
+    expect(old.checks[0]!.ok).toBe(false); // 30% > 25%
+    expect(sweatAnnualLimitInr(1e8)).toBe(5e7);
+    expect(sweatAnnualLimitInr(1e9)).toBe(1.5e8);
+  });
+});
+
+describe("share classes edge", () => {
+  it("one voting rate for every class is not DVR", () => {
+    const r = classReport([mk({ holder: "A", series: "Equity", shares: 10 })], [{ series: "Equity", votesPerShare: 10, issuePriceInr: 10, calledUpInr: 10, paidUpInr: 10, sweat: false }], { faceValueInr: 10, incorporationYear: 2021, today: "2026-12-03" });
+    expect(r.dvrVotingPct).toBe(0);
+    expect(r.checks).toHaveLength(0);
+  });
+});

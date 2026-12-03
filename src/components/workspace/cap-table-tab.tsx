@@ -592,7 +592,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {(["all", "equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share"] as const).map((k) => (
+            {(["all", "equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share", "warrant", "sar"] as const).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -963,6 +963,8 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <option value="esop_grant">ESOP Grant (Employee Options)</option>
                 <option value="phantom">Phantom Units (Cash-settled)</option>
                 <option value="rev_share">Revenue-Share Agreement</option>
+                <option value="warrant">Share Warrant</option>
+                <option value="sar">SARs (Cash-settled)</option>
               </Select>
             </Field>
             <Field label="Series / Class Label">
@@ -977,22 +979,22 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {form.kind !== "ccd" && form.kind !== "isafe" && form.kind !== "rev_share" && (
-              <Field label={form.kind === "phantom" ? "Phantom Units" : "Number of Shares / Options"}>
+              <Field label={form.kind === "phantom" || form.kind === "sar" ? "Units" : form.kind === "warrant" ? "Shares under the warrant" : "Number of Shares / Options"}>
                 <Input type="number" min={0} step="1" value={form.shares} onChange={(e) => setForm({ ...form, shares: e.target.value })} />
               </Field>
             )}
-            {(form.kind === "esop_grant" || form.kind === "phantom") && (
+            {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar") && (
               <Field label="Vested Options / Units" hint="Must not exceed total granted shares">
                 <Input type="number" min={0} step="1" value={form.vestedShares} onChange={(e) => setForm({ ...form, vestedShares: e.target.value })} />
               </Field>
             )}
-            {(form.kind === "ccps" || form.kind === "ccd" || form.kind === "isafe" || form.kind === "rev_share" || form.kind === "equity") && (
-              <Field label="Invested / Principal Amount (INR)">
+            {(form.kind === "ccps" || form.kind === "ccd" || form.kind === "isafe" || form.kind === "rev_share" || form.kind === "equity" || form.kind === "warrant") && (
+              <Field label={form.kind === "warrant" ? "Paid upfront for the warrant (INR)" : "Invested / Principal Amount (INR)"}>
                 <Input type="number" min={0} step="1000" value={form.investedInr} onChange={(e) => setForm({ ...form, investedInr: e.target.value })} />
               </Field>
             )}
-            {(form.kind === "esop_grant" || form.kind === "phantom") && (
-              <Field label="Strike / Base Price (INR)">
+            {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar" || form.kind === "warrant") && (
+              <Field label={form.kind === "warrant" ? "Exercise price per share (INR)" : "Strike / Base Price (INR)"}>
                 <Input type="number" min={0} step="0.5" value={form.strikeInr} onChange={(e) => setForm({ ...form, strikeInr: e.target.value })} />
               </Field>
             )}

@@ -16,6 +16,7 @@ import {
   Sprout,
   Timer,
   TrendingDown,
+  Vote,
 } from "lucide-react";
 import type { Instrument } from "@/lib/domain/types";
 import type { StartupRow } from "@/lib/queries";
@@ -31,6 +32,7 @@ import { proRataRights, rightsEntitlement, rightsOfferLetter } from "@/lib/domai
 import { DEFAULT_TERMS, reviewTransfer } from "@/lib/domain/transfer-rights";
 import { blackScholesCall, esopExpenseSchedule, tranchesFor } from "@/lib/domain/indas102";
 import { liquidityProgramme } from "@/lib/domain/buyback";
+import { classReport, sweatAnnualLimitInr, type ClassTerms } from "@/lib/domain/share-classes";
 import { BASIS_LABEL, ownershipOnBasis, type OwnershipBasis } from "@/lib/domain/basis";
 import { vestingWithTerms, type Milestone } from "@/lib/capital/vesting";
 import { fmtInr, fmtInr2, fmtNum, fmtPct, HOLDER_TYPE_LABEL } from "@/lib/format";
@@ -55,7 +57,8 @@ type ToolId =
   | "transfer"
   | "expense"
   | "liquidity"
-  | "vesting";
+  | "vesting"
+  | "classes";
 
 const TOOLS: { id: ToolId; label: string; icon: typeof PieChart }[] = [
   { id: "alerts", label: "Valuation expiry", icon: AlarmClock },
@@ -67,6 +70,7 @@ const TOOLS: { id: ToolId; label: string; icon: typeof PieChart }[] = [
   { id: "vesting", label: "Vesting terms", icon: Timer },
   { id: "leaver", label: "Leavers", icon: DoorOpen },
   { id: "corporate", label: "Split and bonus", icon: GitFork },
+  { id: "classes", label: "Voting, partly-paid, sweat", icon: Vote },
   { id: "prorata", label: "Pro-rata and rights", icon: BadgePercent },
   { id: "transfer", label: "Secondary transfer", icon: ArrowLeftRight },
   { id: "expense", label: "ESOP cost (Ind AS 102)", icon: Scale },
@@ -579,6 +583,94 @@ function VestingTool() {
   );
 }
 
+function ClassesTool({ instruments, startup }: { instruments: Instrument[]; startup: StartupRow }) {
+  const series = useMemo(() => [...new Set(instruments.filter((i) => i.kind === "equity" && i.shares > 0).map((i) => i.series))], [instruments]);
+  const fv = startup.faceValueInr || 10;
+  const blank = (s: string): ClassTerms => ({ series: s, votesPerShare: 1, issuePriceInr: fv, calledUpInr: fv, paidUpInr: fv, sweat: false, sweatIssuedOn: null });
+  const [terms, setTerms] = useState<Record<string, ClassTerms>>({});
+  const [version, setVersion] = useState(0);
+  const apply = useApply(startup.slug, () => setVersion((v) => v + 1));
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/startups/${startup.slug}/equity`, { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ classTerms?: ClassTerms[] }>) : null))
+      .then((j) => {
+        if (live && j?.classTerms) setTerms(Object.fromEntries(j.classTerms.map((t) => [t.series, t])));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [startup.slug, version]);
+  const all = series.map((s) => terms[s] ?? blank(s));
+  const r = safe(() => classReport(instruments, all, { faceValueInr: fv, incorporationYear: startup.incorporationYear, today: today() }));
+  const set = (s: string, patch: Partial<ClassTerms>) => setTerms((t) => ({ ...t, [s]: { ...(t[s] ?? blank(s)), ...patch } }));
+  const paidUpCapital = instruments.filter((i) => i.kind === "equity").reduce((a, i) => a + i.shares, 0) * fv;
+  return (
+    <Section
+      title="Voting rights, partly-paid shares and sweat equity"
+      intro="Set the terms of each equity class. Shares with differential voting rights may carry at most 74% of the votes (Rule 4). Partly-paid shares vote in proportion to what is paid up, and unpaid calls show as arrears. Sweat equity (s.54) is capped and locked in for 3 years."
+    >
+      {series.length === 0 ? (
+        <p className="text-sm text-fg-muted">There are no equity shares on this cap table yet.</p>
+      ) : (
+        <div className="space-y-3">
+          {all.map((t) => (
+            <div key={t.series} className="rounded-xl border border-line p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-fg">{t.series}</p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={apply.busy}
+                  onClick={() => apply.run({ action: "class_terms", terms: t }, () => `Saved the terms for ${t.series}.`)}
+                >
+                  Save terms
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <NumField label="Votes per share" value={t.votesPerShare} onChange={(n) => set(t.series, { votesPerShare: n })} step={0.01} />
+                <NumField label="Issue price per share (₹)" value={t.issuePriceInr} onChange={(n) => set(t.series, { issuePriceInr: n })} step={0.01} />
+                <NumField label="Called up per share (₹)" value={t.calledUpInr} onChange={(n) => set(t.series, { calledUpInr: n })} step={0.01} />
+                <NumField label="Paid per share (₹)" value={t.paidUpInr} onChange={(n) => set(t.series, { paidUpInr: n })} step={0.01} />
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm text-fg-secondary cursor-pointer pt-6">
+                    <input type="checkbox" checked={t.sweat} onChange={(e) => set(t.series, { sweat: e.target.checked })} className="accent-brand" />
+                    Sweat equity
+                  </label>
+                </div>
+                {t.sweat && (
+                  <Field label="Sweat shares issued on">
+                    <Input type="date" value={t.sweatIssuedOn ?? ""} onChange={(e) => set(t.series, { sweatIssuedOn: e.target.value || null })} />
+                  </Field>
+                )}
+              </div>
+            </div>
+          ))}
+          <ApplyNote msg={apply.msg} />
+        </div>
+      )}
+      <ErrorNote error={r.error} />
+      {r.value && r.value.voting.length > 0 && (
+        <>
+          <Table head={["Holder", "Equity shares", "Votes", "Voting %", "Economic %"]} rows={r.value.voting.map((v) => [v.holder, fmtNum(v.shares), fmtNum(v.votes), fmtPct(v.votingPct), fmtPct(v.economicPct)])} />
+          {r.value.calls.length > 0 && (
+            <Table
+              head={["Partly-paid class", "Shares", "Called", "Paid", "In arrears", "Not yet called"]}
+              rows={r.value.calls.map((c) => [c.series, fmtNum(c.shares), fmtInr(c.calledInr), fmtInr(c.paidInr), fmtInr(c.arrearsInr), fmtInr(c.uncalledInr)])}
+            />
+          )}
+          {r.value.sweat.length > 0 && (
+            <Table head={["Sweat equity class", "Shares", "Paid-up value", "Locked in until"]} rows={r.value.sweat.map((x) => [x.series, fmtNum(x.shares), fmtInr(x.paidUpValueInr), x.lockInUntil ?? "add the issue date"])} />
+          )}
+          {r.value.checks.length > 0 && <Checks items={r.value.checks} />}
+          <p className="text-xs text-fg-muted">Largest sweat equity issue this year: {fmtInr(sweatAnnualLimitInr(paidUpCapital))} (the higher of 15% of paid-up capital and ₹5 crore). It needs a special resolution and a registered valuer&rsquo;s report.</p>
+        </>
+      )}
+    </Section>
+  );
+}
+
 function LeaverTool({ instruments, slug, onRefresh }: { instruments: Instrument[]; slug: string; onRefresh?: () => void }) {
   const apply = useApply(slug, onRefresh);
   const grants = instruments.filter((i) => i.kind === "esop_grant" && i.shares > 0);
@@ -1047,6 +1139,7 @@ export default function EquityTools({ startup, instruments, onRefresh }: { start
         {tool === "exercise" && <ExerciseTool />}
         {tool === "vesting" && <VestingTool />}
         {tool === "leaver" && <LeaverTool instruments={instruments} slug={startup.slug} onRefresh={onRefresh} />}
+        {tool === "classes" && <ClassesTool instruments={instruments} startup={startup} />}
         {tool === "corporate" && <CorporateTool instruments={instruments} startup={startup} />}
         {tool === "prorata" && <ProRataTool instruments={instruments} startup={startup} />}
         {tool === "transfer" && <TransferTool instruments={instruments} />}

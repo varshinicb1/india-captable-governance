@@ -7,12 +7,12 @@ import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { fmtNum } from "@/lib/format";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
-import { applyLeaver, applyPoolTopUp, deleteScenario, equityActionSchema, listScenarios, saveScenario } from "@/lib/capital/equity-store";
+import { applyLeaver, applyPoolTopUp, deleteScenario, equityActionSchema, listClassTerms, listScenarios, saveClassTerms, saveScenario } from "@/lib/capital/equity-store";
 
 /**
  * Equity tools (G1), one route for all of them to keep the Worker small:
  *   GET     saved round scenarios
- *   POST    { action: "save_scenario" | "leaver" | "pool_topup", ... }
+ *   POST    { action: "save_scenario" | "class_terms" | "leaver" | "pool_topup", ... }
  *   DELETE  ?id=scn_… removes a saved scenario
  * Writes need captable:write and are scoped to the company the guard resolved.
  */
@@ -21,7 +21,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
     const { slug } = await ctx.params;
     const g = await requirePermission(req, "captable:read", { startupSlug: slug });
     if (!g.ok) return g.response;
-    return NextResponse.json({ scenarios: await listScenarios(g.ctx.startup!.id) });
+    const id = g.ctx.startup!.id;
+    const [scenarios, classTerms] = await Promise.all([listScenarios(id), listClassTerms(id)]);
+    return NextResponse.json({ scenarios, classTerms });
   } catch (err) {
     return serverError(err, "Failed to load scenarios");
   }
@@ -43,6 +45,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       if ("error" in s) return NextResponse.json({ error: s.error }, { status: 400 });
       await appendAuditEntry({ startupId: startup.id, startupSlug: startup.slug, actor, action: "equity.scenario.saved", resourceType: "equity_scenario", resourceId: s.id, summary: `Saved round scenario "${a.name}"`, silentRealtime: true });
       return NextResponse.json({ scenario: s }, { status: 201 });
+    }
+
+    if (a.action === "class_terms") {
+      await saveClassTerms(startup.id, { ...a.terms, sweatIssuedOn: a.terms.sweatIssuedOn ?? null }, actor);
+      await appendAuditEntry({ startupId: startup.id, startupSlug: startup.slug, actor, action: "equity.class_terms.saved", resourceType: "share_class", resourceId: a.terms.series, summary: `Updated terms for ${a.terms.series}`, metadata: { votesPerShare: a.terms.votesPerShare, paidUpInr: a.terms.paidUpInr, sweat: a.terms.sweat } });
+      return NextResponse.json({ ok: true });
     }
 
     if (a.action === "leaver") {
