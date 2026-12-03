@@ -33,7 +33,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
         {footer && <div className="text-center text-[13px] text-fg-muted mt-5">{footer}</div>}
       </div>
 
-      <div className="mx-auto w-full max-w-md text-center text-xs text-fg-faint">
+      <div className="mx-auto w-full max-w-md text-center text-xs text-fg-muted">
         <Link href="/terms" className="hover:text-fg-secondary">Terms</Link>
         {" · "}
         <Link href="/privacy-policy" className="hover:text-fg-secondary">Privacy</Link>
