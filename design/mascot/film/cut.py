@@ -123,6 +123,8 @@ def build(name: str, layout: str, order: list[str], clips: dict, work: Path) -> 
             s0, s1 = (words[0]["start"], words[-1]["end"]) if words else (0, d)
             total = sum(len(" ".join(x for x, _ in c)) for c in chunks) or 1
             acc = 0
+            if s == "s7" and layout != "16x9":
+                chunks = []  # the end card already says it; captions would sit on top of it
             for ci, ch in enumerate(chunks):
                 cs = t + off + s0 + (s1 - s0) * acc / total
                 n = len(" ".join(x for x, _ in ch))
@@ -141,8 +143,6 @@ def build(name: str, layout: str, order: list[str], clips: dict, work: Path) -> 
             )
             js.append(f'tl.fromTo("#end", {{autoAlpha:0, y:60}}, {{autoAlpha:1, y:0, duration:.5, ease:"back.out(1.8)"}}, {t + 0.3:.3f});')
             js.append(f'tl.from("#end .cta", {{scale:.6, autoAlpha:0, duration:.4, ease:"back.out(3)"}}, {t + 0.8:.3f});')
-            if layout != "16x9":
-                js.append(f'tl.to(".cap", {{autoAlpha:0, duration:.01}}, {t + 0.25:.3f});')
         t += dur
     tail = 0.6
     total = round(t + tail, 3)
