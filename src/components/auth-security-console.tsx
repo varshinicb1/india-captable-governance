@@ -155,7 +155,7 @@ export function AuthSecurityConsole({
 
         <div className="rounded-xl bg-surface border border-line p-6 shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-4">
           {errorMsg && (
-            <div className="rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-3 py-2.5 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
+            <div className="rounded-lg bg-late-soft dark:bg-late-soft border border-late/30 dark:border-late/60 px-3 py-2.5 text-xs text-late dark:text-late flex items-start gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -192,7 +192,7 @@ export function AuthSecurityConsole({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-faint focus:border-line-strong dark:focus:border-white focus:outline-none"
                 />
               </div>
 
@@ -208,7 +208,7 @@ export function AuthSecurityConsole({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-white focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-fg-faint focus:border-line-strong dark:focus:border-white focus:outline-none"
                   />
                   <button
                     type="button"
@@ -240,7 +240,7 @@ export function AuthSecurityConsole({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 disabled:opacity-60 text-white py-2.5 text-xs font-semibold transition cursor-pointer"
+                className="w-full rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas dark:hover:bg-surface-subtle disabled:opacity-60 text-white py-2.5 text-xs font-semibold transition cursor-pointer"
               >
                 {busy ? "Signing in…" : "Sign in"}
               </button>
@@ -257,7 +257,7 @@ export function AuthSecurityConsole({
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   placeholder="Aarav Deshmukh"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-faint focus:border-line-strong focus:outline-none"
                 />
               </div>
 
@@ -272,7 +272,7 @@ export function AuthSecurityConsole({
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   placeholder="aarav@company.com"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-faint focus:border-line-strong focus:outline-none"
                 />
               </div>
 
@@ -302,7 +302,7 @@ export function AuthSecurityConsole({
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="10+ chars, upper, lower & number"
-                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-surface pl-3 pr-9 py-2 text-xs text-fg placeholder:text-fg-faint focus:border-line-strong focus:outline-none"
                   />
                   <button
                     type="button"
@@ -318,7 +318,7 @@ export function AuthSecurityConsole({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-lg bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 disabled:opacity-60 text-white py-2.5 text-xs font-semibold transition cursor-pointer"
+                className="w-full rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas dark:hover:bg-surface-subtle disabled:opacity-60 text-white py-2.5 text-xs font-semibold transition cursor-pointer"
               >
                 {busy ? "Creating workspace…" : "Create account"}
               </button>

@@ -146,7 +146,7 @@ export function TopNav({
               </Link>
               <Link
                 href="/auth?mode=register"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d1b17] hover:bg-stone-800 text-white px-4 py-2 text-[13px] font-medium transition"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover text-canvas px-4 py-2 text-[13px] font-medium transition"
               >
                 <span>Create workspace</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -194,9 +194,7 @@ export function TopNav({
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
-    activePage && activeSection && activeSection.pages.length > 1
-      ? activePage.label
-      : activeSection?.label ?? (pathname === "/portal" ? "Settings" : pathname === "/pricing" ? "Plans & billing" : "SutraLedger");
+    activeSection?.label ?? (pathname === "/portal" ? "Settings" : pathname === "/pricing" ? "Plan & billing" : "SutraLedger");
 
   const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
     { label: "Issue invoice", hint: "GST filled for you", href: "/invoices", icon: ReceiptText, tone: "bg-pos-soft text-pos" },

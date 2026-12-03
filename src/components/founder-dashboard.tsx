@@ -282,7 +282,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 <p className="text-xl font-semibold mt-1 text-accent">
                   <KineticPct value={founderPostPct} />
                 </p>
-                <p className="text-xs text-rose-600 dark:text-rose-400">
+                <p className="text-xs text-late dark:text-late">
                   <KineticPct value={founderPostPct - founderTotalPct} sign />
                 </p>
               </div>

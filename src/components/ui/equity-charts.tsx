@@ -155,8 +155,8 @@ export function EquityDonutChart({
               onBlur={() => setActiveIndex(null)}
               className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
                 isHot
-                  ? "border-accent bg-[#059669]/6 dark:bg-[#10b981]/10"
-                  : "border-line bg-[#f5f5f7]/70 dark:bg-[#18181b]"
+                  ? "border-accent bg-brand/6 dark:bg-brand/10"
+                  : "border-line bg-surface-subtle/70 dark:bg-accent"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -234,7 +234,7 @@ export function DilutionBarChart({
                   </div>
                   <div className="flex items-center justify-between gap-4 font-num pt-1 border-t border-line">
                     <span className="text-fg-muted">Delta:</span>
-                    <span className={d.delta >= 0 ? "text-accent" : "text-rose-600 dark:text-rose-400"}>
+                    <span className={d.delta >= 0 ? "text-accent" : "text-late dark:text-late"}>
                       {d.delta > 0 ? "+" : ""}
                       {d.delta.toFixed(2)} pts
                     </span>
@@ -346,12 +346,12 @@ export function ExitWaterfallAreaChart({
                       <span className="font-semibold">₹{p.investorsCr.toFixed(2)} Cr</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-amber-600 dark:text-amber-400">ESOP / Phantom</span>
+                      <span className="text-due dark:text-due">ESOP / Phantom</span>
                       <span className="font-semibold">₹{p.esopCr.toFixed(2)} Cr</span>
                     </div>
                     {p.obligationsCr > 0 && (
                       <div className="flex justify-between gap-4">
-                        <span className="text-rose-600 dark:text-rose-400">RBF Obligations</span>
+                        <span className="text-late dark:text-late">RBF Obligations</span>
                         <span className="font-semibold">₹{p.obligationsCr.toFixed(2)} Cr</span>
                       </div>
                     )}

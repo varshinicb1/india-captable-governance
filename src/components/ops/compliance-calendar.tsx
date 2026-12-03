@@ -55,12 +55,10 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
           <h1
             className="page-title text-fg"
           >
-            {isUs ? "US Federal & Delaware Compliance Calendar" : "India Statutory Compliance Calendar"}
+            Deadlines
           </h1>
           <p className="text-xs text-fg-muted mt-0.5">
-            {isUs
-              ? "Tracks IRS §83(b) 30-day windows, Delaware Franchise Tax, Form 1120, W-2/1099-NEC, Form 941 & 409A refreshes."
-              : "Tracks monthly TDS (7th), GSTR-1 (11th), EPF (15th), GSTR-3B & PT (20th), ROC AOC-4/MGT-7 & POSH annual filings."}
+            {isUs ? "IRS, Delaware and payroll filings, soonest first." : "TDS, GST, PF, ROC and POSH filings, soonest first."}
           </p>
         </div>
 
@@ -79,7 +77,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
               onClick={() => setFilter(key)}
               className={`rounded-lg px-2.5 py-1 font-medium transition cursor-pointer ${
                 filter === key
-                  ? "bg-white dark:bg-[#1c1c20] text-[#09090b] dark:text-white shadow-2xs"
+                  ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
                   : "text-fg-muted"
               }`}
             >
@@ -93,7 +91,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4">
           <p className="text-xs font-medium text-fg-muted">Action Required (Due Soon)</p>
-          <p className="text-2xl font-semibold font-num text-amber-700 dark:text-amber-400 mt-1.5">{counts.dueSoon}</p>
+          <p className="text-2xl font-semibold font-num text-due dark:text-due mt-1.5">{counts.dueSoon}</p>
         </div>
         <div className="p-4">
           <p className="text-xs font-medium text-fg-muted">Upcoming Scheduled</p>
@@ -108,7 +106,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       {/* Deadlines Table */}
       <section className="surface-card rounded-2xl p-6 space-y-3">
         <div className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-[#047857]" />
+          <CalendarClock className="h-4 w-4 text-brand" />
           <h2 className="text-base font-semibold text-fg">
             Statutory Filing Schedule — {activeCompany.companyName}
           </h2>
@@ -140,13 +138,13 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                   </td>
                   <td className="py-3.5 px-3 text-fg-muted max-w-xs">
                     <span className="inline-flex items-start gap-1">
-                      <AlertTriangle className="h-3 w-3 text-amber-600 shrink-0 mt-0.5" />
+                      <AlertTriangle className="h-3 w-3 text-due shrink-0 mt-0.5" />
                       <span>{item.penaltyRisk}</span>
                     </span>
                   </td>
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap">
                     {item.status === "filed" ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-pos/12 text-pos dark:text-pos px-2.5 py-1 text-xs font-semibold">
                         <CheckCircle2 className="h-3 w-3" />
                         Filed
                       </span>

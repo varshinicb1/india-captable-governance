@@ -509,3 +509,33 @@
     transform: scale(0.97);
   }
 }
+
+/* Phones: KPI strips become a swipeable row instead of a tall stack of cards */
+@media (max-width: 639px) {
+  .kpi-strip {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: 74%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .kpi-strip > * {
+    scroll-snap-align: start;
+    border-block-width: 0 !important;
+    padding: 1rem 1.125rem !important;
+  }
+  .kpi-strip > :not(:last-child) {
+    border-inline-end: 1px solid var(--border-hairline) !important;
+  }
+}
+
+/* Phones: wide tables scroll sideways inside their card instead of crushing columns */
+@media (max-width: 767px) {
+  .page table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+  }
+}

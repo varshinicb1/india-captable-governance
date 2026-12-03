@@ -25,7 +25,7 @@ export default async function InvoicesPage({
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[#71717a]">Loading Invoicing Studio…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Invoicing Studio…</div>}>
       <InvoicesStudio
         key={activeCompany.id}
         activeCompany={activeCompany}

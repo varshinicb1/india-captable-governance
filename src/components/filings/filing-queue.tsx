@@ -39,8 +39,7 @@ export function FilingQueue({ companies }: { companies: CompanyFilings[] }) {
         <div className="space-y-2 max-w-2xl">
           <h1 className="page-title text-fg">Filing queue</h1>
           <p className="text-[13px] text-fg-secondary leading-relaxed">
-            Every client&apos;s MCA and RBI filings in one list, generated from their registers. Open a pack to see the prefilled values, the
-            allottee list and what&apos;s still missing, then mark it filed with the SRN.
+            Every MCA and RBI filing, prefilled from the registers. Open a pack, fix what&apos;s missing, mark it filed.
           </p>
         </div>
         <Link href="/import" className="btn btn-secondary btn-sm shrink-0">

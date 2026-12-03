@@ -43,9 +43,9 @@ export function LiveStatusPill() {
       >
         <span className="relative flex h-2 w-2">
           {connected && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pos opacity-75" />
           )}
-          <span className={`relative inline-flex rounded-full h-2 w-2 ${connected ? "bg-emerald-500" : "bg-amber-400"}`} />
+          <span className={`relative inline-flex rounded-full h-2 w-2 ${connected ? "bg-pos" : "bg-due"}`} />
         </span>
         <span>{connected ? "Live Stream" : "Syncing"}</span>
       </button>
@@ -57,7 +57,7 @@ export function LiveStatusPill() {
               <Radio className="h-3.5 w-3.5 text-accent" />
               SSE Event Stream
             </span>
-            <span className={`text-xs font-medium ${connected ? "text-emerald-600 dark:text-emerald-400" : "text-amber-500"}`}>
+            <span className={`text-xs font-medium ${connected ? "text-pos dark:text-pos" : "text-due"}`}>
               {connected ? "Active" : "Reconnecting"}
             </span>
           </div>

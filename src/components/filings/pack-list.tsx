@@ -86,13 +86,13 @@ export function PackList({
               </div>
               <div className="flex items-center gap-2 pl-7 sm:pl-0 shrink-0">
                 {errors > 0 && pack.status !== "filed" && (
-                  <span className="inline-flex items-center gap-1 text-xs text-rose-700 dark:text-rose-300">
+                  <span className="inline-flex items-center gap-1 text-xs text-late dark:text-late">
                     <OctagonAlert className="h-3.5 w-3.5" />
                     {errors}
                   </span>
                 )}
                 {warnings > 0 && pack.status !== "filed" && (
-                  <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1 text-xs text-due dark:text-due">
                     <CircleAlert className="h-3.5 w-3.5" />
                     {warnings}
                   </span>
@@ -180,7 +180,7 @@ function PackDetail({
             {pack.fields.map((f) => (
               <div key={f.label} className="min-w-0">
                 <dt className="text-xs text-fg-muted">{f.label}</dt>
-                <dd className={cn("text-[13px] break-words", f.missing ? "text-amber-700 dark:text-amber-300" : "text-fg")}>{f.value}</dd>
+                <dd className={cn("text-[13px] break-words", f.missing ? "text-due dark:text-due" : "text-fg")}>{f.value}</dd>
               </div>
             ))}
           </dl>
@@ -202,7 +202,7 @@ function PackDetail({
                     {pack.table.rows.map((r, i) => (
                       <tr key={i}>
                         {r.map((c, j) => (
-                          <td key={j} className={cn("px-3 py-2 whitespace-nowrap", typeof c === "number" && "text-right font-num", c === "MISSING" && "text-amber-700 dark:text-amber-300")}>
+                          <td key={j} className={cn("px-3 py-2 whitespace-nowrap", typeof c === "number" && "text-right font-num", c === "MISSING" && "text-due dark:text-due")}>
                             {typeof c === "number" ? c.toLocaleString("en-IN") : c}
                           </td>
                         ))}
@@ -222,9 +222,9 @@ function PackDetail({
               {pack.checks.map((c, i) => (
                 <li key={i} className="flex gap-2 text-xs">
                   {c.level === "error" ? (
-                    <OctagonAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600" />
+                    <OctagonAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-late" />
                   ) : c.level === "warning" ? (
-                    <CircleAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+                    <CircleAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-due" />
                   ) : (
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-accent" />
                   )}
@@ -287,8 +287,8 @@ function PackDetail({
 export function QueueSummary({ items }: { items: PackItem[] }) {
   const count = (u: Urgency[]) => items.filter((i) => u.includes(i.pack.urgency)).length;
   const cards: [string, number, string, string][] = [
-    ["Overdue or blocked", count(["overdue", "blocked"]), "need action now", "text-rose-700 dark:text-rose-300"],
-    ["Due in 10 days", count(["due_soon"]), "prepare this week", "text-amber-700 dark:text-amber-300"],
+    ["Overdue or blocked", count(["overdue", "blocked"]), "need action now", "text-late dark:text-late"],
+    ["Due in 10 days", count(["due_soon"]), "prepare this week", "text-due dark:text-due"],
     ["Upcoming", count(["upcoming"]), "on the calendar", "text-fg"],
     ["Filed", count(["done"]), "with SRN on record", "text-accent"],
   ];

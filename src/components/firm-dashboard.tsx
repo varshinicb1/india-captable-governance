@@ -138,21 +138,21 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
         </div>
 
         {/* Inline Practice Metrics */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 border-t border-[#f4f4f5] dark:border-white/[0.06] text-xs">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 border-t border-line dark:border-white/[0.06] text-xs">
           <div className="flex items-center gap-2">
             <span className="text-fg-muted">Managed Entities</span>
             <span className="font-num font-semibold text-fg">
               <KineticInt value={clients.length} />
             </span>
           </div>
-          <span className="text-[#e4e4e7] dark:text-[#3f3f46]">/</span>
+          <span className="text-fg-secondary dark:text-fg-secondary">/</span>
           <div className="flex items-center gap-2">
             <span className="text-fg-muted">Pending Drafts</span>
             <span className="font-num font-semibold text-fg">
               <KineticInt value={totalPendingDrafts} />
             </span>
           </div>
-          <span className="text-[#e4e4e7] dark:text-[#3f3f46]">/</span>
+          <span className="text-fg-secondary dark:text-fg-secondary">/</span>
           <div className="flex items-center gap-2">
             <span className="text-fg-muted">Data-Room Links</span>
             <span className="font-num font-semibold text-fg">
@@ -268,8 +268,8 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
               onClick={() => setStageFilter(st)}
               className={`rounded-xl px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                 stageFilter === st
-                  ? "bg-[#09090b] text-white dark:bg-white dark:text-[#09090b]"
-                  : "bg-surface border border-line text-fg-secondary hover:bg-[#f4f4f5] dark:hover:bg-white/[0.05]"
+                  ? "bg-accent text-white dark:bg-white dark:text-canvas"
+                  : "bg-surface border border-line text-fg-secondary hover:bg-surface-subtle dark:hover:bg-white/[0.05]"
               }`}
             >
               {st === "all" ? "All Stages" : st}
@@ -324,7 +324,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                   </p>
 
                   {/* Mini Stacked SVG Ownership Bar */}
-                  <div className="rounded-xl bg-[#f5f5f7]/80 dark:bg-[#18181b] border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">
+                  <div className="rounded-xl bg-surface-subtle/80 dark:bg-accent border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-fg-secondary">Fully Diluted Split</span>
                       <span className="font-num text-fg-muted">{fmtNum(c.totalFd)} shares</span>
@@ -341,15 +341,15 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                     />
                     <div className="flex items-center justify-between text-xs font-num text-fg-secondary pt-0.5">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#047857]" />
+                        <span className="h-2 w-2 rounded-full bg-brand" />
                         Founders {fmtPct(c.founderPct, 1)}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#27272a] dark:bg-zinc-400" />
+                        <span className="h-2 w-2 rounded-full bg-accent-hover dark:bg-surface-subtle" />
                         Investors {fmtPct(c.investorPct, 1)}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#d97706]" />
+                        <span className="h-2 w-2 rounded-full bg-due" />
                         ESOP {fmtPct(c.esopPct, 1)}
                       </span>
                     </div>
