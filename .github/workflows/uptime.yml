@@ -1,0 +1,33 @@
+name: Uptime check
+
+# Free uptime monitor: checks the live app every 10 minutes. A failed run makes GitHub email the
+# repository owner (Settings > Notifications > Actions: "Send notifications for failed workflows").
+# Re-checks once after 30 seconds so a single cold start does not page anyone.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      SITE: https://stakethread.mldynamic.com
+    steps:
+      - name: App, sign-in page and database respond
+        run: |
+          check() {
+            curl -fsS -m 15 -o /dev/null -w "%{http_code} %{time_total}s  $1\n" "$SITE$1"
+          }
+          run_all() {
+            check /api/health/live && check "/api/health/ready?light=1" && check /auth
+          }
+          if ! run_all; then
+            echo "First check failed; trying again in 30 seconds."
+            sleep 30
+            run_all || { echo "::error::Stakethread is down: $SITE"; exit 1; }
+          fi

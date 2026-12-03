@@ -115,18 +115,6 @@ export function RiveAsset(props: RiveAssetProps) {
 /* ---------- Ready-made UI elements ---------- */
 
 export type EmptyKind = "documents" | "people" | "ledger" | "search";
-const EMPTY_ARTBOARD: Record<EmptyKind, string> = {
-  documents: "EmptyDocuments",
-  people: "EmptyPeople",
-  ledger: "EmptyLedger",
-  search: "EmptySearch",
-};
-const EMPTY_LOTTIE = {
-  documents: "empty-documents",
-  people: "empty-people",
-  ledger: "empty-ledger",
-  search: "empty-search",
-} as const;
 const EMPTY_POSE: Record<EmptyKind, OrbitPose> = {
   documents: "think",
   people: "wave",
@@ -134,7 +122,7 @@ const EMPTY_POSE: Record<EmptyKind, OrbitPose> = {
   search: "think",
 };
 
-/** Friendly empty state: Rive illustration, or Orbit when the file isn't there. */
+/** Friendly empty state, fronted by Dhaagu. */
 export function EmptyState({
   kind,
   title,
@@ -148,19 +136,10 @@ export function EmptyState({
   action?: React.ReactNode;
   compact?: boolean;
 }) {
-  const w = compact ? 160 : 220;
-  const h = compact ? 120 : 165;
   return (
     <div className={`flex flex-col items-center text-center ${compact ? "gap-2 py-6" : "gap-3 py-12"}`}>
-      <RiveAsset
-        name="empty"
-        artboard={EMPTY_ARTBOARD[kind]}
-        stateMachine="Idle"
-        width={w}
-        height={h}
-        fallback={<OrbitMascot pose={EMPTY_POSE[kind]} size={compact ? 84 : 112} />}
-        lottie={<LottieArt name={EMPTY_LOTTIE[kind]} width={w} height={h} />}
-      />
+      {/* Dhaagu is the face of every empty state (the brand ambassador), not a generic illustration. */}
+      <OrbitMascot pose={EMPTY_POSE[kind]} size={compact ? 96 : 132} />
       <div className="space-y-1 max-w-sm px-4">
         <p className="text-[15px] font-medium text-fg">{title}</p>
         {children && <div className="text-sm text-fg-muted">{children}</div>}
@@ -171,21 +150,13 @@ export function EmptyState({
 }
 
 /**
- * Page-level loading: Rive ledger loader, or Orbit thinking. Fills the screen so the footer stays
+ * Page-level loading: Dhaagu thinking. Fills the screen so the footer stays
  * below the fold while the page streams in (otherwise it jumps down: a big layout shift).
  */
 export function PageLoader({ label = "Loading your workspace…" }: { label?: string }) {
   return (
     <div className="flex min-h-[100vh] flex-col items-center justify-center gap-3" role="status" aria-live="polite">
-      <RiveAsset
-        name="loader"
-        artboard="Loader"
-        stateMachine="Loader"
-        width={120}
-        height={120}
-        fallback={<OrbitMascot pose="think" size={104} />}
-        lottie={<LottieArt name="loader" width={120} height={120} stillFrame={84} />}
-      />
+      <OrbitMascot pose="think" size={120} />
       <p className="text-sm text-fg-muted">{label}</p>
     </div>
   );

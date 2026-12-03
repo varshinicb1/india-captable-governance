@@ -3,8 +3,8 @@
 import { OrbitMascot, type OrbitPose } from "@/components/brand/OrbitMascot";
 
 /**
- * The one place the public site shows the mascot, Dhaagu. Uses the self-animating SVG engine
- * (no runtime, a few KB, lazy-loaded) so the free-plan Rive splash never shows on the public site.
+ * Where the public site shows the mascot, Dhaagu: the rendered 3D loops (static animated WebP,
+ * lazy-loaded, no runtime), so the free-plan Rive splash never shows on the public site.
  */
 export function MascotSlot({
   pose = "idle",

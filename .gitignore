@@ -17,3 +17,4 @@ public/rive/rive.wasm
 .dev.vars
 design/hyperframes/**/renders/
 design/hyperframes/**/.hyperframes/
+__pycache__/
