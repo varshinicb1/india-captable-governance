@@ -184,7 +184,7 @@ export function BoardroomHub({ activeCompany, companies, initialMeetings }: Boar
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-md rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
+          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-md rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Convene Board Meeting / Written Consent</h3>
               <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-fg-muted cursor-pointer"><X className="h-4 w-4" /></button>

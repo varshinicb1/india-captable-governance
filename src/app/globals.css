@@ -68,8 +68,12 @@
        Calm by default. Colour carries status only: green done, amber due
        soon, red costing money now. Actions are smoked ink glass. */
     --bg-canvas: #ece9e2;
-    --bg-sidebar: rgba(255, 255, 255, 0.5);
-    --bg-surface: rgba(255, 255, 255, 0.52);
+    /* Materials (Apple-style): heavy blur + saturation, tinted enough that nothing behind is readable */
+    --bg-sidebar: rgba(250, 249, 246, 0.84);
+    --bg-surface: rgba(255, 255, 255, 0.8);
+    --material-thick: #fbfaf8;
+    --btn2-top: #ffffff;
+    --btn2-bottom: #f4f3ef;
     --bg-surface-solid: #fbfaf8;
     --bg-surface-subtle: rgba(13, 21, 29, 0.05);
     --border-hairline: rgba(13, 21, 29, 0.08);
@@ -89,7 +93,7 @@
     --accent: #0d151d;
     --accent-hover: #26313c;
     --accent-soft: rgba(13, 21, 29, 0.05);
-    --rail: rgba(255, 255, 255, 0.5);
+    --rail: rgba(250, 249, 246, 0.84);
     --rail-raised: rgba(255, 255, 255, 0.75);
     --rail-fg: #3c4752;
     --rail-muted: #67717b;
@@ -98,8 +102,8 @@
     --action-hover: #0d151d;
     --action-fg: #ffffff;
     --action-soft: rgba(13, 21, 29, 0.06);
-    --action-top: rgba(52, 64, 76, 0.94);
-    --action-bottom: rgba(13, 21, 29, 0.9);
+    --action-top: #34404c;
+    --action-bottom: #0d151d;
     --pos: #11704f;
     --pos-soft: rgba(17, 112, 79, 0.1);
     --due: #9a6200;
@@ -119,8 +123,11 @@
 
   .dark {
     --bg-canvas: #0b0c0e;
-    --bg-sidebar: rgba(36, 38, 42, 0.5);
-    --bg-surface: rgba(40, 42, 46, 0.5);
+    --bg-sidebar: rgba(28, 29, 32, 0.86);
+    --bg-surface: rgba(30, 31, 34, 0.82);
+    --material-thick: #1e1f22;
+    --btn2-top: #303135;
+    --btn2-bottom: #26272a;
     --bg-surface-solid: #1a1b1e;
     --bg-surface-subtle: rgba(255, 255, 255, 0.06);
     --border-hairline: rgba(255, 255, 255, 0.08);
@@ -140,7 +147,7 @@
     --accent: #f4f3ef;
     --accent-hover: #ffffff;
     --accent-soft: rgba(255, 255, 255, 0.07);
-    --rail: rgba(36, 38, 42, 0.5);
+    --rail: rgba(28, 29, 32, 0.86);
     --rail-raised: rgba(255, 255, 255, 0.1);
     --rail-fg: #cac9c3;
     --rail-muted: #94938d;
@@ -149,8 +156,8 @@
     --action-hover: #ffffff;
     --action-fg: #0d151d;
     --action-soft: rgba(255, 255, 255, 0.08);
-    --action-top: rgba(255, 255, 255, 0.95);
-    --action-bottom: rgba(222, 221, 216, 0.88);
+    --action-top: #ffffff;
+    --action-bottom: #dcdbd6;
     --pos: #4cc38a;
     --pos-soft: rgba(76, 195, 138, 0.13);
     --due: #f2b544;
@@ -257,8 +264,8 @@
   border: 1px solid var(--glass-rim);
   border-radius: 1.375rem;
   box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  backdrop-filter: blur(40px) saturate(190%);
 }
 
 /* Liquid-glass panel for floating chrome (nav, tab bar, popovers) */
@@ -266,23 +273,23 @@
   background-color: var(--rail);
   border: 1px solid var(--glass-rim);
   box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  backdrop-filter: blur(40px) saturate(190%);
 }
 .glass-solid {
-  background-color: color-mix(in srgb, var(--bg-surface-solid) 92%, transparent);
+  background-color: var(--material-thick);
   border: 1px solid var(--border-hairline);
   box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  backdrop-filter: blur(40px) saturate(190%);
 }
 
 
 
 .glass-topbar {
-  background-color: color-mix(in srgb, var(--bg-canvas) 18%, transparent);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background-color: color-mix(in srgb, var(--bg-canvas) 90%, transparent);
+  -webkit-backdrop-filter: saturate(190%) blur(36px);
+  backdrop-filter: saturate(190%) blur(36px);
 }
 
 
@@ -298,8 +305,8 @@
   border-radius: 1.375rem;
   background-color: var(--bg-surface);
   box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  backdrop-filter: blur(40px) saturate(190%);
   overflow: hidden;
 }
 
@@ -468,8 +475,6 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.38),
       inset 0 -1px 1px rgba(0, 0, 0, 0.25),
       0 8px 20px -8px rgba(13, 21, 29, 0.5);
-    backdrop-filter: blur(12px) saturate(180%);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
   }
   .btn-ink {
     background-color: var(--text-primary);
@@ -477,15 +482,13 @@
   }
   /* Clear-glass secondary */
   .btn-secondary {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface-solid) 85%, transparent), color-mix(in srgb, var(--bg-surface-solid) 45%, transparent));
-    border-color: var(--glass-rim);
+    background: linear-gradient(180deg, var(--btn2-top), var(--btn2-bottom));
+    border-color: var(--border-hairline);
     color: var(--text-primary);
     box-shadow:
       inset 0 1px 0 var(--glass-edge),
       0 1px 2px rgba(13, 21, 29, 0.05),
       0 6px 16px -10px rgba(13, 21, 29, 0.25);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
   }
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover,
@@ -496,7 +499,8 @@
       background-color: var(--accent-hover);
     }
     .btn-secondary:hover {
-      background: color-mix(in srgb, var(--bg-surface-solid) 92%, transparent);
+      background: var(--btn2-top);
+      border-color: var(--border-strong);
     }
   }
 }
