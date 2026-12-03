@@ -46,10 +46,10 @@ LAYOUTS = {
     "9x16": dict(W=1080, H=1920, vx=48, vy=470, vs=984, radius=44, end="lift", lift=-300, lift_s=.78,
                  hook="left:72px;right:72px;top:190px", hook_fs=84, brand="left:72px;top:96px", brand_fs=30,
                  cap_top=1524, cap_fs=54, end_box="left:0;right:0;bottom:150px;text-align:center", end_s=1.0),
-    "4x5": dict(W=1080, H=1350, vx=110, vy=300, vs=860, radius=40, end="lift", lift=-210, lift_s=.62,
+    "4x5": dict(W=1080, H=1350, vx=110, vy=300, vs=860, radius=40, end="lift", lift=-140, lift_s=.62,
                 hook="left:72px;right:72px;top:150px", hook_fs=60, brand="left:72px;top:64px", brand_fs=26,
                 cap_top=1196, cap_fs=44, end_box="left:0;right:0;bottom:84px;text-align:center", end_s=.8),
-    "1x1": dict(W=1080, H=1080, vx=0, vy=0, vs=1080, radius=0, end="scrim",
+    "1x1": dict(W=1080, H=1080, vx=0, vy=0, vs=1080, radius=0, end="lift", lift=46, lift_s=.5, lift_x=0,
                 hook="left:64px;right:64px;top:84px", hook_fs=60, brand="right:40px;top:34px", brand_fs=26,
                 cap_bottom=72, cap_fs=44, end_box="left:0;right:0;bottom:70px;text-align:center", end_s=.75),
     "16x9": dict(W=1920, H=1080, vx=840, vy=0, vs=1080, radius=0, end="side",
@@ -92,7 +92,7 @@ def css(L):
   box-shadow:{'0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)' if tall else 'none'};transform-origin:50% 0%}}
 .shot{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}}
 #vign{{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,0,.28);
-  {'background:linear-gradient(180deg,rgba(8,10,13,.5) 0%,rgba(8,10,13,0) 26%,rgba(8,10,13,0) 74%,rgba(8,10,13,.45) 100%)' if L['end'] == 'scrim' else ''}}}
+  {'background:linear-gradient(180deg,rgba(8,10,13,.5) 0%,rgba(8,10,13,0) 26%,rgba(8,10,13,0) 74%,rgba(8,10,13,.45) 100%)' if L['radius'] == 0 and L['end'] != 'side' else ''}}}
 .hook{{position:absolute;{L['hook']};text-align:left;font-size:{L['hook_fs']}px;font-weight:680;line-height:1.04;letter-spacing:-.035em;
   visibility:hidden;text-shadow:0 2px 30px rgba(0,0,0,.35);text-wrap:balance}}
 .hook::before{{content:'';display:block;width:{L['hook_fs'] * .66:.0f}px;height:6px;border-radius:3px;background:#f2a516;margin-bottom:{L['hook_fs'] * .36:.0f}px}}
@@ -180,7 +180,7 @@ def build(name: str, layout: str, order: list[str], clips: dict, work: Path) -> 
                 f'<div class="cta">3 din free · link in bio</div><div class="url">{SITE}</div></div>'
             )
             if L["end"] == "lift":
-                js.append(f'tl.to("#card", {{y:{L["lift"]}, scale:{L["lift_s"]}, duration:.7, ease:"power3.inOut"}}, {t + 0.1:.3f});')
+                js.append(f'tl.to("#card", {{y:{L["lift"]}, scale:{L["lift_s"]}, borderRadius:{max(L["radius"], 48)}, duration:.7, ease:"power3.inOut"}}, {t + 0.1:.3f});')
             if L["end"] == "scrim":
                 js.append(f'tl.fromTo("#endscrim", {{autoAlpha:0}}, {{autoAlpha:1, duration:.5}}, {t + 0.2:.3f});')
             js.append(f'tl.fromTo("#end", {{autoAlpha:0, y:40}}, {{autoAlpha:1, y:0, duration:.6, ease:"power3.out"}}, {t + 0.45:.3f});')
