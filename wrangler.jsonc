@@ -23,6 +23,8 @@
     { "tag": "v1", "new_sqlite_classes": ["CapTableContainer"] },
     { "tag": "v2", "deleted_classes": ["CapTableContainer"] }
   ],
+  // Workers AI (free 10k neurons/day) for draft polishing.
+  "ai": { "binding": "AI" },
   // Encrypted uploads (R2 free tier: 10 GB storage).
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "sutraledger-files" }],
   "services": [
