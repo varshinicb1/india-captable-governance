@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "./theme-provider";
 import type { NavStartupItem } from "./top-nav";
+import { EXTRA_COMMANDS, EXTRA_NAV_PAGES, resolveHref } from "@/lib/nav-extra";
 
 interface CommandItem {
   id: string;
@@ -29,6 +30,7 @@ interface CommandItem {
   label: string;
   hint: string;
   icon: "firm" | "founder" | "round" | "waterfall" | "drafts" | "dataroom" | "compliance" | "audit" | "auth" | "theme" | "letterhead" | "studio" | "hr" | "finance";
+  keywords?: string;
   run: () => void;
 }
 
@@ -117,6 +119,22 @@ export function CommandPalette({
       },
     ];
 
+    // Screens and actions registered by other feature groups (src/lib/nav-extra.ts).
+    for (const p of EXTRA_NAV_PAGES) {
+      list.push({ id: `extra-nav-${p.href}`, group: "Go to", label: p.label, hint: p.hint ?? "", icon: "studio", run: () => go(resolveHref(p.href, activeSlug)) });
+    }
+    for (const c of EXTRA_COMMANDS) {
+      list.push({
+        id: `extra-cmd-${c.href}-${c.label}`,
+        group: c.group ?? "Go to",
+        label: c.label,
+        hint: c.hint,
+        icon: c.group === "Do it now" ? "studio" : "compliance",
+        keywords: c.keywords?.join(" "),
+        run: () => go(resolveHref(c.href, activeSlug)),
+      });
+    }
+
     for (const s of startups) {
       list.push({
         id: `firm-${s.slug}`,
@@ -146,7 +164,8 @@ export function CommandPalette({
       (i) =>
         i.label.toLowerCase().includes(q) ||
         i.hint.toLowerCase().includes(q) ||
-        i.group.toLowerCase().includes(q),
+        i.group.toLowerCase().includes(q) ||
+        (i.keywords?.toLowerCase().includes(q) ?? false),
     );
   }, [items, query]);
 

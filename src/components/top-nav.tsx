@@ -43,6 +43,7 @@ import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
 import { notifyAuthChanged } from "./auth-security-console";
 import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
+import { extraPagesFor, type NavSectionId } from "@/lib/nav-extra";
 
 export interface NavStartupItem {
   slug: string;
@@ -506,6 +507,11 @@ interface NavSection {
 const exact = (path: string) => (p: string) => p === path;
 
 function buildSections(slug: string): NavSection[] {
+  // Other feature groups add pages through src/lib/nav-extra.ts instead of editing this file.
+  return baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug)] }));
+}
+
+function baseSections(slug: string): NavSection[] {
   return [
     {
       id: "today",
