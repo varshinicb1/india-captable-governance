@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandMark, Wordmark } from "./brand";
 import { SITE } from "@/lib/site";
+import { OPERATOR, REGISTERED_OFFICE_ONE_LINE } from "@/lib/legal/company";
 
 const COLUMNS = [
   {
@@ -28,6 +29,7 @@ const COLUMNS = [
       { href: "/terms", label: "Terms of service" },
       { href: "/privacy-policy", label: "Privacy policy" },
       { href: "/refund-policy", label: "Refunds" },
+      { href: "/contact#grievance", label: "Grievance officer" },
     ],
   },
 ];
@@ -44,7 +46,7 @@ export function SiteFooter() {
           <p className="max-w-xs text-sm text-fg-muted">
             One ledger for who owns your company, and the paperwork that proves it.
           </p>
-          <p className="text-xs text-fg-faint">Made in Bengaluru.</p>
+          <p className="text-xs text-fg-faint">Made in Hyderabad.</p>
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>
@@ -63,9 +65,16 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-fg-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p>
-            © {new Date().getFullYear()} {SITE.legalName}. SutraLedger is a product of {SITE.legalName}.
-          </p>
+          <div className="space-y-1">
+            <p>
+              © {new Date().getFullYear()} {SITE.legalName}. {SITE.name} is a product of {SITE.legalName}.
+            </p>
+            <p className="text-fg-faint">
+              Registered office: {REGISTERED_OFFICE_ONE_LINE}
+              {OPERATOR.cin ? ` · CIN ${OPERATOR.cin}` : ""}
+              {OPERATOR.gstin ? ` · GSTIN ${OPERATOR.gstin}` : ""}
+            </p>
+          </div>
           <p className="max-w-md sm:text-right">
             Drafts and filing packs are prepared for review by a qualified CA, CS or lawyer before filing.
           </p>

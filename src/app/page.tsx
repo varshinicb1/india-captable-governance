@@ -6,6 +6,7 @@ import { Landing } from "@/components/marketing/landing";
 import { FAQ } from "@/components/marketing/faq-data";
 import { PAID_PLANS, PLANS } from "@/lib/billing/catalog";
 import { SITE, SITE_URL } from "@/lib/site";
+import { OPERATOR } from "@/lib/legal/company";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +27,18 @@ function structuredData() {
       brand: { "@type": "Brand", name: SITE.name, logo: `${SITE_URL}/brand/logo.svg` },
       url: SITE_URL,
       logo: `${SITE_URL}/brand/logo.svg`,
-      address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressRegion: "Karnataka", addressCountry: "IN" },
-      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SITE.supportEmail, areaServed: ["IN", "US"] },
+      legalName: OPERATOR.legalName,
+      ...(OPERATOR.cin ? { identifier: { "@type": "PropertyValue", propertyID: "CIN", value: OPERATOR.cin } } : {}),
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: `${OPERATOR.registeredOffice.line1}, ${OPERATOR.registeredOffice.line2}`,
+        addressLocality: OPERATOR.registeredOffice.city,
+        addressRegion: OPERATOR.registeredOffice.state,
+        postalCode: OPERATOR.registeredOffice.postalCode,
+        addressCountry: OPERATOR.registeredOffice.countryCode,
+      },
+      parentOrganization: { "@type": "Organization", name: OPERATOR.legalName, url: OPERATOR.website },
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SITE.supportEmail, telephone: OPERATOR.phone, areaServed: ["IN", "US"] },
     },
     {
       "@context": "https://schema.org",

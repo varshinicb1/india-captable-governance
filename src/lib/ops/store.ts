@@ -221,13 +221,13 @@ async function runEnsureOpsTables(): Promise<void> {
       'mldynamic.com',
       'IN',
       'INR',
-      'ML Dynamic Solutions Private Limited',
-      'Enterprise AI, Governance & Cloud Software Systems',
-      'U62013KA2026PTC198421',
-      '29AABCM1234F1Z5',
-      '14th Main, HSR Layout Sector 2, Bengaluru, Karnataka 560102, India',
+      'M L Dynamic Solutions Private Limited',
+      'Custom AI for every business',
+      '',
+      '',
+      '606, 6th Floor, Gowra Fountainhead, Patrika Nagar, Madhapur, Hi-Tech City, Hyderabad, Telangana 500081, India',
       'legal@mldynamic.com',
-      '+91 80 4123 9800',
+      '+91 93939 77222',
       'https://mldynamic.com',
       ${MLDYNAMIC_LOGO_SVG},
       '#047857',
@@ -237,7 +237,7 @@ async function runEnsureOpsTables(): Promise<void> {
       0.06,
       'Managing Director',
       'Director & Authorized Signatory',
-      'Incorporated under the Companies Act, 2013 · Bengaluru, Karnataka, India · mldynamic.com',
+      'Incorporated under the Companies Act, 2013 · Hyderabad, Telangana, India · mldynamic.com',
       ${nowIso}
     ) ON CONFLICT ("id") DO NOTHING
   `);

@@ -1,5 +1,6 @@
 import { isStateCode, validateGstin } from "./gst";
 import type { PartySnapshot } from "./store";
+import { OPERATOR, REGISTERED_OFFICE_ONE_LINE } from "@/lib/legal/company";
 
 /**
  * The seller printed on every tax invoice. Configure with environment variables:
@@ -18,18 +19,18 @@ export interface Supplier extends PartySnapshot {
 }
 
 export function getSupplier(): Supplier {
-  const name = process.env.BILLING_SUPPLIER_NAME?.trim() || "ML Dynamic Solutions Private Limited";
-  const gstinRaw = process.env.BILLING_SUPPLIER_GSTIN?.trim() || "";
+  const name = process.env.BILLING_SUPPLIER_NAME?.trim() || OPERATOR.legalName;
+  const gstinRaw = process.env.BILLING_SUPPLIER_GSTIN?.trim() || OPERATOR.gstin || "";
   const gstin = gstinRaw ? validateGstin(gstinRaw) : null;
   const envState = process.env.BILLING_SUPPLIER_STATE_CODE?.trim() || "";
-  const stateCode = gstin?.ok ? gstin.stateCode : isStateCode(envState) ? envState : "29";
+  const stateCode = gstin?.ok ? gstin.stateCode : isStateCode(envState) ? envState : OPERATOR.registeredOffice.stateCode;
   const prefix = (process.env.BILLING_INVOICE_PREFIX?.trim() || "SL").replace(/[^A-Za-z0-9]/g, "").slice(0, 4) || "SL";
   return {
     name,
     gstin: gstin?.ok ? gstin.gstin : null,
     stateCode,
-    address: process.env.BILLING_SUPPLIER_ADDRESS?.trim() || "",
-    email: process.env.BILLING_SUPPORT_EMAIL?.trim() || undefined,
+    address: process.env.BILLING_SUPPLIER_ADDRESS?.trim() || REGISTERED_OFFICE_ONE_LINE,
+    email: process.env.BILLING_SUPPORT_EMAIL?.trim() || OPERATOR.emails.billing,
     sac: process.env.BILLING_SAC_CODE?.trim() || "997331",
     registered: Boolean(gstin?.ok),
     invoicePrefix: prefix,

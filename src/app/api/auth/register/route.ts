@@ -9,6 +9,7 @@ import { sendVerificationEmail } from "@/lib/access/tokens";
 import { clientIpFromRequest, hashPassword, passwordPolicyErrors, runDummyPasswordWork } from "@/lib/security/auth";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { LEGAL_VERSION } from "@/lib/legal/company";
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
@@ -102,7 +103,8 @@ export async function POST(req: Request) {
       resourceType: "workspace_user",
       resourceId: user.id,
       summary: `New account created for ${user.name}${invite ? " from an invitation" : ""}`,
-      metadata: { viaInvite: Boolean(invite) },
+      // Proof of consent (DPDP Act s.6(10)): which Terms/Privacy version was accepted, and when.
+      metadata: { viaInvite: Boolean(invite), consent: { termsVersion: LEGAL_VERSION, privacyVersion: LEGAL_VERSION, acceptedAt: new Date().toISOString() } },
       silentRealtime: true,
     });
 
