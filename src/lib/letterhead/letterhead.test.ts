@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio, ensureContrastOnWhite, hexToHsl, normalizeHex } from "./color";
 import { analyzeColorCounts, analyzePixels, hexesFromSvgDataUrl } from "./palette";
 import { checkCin, checkGstin, checkPan, checkUdyam, gstinCheckDigit, panFromGstin, section12Checklist } from "./india-ids";
-import { defaultDesign, sanitizeDesign, TEMPLATES, TEMPLATE_IDS } from "./design";
+import { defaultDesign, resolveSignatory, sanitizeDesign, TEMPLATES, TEMPLATE_IDS } from "./design";
 
 function pixels(colors: Array<[number, number, number, number, number]>): Uint8ClampedArray {
   const out: number[] = [];
@@ -129,5 +129,32 @@ describe("design settings", () => {
     expect(d.showIds.pan).toBe(true);
     expect("evil" in d.showIds).toBe(false);
     expect(d.pan).toBe("AABCM1234F");
+  });
+});
+
+describe("signatories and seals", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  it("keeps valid signatories, drops unsafe signature images and picks the default", () => {
+    const d = sanitizeDesign({
+      signatories: [
+        { id: "a", name: "Aarav", title: "Director", signatureDataUrl: png },
+        { id: "b", name: "Ananya", title: "Company Secretary", signatureDataUrl: "data:image/svg+xml,<svg onload=alert(1)>" },
+      ],
+      defaultSignatoryId: "b",
+      sealStyle: "emboss",
+      sealInk: "stamp",
+    });
+    expect(d.signatories).toHaveLength(2);
+    expect(d.signatories[1]!.signatureDataUrl).toBeNull();
+    expect(d.defaultSignatoryId).toBe("b");
+    expect(d.sealStyle).toBe("emboss");
+    expect(d.sealInk).toBe("blue");
+    expect(resolveSignatory(d, { signatoryName: "x", signatoryTitle: "y" }).name).toBe("Ananya");
+    expect(resolveSignatory(d, { signatoryName: "x", signatoryTitle: "y" }, "a").name).toBe("Aarav");
+  });
+
+  it("falls back to the single legacy signatory", () => {
+    const d = sanitizeDesign({});
+    expect(resolveSignatory(d, { signatoryName: "Managing Director", signatoryTitle: "Director" })).toMatchObject({ name: "Managing Director", title: "Director" });
   });
 });

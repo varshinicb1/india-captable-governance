@@ -92,6 +92,13 @@ export async function POST(req: Request) {
         );
       }
     }
+    const rawSignatories = Array.isArray(rawDesign?.signatories) ? (rawDesign!.signatories as Array<Record<string, unknown>>) : [];
+    if (rawSignatories.some((sg) => typeof sg?.signatureDataUrl === "string" && (sg.signatureDataUrl as string).length > 250_000)) {
+      return NextResponse.json(
+        { error: "One of the signature images is too large. Please upload a smaller scan." },
+        { status: 400, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
     const design = sanitizeDesign(rawDesign, fallbackAccent, templateStyle);
     // Older screens read accentColor; keep it in step with the designer's primary colour.
     const accentColor = design.palette.primary;
