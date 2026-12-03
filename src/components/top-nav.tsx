@@ -19,6 +19,7 @@ import {
   FileSignature,
   FileText,
   HelpCircle,
+  Languages,
   House,
   LogIn,
   LogOut,
@@ -43,6 +44,7 @@ import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
 import { notifyAuthChanged } from "./auth-security-console";
 import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
+import { useLang } from "@/lib/i18n/lang";
 import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
 
 export interface NavStartupItem {
@@ -71,6 +73,7 @@ export function TopNav({
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggle } = useTheme();
+  const { t } = useLang();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -120,15 +123,22 @@ export function TopNav({
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
   if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share")) {
-    return <main className="min-h-screen">{children}</main>;
+    return (
+      <main id="main" tabIndex={-1} className="min-h-screen outline-none">
+        {children}
+      </main>
+    );
   }
 
   // Public visitors viewing Pricing / Legal / Contact get clean public SaaS chrome instead of an internal sidebar
   if (!isAuthed && PUBLIC_INFO_ROUTES.has(pathname)) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas text-fg">
+        <a href="#main" className="skip-link">{t("Skip to content")}</a>
         <SiteHeader />
-        <main className="flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 outline-none">
+          {children}
+        </main>
         <SiteFooter />
       </div>
     );
@@ -151,18 +161,22 @@ export function TopNav({
     router.refresh();
   };
 
-  const sections = buildSections(activeSlug, navCtx);
+  const sections = buildSections(activeSlug, navCtx).map((sec) => ({
+    ...sec,
+    label: t(sec.label),
+    pages: sec.pages.map((pg) => ({ ...pg, label: t(pg.label) })),
+  }));
   const [today, equity, , capital] = sections as [NavSection, NavSection, NavSection, NavSection];
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
-    activeSection?.label ?? (pathname === "/account" ? "Account & security" : pathname === "/settings/team" ? "Team & roles" : pathname === "/pricing" || pathname.startsWith("/billing") ? "Plan & billing" : "Stakethread");
+    activeSection?.label ?? (pathname === "/account" ? t("Account & security") : pathname === "/settings/team" ? t("Team & roles") : pathname === "/pricing" || pathname.startsWith("/billing") ? t("Plan & billing") : "Stakethread");
 
   const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
-    { label: "Record money in", hint: "Against a share issue", href: `/capital/${activeSlug}`, icon: Landmark, tone: "bg-pos-soft text-pos" },
-    { label: "Add a hire", hint: "Offer letter and ESOP together", href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
-    { label: "Model a round", hint: "See dilution live", href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
-    { label: "Draft a document", hint: "68 ready-to-sign templates", href: "/templates", icon: FileText, tone: "bg-chart-4/15 text-due" },
+    { label: t("Record money in"), hint: t("Against a share issue"), href: `/capital/${activeSlug}`, icon: Landmark, tone: "bg-pos-soft text-pos" },
+    { label: t("Add a hire"), hint: t("Offer letter and ESOP together"), href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
+    { label: t("Model a round"), hint: t("See dilution live"), href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
+    { label: t("Draft a document"), hint: t("68 ready-to-sign templates"), href: "/templates", icon: FileText, tone: "bg-chart-4/15 text-due" },
   ];
 
   const go = (href: string) => {
@@ -175,6 +189,7 @@ export function TopNav({
 
   return (
     <div className="min-h-screen">
+      <a href="#main" className="skip-link">{t("Skip to content")}</a>
       {/* Desktop: a floating glass sidebar with seven plain-language sections */}
       <aside
         aria-label="Primary"
@@ -255,7 +270,7 @@ export function TopNav({
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold text-fg">{navUser?.name ?? "Your account"}</span>
+              <span className="block truncate text-[13px] font-semibold text-fg">{navUser?.name ?? t("Your account")}</span>
               <span className="block truncate text-[12px] text-fg-muted">{activeStartup?.name ?? "Workspace"}</span>
             </span>
             <span className="sr-only">, account menu</span>
@@ -330,7 +345,7 @@ export function TopNav({
               >
                 <Search className="h-4 w-4" aria-hidden />
                 {/* Visible from md up; on phones it stays as the button's accessible name. */}
-                <span className="sr-only md:not-sr-only md:flex-1 md:text-left">Ask or do anything…</span>
+                <span className="sr-only md:not-sr-only md:flex-1 md:text-left">{t("Ask or do anything…")}</span>
                 <kbd aria-hidden className="hidden md:inline-flex h-5 items-center rounded-md border border-line bg-surface-subtle px-1.5 font-sans text-[11px] font-medium leading-none text-fg-muted">⌘K</kbd>
               </button>
               <div className="relative hidden lg:block">
@@ -341,7 +356,7 @@ export function TopNav({
                   className="btn btn-go h-10"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.6} />
-                  <span>Create</span>
+                  <span>{t("Create")}</span>
                   <ChevronDown className="h-3.5 w-3.5 opacity-70" />
                 </button>
                 {createOpen && (
@@ -374,21 +389,23 @@ export function TopNav({
           )}
         </header>
 
-        <main className="flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 outline-none">
+          {children}
+        </main>
 
         <footer className="no-print border-t border-line mt-10 mb-24 lg:mb-0 py-5 px-4 sm:px-8 text-xs text-fg-muted">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <p>
               © {new Date().getFullYear()} {COMPANY.legalName} ·{" "}
-              <Link href="/terms" className="hover:underline">Terms</Link> ·{" "}
-              <Link href="/privacy-policy" className="hover:underline">Privacy</Link> ·{" "}
-              <Link href="/refund-policy" className="hover:underline">Refunds</Link> ·{" "}
-              <Link href="/contact" className="hover:underline">Contact</Link> ·{" "}
-              <Link href="/help" className="hover:underline">Help</Link> ·{" "}
-              <Link href="/status" className="hover:underline">Status</Link> ·{" "}
-              <Link href="/contact#grievance" className="hover:underline">Grievances</Link>
+              <Link href="/terms" className="hover:underline">{t("Terms")}</Link> ·{" "}
+              <Link href="/privacy-policy" className="hover:underline">{t("Privacy")}</Link> ·{" "}
+              <Link href="/refund-policy" className="hover:underline">{t("Refunds")}</Link> ·{" "}
+              <Link href="/contact" className="hover:underline">{t("Contact")}</Link> ·{" "}
+              <Link href="/help" className="hover:underline">{t("Help")}</Link> ·{" "}
+              <Link href="/status" className="hover:underline">{t("Status")}</Link> ·{" "}
+              <Link href="/contact#grievance" className="hover:underline">{t("Grievances")}</Link>
             </p>
-            <p>Drafts need a CA, CS or lawyer to review before filing.</p>
+            <p>{t("Drafts need a CA, CS or lawyer to review before filing.")}</p>
           </div>
         </footer>
       </div>
@@ -406,7 +423,7 @@ export function TopNav({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            aria-label="Create"
+            aria-label={t("Create")}
             className="btn-go h-12 w-12 -mt-1 rounded-full grid place-items-center cursor-pointer"
           >
             <Plus className="h-6 w-6" strokeWidth={2.6} />
@@ -422,7 +439,7 @@ export function TopNav({
           )}
         >
           <MoreHorizontal className="h-[22px] w-[22px]" />
-          More
+          {t("More")}
         </button>
       </nav>
 
@@ -432,7 +449,7 @@ export function TopNav({
           <Drawer.Overlay className="no-print fixed inset-0 z-50 bg-black/40" />
           <Drawer.Content aria-describedby={undefined} className="no-print glass-solid fixed inset-x-0 bottom-0 z-50 rounded-t-[32px] p-4 pb-8 outline-none">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
-            <Drawer.Title className="px-2 pb-2 text-[17px] font-semibold tracking-[-0.025em]">Create</Drawer.Title>
+            <Drawer.Title className="px-2 pb-2 text-[17px] font-semibold tracking-[-0.025em]">{t("Create")}</Drawer.Title>
             <CreateList actions={createActions} onPick={go} />
           </Drawer.Content>
         </Drawer.Portal>
@@ -444,7 +461,7 @@ export function TopNav({
           <Drawer.Overlay className="no-print fixed inset-0 z-50 bg-black/40" />
           <Drawer.Content aria-describedby={undefined} className="no-print glass-solid fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-[32px] p-4 pb-8 outline-none">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
-            <Drawer.Title className="px-2 pb-3 text-[17px] font-semibold tracking-[-0.025em]">Everything</Drawer.Title>
+            <Drawer.Title className="px-2 pb-3 text-[17px] font-semibold tracking-[-0.025em]">{t("Everything")}</Drawer.Title>
             <div className="space-y-4">
               {sections.map((sec) => (
                 <div key={sec.id}>
@@ -479,10 +496,10 @@ export function TopNav({
                   }}
                   extra={
                     <>
-                      <MenuRow icon={theme === "dark" ? Sun : Moon} label={theme === "dark" ? "Light mode" : "Dark mode"} onClick={toggle} />
+                      <MenuRow icon={theme === "dark" ? Sun : Moon} label={theme === "dark" ? t("Light mode") : t("Dark mode")} onClick={toggle} />
                       <MenuRow
                         icon={HelpCircle}
-                        label="App tour"
+                        label={t("App tour")}
                         onClick={() => {
                           setMoreOpen(false);
                           window.dispatchEvent(new Event("orbit:open-tour"));
@@ -684,6 +701,7 @@ function AccountMenu({
   onSignOut: () => void;
   extra?: ReactNode;
 }) {
+  const { t, lang, setLang } = useLang();
   return (
     <div>
       {user && (
@@ -692,17 +710,19 @@ function AccountMenu({
           <p className="text-xs text-fg-muted truncate">{user.email}</p>
         </div>
       )}
-      <MenuRow icon={Settings} label="Account & security" onClick={() => onNavigate("/account")} />
-      <MenuRow icon={Users} label="Team & roles" onClick={() => onNavigate("/settings/team")} />
-      <MenuRow icon={CreditCard} label="Plan & billing" onClick={() => onNavigate("/billing")} />
-      <MenuRow icon={CalendarClock} label="All deadlines" onClick={() => onNavigate("/calendar")} />
-      <MenuRow icon={BookOpenCheck} label="Audit log" onClick={() => onNavigate("/audit")} />
-      <MenuRow icon={HelpCircle} label="Help & glossary" onClick={() => onNavigate("/help")} />
+      <MenuRow icon={Settings} label={t("Account & security")} onClick={() => onNavigate("/account")} />
+      <MenuRow icon={Users} label={t("Team & roles")} onClick={() => onNavigate("/settings/team")} />
+      <MenuRow icon={CreditCard} label={t("Plan & billing")} onClick={() => onNavigate("/billing")} />
+      <MenuRow icon={CalendarClock} label={t("All deadlines")} onClick={() => onNavigate("/calendar")} />
+      <MenuRow icon={BookOpenCheck} label={t("Audit log")} onClick={() => onNavigate("/audit")} />
+      <MenuRow icon={HelpCircle} label={t("Help & glossary")} onClick={() => onNavigate("/help")} />
       {extra}
+      {/* Shown in its own script so a Hindi reader finds it even in English mode. */}
+      <MenuRow icon={Languages} label={lang === "hi" ? "English" : "हिंदी (Hindi)"} onClick={() => setLang(lang === "hi" ? "en" : "hi")} />
       {user ? (
-        <MenuRow icon={LogOut} label="Sign out" onClick={onSignOut} danger />
+        <MenuRow icon={LogOut} label={t("Sign out")} onClick={onSignOut} danger />
       ) : (
-        <MenuRow icon={LogIn} label="Sign in" onClick={() => onNavigate("/auth")} />
+        <MenuRow icon={LogIn} label={t("Sign in")} onClick={() => onNavigate("/auth")} />
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import { GuidedTour } from "@/components/brand/GuidedTour";
 import { availableRiveNames } from "@/lib/brand/rive-files";
 import { PwaClient } from "@/components/pwa/pwa-client";
 import { ErrorReporter } from "@/components/pwa/error-reporter";
+import { LangProvider } from "@/lib/i18n/lang";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
 import { SITE, SITE_URL } from "@/lib/site";
@@ -111,12 +112,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>
-          <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
-            {children}
-          </TopNav>
-          <GuidedTour appName={SITE.name} authenticated={initialAuthenticated} />
-          <PwaClient authenticated={initialAuthenticated} />
-          <ErrorReporter />
+          <LangProvider>
+            <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
+              {children}
+            </TopNav>
+            <GuidedTour appName={SITE.name} authenticated={initialAuthenticated} />
+            <PwaClient authenticated={initialAuthenticated} />
+            <ErrorReporter />
+          </LangProvider>
         </ThemeProvider>
       </body>
     </html>
