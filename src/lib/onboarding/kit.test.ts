@@ -145,3 +145,25 @@ describe("identity decoding", () => {
     expect(nameSuffixHint("Tarangini Robotics Pvt Ltd", "Private limited company")).toBeNull();
   });
 });
+
+describe("kit files", async () => {
+  const { buildIcs, buildZip, crc32 } = await import("./kit-files");
+  it("computes standard CRC-32 and builds a readable zip", () => {
+    expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
+    const zip = buildZip([
+      { name: "a.txt", data: new TextEncoder().encode("hello") },
+      { name: "a.txt", data: new TextEncoder().encode("again") },
+    ]);
+    expect(new DataView(zip.buffer).getUint32(0, true)).toBe(0x04034b50);
+    const text = new TextDecoder().decode(zip);
+    expect(text).toContain("a (2).txt");
+    fs.writeFileSync(path.join(process.env.TMPDIR ?? "/tmp", "kit-test.zip"), zip);
+  });
+  it("writes an .ics calendar with reminders", () => {
+    const ics = buildIcs("Tarangini, Pvt", [{ title: "GSTR-3B", authority: "GST", dueDate: "2026-12-20" }]);
+    expect(ics).toContain("DTSTART;VALUE=DATE:20261220");
+    expect(ics).toContain("DTEND;VALUE=DATE:20261221");
+    expect(ics).toContain("TRIGGER:-P3D");
+    expect(ics).toContain("Tarangini\\, Pvt");
+  });
+});

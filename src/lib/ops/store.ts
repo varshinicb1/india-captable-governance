@@ -492,9 +492,11 @@ export async function saveLetterhead(
   await ensureOpsTables();
   const targetId = companyId?.trim() || input.id?.trim() || DEFAULT_COMPANY_ID;
   const current = await getLetterhead(targetId);
+  // Fields the caller left out (undefined) keep their saved value instead of being written as NULL.
+  const defined = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) as Partial<CompanyLetterhead>;
   const next: CompanyLetterhead = {
     ...current,
-    ...input,
+    ...defined,
     id: current.id,
     updatedAt: new Date().toISOString(),
   };
