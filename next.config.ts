@@ -63,7 +63,15 @@ const nextConfig: NextConfig = {
   },
   ...(cloudflareBuild
     ? {
-        turbopack: { resolveAlias: { "@electric-sql/pglite": "./src/db/pglite-stub.ts" } },
+        turbopack: {
+          resolveAlias: {
+            "@electric-sql/pglite": "./src/db/pglite-stub.ts",
+            // Document export libraries load only in the browser; keep them out of the Worker.
+            ...Object.fromEntries(
+              ["docx", "jspdf", "html-to-image"].map((m) => [m, { browser: m, default: "./src/lib/letterhead/export-server-stub.ts" }]),
+            ),
+          },
+        },
         webpack: (config: { resolve: { alias: Record<string, string> } }) => {
           config.resolve.alias["@electric-sql/pglite"] = path.resolve("./src/db/pglite-stub.ts");
           return config;
