@@ -601,7 +601,7 @@ function Composer({
                     </select>
                   </label>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3 [&>*]:min-w-0">
                   {(
                     [
                       ["name", "Company name"],
@@ -611,7 +611,7 @@ function Composer({
                       ["signatoryTitle", "Signatory designation"],
                     ] as const
                   ).map(([k, label, wide]) => (
-                    <label key={k} className={`block ${wide ? "sm:col-span-2" : ""}`}>
+                    <label key={k} className={`block ${wide ? "@lg:col-span-2" : ""}`}>
                       <span className="block text-xs font-medium text-fg-secondary mb-1">{label}</span>
                       <input
                         className={INPUT_CLASS}
