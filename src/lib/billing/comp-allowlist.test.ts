@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db";
 import { getEntitlements } from "./entitlements";
-import { isCompAllowlistedOrg, ownersQualify, parseCompAllowlist } from "./comp-allowlist";
+import { grandfatherCutoff, isCompAllowlistedOrg, ownersQualify, parseCompAllowlist } from "./comp-allowlist";
 
 describe("comp allowlist parsing", () => {
   it("accepts only full addresses, case-insensitively", () => {
@@ -22,6 +22,19 @@ describe("comp allowlist parsing", () => {
     expect(ownersQualify([{ email: "vip@example.com", role: "admin", emailVerifiedAt: at }], list)).toBe(false);
     expect(ownersQualify([{ email: "other@example.com", role: "owner", emailVerifiedAt: at }], list)).toBe(false);
     expect(ownersQualify([{ email: "vip@example.com", role: "owner", emailVerifiedAt: at }], new Set())).toBe(false);
+  });
+
+  it("lets accounts created before the cutoff qualify unverified, but not later ones", () => {
+    const list = parseCompAllowlist("vip@example.com");
+    const cutoff = new Date("2026-12-03T16:00:00Z");
+    const before = { email: "vip@example.com", role: "owner", emailVerifiedAt: null, createdAt: new Date("2026-12-03T10:00:00Z") };
+    const after = { ...before, createdAt: new Date("2026-12-03T17:00:00Z") };
+    expect(ownersQualify([before], list, cutoff)).toBe(true);
+    expect(ownersQualify([after], list, cutoff)).toBe(false);
+    expect(ownersQualify([before], list, null)).toBe(false);
+    expect(ownersQualify([{ ...before, role: "admin" }], list, cutoff)).toBe(false);
+    expect(grandfatherCutoff("not a date")).toBeNull();
+    expect(grandfatherCutoff("")).toBeNull();
   });
 });
 
