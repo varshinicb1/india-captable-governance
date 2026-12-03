@@ -51,3 +51,59 @@ Secrets are scanned on every push with gitleaks. To report a vulnerability, see 
 | Right to access (s.11) | Account data export (`/api/account/export`). |
 | Right to correction and erasure (s.12) | Profile editing and account deletion. On erasure, the person's name and email are removed from file records (`eraseUserFiles`), and a company's non-statutory files can be erased (`eraseCompanyFiles`); statutory records and files under legal hold are kept, as s.12(3) allows when retention is required by law. |
 | Grievance redressal (s.13) | Grievance contact on the privacy policy and in `/.well-known/security.txt`. |
+
+## Launch hardening (December 2026)
+
+| Control | Where |
+| --- | --- |
+| Organisation scoping on every file route (list, upload, download, link, delete) | `src/lib/files/access.ts` delegates to the shared guard |
+| Cross-tenant sweep: another organisation calls every slug and id route with real ids | `src/lib/access/tenant-sweep.test.ts` |
+| Signed-out sweep of every API route | `src/lib/access/anonymous-sweep.test.ts` |
+| Sign-in lockout per email+IP, plus a per-account cap (20 failures / 15 min) that IP rotation can't dodge | `src/lib/security/auth.ts`, `throttle.ts` |
+| Breached-password check (Have I Been Pwned k-anonymity; only 5 hash characters leave the server) | `src/lib/security/breached-password.ts` |
+| Client IP from `CF-Connecting-IP`, not a spoofable `X-Forwarded-For` | `src/proxy.ts`, `clientIpFromRequest` |
+| CSP with `frame-ancestors 'none'`, `object-src 'none'`, `worker-src 'self'`, `upgrade-insecure-requests`; HSTS preload | `next.config.ts` |
+| Same-origin check on every mutating API call (CSRF) | `src/lib/security/csrf.ts` |
+| Razorpay webhook HMAC-SHA256, constant-time compare, event-id replay guard | `src/lib/billing/razorpay.ts` |
+| Consent proof: accepted Terms/Privacy version stored with each sign-up | `src/app/api/auth/register/route.ts` |
+| CI: npm audit, gitleaks, Semgrep (OWASP Top 10, secrets, React/Next rules) | `.github/workflows/security.yml` |
+| Nightly encrypted database backup (30 days) | `.github/workflows/db-backup.yml` |
+
+Known limits on free plans: `script-src` still allows `'unsafe-inline'` because Next.js only
+supports nonces on fully dynamic pages; CodeQL and GitHub secret scanning need GitHub Advanced
+Security on a private repository (paid), so Semgrep and gitleaks run instead; Neon's free plan
+keeps 6 hours of point-in-time history, so the nightly backup covers anything older.
+
+## Backups
+
+1. Neon instant restore (last 6 hours): Neon console > Branches > Restore, pick a time.
+2. Older than 6 hours: Actions > Database backup > pick a run > download the artifact, then
+   ```sh
+   gpg --decrypt db-YYYYMMDDTHHMMZ.dump.gpg > db.dump
+   # restore into a NEW Neon branch first and check it before switching the app over
+   pg_restore --no-owner --no-privileges --clean --if-exists -d "$RESTORE_DATABASE_URL" db.dump
+   ```
+3. Uploaded files live in R2 encrypted under `ENCRYPTION_MASTER_KEY`. Keep that key and
+   `SESSION_SECRET` in a password manager; a database backup is useless for files without it.
+
+Test a restore into a throwaway branch once a quarter.
+
+## Incident response (CERT-In and DPDP)
+
+1. Contain: revoke sessions (`/api/auth/revoke-all` for a user; rotate `SESSION_SECRET` to sign
+   everyone out), rotate any exposed key (`wrangler secret put NAME`), and turn off the affected
+   route if needed.
+2. Report: cyber security incidents listed in the CERT-In Directions of 28 April 2022 must be
+   reported to CERT-In (incident@cert-in.org.in) **within 6 hours** of noticing them.
+3. Personal data breach: tell affected users and the Data Protection Board of India without delay,
+   with a detailed report to the Board within 72 hours (DPDP Rules 2025, rule 7).
+4. Keep logs for at least one year (DPDP Rules) and 180 days in India for CERT-In: Cloudflare
+   Workers logs are short-lived on the free plan, so the audit chain in Postgres is the record.
+5. Write up what happened, what data was involved and what changed, in the audit log.
+
+## Vulnerability disclosure
+
+Report to legal@mldynamic.com (see `/.well-known/security.txt` and `/contact#security`). We
+acknowledge within 3 working days, fix high-severity issues within 14 days, and will not take
+legal action against good-faith research that avoids other customers' data, does not degrade the
+service and gives us reasonable time to fix before disclosure.

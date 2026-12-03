@@ -10,6 +10,7 @@ import { clientIpFromRequest, hashPassword, passwordPolicyErrors, runDummyPasswo
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { POLICY_VERSIONS } from "@/lib/legal/company";
+import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
 
     const policy = passwordPolicyErrors(d.password, { email: d.email, name: d.name });
     if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });
+    if (await isBreachedPassword(d.password)) {
+      return NextResponse.json({ error: BREACHED_PASSWORD_MESSAGE, details: { password: [BREACHED_PASSWORD_MESSAGE] } }, { status: 400 });
+    }
 
     const invite = d.inviteToken ? await findPendingInvitation(d.inviteToken) : null;
     if (d.inviteToken && !invite) {

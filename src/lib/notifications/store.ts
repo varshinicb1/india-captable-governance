@@ -161,7 +161,9 @@ export async function insertNotifications(userId: string, items: NewNotification
 
 /** In-app links only: never let a notification point off-site. */
 export function safeUrl(url: string): string {
-  return url.startsWith("/") && !url.startsWith("//") ? url.slice(0, 300) : "/dashboard";
+  // Browsers read "/\\host" like "//host", so a backslash after the slash is off-site too.
+  if (!url.startsWith("/") || url.startsWith("//") || url.startsWith("/\\") || /[\r\n\t]/.test(url)) return "/dashboard";
+  return url.slice(0, 300);
 }
 
 export async function markDelivered(ids: string[], channel: "email" | "push"): Promise<void> {

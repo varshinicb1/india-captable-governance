@@ -58,6 +58,18 @@ export async function consumeRateLimit(key: string, limit: number, windowMs: num
   return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((start + windowMs - Date.now()) / 1000)) };
 }
 
+/** Reads a fixed-window counter without counting this request. */
+export async function peekRateLimit(key: string, limit: number, windowMs: number): Promise<ThrottleResult> {
+  const db = await getDb();
+  const res = await db.execute(sql`SELECT "count", "window_start" FROM "auth_throttle" WHERE "key" = ${hashKey(`rl:${key}`)}`);
+  const row = rows(res)[0];
+  if (!row) return { allowed: true, retryAfterSec: 0 };
+  const start = toMs(row.window_start) ?? 0;
+  if (Date.now() - start > windowMs) return { allowed: true, retryAfterSec: 0 };
+  if (Number(row.count) < limit) return { allowed: true, retryAfterSec: 0 };
+  return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((start + windowMs - Date.now()) / 1000)) };
+}
+
 export async function checkLockoutShared(key: string): Promise<LockoutState> {
   const db = await getDb();
   const res = await db.execute(sql`SELECT "count", "updated_at", "locked_until" FROM "auth_throttle" WHERE "key" = ${hashKey(`lk:${key}`)}`);
