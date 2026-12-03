@@ -32,6 +32,24 @@ const PACKS: Record<PackCode, PackSummary> = {
     features: { filings: true, foreignInvestment: true, secretarialDesk: true, registers: true, certificates: true, stampDuty: true, payroll: true },
     load: () => import("./in").then((m) => m.default),
   },
+  gb: {
+    code: "gb",
+    country: "GB",
+    name: "United Kingdom",
+    tier: "beta",
+    version: "0.1.0",
+    locale: {
+      currency: "GBP",
+      numberLocale: "en-GB",
+      compact: "western",
+      dateOrder: "dmy",
+      timeZone: "Europe/London",
+      languages: ["en"],
+      fiscalYearStart: { month: 4, day: 1 },
+    },
+    features: { filings: true, foreignInvestment: false, secretarialDesk: false, registers: true, certificates: true, stampDuty: true, payroll: false },
+    load: () => import("./gb").then((m) => m.default),
+  },
 };
 
 /** Default for every existing company and for anyone who doesn't choose: India, so nothing changes for them. */

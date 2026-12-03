@@ -17,6 +17,12 @@ export const TEMPLATE_IDS = [
   "footerled",
   "corner",
   "emblem",
+  "crest",
+  "banner",
+  "ledger",
+  "rail",
+  "duotone",
+  "formal",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -47,6 +53,12 @@ export const TEMPLATES: TemplateMeta[] = [
   { id: "footerled", name: "Clean top", desc: "Logo only on top, all details in the footer", category: "Startup", font: "modern" },
   { id: "corner", name: "Corner", desc: "Brand corner block and a coloured footer bar", category: "Corporate", font: "geometric" },
   { id: "emblem", name: "Emblem", desc: "Large logo, bold capital name on a brand rule, icon footer", category: "Corporate", font: "geometric" },
+  { id: "crest", name: "Crest", desc: "Large centred logo over the name, framed by fine rules", category: "Legal & CS", font: "classic" },
+  { id: "banner", name: "Banner", desc: "Full-width colour banner with the name, details under it", category: "Startup", font: "geometric" },
+  { id: "ledger", name: "Ledger", desc: "Ruled header with a margin line, like a bound register", category: "Legal & CS", font: "corporate" },
+  { id: "rail", name: "Right rail", desc: "Details in a tinted column on the right edge", category: "Creative", font: "modern" },
+  { id: "duotone", name: "Duotone", desc: "Two-colour bar on top, details split left and right", category: "Corporate", font: "corporate" },
+  { id: "formal", name: "Formal", desc: "Centred capital name, Regd. Office and CIN lines, double rule", category: "Legal & CS", font: "classic" },
 ];
 
 /** How the watermark sits behind the text: tilted and grey, or upright in the brand colours (like a printed letterhead). */
@@ -73,7 +85,31 @@ export interface Signatory {
   name: string;
   title: string;
   signatureDataUrl: string | null;
+  /** Size of this person's signature on the page, in percent (50 to 200). */
+  scale: number;
 }
+
+/** Where a seal or office stamp sits: nudged from its normal spot, resized and turned. */
+export interface Placement {
+  /** Sideways nudge in points of the page (-220 to 220; positive moves right). */
+  x: number;
+  /** Up/down nudge (-160 to 160; positive moves down). */
+  y: number;
+  /** Size in percent (50 to 180). */
+  scale: number;
+  /** Turn in degrees (-45 to 45). */
+  rotate: number;
+}
+
+export const DEFAULT_PLACEMENT: Placement = { x: 0, y: 0, scale: 100, rotate: 0 };
+export const PLACEMENT_LIMITS = { x: 220, y: 160, scaleMin: 50, scaleMax: 180, rotate: 45 } as const;
+
+export const SIGN_ALIGNS = ["left", "spread", "right"] as const;
+export type SignAlign = (typeof SIGN_ALIGNS)[number];
+/** Most signature blocks that fit across one A4 line without crowding. */
+export const MAX_SIGN_BLOCKS = 4;
+
+export const NAME_WEIGHTS = [0, 400, 500, 600, 700, 800, 900] as const;
 
 export const SEAL_STYLES = ["round", "classic", "oval", "stamp", "emboss"] as const;
 export type SealStyle = (typeof SEAL_STYLES)[number];
@@ -191,6 +227,27 @@ export interface LetterheadDesign {
   watermarkStyle: WatermarkStyle;
   /** Watermark logo width as a share of the page width, in percent (30 to 80). */
   watermarkScale: number;
+  /** Company seal position, size and turn. */
+  sealPlace: Placement;
+  /** Office stamp position, size and turn. */
+  markPlace: Placement;
+  /** Who signs, in order. Empty means just the default signatory. */
+  signerIds: string[];
+  signAlign: SignAlign;
+  /** Print a "Date:" line under each signature block. */
+  signShowDate: boolean;
+  /** Print a "Place:" line under each signature block. */
+  signShowPlace: boolean;
+  /** Place printed on the "Place:" line. Empty means the city of the registered office. */
+  signPlace: string;
+  /** Company name colour, or "" for the layout's own colour. */
+  nameColor: string;
+  /** Company name size in percent of the layout's size (60 to 160). */
+  nameScale: number;
+  /** Company name weight (400 to 900), or 0 for the layout's own weight. */
+  nameWeight: number;
+  /** Extra letter spacing for the company name, in hundredths of an em (-5 to 40). */
+  nameTracking: number;
 }
 
 export function defaultDesign(
@@ -241,6 +298,30 @@ export function defaultDesign(
     markDate: true,
     watermarkStyle: templateStyle === "emblem" ? "centred" : "diagonal",
     watermarkScale: 60,
+    sealPlace: { ...DEFAULT_PLACEMENT },
+    markPlace: { ...DEFAULT_PLACEMENT },
+    signerIds: [],
+    signAlign: "left",
+    signShowDate: false,
+    signShowPlace: false,
+    signPlace: "",
+    nameColor: "",
+    nameScale: 100,
+    nameWeight: 0,
+    nameTracking: 0,
+  };
+}
+
+const clampNum = (v: unknown, min: number, max: number, fallback: number): number =>
+  typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(max, Math.max(min, v))) : fallback;
+
+export function sanitizePlacement(v: unknown): Placement {
+  const p = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return {
+    x: clampNum(p.x, -PLACEMENT_LIMITS.x, PLACEMENT_LIMITS.x, 0),
+    y: clampNum(p.y, -PLACEMENT_LIMITS.y, PLACEMENT_LIMITS.y, 0),
+    scale: clampNum(p.scale, PLACEMENT_LIMITS.scaleMin, PLACEMENT_LIMITS.scaleMax, 100),
+    rotate: clampNum(p.rotate, -PLACEMENT_LIMITS.rotate, PLACEMENT_LIMITS.rotate, 0),
   };
 }
 
@@ -277,6 +358,7 @@ export function sanitizeDesign(
           name: str(x.name, 80),
           title: str(x.title, 80),
           signatureDataUrl: safeImage(x.signatureDataUrl),
+          scale: clampNum(x.scale, 50, 200, 100),
         }))
         .filter((x) => x.name || x.signatureDataUrl)
     : [];
@@ -284,6 +366,9 @@ export function sanitizeDesign(
     typeof d.defaultSignatoryId === "string" && signatories.some((x) => x.id === d.defaultSignatoryId)
       ? d.defaultSignatoryId
       : signatories[0]?.id ?? null;
+  const signerIds = Array.isArray(d.signerIds)
+    ? [...new Set(d.signerIds.filter((x): x is string => typeof x === "string" && signatories.some((s) => s.id === x)))].slice(0, MAX_SIGN_BLOCKS)
+    : [];
   return {
     version: 1,
     palette: {
@@ -329,6 +414,17 @@ export function sanitizeDesign(
     watermarkStyle: oneOf(d.watermarkStyle, WATERMARK_STYLES, base.watermarkStyle),
     watermarkScale:
       typeof d.watermarkScale === "number" && Number.isFinite(d.watermarkScale) ? Math.round(Math.min(80, Math.max(30, d.watermarkScale))) : base.watermarkScale,
+    sealPlace: sanitizePlacement(d.sealPlace),
+    markPlace: sanitizePlacement(d.markPlace),
+    signerIds,
+    signAlign: oneOf(d.signAlign, SIGN_ALIGNS, "left"),
+    signShowDate: d.signShowDate === true,
+    signShowPlace: d.signShowPlace === true,
+    signPlace: str(d.signPlace, 40),
+    nameColor: typeof d.nameColor === "string" && isHex(d.nameColor) ? normalizeHex(d.nameColor) : "",
+    nameScale: clampNum(d.nameScale, 60, 160, 100),
+    nameWeight: (NAME_WEIGHTS as readonly number[]).includes(d.nameWeight as number) ? (d.nameWeight as number) : 0,
+    nameTracking: clampNum(d.nameTracking, -5, 40, 0),
   };
 }
 
@@ -355,7 +451,30 @@ export function resolveSignatory(
   const list = design.signatories ?? [];
   const pick = (signatoryId && list.find((s) => s.id === signatoryId)) || list.find((s) => s.id === design.defaultSignatoryId) || list[0];
   if (pick) return pick;
-  return { id: "default", name: fallback.signatoryName, title: fallback.signatoryTitle, signatureDataUrl: design.signatureDataUrl };
+  return { id: "default", name: fallback.signatoryName, title: fallback.signatoryTitle, signatureDataUrl: design.signatureDataUrl, scale: 100 };
+}
+
+/**
+ * Everyone who signs the trailing signature block, in order. A document that names one signatory gets just that
+ * person; otherwise the letterhead's chosen signers (or the default signatory).
+ */
+export function resolveSigners(
+  design: LetterheadDesign,
+  fallback: { signatoryName: string; signatoryTitle: string },
+  signatoryId?: string | null,
+): Signatory[] {
+  if (signatoryId) return [resolveSignatory(design, fallback, signatoryId)];
+  const list = design.signatories ?? [];
+  const chosen = (design.signerIds ?? []).map((id) => list.find((s) => s.id === id)).filter((s): s is Signatory => Boolean(s));
+  return chosen.length ? chosen.slice(0, MAX_SIGN_BLOCKS) : [resolveSignatory(design, fallback)];
+}
+
+/** "14th Main, HSR Layout, Bengaluru, Karnataka 560102" -> "Bengaluru" (for the "Place:" line). */
+export function placeFromAddress(address: string): string {
+  const parts = address.split(",").map((p) => p.trim()).filter(Boolean);
+  const pinIdx = parts.findIndex((p) => /\b\d{5,6}\b/.test(p));
+  if (pinIdx > 0) return parts[pinIdx - 1]!.replace(/\b\d{5,6}\b/, "").trim();
+  return parts.length >= 3 ? parts[parts.length - 3]! : parts[0] ?? "";
 }
 
 export const SEAL_INK_COLORS: Record<Exclude<SealInk, "brand">, string> = {

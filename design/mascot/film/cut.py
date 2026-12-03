@@ -23,24 +23,38 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "reels"))
 sys.path.insert(0, str(HERE))
 import build_reel as R  # noqa: E402  (Sarvam STT word timings, caption chunking, highlight markup)
+sys.path.insert(0, str(HERE.parent / "brand"))
+import intro as INTRO  # noqa: E402  ("ML Dynamic presents" opener)
 from shots import FPS, SHOTS  # noqa: E402
 
 SITE = "stakethread.mldynamic.com"
 LOGO = (HERE.parents[2] / "public" / "brand" / "logo.svg").read_text()
 TEXT = {
     "s1": dict(hook="Raat ke *11 baje...*", say=None),
-    "s2": dict(hook="Kal *deadline* hai?!", say="Kal *deadline* hai?!"),
-    "s3": dict(hook="Sab *bikhra* hua", say="*Excel* mein. *WhatsApp* pe. *Email* mein. Sab bikhra hua."),
-    "s4": dict(hook="Ruko...", say="Ruko. Main *hoon na.*"),
-    "s5": dict(hook="*Ek thread.* Sab kuch.", say="Har *share,* har *filing,* har *deadline.* Ek thread mein."),
-    "s6": dict(hook="Deadline? *Dekh liya.*", say="Deadline? *Dhaagu* ne dekh liya."),
-    "s7": dict(hook=None, say="*Stakethread.* Teen din free."),
+    "s2": dict(hook="Bas *ek din* baaki.", say="Kal *deadline* hai?!"),
+    "s3": dict(hook="Sab *bikhra* hua", say="*Excel* mein! *WhatsApp* pe! *Email* mein! Sab bikhra!"),
+    "s4": dict(hook="Ruko.", say="Ruko! Main *hoon na.*"),
+    "s5": dict(hook="*Ek thread.* Sab kuch.", say="Har *share,* har *filing,* har *deadline,* ek thread mein!"),
+    "s6": dict(hook="Deadline? *Dekh liya.*", say="Deadline? *Dhaagu* ne dekh liya!"),
+    "s7": dict(hook=None, say="*Stakethread.* Teen din free!"),
 }
+TAIL = 1.2  # seconds the end card holds after the last shot
 SFX = {"s1": "pop", "s2": "whoosh", "s3": "pop", "s4": "pop", "s5": "whoosh", "s6": "ding", "s7": "ding"}
 LAYOUTS = {
-    "9x16": dict(W=1080, H=1920, vx=0, vy=380, vs=1080),
-    "16x9": dict(W=1920, H=1080, vx=840, vy=0, vs=1080),
-    "1x1": dict(W=1080, H=1080, vx=0, vy=0, vs=1080),
+    # vx/vy/vs: where the square film sits. Tall layouts show it as a rounded card over a blurred copy of itself.
+    # end: "lift" moves the card up for the end card, "scrim" darkens the film, "side" uses the left panel.
+    "9x16": dict(W=1080, H=1920, vx=48, vy=470, vs=984, radius=44, end="lift", lift=-300, lift_s=.78,
+                 hook="left:72px;right:72px;top:190px", hook_fs=84, brand="left:72px;top:96px", brand_fs=30,
+                 cap_top=1524, cap_fs=54, end_box="left:0;right:0;bottom:150px;text-align:center", end_s=1.0),
+    "4x5": dict(W=1080, H=1350, vx=110, vy=300, vs=860, radius=40, end="lift", lift=-140, lift_s=.62,
+                hook="left:72px;right:72px;top:150px", hook_fs=60, brand="left:72px;top:64px", brand_fs=26,
+                cap_top=1196, cap_fs=44, end_box="left:0;right:0;bottom:84px;text-align:center", end_s=.8),
+    "1x1": dict(W=1080, H=1080, vx=0, vy=0, vs=1080, radius=0, end="lift", lift=46, lift_s=.5, lift_x=0,
+                hook="left:64px;right:64px;top:84px", hook_fs=60, brand="right:40px;top:34px", brand_fs=26,
+                cap_bottom=72, cap_fs=44, end_box="left:0;right:0;bottom:70px;text-align:center", end_s=.75),
+    "16x9": dict(W=1920, H=1080, vx=840, vy=0, vs=1080, radius=0, end="side",
+                 hook="left:96px;width:670px;top:190px", hook_fs=76, brand="left:96px;bottom:70px", brand_fs=30,
+                 cap_side=True, cap_fs=46, end_box="left:96px;width:670px;top:230px;text-align:left", end_s=1.0),
 }
 
 
@@ -49,42 +63,57 @@ def encode_shots(shots_dir: Path, order, work: Path) -> list[tuple[str, float]]:
     for s in order:
         mp4 = work / f"{s}.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(shots_dir / s / "%04d.png"),
+                        "-vf", "tpad=stop_mode=clone:stop_duration=1.5",  # spare frames so the last shot can hold under the end card
                         "-c:v", "libx264", "-preset", "slow", "-crf", "10", "-pix_fmt", "yuv420p", str(mp4)], check=True)
         out.append((s, SHOTS[s]["frames"] / FPS))
     return out
 
 
 def css(L):
+    """Type follows DESIGN.md: Inter at ~650 with tight tracking, ink and white, marigold only as a small accent."""
     W, H, vx, vy, vs = L["W"], L["H"], L["vx"], L["vy"], L["vs"]
-    wide, sq = W > H, W == H
-    hook_box = (f"left:60px;width:{vx - 120}px;top:180px;text-align:left;font-size:78px" if wide
-                else "left:60px;right:60px;top:80px;text-align:center;font-size:74px" if sq
-                else "left:60px;right:60px;top:120px;text-align:center;font-size:92px")
-    cap_box = (f"left:60px;width:{vx - 120}px;top:560px;text-align:left;font-size:58px" if wide
-               else "left:50px;right:50px;bottom:90px;text-align:center;font-size:62px" if sq
-               else "left:50px;right:50px;top:1530px;text-align:center;font-size:72px")
+    tall = L["radius"] > 0
+    if L.get("cap_side"):
+        cap_box = "left:96px;width:670px;top:600px;text-align:left"
+    elif "cap_bottom" in L:
+        cap_box = f"left:0;right:0;bottom:{L['cap_bottom']}px;text-align:center"
+    else:
+        cap_box = f"left:0;right:0;top:{L['cap_top']}px;text-align:center"
+    e = L["end_s"]
+    fs = L["cap_fs"]
     return f"""
-*{{box-sizing:border-box}} html,body{{margin:0;width:{W}px;height:{H}px;overflow:hidden;background:#0f1418}}
-#stage{{position:relative;width:{W}px;height:{H}px;overflow:hidden;font-family:'Inter Display','Inter',sans-serif;color:#fff;
-  background:radial-gradient({W}px {H * 0.7:.0f}px at 50% 35%,#2a2116 0%,#121820 55%,#0b0f13 100%)}}
-.shot{{position:absolute;left:{vx}px;top:{vy}px;width:{vs}px;height:{vs}px;object-fit:cover;visibility:hidden}}
-#frame{{position:absolute;left:{vx}px;top:{vy}px;width:{vs}px;height:{vs}px;pointer-events:none;
-  box-shadow:inset 0 0 120px rgba(0,0,0,.35){';border-radius:0' if sq else ''}}}
-.hook{{position:absolute;{hook_box};font-weight:900;line-height:1.02;letter-spacing:-2px;visibility:hidden;
-  text-shadow:0 6px 24px rgba(0,0,0,.45)}}
-.hl{{background:#f2a516;color:#10161c;padding:0 14px;border-radius:16px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:none}}
-.cap{{position:absolute;{cap_box};font-weight:900;line-height:1.08;letter-spacing:-1px;visibility:hidden;
-  -webkit-text-stroke:12px #0b0f13;paint-order:stroke fill;text-shadow:0 6px 0 #0b0f13}}
-.cap .on{{color:#f2a516}} .cap .w{{display:inline-block;margin:0 8px}}
-#brand{{position:absolute;{'left:60px;bottom:60px' if wide else 'left:50%;transform:translateX(-50%);top:40px' if not sq else 'left:40px;top:30px'};
-  display:flex;align-items:center;gap:14px;font-weight:800;font-size:{30 if sq else 34}px;letter-spacing:-.5px;color:rgba(255,255,255,.8)}}
-#brand svg{{width:{44 if sq else 52}px;height:{44 if sq else 52}px}}
-#end{{position:absolute;visibility:hidden;{'left:60px;width:' + str(vx - 120) + 'px;top:200px;text-align:left' if wide else 'left:0;right:0;bottom:' + ('120' if sq else '150') + 'px;text-align:center'}}}
-#end .word{{font-size:{86 if sq else 110}px;font-weight:900;letter-spacing:-4px;line-height:1}}
-#end .logo svg{{width:{110 if sq else 150}px;height:{110 if sq else 150}px}}
-#end .tag{{font-size:{34 if sq else 44}px;font-weight:600;color:rgba(255,255,255,.82);margin-top:14px}}
-#end .cta{{display:inline-block;margin-top:28px;padding:22px 46px;border-radius:999px;background:#f2a516;color:#10161c;font-size:{34 if sq else 42}px;font-weight:800}}
-#end .url{{margin-top:22px;font-size:{30 if sq else 38}px;font-weight:700;color:rgba(255,255,255,.75)}}
+*{{box-sizing:border-box}} html,body{{margin:0;width:{W}px;height:{H}px;overflow:hidden;background:#0d1014}}
+#stage{{position:relative;width:{W}px;height:{H}px;overflow:hidden;color:#fff;
+  font-family:'Inter Display','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}}
+.bg{{position:absolute;left:-12%;top:-12%;width:124%;height:124%;object-fit:cover;visibility:hidden;
+  filter:blur(70px) saturate(1.15) brightness(.42)}}
+#shade{{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,13,.55) 0%,rgba(8,10,13,.08) 30%,rgba(8,10,13,.08) 62%,rgba(8,10,13,.7) 100%)}}
+#card{{position:absolute;left:{vx}px;top:{vy}px;width:{vs}px;height:{vs}px;border-radius:{L['radius']}px;overflow:hidden;
+  box-shadow:{'0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)' if tall else 'none'};transform-origin:50% 0%}}
+.shot{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}}
+#vign{{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,0,.28);
+  {'background:linear-gradient(180deg,rgba(8,10,13,.5) 0%,rgba(8,10,13,0) 26%,rgba(8,10,13,0) 74%,rgba(8,10,13,.45) 100%)' if L['radius'] == 0 and L['end'] != 'side' else ''}}}
+.hook{{position:absolute;{L['hook']};text-align:left;font-size:{L['hook_fs']}px;font-weight:680;line-height:1.04;letter-spacing:-.035em;
+  visibility:hidden;text-shadow:0 2px 30px rgba(0,0,0,.35);text-wrap:balance}}
+.hook::before{{content:'';display:block;width:{L['hook_fs'] * .66:.0f}px;height:6px;border-radius:3px;background:#f2a516;margin-bottom:{L['hook_fs'] * .36:.0f}px}}
+.hl{{color:#ffd27a}}
+.cap{{position:absolute;{cap_box};visibility:hidden}}
+.cap .pill{{display:inline-block;max-width:{'100%' if L.get('cap_side') else '86%'};padding:{fs * .33:.0f}px {fs * .62:.0f}px;border-radius:999px;
+  background:rgba(12,14,18,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 0 0 1px rgba(255,255,255,.1);
+  font-size:{fs}px;font-weight:620;letter-spacing:-.02em;line-height:1.2}}
+.cap .w{{display:inline-block;margin:0 .12em}} .cap .on{{color:#ffd27a}}
+#brand{{position:absolute;{L['brand']};display:flex;align-items:center;gap:12px;font-weight:650;font-size:{L['brand_fs']}px;
+  letter-spacing:-.01em;color:rgba(255,255,255,.88)}}
+#brand svg{{width:{L['brand_fs'] * 1.45:.0f}px;height:{L['brand_fs'] * 1.45:.0f}px;border-radius:10px}}
+#end{{position:absolute;visibility:hidden;{L['end_box']}}}
+#end .logo svg{{width:{120 * e:.0f}px;height:{120 * e:.0f}px;border-radius:{24 * e:.0f}px;box-shadow:0 16px 40px rgba(0,0,0,.35)}}
+#end .word{{margin-top:{18 * e:.0f}px;font-size:{96 * e:.0f}px;font-weight:700;letter-spacing:-.045em;line-height:1}}
+#end .tag{{font-size:{38 * e:.0f}px;font-weight:500;letter-spacing:-.01em;color:rgba(255,255,255,.78);margin-top:{14 * e:.0f}px}}
+#end .cta{{display:inline-flex;align-items:center;gap:{14 * e:.0f}px;margin-top:{34 * e:.0f}px;padding:{22 * e:.0f}px {44 * e:.0f}px;border-radius:999px;
+  background:#fff;color:#11161c;font-size:{38 * e:.0f}px;font-weight:650;letter-spacing:-.015em}}
+#end .cta::before{{content:'';width:{14 * e:.0f}px;height:{14 * e:.0f}px;border-radius:50%;background:#f2a516}}
+#end .url{{margin-top:{22 * e:.0f}px;font-size:{32 * e:.0f}px;font-weight:550;color:rgba(255,255,255,.7)}}
+#endscrim{{position:absolute;inset:0;visibility:hidden;background:linear-gradient(180deg,rgba(8,10,13,0) 25%,rgba(8,10,13,.85) 75%)}}
 """
 
 
@@ -96,13 +125,22 @@ def build(name: str, layout: str, order: list[str], clips: dict, work: Path) -> 
     (proj / "a").mkdir(parents=True)
     for f in ("bed.wav", "pop.wav", "whoosh.wav", "ding.wav"):
         shutil.copy(HERE.parent / "reels" / "audio" / f, proj / "a" / f)
-    els, js, audio = [], [], []
-    t = 0.0
+    els, js, audio, bgs, shots = [], [], [], [], []
+    i_el, i_css, i_js, i_audio = INTRO.intro(L["W"], L["H"], proj / "a")
+    js.append(i_js)
+    audio += i_audio
+    t = INTRO.DURATION
     for i, s in enumerate(order):
         dur = SHOTS[s]["frames"] / FPS
+        vdur = dur + (TAIL if i == len(order) - 1 else 0)
         shutil.copy(work / f"{s}.mp4", proj / "a" / f"{s}.mp4")
-        els.append(f'<video class="shot" id="v{s}" src="a/{s}.mp4" data-start="{t:.3f}" data-duration="{dur:.3f}" data-track-index="{2 + i}" muted playsinline></video>')
-        js.append(f'tl.set("#v{s}", {{visibility:"visible"}}, {t:.3f}); tl.set("#v{s}", {{visibility:"hidden"}}, {t + dur:.3f});')
+        bgs.append(f'<video class="bg" id="b{s}" src="a/{s}.mp4" data-start="{t:.3f}" data-duration="{vdur:.3f}" data-track-index="{20 + i}" muted playsinline></video>')
+        shots.append(f'<video class="shot" id="v{s}" src="a/{s}.mp4" data-start="{t:.3f}" data-duration="{vdur:.3f}" data-track-index="{2 + i}" muted playsinline></video>')
+        last = i == len(order) - 1
+        for v in (f"#v{s}", f"#b{s}"):
+            js.append(f'tl.set("{v}", {{visibility:"visible"}}, {t:.3f});')
+            if not last:  # the last shot holds its final frame under the end card
+                js.append(f'tl.set("{v}", {{visibility:"hidden"}}, {t + dur:.3f});')
         if i:
             js.append(f'tl.fromTo("#v{s}", {{scale:1.04}}, {{scale:1, duration:.4, ease:"power2.out"}}, {t:.3f});')
         audio.append(f'<audio data-start="{t + 0.01:.3f}" data-duration="1" data-track-index="{40 + i}" data-volume=".4" src="a/{SFX[s]}.wav"></audio>')
@@ -110,7 +148,7 @@ def build(name: str, layout: str, order: list[str], clips: dict, work: Path) -> 
         if txt["hook"] and s != "s7":
             hid = f"h{s}"
             els.append(f'<div class="hook" id="{hid}">{R.hl(txt["hook"])}</div>')
-            js.append(f'tl.fromTo("#{hid}", {{autoAlpha:0, y:-40, scale:.92}}, {{autoAlpha:1, y:0, scale:1, duration:.4, ease:"back.out(2)"}}, {t + 0.05:.3f});')
+            js.append(f'tl.fromTo("#{hid}", {{autoAlpha:0, y:24}}, {{autoAlpha:1, y:0, duration:.45, ease:"power3.out"}}, {t + 0.05:.3f});')
             js.append(f'tl.to("#{hid}", {{autoAlpha:0, duration:.2}}, {t + dur - 0.2:.3f});')
         vo = SHOTS[s]["vo"]
         if vo:
@@ -119,19 +157,21 @@ def build(name: str, layout: str, order: list[str], clips: dict, work: Path) -> 
             d, _ = R.wav_info(HERE / "vo" / wav)
             audio.append(f'<audio data-start="{t + off:.3f}" data-duration="{d:.3f}" data-track-index="{10 + i}" data-volume="1" src="a/{wav}"></audio>')
             words = R.stt_words(HERE / "vo" / wav, "hi-IN")
-            chunks = R.chunk_words(txt["say"], max_chars=18 if layout != "16x9" else 22)
+            chunks = R.chunk_words(txt["say"], max_chars=22 if L.get("cap_side") else 20)
             s0, s1 = (words[0]["start"], words[-1]["end"]) if words else (0, d)
             total = sum(len(" ".join(x for x, _ in c)) for c in chunks) or 1
             acc = 0
+            if s == "s7":
+                chunks = []  # the end card already says it; captions would sit on top of it
             for ci, ch in enumerate(chunks):
                 cs = t + off + s0 + (s1 - s0) * acc / total
                 n = len(" ".join(x for x, _ in ch))
                 ce = t + off + s0 + (s1 - s0) * (acc + n) / total
                 acc += n
                 cid = f"c{s}_{ci}"
-                spans = "".join(f'<span class="w{" on" if h else ""}">{html.escape(w)}</span> ' for w, h in ch)
-                els.append(f'<div class="cap" id="{cid}">{spans}</div>')
-                js.append(f'tl.fromTo("#{cid}", {{autoAlpha:0, scale:.7}}, {{autoAlpha:1, scale:1, duration:.14, ease:"back.out(3)"}}, {cs:.3f});')
+                spans = "".join(f'<span class="w{" on" if h else ""}">{html.escape(w)}</span>' for w, h in ch)
+                els.append(f'<div class="cap" id="{cid}"><span class="pill">{spans}</span></div>')
+                js.append(f'tl.fromTo("#{cid}", {{autoAlpha:0, y:14}}, {{autoAlpha:1, y:0, duration:.18, ease:"power2.out"}}, {cs:.3f});')
                 js.append(f'tl.set("#{cid}", {{autoAlpha:0}}, {max(ce, cs + 0.3):.3f});')
         if s == "s7":
             els.append(
@@ -139,19 +179,24 @@ def build(name: str, layout: str, order: list[str], clips: dict, work: Path) -> 
                 f'<div class="tag">Cap table, filings, registers. Ek thread mein.</div>'
                 f'<div class="cta">3 din free · link in bio</div><div class="url">{SITE}</div></div>'
             )
-            js.append(f'tl.fromTo("#end", {{autoAlpha:0, y:60}}, {{autoAlpha:1, y:0, duration:.5, ease:"back.out(1.8)"}}, {t + 0.3:.3f});')
-            js.append(f'tl.from("#end .cta", {{scale:.6, autoAlpha:0, duration:.4, ease:"back.out(3)"}}, {t + 0.8:.3f});')
-            if layout != "16x9":
-                js.append(f'tl.to(".cap", {{autoAlpha:0, duration:.01}}, {t + 0.25:.3f});')
+            if L["end"] == "lift":
+                js.append(f'tl.to("#card", {{y:{L["lift"]}, scale:{L["lift_s"]}, borderRadius:{max(L["radius"], 48)}, duration:.7, ease:"power3.inOut"}}, {t + 0.1:.3f});')
+            if L["end"] == "scrim":
+                js.append(f'tl.fromTo("#endscrim", {{autoAlpha:0}}, {{autoAlpha:1, duration:.5}}, {t + 0.2:.3f});')
+            js.append(f'tl.fromTo("#end", {{autoAlpha:0, y:40}}, {{autoAlpha:1, y:0, duration:.6, ease:"power3.out"}}, {t + 0.45:.3f});')
+            js.append(f'tl.from("#end .cta", {{y:16, autoAlpha:0, duration:.4, ease:"power2.out"}}, {t + 0.9:.3f});')
         t += dur
-    tail = 0.6
-    total = round(t + tail, 3)
+    total = round(t + TAIL, 3)
     audio.append(f'<audio data-start="0" data-duration="{total}" data-track-index="1" data-volume=".14" src="a/bed.wav"></audio>')
-    page = f"""<!doctype html><html><head><meta charset="utf-8"><style>{css(L)}</style></head><body>
+    page = f"""<!doctype html><html><head><meta charset="utf-8"><style>{css(L)}{i_css}</style></head><body>
 <div id="stage" data-composition-id="{name}" data-start="0" data-duration="{total}" data-width="{L['W']}" data-height="{L['H']}" data-fps="{FPS}">
+{chr(10).join(bgs)}
+<div id="shade"></div>
+<div id="card">{chr(10).join(shots)}<div id="vign"></div></div>
+<div id="endscrim"></div>
 {chr(10).join(els)}
-<div id="frame"></div>
 <div id="brand">{LOGO}<span>Stakethread</span></div>
+{i_el}
 {chr(10).join(audio)}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
@@ -180,9 +225,7 @@ if __name__ == "__main__":
     full = ["s1", "s2", "s3", "s4", "s5", "s6", "s7"]
     encode_shots(shots_dir, [s for s in full if (shots_dir / s).exists()], work)
     cuts = {
-        "dhaagu-film-9x16": ("9x16", full),
-        "dhaagu-film-16x9": ("16x9", full),
-        "dhaagu-film-1x1": ("1x1", full),
+        **{f"dhaagu-film-{k}": (k, full) for k in LAYOUTS},
         "dhaagu-film-15s-9x16": ("9x16", ["s2", "s5", "s6", "s7"]),
     }
     for name, (layout, order) in cuts.items():

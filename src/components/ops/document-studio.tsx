@@ -30,7 +30,7 @@ import { LetterheadSheet } from "./letterhead-sheet";
 import { CompanySeal, sealPropsFromDesign } from "./company-seal";
 import { OfficeStamp } from "./office-stamp";
 import { resolveMark } from "@/lib/letterhead/design";
-import { exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
+import { exportDocx, exportPdf, measureSignLayout, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
 import { CompanySwitcher } from "./company-switcher";
 import { renderDocBody } from "@/components/templates/doc-body";
 
@@ -301,6 +301,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
           sealPng: svg ? svgDataUrl(svg) : null,
           markPng: mSvg ? svgDataUrl(mSvg) : null,
           markPlacement: mark?.shape === "word" ? "top" : "signature",
+          signLayout: measureSignLayout(previewRef.current?.querySelector<HTMLElement>("article") ?? null),
         },
         safeFileName(activePreviewTitle, "docx"),
       );
@@ -315,7 +316,9 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
     if (!node) return;
     setPdfBusy(true);
     try {
-      await exportPdf(node, letterhead.design.paper, safeFileName(activePreviewTitle, "pdf"));
+      await exportPdf(node, letterhead.design.paper, safeFileName(activePreviewTitle, "pdf"), {
+        runningHead: `${letterhead.companyName} · ${activePreviewTitle} (continued)`,
+      });
       toast.success("PDF downloaded.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't create the PDF.");

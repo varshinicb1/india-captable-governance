@@ -14,7 +14,9 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   Check,
   Circle,
   CircleCheck,
@@ -44,14 +46,20 @@ import { CompanySwitcher } from "./company-switcher";
 import { FONT_STACKS } from "./letterhead-fonts";
 import { CompanySeal, sealPropsFromDesign } from "./company-seal";
 import { OfficeStamp } from "./office-stamp";
-import { downloadSeal, downloadSvgImage, exportDocx, exportPdf, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
+import { downloadSeal, downloadSvgImage, exportDocx, exportPdf, measureSignLayout, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
 import {
   FONT_PAIRS,
   MARK_INK_COLORS,
   MARK_PRESETS,
   MAX_SIGNATORIES,
+  MAX_SIGN_BLOCKS,
+  DEFAULT_PLACEMENT,
+  PLACEMENT_LIMITS,
   SEAL_ROLES,
+  type Placement,
+  type SignAlign,
   resolveMark,
+  placeFromAddress,
   type MarkGroup,
   type MarkInk,
   SEAL_INK_COLORS,
@@ -374,6 +382,135 @@ function ColorInput({ label, value, onChange, note }: { label: string; value: st
   );
 }
 
+/** A labelled slider with a big touch target and fine-step buttons, so it is easy to use on a phone. */
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  unit = "",
+  onChange,
+  disabled = false,
+  format,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+  format?: (v: number) => string;
+}) {
+  const clampV = (v: number) => Math.min(max, Math.max(min, v));
+  const shown = format ? format(value) : `${value}${unit}`;
+  return (
+    <div className={disabled ? "opacity-50" : ""}>
+      <div className="flex items-center justify-between mb-0.5">
+        <span className="text-xs font-medium text-fg-secondary">{label}</span>
+        <span className="text-xs font-num tabular-nums text-fg-muted">{shown}</span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={disabled || value <= min}
+          onClick={() => onChange(clampV(value - step))}
+          className="h-9 w-9 shrink-0 rounded-full ring-1 ring-line text-fg-secondary hover:text-fg hover:ring-line-strong disabled:opacity-40 cursor-pointer text-base leading-none"
+          aria-label={`${label}: less`}
+        >
+          −
+        </button>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="h-9 w-full min-w-0 accent-[var(--text-primary)] cursor-pointer touch-pan-y"
+          aria-label={label}
+        />
+        <button
+          type="button"
+          disabled={disabled || value >= max}
+          onClick={() => onChange(clampV(value + step))}
+          className="h-9 w-9 shrink-0 rounded-full ring-1 ring-line text-fg-secondary hover:text-fg hover:ring-line-strong disabled:opacity-40 cursor-pointer text-base leading-none"
+          aria-label={`${label}: more`}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Left/right, up/down, size and turn for a seal or a stamp, with a reset. */
+function PlacementControls({ title, value, onChange }: { title: string; value: Placement; onChange: (p: Placement) => void }) {
+  const set = (patch: Partial<Placement>) => onChange({ ...value, ...patch });
+  const moved = value.x !== 0 || value.y !== 0 || value.scale !== 100 || value.rotate !== 0;
+  return (
+    <div className="rounded-2xl ring-1 ring-line p-3.5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-fg">{title}</p>
+        <button
+          type="button"
+          onClick={() => onChange({ ...DEFAULT_PLACEMENT })}
+          disabled={!moved}
+          className="inline-flex items-center gap-1 text-[11.5px] text-fg-muted hover:text-fg disabled:opacity-40 cursor-pointer"
+        >
+          <RotateCcw className="h-3 w-3" />
+          Reset
+        </button>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+        <Slider
+          label="Left / right"
+          value={value.x}
+          min={-PLACEMENT_LIMITS.x}
+          max={PLACEMENT_LIMITS.x}
+          step={2}
+          onChange={(x) => set({ x })}
+          format={(v) => (v === 0 ? "Centre" : v < 0 ? `${-v} left` : `${v} right`)}
+        />
+        <Slider
+          label="Up / down"
+          value={value.y}
+          min={-PLACEMENT_LIMITS.y}
+          max={PLACEMENT_LIMITS.y}
+          step={2}
+          onChange={(y) => set({ y })}
+          format={(v) => (v === 0 ? "Level" : v < 0 ? `${-v} up` : `${v} down`)}
+        />
+        <Slider label="Size" value={value.scale} min={PLACEMENT_LIMITS.scaleMin} max={PLACEMENT_LIMITS.scaleMax} step={5} unit="%" onChange={(scale) => set({ scale })} />
+        <Slider
+          label="Turn"
+          value={value.rotate}
+          min={-PLACEMENT_LIMITS.rotate}
+          max={PLACEMENT_LIMITS.rotate}
+          onChange={(rotate) => set({ rotate })}
+          format={(v) => `${v}°`}
+        />
+      </div>
+    </div>
+  );
+}
+
+const NAME_WEIGHT_OPTIONS: Array<{ id: string; label: string }> = [
+  { id: "0", label: "Layout" },
+  { id: "400", label: "Regular" },
+  { id: "600", label: "Semibold" },
+  { id: "700", label: "Bold" },
+  { id: "900", label: "Black" },
+];
+const SIGN_ALIGN_OPTIONS: Array<{ id: SignAlign; label: string }> = [
+  { id: "left", label: "Left" },
+  { id: "spread", label: "Spread" },
+  { id: "right", label: "Right" },
+];
+
 /* ------------------------------------------------------------------ */
 /* Studio                                                              */
 /* ------------------------------------------------------------------ */
@@ -488,7 +625,7 @@ export function LetterheadStudio({
   /* ---------- signatories ---------- */
   const signatories: Signatory[] = d.signatories.length
     ? d.signatories
-    : [{ id: "sig1", name: form.signatoryName, title: form.signatoryTitle, signatureDataUrl: d.signatureDataUrl }];
+    : [{ id: "sig1", name: form.signatoryName, title: form.signatoryTitle, signatureDataUrl: d.signatureDataUrl, scale: 100 }];
   const defaultSignerId = d.signatories.length ? d.defaultSignatoryId ?? signatories[0]!.id : "sig1";
   const teamToAdd = employees.filter((e) => !signatories.some((s) => s.name.trim().toLowerCase() === e.fullName.toLowerCase()));
 
@@ -502,11 +639,29 @@ export function LetterheadStudio({
         design: { ...p.design, signatories: list, defaultSignatoryId: def?.id ?? null, signatureDataUrl: def?.signatureDataUrl ?? null },
       };
     });
+  // Who signs letters, in order. Empty means just the default signatory.
+  const signerIds = d.signerIds.filter((id) => d.signatories.some((s) => s.id === id));
+  const toggleSigner = (id: string) => {
+    if (!d.signatories.length) {
+      // Promote the legacy single signatory into the list first, so it can be picked.
+      setSignatories(signatories, defaultSignerId);
+    }
+    const next = signerIds.includes(id) ? signerIds.filter((x) => x !== id) : [...(signerIds.length ? signerIds : [defaultSignerId]), id];
+    updateDesign("signerIds", [...new Set(next)].slice(0, MAX_SIGN_BLOCKS));
+  };
+  const moveSigner = (id: string, dir: -1 | 1) => {
+    const i = signerIds.indexOf(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= signerIds.length) return;
+    const next = [...signerIds];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    updateDesign("signerIds", next);
+  };
   const patchSignatory = (id: string, patch: Partial<Signatory>) =>
     setSignatories(signatories.map((x) => (x.id === id ? { ...x, ...patch } : x)), defaultSignerId);
   const addSignatory = (name = "", title = "") => {
     const id = `sig${Date.now().toString(36)}`;
-    setSignatories([...signatories, { id, name, title, signatureDataUrl: null }], defaultSignerId);
+    setSignatories([...signatories, { id, name, title, signatureDataUrl: null, scale: 100 }], defaultSignerId);
   };
   // The last uploaded signature stays editable: ink pickup slider and "use as uploaded".
   const [sigEdit, setSigEdit] = useState<{ id: string; file: File; sensitivity: number; asIs: boolean; mode: string } | null>(null);
@@ -574,7 +729,9 @@ export function LetterheadStudio({
     if (!node) return;
     setExporting("pdf");
     try {
-      await exportPdf(node, d.paper, safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead" : sample}`, "pdf"));
+      await exportPdf(node, d.paper, safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead" : sample}`, "pdf"), {
+        runningHead: `${form.companyName} · ${sampleDoc.title || "Letter"} (continued)`,
+      });
       toast.success("PDF downloaded.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't create the PDF.");
@@ -597,6 +754,7 @@ export function LetterheadStudio({
           sealPng: svg ? svgDataUrl(svg) : null,
           markPng: mSvg ? svgDataUrl(mSvg) : null,
           markPlacement: mark?.shape === "word" ? "top" : "signature",
+          signLayout: measureSignLayout(document.querySelector<HTMLElement>(".lh-print-target article")),
         },
         safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead template" : sample}`, "docx"),
       );
@@ -678,6 +836,24 @@ export function LetterheadStudio({
   const derivedPan = panFromGstin(form.gstin);
 
   const sampleDoc = sampleBody(sample, form);
+  // Suggested company-name colours: the letterhead palette first, then the colours found in the logo.
+  const nameColorChoices = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Array<{ hex: string; label: string }> = [];
+    const add = (hex: string, label: string) => {
+      const h = normalizeHex(hex);
+      if (!isHex(h) || seen.has(h)) return;
+      seen.add(h);
+      out.push({ hex: h, label });
+    };
+    add(ensureContrastOnWhite(d.palette.primary, 4.5), "brand colour");
+    add(d.palette.secondary, "second colour");
+    add(d.palette.ink, "ink");
+    for (const c of analysis?.swatches ?? []) add(c, describeColor(c));
+    add("#111418", "black");
+    add("#ffffff", "white (for dark bands)");
+    return out.slice(0, 9);
+  }, [analysis, d.palette]);
   const visibleTemplates = TEMPLATES.filter((t) => category === "All" || t.category === category);
   const thumbBody = "";
 
@@ -858,6 +1034,78 @@ export function LetterheadStudio({
                       </button>
                     );
                   })}
+                </div>
+              </Section>
+
+              {/* Company name */}
+              <Section
+                title="Company name"
+                hint="Colour, size, weight and spacing of the name at the top. Applies to the PDF and Word file too."
+                action={
+                  d.nameColor || d.nameScale !== 100 || d.nameWeight || d.nameTracking ? (
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, design: { ...p.design, nameColor: "", nameScale: 100, nameWeight: 0, nameTracking: 0 } }))}
+                      className="inline-flex items-center gap-1 text-[11.5px] text-fg-muted hover:text-fg cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Reset
+                    </button>
+                  ) : undefined
+                }
+              >
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-medium text-fg-secondary mb-1.5">Colour</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateDesign("nameColor", "")}
+                        className={`h-8 rounded-full px-3 text-[11.5px] font-semibold cursor-pointer transition ${!d.nameColor ? "bg-fg text-canvas" : "ring-1 ring-line text-fg-secondary hover:ring-line-strong"}`}
+                      >
+                        Layout colour
+                      </button>
+                      {nameColorChoices.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          title={`${c.label} ${c.hex.toUpperCase()}`}
+                          aria-label={`Company name in ${c.label}`}
+                          onClick={() => updateDesign("nameColor", c.hex)}
+                          className={`h-8 w-8 rounded-full cursor-pointer transition ${d.nameColor === c.hex ? "ring-2 ring-offset-2 ring-fg ring-offset-[var(--bg-surface-solid)]" : "ring-1 ring-black/10 dark:ring-white/20"}`}
+                          style={{ backgroundColor: c.hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <ColorInput
+                    label="Own colour"
+                    value={d.nameColor || ensureContrastOnWhite(d.palette.ink)}
+                    onChange={(v) => updateDesign("nameColor", v)}
+                    note={
+                      d.nameColor && contrastRatio(d.nameColor, "#ffffff") < 3 ? (
+                        <span className="block text-[11px] text-due mt-0.5">Light on white paper. Fine on a dark band, hard to read elsewhere.</span>
+                      ) : undefined
+                    }
+                  />
+                  <Slider label="Size" value={d.nameScale} min={60} max={160} step={5} unit="%" onChange={(v) => updateDesign("nameScale", v)} />
+                  <div>
+                    <p className="text-xs font-medium text-fg-secondary mb-1.5">Weight</p>
+                    <Segmented
+                      size="sm"
+                      value={String(d.nameWeight)}
+                      onChange={(v) => updateDesign("nameWeight", Number(v))}
+                      options={NAME_WEIGHT_OPTIONS}
+                    />
+                  </div>
+                  <Slider
+                    label="Letter spacing"
+                    value={d.nameTracking}
+                    min={-5}
+                    max={40}
+                    onChange={(v) => updateDesign("nameTracking", v)}
+                    format={(v) => (v === 0 ? "Layout" : `${v > 0 ? "+" : ""}${(v / 100).toFixed(2)} em`)}
+                  />
                 </div>
               </Section>
 
@@ -1224,6 +1472,53 @@ export function LetterheadStudio({
                             </p>
                           </div>
                         )}
+                        {sg.signatureDataUrl && (
+                          <div className="mt-2.5">
+                            <Slider
+                              label="Signature size"
+                              value={sg.scale ?? 100}
+                              min={50}
+                              max={200}
+                              step={5}
+                              unit="%"
+                              onChange={(v) => patchSignatory(sg.id, { scale: v })}
+                            />
+                          </div>
+                        )}
+                        {signatories.length > 1 && (
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle px-2.5 py-1.5">
+                            <label className="flex items-center gap-2 text-xs text-fg-secondary">
+                              <Switch
+                                on={signerIds.includes(sg.id) || (!signerIds.length && isDefault)}
+                                onChange={() => toggleSigner(sg.id)}
+                                label={`${sg.name || "This person"} signs letters`}
+                              />
+                              {signerIds.includes(sg.id) ? `Signs letters, block ${signerIds.indexOf(sg.id) + 1}` : !signerIds.length && isDefault ? "Signs letters" : "Add a signature block"}
+                            </label>
+                            {signerIds.length > 1 && signerIds.includes(sg.id) && (
+                              <span className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => moveSigner(sg.id, -1)}
+                                  disabled={signerIds.indexOf(sg.id) === 0}
+                                  className="h-8 w-8 inline-flex items-center justify-center rounded-full ring-1 ring-line text-fg-secondary hover:text-fg disabled:opacity-40 cursor-pointer"
+                                  aria-label={`Move ${sg.name || "signatory"} earlier`}
+                                >
+                                  <ArrowUp className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveSigner(sg.id, 1)}
+                                  disabled={signerIds.indexOf(sg.id) === signerIds.length - 1}
+                                  className="h-8 w-8 inline-flex items-center justify-center rounded-full ring-1 ring-line text-fg-secondary hover:text-fg disabled:opacity-40 cursor-pointer"
+                                  aria-label={`Move ${sg.name || "signatory"} later`}
+                                >
+                                  <ArrowDown className="h-3.5 w-3.5" />
+                                </button>
+                              </span>
+                            )}
+                          </div>
+                        )}
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <button
                             type="button"
@@ -1282,6 +1577,31 @@ export function LetterheadStudio({
                 <p className="text-[11.5px] text-fg-muted">
                   Scan or photograph a signature on white paper. We remove the background, darken the ink and trim it.
                 </p>
+              </Section>
+
+              <Section
+                title="Signature blocks"
+                hint={`Turn on "Signs letters" for up to ${MAX_SIGN_BLOCKS} people to print a block for each, in the order shown.`}
+              >
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-medium text-fg-secondary mb-1.5">Line up the blocks</p>
+                    <Segmented size="sm" value={d.signAlign} onChange={(v) => updateDesign("signAlign", v)} options={SIGN_ALIGN_OPTIONS} />
+                  </div>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    <label className="flex items-center gap-2 text-xs text-fg-secondary">
+                      <Switch on={d.signShowDate} onChange={(v) => updateDesign("signShowDate", v)} label="Date line" />
+                      Date line
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-fg-secondary">
+                      <Switch on={d.signShowPlace} onChange={(v) => updateDesign("signShowPlace", v)} label="Place line" />
+                      Place line
+                    </label>
+                  </div>
+                  {d.signShowPlace && (
+                    <Field label="Place" value={d.signPlace} onChange={(v) => updateDesign("signPlace", v)} placeholder={placeFromAddress(form.registeredAddress) || "City"} />
+                  )}
+                </div>
               </Section>
 
               <Section
@@ -1392,6 +1712,7 @@ export function LetterheadStudio({
                     )}
                   </div>
                 </div>
+                {d.showSeal && <PlacementControls title="Move the seal" value={d.sealPlace} onChange={(v) => updateDesign("sealPlace", v)} />}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => void handleSealDownload("png")} className="btn btn-secondary btn-sm">
                     <Download className="h-3.5 w-3.5" />
@@ -1519,6 +1840,7 @@ export function LetterheadStudio({
                       </label>
                     )}
                   </div>
+                  <PlacementControls title="Move the stamp" value={d.markPlace} onChange={(v) => updateDesign("markPlace", v)} />
                   <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={() => void handleMarkDownload("png")} className="btn btn-secondary btn-sm">
                       <Download className="h-3.5 w-3.5" />
@@ -1552,7 +1874,7 @@ export function LetterheadStudio({
                   {s12Done === s12.length ? "Companies Act ready" : `${s12.length - s12Done} required item${s12.length - s12Done === 1 ? "" : "s"} missing`}
                 </button>
               )}
-              {d.showSignatory && signatories.length > 1 && (
+              {d.showSignatory && signatories.length > 1 && signerIds.length < 2 && (
                 <select
                   value={previewSigner ?? defaultSignerId}
                   onChange={(e) => setPreviewSigner(e.target.value)}
