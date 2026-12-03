@@ -51,7 +51,8 @@ function DocTable({ lines, keyBase }: { lines: string[]; keyBase: string }) {
   const { head, align, rows } = parseTable(lines);
   const cls = (i: number) => `border border-[#c9ced3] px-2 py-1 align-top ${align[i] === "right" ? "text-right tabular-nums" : "text-left"}`;
   return (
-    <table className="my-2 w-full border-collapse text-[0.92em] leading-snug whitespace-normal break-inside-avoid">
+    <div className="my-2 max-w-full overflow-x-auto break-inside-avoid print:overflow-visible">
+      <table className="w-full min-w-[22rem] border-collapse text-[0.92em] leading-snug whitespace-normal">
       {head && (
         <thead>
           <tr className="bg-[#f2f4f5]">
@@ -75,6 +76,7 @@ function DocTable({ lines, keyBase }: { lines: string[]; keyBase: string }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
