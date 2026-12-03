@@ -119,7 +119,7 @@ export async function POST(req: Request) {
     );
 
     await appendAuditEntry({
-      actor: "Brand Identity Agent",
+      actor: "Letterhead",
       action: "LETTERHEAD_UPDATED",
       resourceType: "company_letterhead",
       resourceId: letterhead.id,

@@ -6,9 +6,9 @@ import { LetterheadStudio } from "@/components/ops/letterhead-studio";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Letterhead & Watermark Studio — SutraLedger OS",
+  title: "Letterhead · SutraLedger",
   description:
-    "Generate and save official India & US corporate letterheads with logo watermarks, CIN/GSTIN or Delaware File #/EIN, and authorized signatory blocks.",
+    "Design your company letterhead: colours matched to your logo, 14 layouts, CIN and GSTIN checks, signature and seal.",
 };
 
 export default async function LetterheadPage({
@@ -20,7 +20,7 @@ export default async function LetterheadPage({
   const [letterhead, companies] = await Promise.all([getLetterhead(company), listCompanies()]);
 
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading Letterhead Studio…</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading letterhead…</div>}>
       <LetterheadStudio key={letterhead.id} initial={letterhead} companies={companies} />
     </Suspense>
   );

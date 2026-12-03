@@ -31,10 +31,10 @@ export interface TemplateMeta {
 }
 
 export const TEMPLATES: TemplateMeta[] = [
-  { id: "executive", name: "Executive", desc: "Serif name, details on the right, one fine rule", category: "Corporate", font: "editorial" },
+  { id: "executive", name: "Signature", desc: "Serif name, details on the right, one fine rule", category: "Corporate", font: "editorial" },
   { id: "minimal", name: "Swiss", desc: "Hairline grid, lots of white space", category: "Startup", font: "modern" },
-  { id: "classic", name: "Boardroom", desc: "Centred crest for board and CS papers", category: "Legal & CS", font: "classic" },
-  { id: "modern", name: "Obsidian", desc: "Dark band header for tech brands", category: "Startup", font: "tech" },
+  { id: "classic", name: "Centred", desc: "Centred logo and name for board and CS papers", category: "Legal & CS", font: "classic" },
+  { id: "modern", name: "Dark band", desc: "Dark header band for tech brands", category: "Startup", font: "tech" },
   { id: "sidebar", name: "Margin rail", desc: "Colour rail with details in the margin", category: "Creative", font: "geometric" },
   { id: "monogram", name: "Monogram", desc: "Large mark top right, quiet small caps", category: "Corporate", font: "luxe" },
   { id: "ribbon", name: "Ribbon", desc: "Angled brand ribbons in two corners", category: "Creative", font: "geometric" },
