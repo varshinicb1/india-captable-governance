@@ -28,13 +28,13 @@ There is no container, so it fits the **Workers Free** plan. Data lives in a **N
 ```sh
 export CLOUDFLARE_API_TOKEN=...   # Workers Scripts: Edit
 export CLOUDFLARE_ACCOUNT_ID=...
-DATABASE_URL=postgres://... npm run cf:migrate   # migrations + first-run seed, over HTTPS
+DATABASE_URL=postgres://... ENCRYPTION_MASTER_KEY=... npm run cf:migrate   # migrations + first-run seed, over HTTPS
 npm run cf:deploy
 ```
 
 Run `cf:migrate` whenever a PR adds a file under `drizzle/`. The GitHub Actions workflow
 (`.github/workflows/deploy-cloudflare.yml`) does both on every push to `main` once the
-`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `DATABASE_URL` repository secrets exist.
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` and `ENCRYPTION_MASTER_KEY` repository secrets exist.
 
 ## Worker secrets
 

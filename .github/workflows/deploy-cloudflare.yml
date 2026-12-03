@@ -21,7 +21,7 @@ jobs:
       contents: read
     env:
       HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
-      HAS_DB: ${{ secrets.DATABASE_URL != '' }}
+      HAS_DB: ${{ secrets.DATABASE_URL != '' && secrets.ENCRYPTION_MASTER_KEY != '' }}
     steps:
       - name: Skip when Cloudflare secrets are not configured
         if: env.HAS_CF_TOKEN != 'true'
@@ -44,6 +44,7 @@ jobs:
         if: env.HAS_CF_TOKEN == 'true' && env.HAS_DB == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ENCRYPTION_MASTER_KEY: ${{ secrets.ENCRYPTION_MASTER_KEY }}
         run: npm run cf:migrate
 
       - name: Build and deploy to Cloudflare
