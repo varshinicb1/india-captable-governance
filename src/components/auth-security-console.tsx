@@ -223,7 +223,7 @@ export function AuthSecurityConsole({
                 Forgot password?
               </button>
             </div>
-            <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
+            <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
           </div>
           <Button type="submit" disabled={busy} className="w-full">
             {busy ? "Signing in…" : "Sign in"}
@@ -325,7 +325,7 @@ export function AuthSecurityConsole({
           )}
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">Password</span>
-            <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" />
+            <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="new-password" />
             <PasswordChecklist password={password} />
           </div>
           <label className="flex items-start gap-2 text-xs text-fg-secondary">

@@ -15,8 +15,13 @@ export const STAMP_DUTY_TRANSFER_RATE = 0.00015; // 0.015%
 /** Companies Act s.42(6): allot within 60 days of receiving application money, else refund within 15 days. */
 export const ALLOT_WITHIN_DAYS = 60;
 export const REFUND_WITHIN_DAYS = 15;
-/** Companies (Prospectus and Allotment of Securities) Rules, Rule 12(1) as amended Jan 2023: PAS-3 within 30 days of allotment. */
+/**
+ * PAS-3, return of allotment. Rule 12(1) of the Companies (Prospectus and Allotment of Securities) Rules: within
+ * 30 days of an allotment (ESOP exercise, rights, bonus). A private placement (s.42(9), the usual funding round)
+ * must be filed within 15 days; the MCA's PAS-3 instruction kit lists both.
+ */
 export const PAS3_WITHIN_DAYS = 30;
+export const PAS3_PRIVATE_PLACEMENT_WITHIN_DAYS = 15;
 /** FEMA (NDI) Rules: FC-GPR within 30 days of issue to a person resident outside India. */
 export const FCGPR_WITHIN_DAYS = 30;
 /**
@@ -253,7 +258,8 @@ export function issuances(events: CapEvent[], entries: CapitalEntry[], residency
     // Opening balances with no recorded price (founders at par, sweat) add nothing to read here.
     if (ev.eventType === "opening_balance" && considerationInr <= 0) continue;
     const nr = nonResident.has(norm(ev.holder));
-    const pas3Due = addDays(ev.eventDate, PAS3_WITHIN_DAYS);
+    // Share issues for money are treated as private placements (s.42), the stricter 15-day deadline.
+    const pas3Due = addDays(ev.eventDate, PAS3_PRIVATE_PLACEMENT_WITHIN_DAYS);
     const fcgprDue = nr ? addDays(ev.eventDate, FCGPR_WITHIN_DAYS) : null;
     const checks: Issuance["checks"] = [];
     const opening = ev.eventType === "opening_balance";
@@ -271,7 +277,7 @@ export function issuances(events: CapEvent[], entries: CapitalEntry[], residency
     }
     if (!opening) {
       const pasLeft = daysBetween(today, pas3Due);
-      if (pasLeft >= 0 && pasLeft <= PAS3_WITHIN_DAYS) checks.push({ label: `PAS-3 due ${pas3Due}`, tone: "due" });
+      if (pasLeft >= 0 && pasLeft <= PAS3_PRIVATE_PLACEMENT_WITHIN_DAYS) checks.push({ label: `PAS-3 due ${pas3Due}`, tone: "due" });
       if (fcgprDue) {
         const left = daysBetween(today, fcgprDue);
         if (left >= 0 && left <= FCGPR_WITHIN_DAYS) checks.push({ label: `FC-GPR due ${fcgprDue}`, tone: "due" });

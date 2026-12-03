@@ -35,12 +35,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <form onSubmit={onSubmit} className="space-y-3.5">
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">New password</span>
-            <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" />
+            <PasswordInput label="New password" value={password} onChange={setPassword} autoComplete="new-password" />
             <PasswordChecklist password={password} />
           </div>
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">Confirm new password</span>
-            <PasswordInput value={confirm} onChange={setConfirm} autoComplete="new-password" />
+            <PasswordInput label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
           </div>
           <Button type="submit" disabled={busy || !token} className="w-full">
             {busy ? "Saving…" : "Set new password"}

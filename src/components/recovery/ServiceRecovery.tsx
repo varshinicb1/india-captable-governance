@@ -11,6 +11,13 @@ interface ServiceRecoveryProps {
   onRetry?: () => void;
 }
 
+const noopSubscribe = () => () => {};
+let sessionRef: string | null = null;
+function getClientRef() {
+  sessionRef ??= `MLDS-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  return sessionRef;
+}
+
 /**
  * Service Recovery Paradox UI:
  * Treats failures, 404s, and unexpected runtime errors with the exact same calm craft
@@ -18,9 +25,9 @@ interface ServiceRecoveryProps {
  */
 export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceRecoveryProps) {
   const [copied, setCopied] = React.useState(false);
-  const [refCode] = React.useState(
-    () => digest || `MLDS-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-  );
+  // Made on the client only: a random value in the server HTML would never match on hydration.
+  const clientRef = React.useSyncExternalStore(noopSubscribe, getClientRef, () => "");
+  const refCode = digest || clientRef;
 
   const handleCopy = async () => {
     try {
@@ -86,7 +93,7 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
         </div>
 
         <div className="flex items-center justify-between border-t border-line pt-4 text-xs text-fg-muted">
-          <span className="font-mono">Ref: {refCode}</span>
+          <span className="font-mono">Ref: {refCode || "…"}</span>
           <button
             type="button"
             onClick={() => void handleCopy()}

@@ -33,7 +33,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
         {footer && <div className="text-center text-[13px] text-fg-muted mt-5">{footer}</div>}
       </div>
 
-      <div className="mx-auto w-full max-w-md text-center text-xs text-fg-faint">
+      <div className="mx-auto w-full max-w-md text-center text-xs text-fg-muted">
         <Link href="/terms" className="hover:text-fg-secondary">Terms</Link>
         {" · "}
         <Link href="/privacy-policy" className="hover:text-fg-secondary">Privacy</Link>
@@ -68,10 +68,13 @@ export function PasswordInput({
   autoComplete,
   placeholder,
   id,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
   autoComplete: "current-password" | "new-password";
+  /** Accessible name, matching the visible caption above the field. */
+  label: string;
   placeholder?: string;
   id?: string;
 }) {
@@ -86,13 +89,14 @@ export function PasswordInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={label}
         className="pr-9"
       />
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
         aria-label={show ? "Hide password" : "Show password"}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-faint hover:text-fg-secondary cursor-pointer"
+        className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-faint hover:text-fg-secondary cursor-pointer"
       >
         {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
       </button>

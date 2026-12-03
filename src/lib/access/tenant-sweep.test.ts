@@ -33,7 +33,7 @@ function routeDirs(dir: string, base = dir): string[] {
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
 async function load(route: string): Promise<Partial<Record<(typeof METHODS)[number], Handler>>> {
-  return (await import(`@/app/api/${route}/route`)) as Partial<Record<(typeof METHODS)[number], Handler>>;
+  return (await import(/* @vite-ignore */ `@/app/api/${route}/route`)) as Partial<Record<(typeof METHODS)[number], Handler>>;
 }
 
 const params = (p: Record<string, string>) => ({ params: Promise.resolve(p) });

@@ -55,9 +55,11 @@ describe("buildFilingPacks", () => {
     const forms = packs.map((p) => p.form).sort();
     expect(forms).toEqual(["FC-GPR", "FLA", "MGT-14", "PAS-3"]);
     const pas3 = packs.find((p) => p.form === "PAS-3")!;
-    expect(pas3.dueDate).toBe("2026-12-18");
-    expect(pas3.daysLeft).toBe(16);
-    expect(pas3.urgency).toBe("upcoming");
+    // Private placement: 15 days from the 18 Nov allotment (s.42(9)), not the 30 days for other allotments.
+    expect(pas3.dueDate).toBe("2026-12-03");
+    expect(pas3.daysLeft).toBe(1);
+    expect(pas3.urgency).toBe("due_soon");
+    expect(pas3.dueRule).toContain("15 days");
     expect(pas3.table!.rows).toHaveLength(2);
     expect(pas3.fields.find((f) => f.label === "Premium per share")!.value).toBe("₹190");
     expect(pas3.checks.some((c) => c.text.includes("Lotus Fund: PAN missing"))).toBe(true);
@@ -75,13 +77,13 @@ describe("buildFilingPacks", () => {
       events,
       instruments,
       stakeholders,
-      today: "2026-12-12",
+      today: "2026-11-30",
       statuses: [{ packKey: "MGT-14:2026-11-18", status: "filed", srn: "AB1234567", filedOn: "2026-12-01" }],
     });
     expect(packs.find((p) => p.form === "PAS-3")!.urgency).toBe("due_soon");
     const mgt = packs.find((p) => p.form === "MGT-14")!;
     expect(mgt).toMatchObject({ status: "filed", urgency: "done", srn: "AB1234567" });
-    const late = buildFilingPacks({ company, events, instruments, stakeholders, today: addDays("2026-11-18", 31) });
+    const late = buildFilingPacks({ company, events, instruments, stakeholders, today: addDays("2026-11-18", 16) });
     expect(late.find((p) => p.form === "PAS-3")!.urgency).toBe("overdue");
   });
 

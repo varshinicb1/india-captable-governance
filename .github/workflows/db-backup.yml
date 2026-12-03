@@ -45,7 +45,7 @@ jobs:
             --symmetric --cipher-algo AES256 --output "db-$stamp.dump.gpg" db.dump
           shred -u db.dump
           ls -l db-*.dump.gpg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.cfg.outputs.ready == 'true'
         with:
           name: db-backup-${{ github.run_id }}

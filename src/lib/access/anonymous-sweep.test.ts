@@ -52,7 +52,7 @@ describe("Signed-out access sweep", () => {
   const routes = routeFiles(apiDir).filter((r) => !PUBLIC.has(r));
 
   it.each(routes)("%s refuses signed-out callers", async (route) => {
-    const mod = (await import(`@/app/api/${route}/route`)) as Record<string, unknown>;
+    const mod = (await import(/* @vite-ignore */ `@/app/api/${route}/route`)) as Record<string, unknown>;
     const params: Record<string, string> = {};
     for (const m of route.matchAll(/\[(\w+)\]/g)) params[m[1]!] = m[1] === "slug" ? "kaveri-agritech" : "00000000-0000-0000-0000-000000000000";
     const url = `http://localhost/api/${route.replace(/\[(\w+)\]/g, (_, k: string) => params[k]!)}?company=mldynamic`;

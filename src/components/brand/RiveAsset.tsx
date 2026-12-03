@@ -91,8 +91,8 @@ function RiveCanvas({
 }
 
 /**
- * An animated UI element. Rive plays by default (set RIVE_ENABLED=0 to skip it, since the free Rive plan adds a splash);
- * when it is off, the Lottie version plays, and the static fallback covers loading and failures, so
+ * An animated UI element. Rive is opt-in (RIVE_ENABLED=1, since the free Rive plan adds a splash);
+ * by default the Lottie version plays, and the static fallback covers loading and failures, so
  * nothing shifts or breaks.
  */
 export function RiveAsset(props: RiveAssetProps) {
@@ -170,10 +170,13 @@ export function EmptyState({
   );
 }
 
-/** Page-level loading: Rive ledger loader, or Orbit thinking. */
+/**
+ * Page-level loading: Rive ledger loader, or Orbit thinking. Fills the screen so the footer stays
+ * below the fold while the page streams in (otherwise it jumps down: a big layout shift).
+ */
 export function PageLoader({ label = "Loading your workspace…" }: { label?: string }) {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3" role="status" aria-live="polite">
+    <div className="flex min-h-[100vh] flex-col items-center justify-center gap-3" role="status" aria-live="polite">
       <RiveAsset
         name="loader"
         artboard="Loader"

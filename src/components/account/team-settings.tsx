@@ -567,7 +567,7 @@ export function TeamSettings({
           </Field>
           {needsPassword && (
             <Field label="Your password">
-              <PasswordInput value={transferPw} onChange={setTransferPw} autoComplete="current-password" />
+              <PasswordInput label="Your password" value={transferPw} onChange={setTransferPw} autoComplete="current-password" />
             </Field>
           )}
           <div className="flex justify-end gap-2">
@@ -589,7 +589,7 @@ export function TeamSettings({
           </Field>
           {needsPassword && (
             <Field label="Your password">
-              <PasswordInput value={deletePw} onChange={setDeletePw} autoComplete="current-password" />
+              <PasswordInput label="Your password" value={deletePw} onChange={setDeletePw} autoComplete="current-password" />
             </Field>
           )}
           <div className="flex justify-end gap-2">

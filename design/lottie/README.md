@@ -1,7 +1,7 @@
 # Lottie animations
 
 Free, splash-free versions of the Rive scenes in `design/rive/`, played by `lottie-web` (light SVG
-build, no eval). The app plays Rive by default and uses these when `RIVE_ENABLED=0`.
+build, no eval). The app plays these by default; Rive (which shows a free-plan splash) only when `RIVE_ENABLED=1`.
 
 ```bash
 python3 design/lottie/build.py   # writes public/lottie/*.json
