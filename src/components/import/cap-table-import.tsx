@@ -685,7 +685,7 @@ function StepIndicator({ step }: { step: Step }) {
   ];
   const at = steps.findIndex(([s]) => s === step);
   return (
-    <ol className="flex items-center gap-2 text-xs shrink-0" aria-label="Import progress">
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs max-w-full" aria-label="Import progress">
       {steps.map(([s, label], i) => (
         <li key={s} className="flex items-center gap-2">
           <span
@@ -698,7 +698,7 @@ function StepIndicator({ step }: { step: Step }) {
             {i + 1}
           </span>
           <span className={cn(i === at ? "text-fg font-medium" : "text-fg-muted")}>{label}</span>
-          {i < steps.length - 1 && <span className="w-5 h-px bg-line-strong" />}
+          {i < steps.length - 1 && <span className="w-3 sm:w-5 h-px bg-line-strong" />}
         </li>
       ))}
     </ol>

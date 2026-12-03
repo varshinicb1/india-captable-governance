@@ -36,3 +36,13 @@ jobs:
 
       - name: Standalone production build
         run: npm run build
+
+      - name: Install Chromium for the layout check
+        run: npx --yes playwright@1.63.0 install --with-deps chromium
+
+      - name: No sideways scrolling or cut-off text at any screen size
+        run: |
+          npm i --no-save playwright@1.63.0
+          ENABLE_DEMO_SIGNIN=true npx next start -p 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
+          BASE_URL=http://localhost:3000 OVERFLOW_THEMES=light npm run check:overflow

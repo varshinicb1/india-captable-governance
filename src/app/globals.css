@@ -266,6 +266,21 @@
     font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
+    /* Long emails, CINs, GSTINs and URLs break instead of pushing the layout sideways. */
+    overflow-wrap: break-word;
+  }
+
+  /* Form controls never force their row wider than the screen (inputs default to ~20ch). */
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  pre {
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   /* Headings: tighter, heavier, and never orphaned */

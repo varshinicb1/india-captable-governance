@@ -271,7 +271,7 @@ export function HrPortal({
               {activeRole === "Employee" ? "My Employment & Payroll Record" : "Team Directory & Payroll Breakdown"}
             </h2>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {activeRole !== "Employee" && (
               <div className="relative">
                 <Search className="h-3.5 w-3.5 text-fg-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -280,7 +280,7 @@ export function HrPortal({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter name, dept, ID…"
-                  className="rounded-md border border-line bg-surface pl-8 pr-3 py-1.5 text-xs w-48"
+                  className="rounded-md border border-line bg-surface pl-8 pr-3 py-1.5 text-xs w-48 max-w-full"
                 />
               </div>
             )}
