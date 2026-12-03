@@ -54,10 +54,15 @@ export interface ExtraCommand {
 
 export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
   // G1 to G7: add one line per screen below this comment.
+  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "client" },
+  { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "client" },
+  { section: "equity", label: "Employee portal", href: "/portal/{slug}", match: "/portal", hint: "Grant acceptance, requests and investor updates" },
 ];
 
 export const EXTRA_COMMANDS: ExtraCommand[] = [
   // G1 to G7: add one line per palette action below this comment.
+  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "client" },
+  { label: "Write an investor update", hint: "Employee and investor portal", href: "/portal/{slug}", group: "Do it now", keywords: ["investor", "update", "monthly"] },
 ];
 
 export function resolveHref(href: string, slug: string): string {
