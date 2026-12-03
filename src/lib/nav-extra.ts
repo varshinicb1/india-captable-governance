@@ -57,6 +57,9 @@ export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
 ];
 
 export const EXTRA_COMMANDS: ExtraCommand[] = [
+  // G8: UX, mobile and performance
+  { label: "Help & glossary", hint: "What CCPS, FC-GPR, ROFR and other terms mean", href: "/help", keywords: ["help", "meaning", "explain", "faq"] },
+  { label: "System status", hint: "Is Stakethread up right now?", href: "/status", keywords: ["uptime", "down", "outage", "slow"] },
   // G1 to G7: add one line per palette action below this comment.
 ];
 

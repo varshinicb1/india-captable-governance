@@ -9,6 +9,7 @@ import { TopNav } from "@/components/top-nav";
 import { GuidedTour } from "@/components/brand/GuidedTour";
 import { availableRiveNames } from "@/lib/brand/rive-files";
 import { PwaClient } from "@/components/pwa/pwa-client";
+import { ErrorReporter } from "@/components/pwa/error-reporter";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
 import { SITE, SITE_URL } from "@/lib/site";
@@ -112,6 +113,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </TopNav>
           <GuidedTour appName={SITE.name} authenticated={initialAuthenticated} />
           <PwaClient authenticated={initialAuthenticated} />
+          <ErrorReporter />
         </ThemeProvider>
       </body>
     </html>

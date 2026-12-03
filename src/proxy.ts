@@ -47,6 +47,8 @@ const PROTECTED_ROUTES = [
 const PUBLIC_API_PREFIXES = [
   "/api/auth/",
   "/api/health",
+  // Browser error reports (no session needed, so sign-in page errors are seen too).
+  "/api/client-error",
   "/api/share/",
   "/api/files/signed",
   "/api/billing/webhook",

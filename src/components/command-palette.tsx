@@ -23,6 +23,7 @@ import {
 import { useTheme } from "./theme-provider";
 import type { NavStartupItem } from "./top-nav";
 import { EXTRA_COMMANDS, EXTRA_NAV_PAGES, resolveHref, visibleTo, type NavContext } from "@/lib/nav-extra";
+import { loadGlossary, searchGlossary, slugifyTerm, type GlossaryTerm } from "@/lib/help/glossary";
 
 interface CommandItem {
   id: string;
@@ -52,6 +53,12 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [glossary, setGlossary] = useState<GlossaryTerm[]>([]);
+
+  // The glossary is a static file; fetch it the first time the palette opens.
+  useEffect(() => {
+    if (open && glossary.length === 0) void loadGlossary().then(setGlossary);
+  }, [open, glossary.length]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -164,14 +171,34 @@ export function CommandPalette({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items.slice(0, 12);
-    return items.filter(
+    const go = (href: string) => {
+      onOpenChange(false);
+      setQuery("");
+      router.push(href);
+    };
+    // "What is CCPS?" style questions: up to 3 glossary answers after the screens and actions.
+    const terms: CommandItem[] =
+      q.length >= 2
+        ? searchGlossary(glossary, q.replace(/^(what('s| is| are)|meaning of|define)\s+/, "").replace(/\?$/, ""))
+            .slice(0, 3)
+            .map((t) => ({
+              id: `term-${t.term}`,
+              group: "Meaning",
+              label: t.term,
+              hint: t.short,
+              icon: "audit" as const,
+              run: () => go(`/help?q=${encodeURIComponent(t.term)}#${slugifyTerm(t.term)}`),
+            }))
+        : [];
+    const matches = items.filter(
       (i) =>
         i.label.toLowerCase().includes(q) ||
         i.hint.toLowerCase().includes(q) ||
         i.group.toLowerCase().includes(q) ||
         (i.keywords?.toLowerCase().includes(q) ?? false),
     );
-  }, [items, query]);
+    return [...matches, ...terms];
+  }, [items, query, glossary, onOpenChange, router]);
 
   const clampedIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1));
 

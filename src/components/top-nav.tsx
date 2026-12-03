@@ -384,6 +384,8 @@ export function TopNav({
               <Link href="/privacy-policy" className="hover:underline">Privacy</Link> ·{" "}
               <Link href="/refund-policy" className="hover:underline">Refunds</Link> ·{" "}
               <Link href="/contact" className="hover:underline">Contact</Link> ·{" "}
+              <Link href="/help" className="hover:underline">Help</Link> ·{" "}
+              <Link href="/status" className="hover:underline">Status</Link> ·{" "}
               <Link href="/contact#grievance" className="hover:underline">Grievances</Link>
             </p>
             <p>Drafts need a CA, CS or lawyer to review before filing.</p>
@@ -695,6 +697,7 @@ function AccountMenu({
       <MenuRow icon={CreditCard} label="Plan & billing" onClick={() => onNavigate("/billing")} />
       <MenuRow icon={CalendarClock} label="All deadlines" onClick={() => onNavigate("/calendar")} />
       <MenuRow icon={BookOpenCheck} label="Audit log" onClick={() => onNavigate("/audit")} />
+      <MenuRow icon={HelpCircle} label="Help & glossary" onClick={() => onNavigate("/help")} />
       {extra}
       {user ? (
         <MenuRow icon={LogOut} label="Sign out" onClick={onSignOut} danger />
