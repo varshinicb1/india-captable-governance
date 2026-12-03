@@ -25,11 +25,11 @@
             <!-- Bite that turns the disc into a crescent; same colour as the dark track -->
             <Shape x="12" y="-12" scaleX="0" scaleY="0" name="Bite" id="3:21">
                 <Ellipse width="18" height="18" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFEAE6DC" name="Color" id="3:22"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFECE9E2" name="Color" id="3:22"/></Fill>
             </Shape>
             <Shape name="Disc" id="3:23">
                 <Ellipse width="14" height="14" name="Path"/>
-                <Fill name="Fill"><SolidColor colorValue="FFD98B1F" name="Color" id="3:24"/></Fill>
+                <Fill name="Fill"><SolidColor colorValue="FFF2A516" name="Color" id="3:24"/></Fill>
             </Shape>
             <Node name="Rays" id="3:25">
                 <Shape name="RayShape" id="3:26">
@@ -41,7 +41,7 @@
                     <PointsPath isClosed="false" name="NW"><StraightVertex x="-7.1" y="-7.1"/><StraightVertex x="-8.8" y="-8.8"/></PointsPath>
                     <PointsPath isClosed="false" name="SE"><StraightVertex x="7.1" y="7.1"/><StraightVertex x="8.8" y="8.8"/></PointsPath>
                     <PointsPath isClosed="false" name="SW"><StraightVertex x="-7.1" y="7.1"/><StraightVertex x="-8.8" y="8.8"/></PointsPath>
-                    <Stroke thickness="2" cap="round" name="Stroke"><SolidColor colorValue="FFD98B1F" name="Color"/></Stroke>
+                    <Stroke thickness="2" cap="round" name="Stroke"><SolidColor colorValue="FFF2A516" name="Color"/></Stroke>
                 </Shape>
             </Node>
         </Node>
@@ -49,8 +49,8 @@
         <!-- Track -->
         <Shape x="28" y="16" name="Track" id="3:30">
             <Rectangle width="56" height="32" cornerRadiusTL="16" name="Path"/>
-            <Fill name="Fill"><SolidColor colorValue="FFEAE6DC" name="Color" id="3:31"/></Fill>
-            <Stroke thickness="1" name="Stroke"><SolidColor colorValue="1F1D1B17" name="Color"/></Stroke>
+            <Fill name="Fill"><SolidColor colorValue="FFECE9E2" name="Color" id="3:31"/></Fill>
+            <Stroke thickness="1" name="Stroke"><SolidColor colorValue="1F0D151D" name="Color"/></Stroke>
         </Shape>
 
         <!-- Light, held -->
@@ -65,18 +65,18 @@
                 <KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
                 <KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="3:22"><KeyedProperty property="colorValue"><KeyFrameColor frame="0" value="FFEAE6DC"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:22"><KeyedProperty property="colorValue"><KeyFrameColor frame="0" value="FFECE9E2"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="3:23">
                 <KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
                 <KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="3:24"><KeyedProperty property="colorValue"><KeyFrameColor frame="0" value="FFD98B1F"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:24"><KeyedProperty property="colorValue"><KeyFrameColor frame="0" value="FFF2A516"/></KeyedProperty></KeyedObject>
             <KeyedObject objectId="3:25">
                 <KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
                 <KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
                 <KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="3:31"><KeyedProperty property="colorValue"><KeyFrameColor frame="0" value="FFEAE6DC"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="3:31"><KeyedProperty property="colorValue"><KeyFrameColor frame="0" value="FFECE9E2"/></KeyedProperty></KeyedObject>
         </LinearAnimation>
 
         <!-- Light to dark, 250 ms -->
@@ -110,8 +110,8 @@
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="3:22"><KeyedProperty property="colorValue">
-                <KeyFrameColor frame="0" value="FFEAE6DC" interpolationType="linear"/>
-                <KeyFrameColor frame="15" value="FF2A2823" interpolationType="linear"/>
+                <KeyFrameColor frame="0" value="FFECE9E2" interpolationType="linear"/>
+                <KeyFrameColor frame="15" value="FF1A1B1E" interpolationType="linear"/>
             </KeyedProperty></KeyedObject>
             <KeyedObject objectId="3:23">
                 <KeyedProperty property="scaleX">
@@ -124,8 +124,8 @@
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="3:24"><KeyedProperty property="colorValue">
-                <KeyFrameColor frame="0" value="FFD98B1F" interpolationType="linear"/>
-                <KeyFrameColor frame="15" value="FF9BA6FF" interpolationType="linear"/>
+                <KeyFrameColor frame="0" value="FFF2A516" interpolationType="linear"/>
+                <KeyFrameColor frame="15" value="FFF4F3EF" interpolationType="linear"/>
             </KeyedProperty></KeyedObject>
             <KeyedObject objectId="3:25">
                 <KeyedProperty property="scaleX">
@@ -142,8 +142,8 @@
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="3:31"><KeyedProperty property="colorValue">
-                <KeyFrameColor frame="0" value="FFEAE6DC" interpolationType="linear"/>
-                <KeyFrameColor frame="15" value="FF2A2823" interpolationType="linear"/>
+                <KeyFrameColor frame="0" value="FFECE9E2" interpolationType="linear"/>
+                <KeyFrameColor frame="15" value="FF1A1B1E" interpolationType="linear"/>
             </KeyedProperty></KeyedObject>
         </LinearAnimation>
 
@@ -178,8 +178,8 @@
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="3:22"><KeyedProperty property="colorValue">
-                <KeyFrameColor frame="0" value="FF2A2823" interpolationType="linear"/>
-                <KeyFrameColor frame="15" value="FFEAE6DC" interpolationType="linear"/>
+                <KeyFrameColor frame="0" value="FF1A1B1E" interpolationType="linear"/>
+                <KeyFrameColor frame="15" value="FFECE9E2" interpolationType="linear"/>
             </KeyedProperty></KeyedObject>
             <KeyedObject objectId="3:23">
                 <KeyedProperty property="scaleX">
@@ -192,8 +192,8 @@
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="3:24"><KeyedProperty property="colorValue">
-                <KeyFrameColor frame="0" value="FF9BA6FF" interpolationType="linear"/>
-                <KeyFrameColor frame="15" value="FFD98B1F" interpolationType="linear"/>
+                <KeyFrameColor frame="0" value="FFF4F3EF" interpolationType="linear"/>
+                <KeyFrameColor frame="15" value="FFF2A516" interpolationType="linear"/>
             </KeyedProperty></KeyedObject>
             <KeyedObject objectId="3:25">
                 <KeyedProperty property="scaleX">
@@ -211,8 +211,8 @@
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="3:31"><KeyedProperty property="colorValue">
-                <KeyFrameColor frame="0" value="FF2A2823" interpolationType="linear"/>
-                <KeyFrameColor frame="15" value="FFEAE6DC" interpolationType="linear"/>
+                <KeyFrameColor frame="0" value="FF1A1B1E" interpolationType="linear"/>
+                <KeyFrameColor frame="15" value="FFECE9E2" interpolationType="linear"/>
             </KeyedProperty></KeyedObject>
         </LinearAnimation>
     </Artboard>

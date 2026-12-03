@@ -19,8 +19,8 @@ L, H = "linear", "hold"
 EASE = (0.42, 0, 0.58, 1)
 OUT_EASE = (0, 0, 0.3, 1)
 GREY = "8C877E"
-INDIGO = "4A57CF"
-MARIGOLD = "D98B1F"
+INDIGO = "56677A"
+MARIGOLD = "F2A516"
 
 
 def c(*pairs, last=L):
@@ -58,8 +58,8 @@ def loader():
 def success():
     trim = Trim(0, 0)
     check = shape("Check", path([(-17, 1), (-5, 13), (19, -12)]), trim, stroke("FFFFFFFF", 7))
-    disc = shape("Disc", ellipse(76, 76), lingrad(0, -38, 0, 38, [(0, "5562D6"), (1, "3A49C0")]), s=0)
-    ring = shape("Ring", ellipse(76, 76), stroke("FF5562D6", 3), op=0)
+    disc = shape("Disc", ellipse(76, 76), lingrad(0, -38, 0, 38, [(0, "1A8A63"), (1, "11704F")]), s=0)
+    ring = shape("Ring", ellipse(76, 76), stroke("FF1A8A63", 3), op=0)
     rays = []
     for (x1, y1, x2, y2) in [(0, -50, 0, -60), (0, 50, 0, 60), (50, 0, 60, 0), (-50, 0, -60, 0),
                              (36, -36, 43, -43), (-36, -36, -43, -43), (36, 36, 43, 43), (-36, 36, -43, 43)]:
@@ -84,8 +84,8 @@ def theme_toggle():
         import math
         a = i * math.pi / 4
         rays.append(path([(9.5 * math.cos(a), 9.5 * math.sin(a)), (12.5 * math.cos(a), 12.5 * math.sin(a))]))
-    ray_node = Node("Rays", [shape("RayShape", *rays, stroke("FF" + MARIGOLD, 2))], s=0, op=0)
-    disc = shape("Disc", ellipse(13, 13), fill(Anim([(0, "3A49C0", OUT_EASE), (15, MARIGOLD, L)])))
+    ray_node = Node("Rays", [shape("RayShape", *rays, stroke("FFF5B43C", 2))], s=0, op=0)
+    disc = shape("Disc", ellipse(13, 13), fill(Anim([(0, "1B2733", OUT_EASE), (15, "F5B43C", L)])))
     # The crescent: a circle in the page colour can't be used (unknown background), so the
     # moon is drawn as a real crescent path that morphs to a full disc.
     knob = Node("Knob", [ray_node, disc], x=16, y=16, rot=-0.5)
@@ -107,6 +107,8 @@ def theme_toggle_json():
                 "v": [[cx - r, cy], [cx, cy - r], [cx + r, cy], [cx, cy + r]], "c": True}
 
     layer = data["layers"][0]
+    # One frame past the morph, so frame 15 (the sun, held in dark mode) is inside the animation.
+    data["op"] = layer["op"] = 16
     layer["hasMask"] = True
     layer["masksProperties"] = [
         {"inv": False, "mode": "a", "o": {"a": 0, "k": 100}, "x": {"a": 0, "k": 0}, "nm": "All",
@@ -120,7 +122,7 @@ def theme_toggle_json():
 
 
 # ---------------- Empty states ----------------
-PAPER = "FFFFFDF9"
+PAPER = "FFFBFAF8"
 
 
 def empty_documents():
@@ -131,9 +133,9 @@ def empty_documents():
         shape("Title", rect(32, 7, 3.5), fill("FF" + INDIGO), x=-14, y=-34),
         shape("Paper", rect(80, 100, 9), stroke("66" + GREY, 1.5), fill(PAPER)),
     ], x=128, y=84, rot=0.06)
-    back = Node("BackSheet", [shape("Paper", rect(80, 100, 9), stroke("4D" + GREY, 1.5), fill("FFEFEBE2"))],
+    back = Node("BackSheet", [shape("Paper", rect(80, 100, 9), stroke("4D" + GREY, 1.5), fill("FFECE9E2"))],
                 x=106, y=92, rot=-0.14)
-    sh = shape("Shadow", ellipse(120, 10), fill("1F1D1B17"), x=120, y=154)
+    sh = shape("Shadow", ellipse(120, 10), fill("1F0D151D"), x=120, y=154)
     front.y = K((0, 84), (90, 78), (180, 84, L))
     front.rot = K((0, 0.06), (90, 0.09), (180, 0.06, L))
     back.rot = K((0, -0.14), (90, -0.18), (180, -0.14, L))
@@ -158,7 +160,7 @@ def empty_people():
         shape("Ring", ellipse(26, 26), dashed("FF" + MARIGOLD, 2), y=-14),
         shape("Body", rect(46, 32, 16), dashed("99" + MARIGOLD, 2), y=20),
     ], x=174, y=96)
-    sh = shape("Shadow", ellipse(170, 10), fill("1F1D1B17"), x=120, y=140)
+    sh = shape("Shadow", ellipse(170, 10), fill("1F0D151D"), x=120, y=140)
     centre.y = K((0, 84), (75, 79), (150, 84, L))
     left.y = K((0, 93), (45, 96), (120, 92), (150, 93, L))
     seat.sx = seat.sy = K((0, 1), (75, 1.05), (150, 1, L))
@@ -180,7 +182,7 @@ def empty_ledger():
         shape("Paper", rect(150, 100, 12), stroke("66" + GREY, 1.5), fill(PAPER)),
     ], x=120, y=88)
     card.y = K((0, 88), (90, 84), (180, 88, L))
-    sh = shape("Shadow", ellipse(150, 10), fill("1F1D1B17"), x=120, y=152)
+    sh = shape("Shadow", ellipse(150, 10), fill("1F0D151D"), x=120, y=152)
     return comp("EmptyLedger", 240, 180, 180, [card, sh])
 
 
@@ -193,7 +195,7 @@ def empty_search():
     ], x=136, y=78)
     lst = Node("List", [shape("Rows", *[rect(96, 14, 7, 0, y) for y in (-30, -6, 18, 42)], fill("40" + GREY))],
                x=110, y=90)
-    sh = shape("Shadow", ellipse(120, 8), fill("1A1D1B17"), x=122, y=160)
+    sh = shape("Shadow", ellipse(120, 8), fill("1A0D151D"), x=122, y=160)
     mag.x = K((0, 136), (105, 92), (210, 136, L))
     mag.y = K((0, 78), (52, 66), (105, 80), (158, 96), (210, 78, L))
     mag.rot = K((0, 0), (105, -0.12), (210, 0, L))
@@ -215,14 +217,14 @@ def hero():
         ], x=x, y=215)
         return node, value
 
-    c1, v1 = card(455, "2E3A49C0", 118, "FF3A49C0")
-    c2, v2 = card(675, "2E3A49C0", 96, "FF3D3A34")
+    c1, v1 = card(455, "2E1B2733", 118, "FF1B2733")
+    c2, v2 = card(675, "2E1B2733", 96, "FF3C4752")
     c3, v3 = card(895, "33" + MARIGOLD, 104, "FF" + MARIGOLD)
 
     segs = []
     donut_items = []
-    for nm, col, start in [("Founders", "FF3A49C0", 0), ("Investors", "FF" + MARIGOLD, 0.465),
-                           ("Esop", "FF9BA6FF", 0.745), ("Other", "FFB9B3A8", 0.905)]:
+    for nm, col, start in [("Founders", "FF1B2733", 0), ("Investors", "FF" + MARIGOLD, 0.465),
+                           ("Esop", "FF9AA3AD", 0.745), ("Other", "FFB9B3A8", 0.905)]:
         t = Trim(start, start)
         donut_items.append(shape(nm, ellipse(150, 150), t, stroke(col, 26, cap="butt")))
         segs.append(t)
@@ -234,7 +236,7 @@ def hero():
     ], x=500, y=455)
 
     bars = []
-    for x, h_, col in [(-56, 60, "FF9BA6FF"), (-28, 92, "FF9BA6FF"), (0, 76, "FF9BA6FF"), (28, 124, "FF3A49C0"),
+    for x, h_, col in [(-56, 60, "FF9AA3AD"), (-28, 92, "FF9AA3AD"), (0, 76, "FF9AA3AD"), (28, 124, "FF1B2733"),
                        (56, 164, "FF" + MARIGOLD)]:
         bars.append(shape("Bar", rect(18, h_, 4, oy=1), fill(col), x=x, y=110, sy=0))
     barcard = Node("BarCard", bars + [
@@ -251,23 +253,23 @@ def hero():
     doc = Node("Doc", [
         stamp,
         shape("Signature", path([(-36, 6), (-18, -8, (-8, 0), (8, 0)), (-2, 6, (-8, 0), (8, 0)),
-                                 (14, -6, (-8, 0), (8, 0)), (30, 2)]), sig_trim, stroke("FF3A49C0", 3), x=-30, y=70),
+                                 (14, -6, (-8, 0), (8, 0)), (30, 2)]), sig_trim, stroke("FF1B2733", 3), x=-30, y=70),
         shape("DocLines", rect(112, 7, 3.5, -6, -46), rect(112, 7, 3.5, -6, -30), rect(84, 7, 3.5, -20, -14),
               rect(112, 7, 3.5, -6, 2), rect(72, 7, 3.5, -26, 18), fill("59" + GREY)),
-        shape("DocTitle", rect(72, 10, 5), fill("FF3A49C0"), x=-26, y=-72),
+        shape("DocTitle", rect(72, 10, 5), fill("FF1B2733"), x=-26, y=-72),
         shape("DocPaper", rect(160, 210, 12), stroke("59" + GREY, 1.5), fill(W)),
-        shape("DocShadow", rect(160, 210, 12), fill("141D1B17"), x=4, y=8),
+        shape("DocShadow", rect(160, 210, 12), fill("140D151D"), x=4, y=8),
     ], x=930, y=470, rot=0.05)
 
     frame = Node("Frame", [
         shape("Nav", rect(100, 12, 6, 260, 180), rect(84, 12, 6, 252, 248), rect(92, 12, 6, 256, 282),
               rect(76, 12, 6, 248, 316), fill("59" + GREY)),
-        shape("NavActive", rect(100, 12, 6), fill("FF3A49C0"), x=260, y=214),
-        shape("Sidebar", rect(140, 470, 14), fill("FFF3F0E8"), x=260, y=390),
+        shape("NavActive", rect(100, 12, 6), fill("FF1B2733"), x=260, y=214),
+        shape("Sidebar", rect(140, 470, 14), fill("FFF3F1EC"), x=260, y=390),
         shape("Dots", ellipse(10, 10, 190, 124), ellipse(10, 10, 208, 124), ellipse(10, 10, 226, 124), fill("66" + GREY)),
-        shape("Search", rect(260, 20, 10), fill("FFF3F0E8"), x=600, y=124),
-        shape("Window", rect(880, 540, 22), stroke("4D" + GREY, 1.5), fill("FFFBF9F4"), x=600, y=370),
-        shape("WindowShadow", rect(880, 540, 22), fill("0F1D1B17"), x=606, y=384),
+        shape("Search", rect(260, 20, 10), fill("FFF3F1EC"), x=600, y=124),
+        shape("Window", rect(880, 540, 22), stroke("4D" + GREY, 1.5), fill("FFFBFAF8"), x=600, y=370),
+        shape("WindowShadow", rect(880, 540, 22), fill("0F0D151D"), x=606, y=384),
     ])
     dash = Node("Dashboard", [doc, c1, c2, c3, cap, barcard, frame])
 
