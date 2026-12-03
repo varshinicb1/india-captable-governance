@@ -21,23 +21,29 @@ export interface ExtraNavPage {
   hint?: string;
   /**
    * Who sees it in the sidebar (pages must still check access themselves):
-   * "practice" = active organisation is a CA/CS practice; "client" = user belongs to any company.
-   * Leave out to show it to everyone.
+   * "practice" = active organisation is a CA/CS practice; "client" = user belongs to any company;
+   * "member" = company-only user (employee or investor invited to one company, no organisation).
+   * Company-only users see ONLY "member" pages; everyone else never sees them unless listed twice.
+   * Leave out to show it to every organisation user.
    */
   when?: NavAudience;
 }
 
-export type NavAudience = "practice" | "client";
+export type NavAudience = "practice" | "client" | "member";
 
 /** What the nav knows about the signed-in user, from /api/auth/me. */
 export interface NavContext {
   orgKind: string | null;
   hasCompany: boolean;
+  /** Belongs to companies only (employee/investor), with no organisation membership. */
+  companyOnly?: boolean;
 }
 
 export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null): boolean {
+  if (ctx?.companyOnly) return when === "member";
   if (!when) return true;
   if (!ctx) return false;
+  if (when === "member") return false;
   return when === "practice" ? ctx.orgKind === "practice" : ctx.hasCompany;
 }
 

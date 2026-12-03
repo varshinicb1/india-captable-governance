@@ -101,6 +101,7 @@ export function TopNav({
                 authenticated: boolean;
                 user: NavUser | null;
                 activeOrganisation?: { kind?: string } | null;
+                organisations?: unknown[];
                 companies?: unknown[];
               }>)
             : null,
@@ -109,7 +110,15 @@ export function TopNav({
           if (!active || !j) return;
           setIsAuthed(Boolean(j.authenticated));
           setNavUser(j.authenticated ? j.user : null);
-          setNavCtx(j.authenticated ? { orgKind: j.activeOrganisation?.kind ?? null, hasCompany: (j.companies?.length ?? 0) > 0 } : null);
+          setNavCtx(
+            j.authenticated
+              ? {
+                  orgKind: j.activeOrganisation?.kind ?? null,
+                  hasCompany: (j.companies?.length ?? 0) > 0,
+                  companyOnly: (j.organisations?.length ?? 0) === 0 && (j.companies?.length ?? 0) > 0,
+                }
+              : null,
+          );
         })
         .catch(() => {});
     };
@@ -166,6 +175,7 @@ export function TopNav({
     label: t(sec.label),
     pages: sec.pages.map((pg) => ({ ...pg, label: t(pg.label) })),
   }));
+  const companyOnly = Boolean(navCtx?.companyOnly);
   const [today, equity, , capital] = sections as [NavSection, NavSection, NavSection, NavSection];
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
@@ -348,7 +358,7 @@ export function TopNav({
                 <span className="sr-only md:not-sr-only md:flex-1 md:text-left">{t("Ask or do anything…")}</span>
                 <kbd aria-hidden className="hidden md:inline-flex h-5 items-center rounded-md border border-line bg-surface-subtle px-1.5 font-sans text-[11px] font-medium leading-none text-fg-muted">⌘K</kbd>
               </button>
-              <div className="relative hidden lg:block">
+              <div className={cn("relative hidden", !companyOnly && "lg:block")}>
                 <button
                   type="button"
                   onClick={() => setCreateOpen((v) => !v)}
@@ -416,6 +426,13 @@ export function TopNav({
         className="no-print glass lg:hidden fixed inset-x-3 bottom-3 z-40 flex items-end rounded-[28px] px-1.5 pt-2 pb-2"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
+        {companyOnly ? (
+          // Employees and investors: only their own screens, no Create.
+          sections.slice(0, 3).map((sec) => (
+            <MobileTab key={sec.id} href={sec.href} label={sec.label} icon={sec.icon} active={sec === activeSection} />
+          ))
+        ) : (
+          <>
         {[today, equity].map((sec) => (
           <MobileTab key={sec.id} href={sec.href} label={sec.label} icon={sec.icon} active={sec === activeSection} tour={undefined} />
         ))}
@@ -430,12 +447,14 @@ export function TopNav({
           </button>
         </div>
         <MobileTab href={capital.href} label={capital.label} icon={capital.icon} active={capital === activeSection} />
+          </>
+        )}
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
           className={cn(
             "flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold leading-none tracking-[0.005em] cursor-pointer",
-            activeSection && ![today, equity, capital].includes(activeSection) ? "text-fg" : "text-rail-muted",
+            !companyOnly && activeSection && ![today, equity, capital].includes(activeSection) ? "text-fg" : "text-rail-muted",
           )}
         >
           <MoreHorizontal className="h-[22px] w-[22px]" />
@@ -538,6 +557,15 @@ const exact = (path: string) => (p: string) => p === path;
 
 function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
   // Other feature groups add pages through src/lib/nav-extra.ts instead of editing this file.
+  if (ctx?.companyOnly) {
+    // Employees and investors invited to one company see only their own screens ("member" entries).
+    return baseSections(slug)
+      .map((sec) => {
+        const pages = extraPagesFor(sec.id as NavSectionId, slug, ctx);
+        return { ...sec, href: pages[0]?.href ?? sec.href, pages };
+      })
+      .filter((sec) => sec.pages.length > 0);
+  }
   return baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)] }));
 }
 

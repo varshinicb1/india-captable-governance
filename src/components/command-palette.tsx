@@ -154,6 +154,9 @@ export function CommandPalette({
       },
     ];
 
+    // Employees and investors only get their own screens (plus search, glossary and theme).
+    if (navCtx?.companyOnly) list.splice(0, list.length - 1);
+
     // Screens and actions registered by other feature groups (src/lib/nav-extra.ts).
     for (const p of EXTRA_NAV_PAGES) {
       if (!visibleTo(p.when, navCtx)) continue;
@@ -172,7 +175,7 @@ export function CommandPalette({
       });
     }
 
-    for (const s of startups) {
+    for (const s of navCtx?.companyOnly ? [] : startups) {
       list.push({
         id: `firm-${s.slug}`,
         group: "Companies",
