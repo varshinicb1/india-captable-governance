@@ -4,7 +4,7 @@ import { PricingView } from "@/components/billing/PricingView";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "3 days free with every feature. Then ₹399 a month for one company, ₹999 for groups and ₹2,499 for CA and CS firms with 10 clients. Prices plus 18% GST, with a GST tax invoice for every payment.",
+    "3 days free with every feature. Then ₹399 a month for one company, ₹999 for groups and ₹1,499 for CA and CS firms with 5 clients. Prices plus 18% GST, with a GST tax invoice for every payment.",
   alternates: { canonical: "/pricing" },
 };
 
