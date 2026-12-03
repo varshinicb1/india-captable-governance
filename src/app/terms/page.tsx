@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { LegalDocument } from "@/components/legal/LegalDocument";
+import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms of service",
   alternates: { canonical: "/terms" },
-  description: "Terms of Service for SutraLedger, operated by ML Dynamic Solutions Private Limited.",
+  description: `Terms of service for ${SITE.name}, operated by M L Dynamic Solutions Private Limited, Hyderabad.`,
 };
 
 export default function Page() {
-  return <LegalDocument kind="terms" productName="SutraLedger" />;
+  return <LegalDocument kind="terms" productName={SITE.name} />;
 }

@@ -1,3 +1,5 @@
+import { COMPANY } from "@/lib/legal/company";
+
 /**
  * One place for the public site's identity: canonical URL, names and copy reused by
  * metadata, JSON-LD, the sitemap and the OG image. Set NEXT_PUBLIC_SITE_URL in each
@@ -9,7 +11,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || FALLBACK_URL).repla
 
 export const SITE = {
   name: "SutraLedger",
-  legalName: "ML Dynamic Solutions Private Limited",
+  legalName: COMPANY.legalName,
   tagline: "Cap tables and secretarial compliance for Indian companies",
   title: "SutraLedger: cap table, ESOP and statutory registers for Indian companies",
   description:
@@ -30,7 +32,7 @@ export const SITE = {
     "Delaware C-Corp India subsidiary",
     "data room for investors",
   ],
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@mldynamicsolutions.in",
+  supportEmail: COMPANY.email.support,
   locale: "en_IN",
 } as const;
 

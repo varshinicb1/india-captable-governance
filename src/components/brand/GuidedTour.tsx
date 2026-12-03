@@ -36,7 +36,7 @@ const CARD_W = 400;
 
 /** Pages that never show the tour (public site, sign-in, shared data rooms). */
 const isAppPage = (p: string) =>
-  p !== "/" && !p.startsWith("/auth") && !p.startsWith("/share") && !["/pricing", "/terms", "/privacy-policy", "/refund-policy", "/contact"].includes(p);
+  p !== "/" && !p.startsWith("/auth") && !p.startsWith("/share") && !["/pricing", "/terms", "/privacy-policy", "/refund-policy", "/shipping-policy", "/cookie-policy", "/contact"].includes(p);
 
 function readStore(key: string): string | null {
   try {
