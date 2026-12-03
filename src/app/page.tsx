@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMPANY } from "@/lib/legal/company";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, validateSessionToken } from "@/lib/security/auth";
@@ -26,7 +27,16 @@ function structuredData() {
       brand: { "@type": "Brand", name: SITE.name, logo: `${SITE_URL}/brand/logo.svg` },
       url: SITE_URL,
       logo: `${SITE_URL}/brand/logo.svg`,
-      address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressRegion: "Karnataka", addressCountry: "IN" },
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: COMPANY.registeredOffice.lines.slice(0, 2).join(", "),
+        addressLocality: COMPANY.registeredOffice.city,
+        addressRegion: COMPANY.registeredOffice.state,
+        postalCode: COMPANY.registeredOffice.pin,
+        addressCountry: "IN",
+      },
+      telephone: COMPANY.phone,
+      identifier: { "@type": "PropertyValue", propertyID: "CIN", value: COMPANY.cin },
       contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SITE.supportEmail, areaServed: ["IN", "US"] },
     },
     {
