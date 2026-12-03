@@ -57,5 +57,5 @@ jobs:
           node-version: "22"
           cache: "npm"
       - run: npm ci
-      - name: Cloudflare Worker stays under the free-plan size budget
+      - name: Cloudflare Worker stays under the size budget (8,000 KiB guard, 10 MiB Workers Paid limit)
         run: npm run cf:build && npm run check:worker-size

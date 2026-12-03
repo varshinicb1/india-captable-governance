@@ -26,6 +26,13 @@
   --color-accent-soft: var(--brand-soft);
   --color-on-accent: var(--brand-fg);
   --color-marigold: var(--marigold);
+  /* "Night" band: the one dark section on the public site (ink paper, marigold thread) */
+  --color-night: var(--night);
+  --color-night-fg: var(--night-fg);
+  --color-night-secondary: var(--night-secondary);
+  --color-night-muted: var(--night-muted);
+  --color-night-line: var(--night-line);
+  --color-night-accent: var(--night-accent);
   --color-rail: var(--rail);
   --color-rail-raised: var(--rail-raised);
   --color-rail-fg: var(--rail-fg);
@@ -146,6 +153,12 @@
     --brand-soft: rgba(13, 21, 29, 0.06);
     --brand-fg: #ffffff;
     --marigold: #f2a516;
+    --night: #1d1b17;
+    --night-fg: #f3efe7;
+    --night-secondary: #d6d0c4;
+    --night-muted: #a39c90;
+    --night-line: rgba(255, 255, 255, 0.1);
+    --night-accent: #f0b35a;
     --accent: #0d151d;
     --accent-hover: #26313c;
     --accent-soft: rgba(13, 21, 29, 0.05);
@@ -208,6 +221,12 @@
     --brand-soft: rgba(255, 255, 255, 0.08);
     --brand-fg: #0d151d;
     --marigold: #f5b43c;
+    --night: #0e0d0b;
+    --night-fg: #f3efe7;
+    --night-secondary: #d6d0c4;
+    --night-muted: #a39c90;
+    --night-line: rgba(255, 255, 255, 0.1);
+    --night-accent: #f0b35a;
     --accent: #f4f3ef;
     --accent-hover: #ffffff;
     --accent-soft: rgba(255, 255, 255, 0.07);
@@ -614,12 +633,14 @@
   letter-spacing: -0.012em;
   color: var(--text-primary);
 }
+/*
+ * Context line above a page title: which company / which part of the app you are in.
+ * Sentence case, normal tracking: it informs, it does not decorate (see DESIGN.md, "No eyebrows").
+ */
 .eyebrow {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -1035,30 +1056,33 @@ html {
   }
 }
 
-/* Forms ribbon: slow, endless, pauses on hover; static for reduced motion */
-.marquee {
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+/*
+ * The thread: Stakethread's signature line. One ink hairline that starts at a marigold knot,
+ * the way a munshi tied off a bahi-khata. Used to join things that belong to one record
+ * (Dhaagu's moments, steps of a flow). Never as decoration above a headline.
+ */
+.thread-line {
+  position: relative;
 }
-.marquee-track {
-  animation: marquee 48s linear infinite;
+.thread-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--thread-y, 50%);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text-primary);
+  opacity: 0.18;
+  pointer-events: none;
 }
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
-}
-@keyframes marquee {
-  to {
-    transform: translateX(calc(-50% - 0.25rem));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-    flex-wrap: wrap;
-    width: auto;
-  }
-  .marquee-track > [aria-hidden] {
-    display: none;
-  }
+.thread-knot {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background: var(--marigold);
+  box-shadow: 0 0 0 3px var(--bg-canvas);
 }
 
 /* Entrance on load for the hero, on scroll for everything else (where scroll timelines exist) */
