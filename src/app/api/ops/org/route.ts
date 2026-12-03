@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   if (!guard.ok) return fail(guard.error ?? "Not allowed.", guard.status);
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "secretarial");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const input = sanitizeMemberInput(body);
@@ -60,7 +60,7 @@ export async function PATCH(req: Request) {
   if (!guard.ok) return fail(guard.error ?? "Not allowed.", guard.status);
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "secretarial");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const id = typeof body.id === "string" ? body.id.slice(0, 40) : "";
@@ -88,7 +88,7 @@ export async function DELETE(req: Request) {
   if (!guard.ok) return fail(guard.error ?? "Not allowed.", guard.status);
   try {
     const url = new URL(req.url);
-    const g = await requireOpsAccess(req, "write", url.searchParams.get("company"));
+    const g = await requireOpsAccess(req, "write", url.searchParams.get("company"), "secretarial");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const id = (url.searchParams.get("id") ?? "").slice(0, 40);

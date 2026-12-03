@@ -29,6 +29,7 @@
     "@rive-app/react-canvas": "^4.41.0",
     "@tanstack/react-table": "^9.3.1",
     "aws4fetch": "^1.0.20",
+    "@types/qrcode": "^1.5.5",
     "clsx": "^2.1.1",
     "docx": "9.16.2",
     "drizzle-orm": "^0.45.4",
@@ -52,7 +53,6 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
-    "@types/qrcode": "^1.5.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
@@ -64,13 +64,5 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
-  },
-  "overrides": {
-    "cross-spawn": "^7.1.0",
-    "terser": "^5.51.3",
-    "ws": "^8.23.0",
-    "@esbuild-kit/core-utils": {
-      "esbuild": "^0.25.0"
-    }
   }
 }

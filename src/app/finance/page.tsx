@@ -18,7 +18,7 @@ export default async function FinancePage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
-  const access = await requirePageOpsAccess(company, "/finance");
+  const access = await requirePageOpsAccess(company, "/finance", "finance");
   const companyId = access.companyId;
   const [activeCompany, companies, transactions] = await Promise.all([
     getLetterhead(companyId),

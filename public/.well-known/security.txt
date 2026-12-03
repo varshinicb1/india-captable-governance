@@ -1,9 +1,4 @@
-# Security contact for SutraLedger, operated by M L Dynamic Solutions Private Limited
-# (606, 6th Floor, Gowra Fountainhead, Patrika Nagar, Madhapur, Hi-Tech City, Hyderabad, Telangana 500081, India)
-Contact: mailto:legal@mldynamic.com
-Contact: mailto:privacy@mldynamic.com
-Contact: tel:+919393977222
+Contact: mailto:legal@mldynamicsolutions.in
+Contact: mailto:support@mldynamicsolutions.in
 Expires: 2027-12-31T23:59:59Z
-Preferred-Languages: en, hi, te
-Policy: https://sutraledger.mldynamic.com/contact#security
-Canonical: https://sutraledger.mldynamic.com/.well-known/security.txt
+Preferred-Languages: en, hi

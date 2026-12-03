@@ -1,73 +1,96 @@
 /**
- * The company that operates this product, as published on mldynamic.com (terms, privacy,
- * refund and contact pages). One place for the legal identity shown on the legal pages,
- * the site footer, structured data, security.txt and the default seller on tax invoices.
+ * The legal entity that operates the product, in one place. Every legal page, the site
+ * footer, tax invoices and email footers read from here, so a correction is one edit.
  *
- * CIN and GSTIN are not published on mldynamic.com, so they come from environment
- * variables (NEXT_PUBLIC_COMPANY_CIN, NEXT_PUBLIC_COMPANY_GSTIN). Rule 26 of the Companies
- * (Incorporation) Rules, 2014 asks a company's website to show its CIN: set it in each deploy.
+ * Sources (checked 3 Dec 2026):
+ *  - Name, registered office, phone and emails: the company's own site, mldynamic.com
+ *    (Terms of Use, Privacy Policy, Refund Policy and Contact pages).
+ *  - CIN: public MCA master-data listing for "M L DYNAMIC SOLUTIONS PRIVATE LIMITED"
+ *    (U62099TS2025PTC197309, Telangana ROC). Confirm against the certificate of incorporation.
+ *
+ * Not public, so set by environment variable and left out until set (never invented):
+ *  - NEXT_PUBLIC_COMPANY_GSTIN       GST registration number
+ *  - NEXT_PUBLIC_GRIEVANCE_OFFICER   Name of the Grievance Officer (IT Rules 2021 r.3(2),
+ *                                    Consumer Protection (E-Commerce) Rules 2020 r.4(4))
+ *  - NEXT_PUBLIC_DPDP_CONTACT_NAME   Person who answers DPDP questions, if different
  */
 
-function env(name: string): string {
-  return (process.env[name] ?? "").trim();
-}
-
-export const OPERATOR = {
+export const COMPANY = {
   legalName: "M L Dynamic Solutions Private Limited",
   shortName: "ML Dynamic",
-  website: "https://mldynamic.com",
-  incorporation: "a company incorporated under the Companies Act, 2013",
+  cin: process.env.NEXT_PUBLIC_COMPANY_CIN?.trim() || "U62099TS2025PTC197309",
+  incorporatedUnder: "the Companies Act, 2013",
   registeredOffice: {
-    line1: "606, 6th Floor, Gowra Fountainhead",
-    line2: "Patrika Nagar, Madhapur, Hi-Tech City",
+    lines: ["606, 6th Floor, Gowra Fountainhead", "Patrika Nagar, Madhapur, Hi-Tech City", "Hyderabad, Telangana 500081", "India"],
     city: "Hyderabad",
     state: "Telangana",
-    /** GST state code for Telangana. */
     stateCode: "36",
-    postalCode: "500081",
-    country: "India",
-    countryCode: "IN",
+    pin: "500081",
   },
+  website: "https://mldynamic.com",
   phone: "+91 93939 77222",
   phoneHref: "tel:+919393977222",
-  emails: {
-    general: env("NEXT_PUBLIC_SUPPORT_EMAIL") || "info@mldynamic.com",
-    legal: env("NEXT_PUBLIC_LEGAL_EMAIL") || "legal@mldynamic.com",
-    privacy: env("NEXT_PUBLIC_PRIVACY_EMAIL") || "privacy@mldynamic.com",
-    billing: env("NEXT_PUBLIC_BILLING_EMAIL") || "billing@mldynamic.com",
+  email: {
+    general: "info@mldynamic.com",
+    support: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "info@mldynamic.com",
+    billing: process.env.NEXT_PUBLIC_BILLING_EMAIL?.trim() || "billing@mldynamic.com",
+    privacy: process.env.NEXT_PUBLIC_PRIVACY_EMAIL?.trim() || "privacy@mldynamic.com",
+    legal: process.env.NEXT_PUBLIC_LEGAL_EMAIL?.trim() || "legal@mldynamic.com",
+    security: process.env.NEXT_PUBLIC_SECURITY_EMAIL?.trim() || "legal@mldynamic.com",
   },
-  /** Corporate Identification Number. Empty until configured. */
-  cin: env("NEXT_PUBLIC_COMPANY_CIN"),
-  /** GST registration number. Empty until configured. */
-  gstin: env("NEXT_PUBLIC_COMPANY_GSTIN"),
-  /** Name of the Grievance Officer / Data Protection Officer, if one has been named. */
-  grievanceOfficer: env("NEXT_PUBLIC_GRIEVANCE_OFFICER") || "Grievance Officer and Data Protection Officer",
+  gstin: process.env.NEXT_PUBLIC_COMPANY_GSTIN?.trim() || null,
+  grievanceOfficer: process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER?.trim() || null,
+  dpdpContact: process.env.NEXT_PUBLIC_DPDP_CONTACT_NAME?.trim() || null,
   dpiitRecognised: true,
-  jurisdictionCity: "Hyderabad",
-  supportHours: "Monday to Friday, 9:00 am to 6:00 pm IST",
+  supportHours: "Monday to Friday, 9:00 am to 6:00 pm IST, except public holidays",
+  jurisdiction: "Hyderabad, Telangana",
 } as const;
 
-export const REGISTERED_OFFICE_ONE_LINE = [
-  OPERATOR.registeredOffice.line1,
-  OPERATOR.registeredOffice.line2,
-  `${OPERATOR.registeredOffice.city}, ${OPERATOR.registeredOffice.state} ${OPERATOR.registeredOffice.postalCode}`,
-  OPERATOR.registeredOffice.country,
-].join(", ");
+export const REGISTERED_OFFICE_ONE_LINE = COMPANY.registeredOffice.lines.join(", ");
 
-/** Version of the Terms and Privacy Policy. Recorded with each sign-up as proof of consent. */
-export const LEGAL_VERSION = "2026-12-03";
+/** Bump these when a policy changes in substance; signup records which version was accepted. */
+export const POLICY_VERSIONS = {
+  terms: "2026-12-03",
+  privacy: "2026-12-03",
+} as const;
+
 export const LEGAL_EFFECTIVE_DATE = "3 December 2026";
 
+/** Grievance timelines we commit to (IT Rules 2021 r.3(2): acknowledge in 24 h, resolve in 15 days). */
+export const GRIEVANCE_SLA = {
+  acknowledgeHours: 24,
+  resolveDays: 15,
+  dataRequestDays: 30,
+} as const;
+
 /**
- * Service providers that process personal data for us. Kept in code so the privacy policy
- * and any data processing addendum list the same names.
+ * Where data is processed. Keep this in step with wrangler.jsonc and docs/CLOUDFLARE.md:
+ * a change of hosting region must be reflected in the Privacy Policy.
  */
-export const SUB_PROCESSORS: ReadonlyArray<{ name: string; purpose: string; location: string }> = [
-  { name: "Cloudflare, Inc.", purpose: "Hosting, content delivery, file storage (R2), security and AI text polishing (Workers AI)", location: "Global edge network" },
-  { name: "Neon (Databricks, Inc.)", purpose: "Managed Postgres database", location: "Singapore (AWS ap-southeast-1)" },
-  { name: "Razorpay Software Private Limited", purpose: "Payments and subscriptions (card, UPI, net banking)", location: "India" },
-  { name: "Resend, Inc.", purpose: "Sign-in, verification, reminder and billing emails", location: "United States" },
-  { name: "Google LLC", purpose: "Optional “Continue with Google” sign-in", location: "Global" },
-  { name: "Your browser's push service (Google, Apple or Mozilla)", purpose: "Deadline reminders, only if you turn on notifications", location: "Global" },
-  { name: "Sarvam AI, OpenAI, Anthropic or Google (Gemini)", purpose: "Optional draft polishing, only when we switch that provider on; the text of the draft only", location: "India or United States" },
-];
+export const SUB_PROCESSORS = [
+  {
+    name: "Cloudflare, Inc.",
+    purpose: "Application hosting, content delivery, file storage (R2), DDoS protection, and the AI model used to polish drafts (Workers AI)",
+    location: "Global edge network; application compute placed in Singapore",
+  },
+  {
+    name: "Neon, Inc. (on Amazon Web Services)",
+    purpose: "Primary database",
+    location: "Singapore (AWS ap-southeast-1)",
+  },
+  {
+    name: "Razorpay Software Private Limited",
+    purpose: "Payments, subscriptions and refunds",
+    location: "India",
+  },
+  {
+    name: "Resend, Inc.",
+    purpose: "Transactional email (sign-in links, reminders, receipts)",
+    location: "United States",
+  },
+  {
+    name: "Google LLC",
+    purpose: "Sign in with Google, only if you choose it",
+    location: "United States",
+  },
+] as const;

@@ -1,3 +1,4 @@
+import { COMPANY, REGISTERED_OFFICE_ONE_LINE } from "@/lib/legal/company";
 import { logger } from "@/lib/logger";
 import { resolveAppOrigin } from "@/lib/security/google-oauth";
 
@@ -49,6 +50,7 @@ function renderHtml(msg: EmailMessage): string {
 <p style="font-weight:700;font-size:18px;margin:0 0 24px">SutraLedger</p>
 <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px 24px">${paragraphs}${button}</div>
 <p style="font-size:12px;color:#64748b;margin:20px 0 0">You received this because of activity on your SutraLedger account. If this wasn't you, you can ignore this email.</p>
+<p style="font-size:11px;color:#94a3b8;margin:12px 0 0;line-height:1.5">${escapeHtml(COMPANY.legalName)} · CIN ${escapeHtml(COMPANY.cin)}<br>${escapeHtml(REGISTERED_OFFICE_ONE_LINE)}<br>Questions or complaints: ${escapeHtml(COMPANY.email.support)} · Grievance Officer: ${escapeHtml(COMPANY.email.legal)}</p>
 </div></body></html>`;
 }
 

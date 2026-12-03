@@ -9,8 +9,8 @@ import { sendVerificationEmail } from "@/lib/access/tokens";
 import { clientIpFromRequest, hashPassword, passwordPolicyErrors, runDummyPasswordWork } from "@/lib/security/auth";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { POLICY_VERSIONS } from "@/lib/legal/company";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
-import { LEGAL_VERSION } from "@/lib/legal/company";
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
@@ -107,8 +107,8 @@ export async function POST(req: Request) {
       resourceType: "workspace_user",
       resourceId: user.id,
       summary: `New account created for ${user.name}${invite ? " from an invitation" : ""}`,
-      // Proof of consent (DPDP Act s.6(10)): which Terms/Privacy version was accepted, and when.
-      metadata: { viaInvite: Boolean(invite), consent: { termsVersion: LEGAL_VERSION, privacyVersion: LEGAL_VERSION, acceptedAt: new Date().toISOString() } },
+      // DPDP Act s.6: keep a record of the consent given and the notice version shown.
+      metadata: { viaInvite: Boolean(invite), consent: { termsVersion: POLICY_VERSIONS.terms, privacyVersion: POLICY_VERSIONS.privacy, at: new Date().toISOString() } },
       silentRealtime: true,
     });
 

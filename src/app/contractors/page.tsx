@@ -19,7 +19,7 @@ export default async function ContractorsPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
-  const access = await requirePageOpsAccess(company, "/contractors");
+  const access = await requirePageOpsAccess(company, "/contractors", "finance");
   const companyId = access.companyId;
   const [activeCompany, companies, contractors] = await Promise.all([
     getLetterhead(companyId),

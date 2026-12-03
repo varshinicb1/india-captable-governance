@@ -19,7 +19,7 @@ export default async function BoardroomPage({
   searchParams: Promise<{ company?: string }>;
 }) {
   const { company } = await searchParams;
-  const access = await requirePageOpsAccess(company, "/boardroom");
+  const access = await requirePageOpsAccess(company, "/boardroom", "secretarial");
   const companyId = access.companyId;
   const [activeCompany, companies, meetings] = await Promise.all([
     getLetterhead(companyId),

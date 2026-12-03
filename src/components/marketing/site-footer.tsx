@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandMark, Wordmark } from "./brand";
 import { SITE } from "@/lib/site";
-import { OPERATOR, REGISTERED_OFFICE_ONE_LINE } from "@/lib/legal/company";
+import { COMPANY, REGISTERED_OFFICE_ONE_LINE } from "@/lib/legal/company";
 
 const COLUMNS = [
   {
@@ -29,7 +29,9 @@ const COLUMNS = [
       { href: "/terms", label: "Terms of service" },
       { href: "/privacy-policy", label: "Privacy policy" },
       { href: "/refund-policy", label: "Refunds" },
-      { href: "/contact#grievance", label: "Grievance officer" },
+      { href: "/shipping-policy", label: "Delivery" },
+      { href: "/cookie-policy", label: "Cookies" },
+      { href: "/contact#grievance", label: "Grievance Officer" },
     ],
   },
 ];
@@ -67,12 +69,13 @@ export function SiteFooter() {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-fg-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div className="space-y-1">
             <p>
-              © {new Date().getFullYear()} {SITE.legalName}. {SITE.name} is a product of {SITE.legalName}.
+              © {new Date().getFullYear()} {COMPANY.legalName}. {SITE.name} is a product of {COMPANY.legalName}.
             </p>
-            <p className="text-fg-faint">
-              Registered office: {REGISTERED_OFFICE_ONE_LINE}
-              {OPERATOR.cin ? ` · CIN ${OPERATOR.cin}` : ""}
-              {OPERATOR.gstin ? ` · GSTIN ${OPERATOR.gstin}` : ""}
+            <p>
+              CIN {COMPANY.cin}
+              {COMPANY.gstin ? ` · GSTIN ${COMPANY.gstin}` : ""} · Registered office: {REGISTERED_OFFICE_ONE_LINE} ·{" "}
+              <a href={COMPANY.phoneHref} className="hover:text-fg">{COMPANY.phone}</a> ·{" "}
+              <a href={`mailto:${COMPANY.email.general}`} className="hover:text-fg">{COMPANY.email.general}</a>
             </p>
           </div>
           <p className="max-w-md sm:text-right">

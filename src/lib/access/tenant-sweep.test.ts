@@ -85,7 +85,7 @@ describe("Cross-tenant route sweep", () => {
         body: JSON.stringify({
           email: "outsider@tenant-sweep.example",
           name: "Olivia Outsider",
-          password: "Str0ngPassphrase!",
+          password: "Sweep-Test-Passphrase-71",
           acceptTerms: true,
           organisationName: "Outsider Advisors",
         }),

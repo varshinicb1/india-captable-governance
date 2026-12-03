@@ -10,7 +10,7 @@ const VALID_ROLES: HrPortalRole[] = ["Founder / Admin", "HR Manager", "CA / CS",
 
 export async function GET(req: Request) {
   try {
-    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"), "hr");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const employees = await listHrEmployees(companyId);
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "hr");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const employee = await createHrEmployee({

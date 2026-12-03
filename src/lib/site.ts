@@ -1,17 +1,17 @@
+import { COMPANY } from "@/lib/legal/company";
+
 /**
  * One place for the public site's identity: canonical URL, names and copy reused by
  * metadata, JSON-LD, the sitemap and the OG image. Set NEXT_PUBLIC_SITE_URL in each
  * deploy so canonical links and the sitemap point at the real domain.
  */
-import { OPERATOR } from "@/lib/legal/company";
-
 const FALLBACK_URL = "https://india-captable-governance-978232153579.us-central1.run.app";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || FALLBACK_URL).replace(/\/+$/, "");
 
 export const SITE = {
   name: "SutraLedger",
-  legalName: OPERATOR.legalName,
+  legalName: COMPANY.legalName,
   tagline: "Cap tables and secretarial compliance for Indian companies",
   title: "SutraLedger: cap table, ESOP and statutory registers for Indian companies",
   description:
@@ -32,7 +32,7 @@ export const SITE = {
     "Delaware C-Corp India subsidiary",
     "data room for investors",
   ],
-  supportEmail: OPERATOR.emails.general,
+  supportEmail: COMPANY.email.support,
   locale: "en_IN",
 } as const;
 

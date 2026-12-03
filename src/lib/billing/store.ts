@@ -388,6 +388,8 @@ export interface PartySnapshot {
   stateCode: string | null;
   address: string;
   email?: string;
+  /** Supplier only: Companies Act 2013 s.12(3)(c) asks for the CIN on invoices. */
+  cin?: string;
 }
 
 export interface BillingDocument {
