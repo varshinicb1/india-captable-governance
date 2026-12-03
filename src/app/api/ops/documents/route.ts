@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
+import { canUseArea, docCategoryArea } from "@/lib/access/rbac";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   createOpsDocument,
@@ -24,10 +25,12 @@ export async function GET(req: Request) {
     const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
-    const [documents, letterhead] = await Promise.all([
+    const [all, letterhead] = await Promise.all([
       listOpsDocuments(companyId),
       getLetterhead(companyId),
     ]);
+    // HR sees HR papers, Legal sees contracts, the Company Secretary sees board papers.
+    const documents = all.filter((d) => canUseArea(g.ctx.permissions, docCategoryArea(d.category)));
     return NextResponse.json({ documents, letterhead }, { headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
@@ -60,7 +63,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    const g = await requireOpsAccess(
+      req,
+      "write",
+      typeof body.companyId === "string" ? body.companyId : null,
+      docCategoryArea(category),
+    );
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const createdBy = g.ctx.name;

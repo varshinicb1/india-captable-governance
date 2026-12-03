@@ -9,6 +9,8 @@ const PUBLIC_ROUTES: Array<{ path: string; priority: number; changeFrequency: "w
   { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
   { path: "/privacy-policy", priority: 0.3, changeFrequency: "yearly" },
   { path: "/refund-policy", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/shipping-policy", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/cookie-policy", priority: 0.2, changeFrequency: "yearly" },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

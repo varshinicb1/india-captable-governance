@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"));
+    const g = await requireOpsAccess(req, "read", new URL(req.url).searchParams.get("company"), "secretarial");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const meetings = await listBoardMeetings(companyId);
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   }
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "secretarial");
     if (!g.ok) return g.response;
     const meetingTitle = typeof body.meetingTitle === "string" ? body.meetingTitle.trim() : "";
     if (meetingTitle.length < 3) {
@@ -81,7 +81,7 @@ export async function PATCH(req: Request) {
     if (!body.id || !body.status) {
       return NextResponse.json({ error: "Valid meeting id and status required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }
-    const g = await requireOpsRecordAccess(req, "write", "ops_board_meetings", body.id);
+    const g = await requireOpsRecordAccess(req, "write", "ops_board_meetings", body.id, "secretarial");
     if (!g.ok) return g.response;
     await updateBoardMeetingStatus(body.id, body.status);
     await appendAuditEntry({

@@ -1,0 +1,118 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+    }
+    #lg-card {
+      position: absolute;
+      left: 90px;
+      top: 170px;
+      width: 1020px;
+      height: 720px;
+      padding: 40px 48px;
+    }
+    #lg-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 2px solid var(--line-strong);
+    }
+    #lg-head h3 {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    #lg-head small {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .lg-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 70px 1fr 170px 210px 56px;
+      align-items: center;
+      height: 76px;
+      border-bottom: 1.5px solid var(--line);
+      font-size: 28px;
+      color: var(--ink-2);
+    }
+    .lg-row .f {
+      color: var(--muted);
+      font-size: 26px;
+      font-weight: 700;
+    }
+    .lg-row .n {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .lg-row .s {
+      text-align: right;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .lg-row .c {
+      color: var(--muted);
+      font-size: 24px;
+    }
+    .ok {
+      justify-self: end;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--pos);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #lg-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 30px;
+    }
+    #lg-total {
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    #lg-total small {
+      display: block;
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="ledger" data-width="1200" data-height="1000">
+    <div id="lg-step" class="step"><b>2</b>One ledger. Always adds up.</div>
+    <div id="lg-card" class="glass">
+      <div id="lg-head"><h3>Register of members</h3><small>MGT-1 · SEC 88</small></div>
+      <div class="lg-row"><span class="f">01</span><span class="n">Meera Raghavan</span><span class="c">Equity</span><span class="s num">55,00,000</span><span class="ok"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="lg-row"><span class="f">02</span><span class="n">Arjun Pillai</span><span class="c">Equity</span><span class="s num">55,00,000</span><span class="ok"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="lg-row"><span class="f">03</span><span class="n">Kestrel Seed Fund I</span><span class="c">CCPS-A</span><span class="s num">30,00,000</span><span class="ok"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="lg-row"><span class="f">04</span><span class="n">Northwind Angels LLP</span><span class="c">CCPS-A</span><span class="s num">15,00,000</span><span class="ok"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="lg-row"><span class="f">05</span><span class="n">ESOP pool</span><span class="c">Options</span><span class="s num">19,00,000</span><span class="ok"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="lg-row"><span class="f">06</span><span class="n">Unallocated pool</span><span class="c">Options</span><span class="s num">11,00,000</span><span class="ok"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div id="lg-foot">
+        <div id="lg-total" class="num">1,85,00,000 <small>shares · 100% accounted for</small></div>
+        <span id="lg-pill" class="pill pos">● Reconciled</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#lg-step", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.062);
+    tl.fromTo("#lg-card", { opacity: 0, scale: 0.96, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0.0);
+    // rows fall into place from where the spreadsheet lifted them
+    tl.fromTo("#lg-card .lg-row", { opacity: 0, y: -70, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.25);
+    tl.fromTo("#lg-card .ok", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)", stagger: 0.09 }, 1.188);
+    tl.fromTo("#lg-total", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 2.0);
+    tl.fromTo("#lg-pill", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 2.312);
+    tl.to(["#lg-card", "#lg-step"], { opacity: 0, scale: 0.97, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 3.938);
+    window.__timelines["ledger"] = tl;
+  </script>
+</template>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { COMPANY } from "@/lib/legal/company";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { usePathname, useRouter } from "next/navigation";
@@ -61,6 +62,8 @@ const PUBLIC_INFO_ROUTES = new Set([
   "/terms",
   "/privacy-policy",
   "/refund-policy",
+  "/shipping-policy",
+  "/cookie-policy",
   "/contact",
 ]);
 
@@ -368,11 +371,12 @@ export function TopNav({
         <footer className="no-print border-t border-line mt-10 mb-24 lg:mb-0 py-5 px-4 sm:px-8 text-xs text-fg-muted">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <p>
-              © {new Date().getFullYear()} SutraLedger ·{" "}
+              © {new Date().getFullYear()} {COMPANY.legalName} ·{" "}
               <Link href="/terms" className="hover:underline">Terms</Link> ·{" "}
               <Link href="/privacy-policy" className="hover:underline">Privacy</Link> ·{" "}
               <Link href="/refund-policy" className="hover:underline">Refunds</Link> ·{" "}
-              <Link href="/contact" className="hover:underline">Contact</Link>
+              <Link href="/contact" className="hover:underline">Contact</Link> ·{" "}
+              <Link href="/contact#grievance" className="hover:underline">Grievances</Link>
             </p>
             <p>Drafts need a CA, CS or lawyer to review before filing.</p>
           </div>

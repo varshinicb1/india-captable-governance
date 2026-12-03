@@ -26,6 +26,8 @@ interface OrbitMascotProps {
   float?: boolean;
   onClick?: () => void;
   ariaLabel?: string;
+  /** "lottie" skips Rive (whose free-plan files open with a splash), for the public site. */
+  engine?: "auto" | "lottie";
 }
 
 /**
@@ -108,8 +110,9 @@ export function OrbitMascot({
   float = true,
   onClick,
   ariaLabel = "Orbit, your SutraLedger guide",
+  engine = "auto",
 }: OrbitMascotProps) {
-  const hasRive = useHasRiveFile();
+  const hasRive = useHasRiveFile() && engine !== "lottie";
   const [riveFailed, setRiveFailed] = React.useState(false);
   // The Lottie Orbit floats on its own; the CSS float is only for the still image.
   const [animated, setAnimated] = React.useState(false);

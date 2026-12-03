@@ -6,6 +6,7 @@ import { requireSession } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { sendSecurityNotice } from "@/lib/access/tokens";
 import { hashPassword, passwordPolicyErrors, revokeAllUserSessions, verifyPassword } from "@/lib/security/auth";
+import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
@@ -40,6 +41,9 @@ export async function POST(req: Request) {
 
     const policy = passwordPolicyErrors(parsed.data.newPassword, { email: user.email, name: user.name });
     if (policy.length) return NextResponse.json({ error: policy[0], details: { newPassword: policy } }, { status: 400 });
+    if (await isBreachedPassword(parsed.data.newPassword)) {
+      return NextResponse.json({ error: BREACHED_PASSWORD_MESSAGE, details: { newPassword: [BREACHED_PASSWORD_MESSAGE] } }, { status: 400 });
+    }
 
     const db = await getDb();
     await db

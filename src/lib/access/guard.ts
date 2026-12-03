@@ -11,7 +11,7 @@ import {
   type UserMemberships,
   type UserRow,
 } from "./accounts";
-import { hasPermission, orgPermissions, type CompanyRole, type OrgRole, type Permission } from "./rbac";
+import { hasAnyPermission, hasPermission, orgPermissions, type CompanyRole, type OrgRole, type Permission } from "./rbac";
 
 export interface AccessContext {
   session: SessionPayload;
@@ -43,6 +43,8 @@ export interface AccessScope {
 export interface GuardOptions {
   /** Require a verified email (team management, billing, ownership changes). */
   requireVerifiedEmail?: boolean;
+  /** With several permissions: pass when the caller holds any one of them (default: all of them). */
+  anyOf?: boolean;
   /** Skip the plan check for writes (only for actions that must work without a plan). */
   skipPlanCheck?: boolean;
 }
@@ -51,11 +53,13 @@ export interface GuardOptions {
  * Once the free trial is over and no plan is active, a workspace is read-only: any write
  * permission answers 402 with a pointer to billing. Reads and exports keep working.
  */
-async function planBlocksWrite(firmId: string, perm: Permission | Permission[]): Promise<NextResponse | null> {
+async function planBlocksWrite(firmId: string, perm: Permission | Permission[], anyOf = false): Promise<NextResponse | null> {
   const { PLAN_WRITE_PERMISSIONS, checkWritable, getEntitlementsReadOnly, planBlockedResponse } = await import("@/lib/billing/entitlements");
   const perms = Array.isArray(perm) ? perm : [perm];
-  // With several permissions the guard passes if any one is held, so only gate when all are writes.
-  if (!perms.every((p) => PLAN_WRITE_PERMISSIONS.has(p))) return null;
+  // All-of (default): the action writes if any required permission is a write. Any-of: the caller may
+  // only be reading, so gate only when every option is a write.
+  const writes = anyOf ? perms.every((p) => PLAN_WRITE_PERMISSIONS.has(p)) : perms.some((p) => PLAN_WRITE_PERMISSIONS.has(p));
+  if (!writes) return null;
   const block = checkWritable(await getEntitlementsReadOnly(firmId));
   return block ? planBlockedResponse(block) : null;
 }
@@ -96,6 +100,9 @@ export async function requirePermission(
     return deny(403, "Verify your email address first. We sent you a link when you signed up.", "email_unverified");
   }
 
+  const allowed = (perms: ReadonlySet<Permission>) =>
+    options.anyOf && Array.isArray(perm) ? hasAnyPermission(perms, perm) : hasPermission(perms, perm);
+
   const common = {
     session,
     user,
@@ -108,11 +115,11 @@ export async function requirePermission(
   if (scope.startupId || scope.startupSlug) {
     const access = await getStartupAccess(user.id, { startupId: scope.startupId ?? undefined, startupSlug: scope.startupSlug ?? undefined });
     if (!access) return deny(404, "Company not found.", "not_found");
-    if (!hasPermission(access.permissions, perm)) {
+    if (!allowed(access.permissions)) {
       return deny(403, "Your role doesn't allow this action for this company.", "forbidden");
     }
     if (!options.skipPlanCheck) {
-      const blocked = await planBlocksWrite(access.startup.firmId, perm);
+      const blocked = await planBlocksWrite(access.startup.firmId, perm, Boolean(options.anyOf));
       if (blocked) return { ok: false, response: blocked };
     }
     const roleLabel = access.orgRole ?? access.companyRole ?? "member";
@@ -135,9 +142,9 @@ export async function requirePermission(
   const orgRole = firmId ? await getOrgRole(user.id, firmId) : null;
   const permissions = orgPermissions(orgRole);
   if (!firmId || !orgRole) return deny(403, "You're not a member of this organisation.", "forbidden");
-  if (!hasPermission(permissions, perm)) return deny(403, "Your role doesn't allow this action.", "forbidden");
+  if (!allowed(permissions)) return deny(403, "Your role doesn't allow this action.", "forbidden");
   if (!options.skipPlanCheck) {
-    const blocked = await planBlocksWrite(firmId, perm);
+    const blocked = await planBlocksWrite(firmId, perm, Boolean(options.anyOf));
     if (blocked) return { ok: false, response: blocked };
   }
   return {

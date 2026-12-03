@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requirePageOpsAccess } from "@/lib/access/server";
+import { areaFilter } from "@/lib/access/ops-scope";
 import { getLetterhead, listOpsDocuments } from "@/lib/ops/store";
 import {
   listBoardMeetings,
@@ -28,9 +29,9 @@ export default async function AutomationsPage({
   const [activeCompany, companies, documents, contractors, meetings, deadlines] = await Promise.all([
     getLetterhead(companyId),
     Promise.resolve(access.companies),
-    listOpsDocuments(companyId),
-    listContractors(companyId),
-    listBoardMeetings(companyId),
+    listOpsDocuments(companyId).then((r) => areaFilter(access.ctx.permissions).documents(r)),
+    listContractors(companyId).then((r) => areaFilter(access.ctx.permissions).only("finance", r)),
+    listBoardMeetings(companyId).then((r) => areaFilter(access.ctx.permissions).only("secretarial", r)),
     listComplianceDeadlines(companyId),
   ]);
 

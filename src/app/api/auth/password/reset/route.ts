@@ -5,6 +5,7 @@ import { getDb, schema } from "@/db";
 import { parseJson, serverError } from "@/lib/access/http";
 import { consumeAuthToken, sendSecurityNotice } from "@/lib/access/tokens";
 import { hashPassword, passwordPolicyErrors, revokeAllUserSessions } from "@/lib/security/auth";
+import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
     const preview = parsed.data.password;
     const policy = passwordPolicyErrors(preview);
     if (policy.length) return NextResponse.json({ error: policy[0], details: { password: policy } }, { status: 400 });
+    if (await isBreachedPassword(preview)) return NextResponse.json({ error: BREACHED_PASSWORD_MESSAGE }, { status: 400 });
 
     const token = await consumeAuthToken(parsed.data.token, "password_reset");
     if (!token) {

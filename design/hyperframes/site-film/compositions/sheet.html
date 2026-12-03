@@ -1,0 +1,136 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+    }
+    #sh-card {
+      position: absolute;
+      left: 90px;
+      top: 170px;
+      width: 1020px;
+      height: 690px;
+      background: var(--sheet);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    #sh-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 76px;
+      padding: 0 30px;
+      background: var(--sheet-head);
+      border-bottom: 1.5px solid var(--line-strong);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    #sh-bar i {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--faint);
+      opacity: 0.6;
+    }
+    #sh-bar span {
+      margin-left: 14px;
+    }
+    .sh-row {
+      display: grid;
+      grid-template-columns: 70px 1.5fr 0.9fr 1.2fr 0.8fr;
+      align-items: center;
+      height: 84px;
+      border-bottom: 1.5px solid var(--line);
+      font-size: 28px;
+      color: var(--ink-2);
+    }
+    .sh-row > div {
+      padding: 0 18px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      border-right: 1.5px solid var(--line);
+    }
+    .sh-row > div:first-child {
+      justify-content: center;
+      color: var(--muted);
+      font-size: 24px;
+      background: var(--sheet-head);
+    }
+    .sh-row.head {
+      height: 64px;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--sheet-head);
+    }
+    .sh-row.total {
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .bad {
+      position: relative;
+    }
+    .bad em {
+      position: absolute;
+      inset: 8px 6px;
+      border-radius: 10px;
+      border: 3px solid var(--late);
+      background: var(--late-soft);
+      opacity: 0;
+    }
+    .bad span {
+      position: relative;
+    }
+    .bad.red span {
+      color: var(--late);
+      font-weight: 800;
+    }
+    #sh-note {
+      position: absolute;
+      right: 60px;
+      top: 120px;
+      width: 300px;
+      padding: 26px 28px;
+      background: #f7d57e;
+      color: #3a2a05;
+      border-radius: 8px;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.2;
+      box-shadow: 0 30px 50px -24px rgba(46, 38, 24, 0.5);
+    }
+  </style>
+  <div id="root" data-composition-id="sheet" data-width="1200" data-height="1000" data-layout-allow-overlap>
+    <div id="sh-step" class="step"><b>1</b>Your cap table today</div>
+    <div id="sh-card">
+      <div id="sh-bar"><i></i><i></i><i></i><span>cap_table_FINAL_v7 (2).xlsx</span></div>
+      <div class="sh-row head"><div></div><div>Holder</div><div>Class</div><div>Shares</div><div>%</div></div>
+      <div class="sh-row r"><div>2</div><div>Meera R.</div><div>Equity</div><div class="num">55,00,000</div><div class="num">29.7%</div></div>
+      <div class="sh-row r"><div>3</div><div>Arjun P.</div><div>Equity</div><div class="num">55,00,000</div><div class="num">29.7%</div></div>
+      <div class="sh-row r"><div>4</div><div>Kestrel Seed</div><div>CCPS</div><div class="num">30,00,000</div><div class="bad red"><em></em><span>#REF!</span></div></div>
+      <div class="sh-row r"><div>5</div><div>Northwind</div><div>CCPS</div><div class="num">15,00,000</div><div class="num">8.1%</div></div>
+      <div class="sh-row r"><div>6</div><div>ESOP pool</div><div class="bad"><em></em><span>??</span></div><div class="num">19,00,000</div><div class="num">10.3%</div></div>
+      <div class="sh-row r total"><div>7</div><div>Total</div><div></div><div class="bad red num"><em></em><span>1,74,00,000</span></div><div class="bad red num"><em></em><span>98.7%</span></div></div>
+    </div>
+    <div id="sh-note">Which one is the final version?</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#sh-step", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.062);
+    tl.fromTo("#sh-card", { opacity: 0, scale: 0.94, y: 40, filter: "blur(10px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }, 0.125);
+    tl.fromTo("#sh-card .sh-row.r", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out", stagger: 0.06 }, 0.438);
+    // problems light up, one by one
+    tl.fromTo("#sh-card .bad em", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.28, ease: "back.out(2)", stagger: 0.22 }, 1.25);
+    tl.fromTo("#sh-note", { opacity: 0, y: -60, rotation: -14, scale: 1.15 }, { opacity: 1, y: 0, rotation: 5, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 2.438);
+    // one jolt, the sheet "doesn't add up"
+    tl.fromTo("#sh-card", { x: 0 }, { keyframes: { x: [0, -14, 12, -8, 5, 0] }, duration: 0.42, ease: "none" }, 2.812);
+    // exit: rows lift away into the next scene
+    tl.to("#sh-card .sh-row.r", { y: -80, opacity: 0, filter: "blur(8px)", duration: 0.3, ease: "power3.in", stagger: 0.03 }, 3.688);
+    tl.to(["#sh-card", "#sh-note", "#sh-step"], { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 3.938);
+    window.__timelines["sheet"] = tl;
+  </script>
+</template>

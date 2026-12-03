@@ -21,7 +21,7 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json().catch(() => ({}))) as { payMonth?: string; companyId?: string };
-    const g = await requireOpsAccess(req, "write", body.companyId ?? null);
+    const g = await requireOpsAccess(req, "write", body.companyId ?? null, "hr");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
     const payMonth =

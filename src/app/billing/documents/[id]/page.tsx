@@ -49,6 +49,8 @@ export default async function BillingDocumentPage({ params }: { params: Promise<
             {doc.supplier.address && <p className="text-fg-secondary whitespace-pre-line">{doc.supplier.address}</p>}
             {doc.supplier.gstin ? <p>GSTIN: <span className="font-mono">{doc.supplier.gstin}</span></p> : <p className="text-fg-muted">Not registered under GST</p>}
             <p className="text-fg-muted">State: {GST_STATES[doc.supplier.stateCode ?? ""] ?? ""} ({doc.supplier.stateCode})</p>
+            {doc.supplier.cin && <p className="text-fg-muted">CIN: <span className="font-mono">{doc.supplier.cin}</span></p>}
+            {doc.supplier.email && <p className="text-fg-muted">{doc.supplier.email}</p>}
           </div>
         </header>
 

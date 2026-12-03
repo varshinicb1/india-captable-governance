@@ -34,7 +34,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /** Rasterise any image data URL (SVG included) to PNG bytes, keeping its aspect ratio. */
-async function toPng(src: string, maxSide = 600): Promise<{ data: Uint8Array; width: number; height: number } | null> {
+export async function toPng(src: string, maxSide = 600): Promise<{ data: Uint8Array; width: number; height: number } | null> {
   try {
     const img = await loadImage(src);
     const w0 = img.naturalWidth || 300;
@@ -144,6 +144,8 @@ export interface DocxOptions {
   /** Office stamp (e.g. CONFIDENTIAL) as an image data URL, and where it goes. */
   markPng?: string | null;
   markPlacement?: "top" | "signature";
+  /** Leave out the trailing "For <company>" signature block (the body already has its own). */
+  noSignatureBlock?: boolean;
 }
 
 /**
@@ -151,6 +153,11 @@ export interface DocxOptions {
  * every new page in Word gets the same header, footer and colours.
  */
 export async function exportDocx(lh: CompanyLetterhead, opts: DocxOptions, filename: string): Promise<void> {
+  downloadBlob(await buildDocx(lh, opts), filename);
+}
+
+/** The same Word document as a Blob (for zipping several documents together). */
+export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promise<Blob> {
   const d = await import("docx");
   const design = lh.design;
   const fonts = WORD_FONTS[design.font] ?? WORD_FONTS.modern;
@@ -307,11 +314,16 @@ export async function exportDocx(lh: CompanyLetterhead, opts: DocxOptions, filen
     ? opts.body
     : `Date: ${new Date().toLocaleDateString(isUs ? "en-US" : "en-IN", { day: "2-digit", month: "long", year: "numeric" })}\n\nTo,\n[Recipient name]\n[Address]\n\nSubject: [Subject]\n\nDear [Name],\n\n[Start typing your letter here.]`;
   for (const line of bodyText.split("\n")) {
-    bodyParas.push(new d.Paragraph({ spacing: { after: 60, line: 300 }, children: [run(line, { size: 21, color: "1F262D" })] }));
+    // **bold** spans (headings, "RESOLVED THAT") stay bold in Word.
+    const parts = line.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+    const runs = parts.length
+      ? parts.map((p) => (/^\*\*[^*]+\*\*$/.test(p) ? run(p.slice(2, -2), { size: 21, color: "1F262D", bold: true }) : run(p, { size: 21, color: "1F262D" })))
+      : [run("", { size: 21 })];
+    bodyParas.push(new d.Paragraph({ spacing: { after: 60, line: 300 }, children: runs }));
   }
 
   const markInRow = mark && !markTop;
-  if (design.showSignatory || seal || markInRow) {
+  if (!opts.noSignatureBlock && (design.showSignatory || seal || markInRow)) {
     const sigCell = [
       new d.Paragraph({ spacing: { before: 480 }, children: [run(`For ${lh.companyName}`, { size: 19, color: "3A424A" })] }),
       sig
@@ -370,6 +382,5 @@ export async function exportDocx(lh: CompanyLetterhead, opts: DocxOptions, filen
       },
     ],
   });
-  const blob = await d.Packer.toBlob(doc);
-  downloadBlob(blob, filename);
+  return d.Packer.toBlob(doc);
 }

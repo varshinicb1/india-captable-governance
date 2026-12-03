@@ -125,7 +125,7 @@ export function AuthSecurityConsole({
       });
       if (!r.ok) throw new Error(r.json.error ?? "We couldn't create your account.");
       notifyAuthChanged();
-      router.push(inviteToken ? nextDest : "/account?welcome=1");
+      router.push(inviteToken ? nextDest : "/onboarding");
       router.refresh();
     });
   };
@@ -197,6 +197,12 @@ export function AuthSecurityConsole({
             <GoogleLogo className="h-4 w-4" />
             <span>Continue with Google</span>
           </a>
+          <p className="text-[11px] leading-snug text-fg-muted">
+            By continuing with Google you agree to the{" "}
+            <Link href="/terms" className="underline hover:text-fg" target="_blank">Terms</Link> and consent to the processing
+            described in the{" "}
+            <Link href="/privacy-policy" className="underline hover:text-fg" target="_blank">Privacy Policy</Link>.
+          </p>
           <div className="relative flex items-center py-0.5">
             <div className="flex-grow border-t border-line" />
             <span className="shrink mx-3 text-xs text-fg-faint">or</span>
