@@ -197,7 +197,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder={jurisdiction === "US" ? "Acme Robotics, Inc." : "Acme Robotics Private Limited"}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs"
+                  className="field"
                 />
               </div>
 
@@ -210,7 +210,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
                   placeholder="acmerobotics.com"
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono"
+                  className="field font-mono"
                 />
               </div>
 
@@ -223,7 +223,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                     value={cin}
                     onChange={(e) => setCin(e.target.value)}
                     placeholder={jurisdiction === "US" ? "DE-7429183" : "U62013KA2026PTC..."}
-                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono"
+                    className="field font-mono"
                   />
                 </div>
                 <div>
@@ -234,7 +234,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                     value={gstin}
                     onChange={(e) => setGstin(e.target.value)}
                     placeholder={jurisdiction === "US" ? "88-4192750" : "29AABCM1234F1Z5"}
-                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono"
+                    className="field font-mono"
                   />
                 </div>
               </div>
@@ -243,14 +243,14 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-md border border-line px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-accent dark:bg-white text-white dark:text-canvas px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                  className="btn btn-primary btn-sm"
                 >
                   {submitting ? "Adding…" : "Add Entity"}
                 </button>

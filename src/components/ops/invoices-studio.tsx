@@ -293,39 +293,39 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
             <form onSubmit={handleIssueInvoice} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-fg-secondary mb-1">Client Legal Name</label>
-                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Acme Enterprise Pvt Ltd" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Acme Enterprise Pvt Ltd" className="field" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">{isUs ? "Client EIN (Optional)" : "Client GSTIN"}</label>
-                <input value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} placeholder={isUs ? "84-2190441" : "29AAACN4192F1Z2"} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-mono" />
+                <input value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} placeholder={isUs ? "84-2190441" : "29AAACN4192F1Z2"} className="field font-mono" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">Due Date</label>
-                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
+                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="field font-num" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">Subtotal ({cur})</label>
-                <input required type="number" min={1} value={subtotal} onChange={(e) => setSubtotal(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
+                <input required type="number" min={1} value={subtotal} onChange={(e) => setSubtotal(e.target.value)} className="field font-num" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">{isUs ? "Sales Tax (%)" : "GST Rate (%)"}</label>
-                <input type="number" min={0} max={28} value={taxRatePct} onChange={(e) => setTaxRatePct(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
+                <input type="number" min={0} max={28} value={taxRatePct} onChange={(e) => setTaxRatePct(e.target.value)} className="field font-num" />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-fg-secondary mb-1">Line Description</label>
-                <input required value={description} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input required value={description} onChange={(e) => setDescription(e.target.value)} className="field" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">Partner Commission (%)</label>
-                <input type="number" min={0} max={50} value={commissionRatePct} onChange={(e) => setCommissionRatePct(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs font-num" />
+                <input type="number" min={0} max={50} value={commissionRatePct} onChange={(e) => setCommissionRatePct(e.target.value)} className="field font-num" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">Partner / Sales Agent</label>
-                <input value={commissionAgent} onChange={(e) => setCommissionAgent(e.target.value)} placeholder="Optional partner name" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-xs" />
+                <input value={commissionAgent} onChange={(e) => setCommissionAgent(e.target.value)} placeholder="Optional partner name" className="field" />
               </div>
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-line px-4 py-2 text-xs font-medium cursor-pointer">Cancel</button>
-                <button type="submit" disabled={submitting} className="rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold cursor-pointer">
+                <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary btn-sm">Cancel</button>
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-sm">
                   {submitting ? "Issuing…" : "Issue Invoice"}
                 </button>
               </div>

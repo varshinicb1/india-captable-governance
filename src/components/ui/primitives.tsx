@@ -17,24 +17,20 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 }) {
+  // One recipe for every button in the app: see .btn in globals.css (pill, optical centring, press scale).
   return (
     <button
       {...props}
       className={cn(
-        // Exact properties, strong ease-out, and a subtle press so the UI feels like it heard you.
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium select-none whitespace-nowrap cursor-pointer",
-        "transition-[background-color,color,border-color,box-shadow,scale] duration-150 ease-[var(--ease-out)] active:scale-[0.97]",
-        "disabled:pointer-events-none disabled:opacity-45",
-        size === "sm" ? "h-8 px-3 text-xs" : "h-9 px-4 text-[13px]",
-        variant === "primary" &&
-          "bg-accent text-on-accent hover:bg-accent-hover shadow-[0_1px_2px_rgba(30,30,80,0.18),inset_0_1px_0_rgba(255,255,255,0.12)]",
-        variant === "secondary" &&
-          "bg-surface text-fg border border-line hover:bg-surface-subtle hover:border-line-strong shadow-[0_1px_2px_rgba(9,9,11,0.04)]",
-        variant === "ghost" && "text-fg-secondary hover:bg-fg/[0.05] hover:text-fg",
-        variant === "danger" &&
-          "bg-late text-white hover:bg-late dark:bg-late dark:hover:bg-late",
+        "btn",
+        size === "sm" && "btn-sm",
+        size === "lg" && "btn-lg",
+        variant === "primary" && "btn-primary",
+        variant === "secondary" && "btn-secondary",
+        variant === "ghost" && "btn-ghost",
+        variant === "danger" && "btn-danger",
         className,
       )}
     />
@@ -56,16 +52,16 @@ export function Badge({
 }) {
   const styles: Record<string, string> = {
     neutral: "bg-surface-subtle text-fg-secondary border-line",
-    blue: "bg-chart-2/10 text-chart-2 border-chart-2/70 dark:bg-chart-2/10 dark:text-chart-2 dark:border-chart-2/50",
-    emerald: "bg-pos-soft text-pos border-pos/70 dark:bg-pos-soft dark:text-pos dark:border-pos/50",
-    amber: "bg-due-soft text-due border-due/80 dark:bg-due-soft dark:text-due dark:border-due/50",
-    rose: "bg-late-soft text-late border-late/70 dark:bg-late-soft dark:text-late dark:border-late/50",
-    violet: "bg-chart-4/10 text-chart-4 border-chart-4/70 dark:bg-chart-4/10 dark:text-chart-4 dark:border-chart-4/50",
+    blue: "bg-pos-soft text-pos border-pos/25",
+    emerald: "bg-pos-soft text-pos border-pos/25",
+    amber: "bg-due-soft text-due border-due/25",
+    rose: "bg-late-soft text-late border-late/25",
+    violet: "bg-chart-4/10 text-chart-4 border-chart-4/25",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium leading-4 whitespace-nowrap",
+        "chip",
         styles[tone],
         className,
       )}
@@ -130,7 +126,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
     <input
       {...props}
       className={cn(
-        "w-full rounded-lg border border-line bg-surface h-9 px-3 text-[13px] text-fg placeholder:text-fg-faint transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-fg/40 focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-fg/[0.07]",
+        "field",
         className,
       )}
     />
@@ -143,11 +139,11 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
       <select
         {...props}
         className={cn(
-          "w-full appearance-none rounded-lg border border-line bg-surface h-9 pl-3 pr-9 text-[13px] text-fg transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-fg/40 focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-fg/[0.07] cursor-pointer",
+          "field appearance-none pr-9 cursor-pointer",
           className,
         )}
       />
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-fg-muted" />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-fg-muted" aria-hidden />
     </div>
   );
 }
@@ -157,7 +153,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
     <textarea
       {...props}
       className={cn(
-        "w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-faint transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-fg/40 focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-fg/[0.07]",
+        "field",
         className,
       )}
     />
@@ -167,7 +163,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-xs font-medium text-fg-secondary">{label}</span>
+      <span className="block text-[13px] font-medium leading-4 text-fg-secondary">{label}</span>
       {children}
       {hint && <span className="block text-xs text-fg-muted">{hint}</span>}
     </label>
@@ -190,11 +186,11 @@ export function Modal({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
-        <RadixDialog.Content className="dialog-content fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto [transform:translate(-50%,-50%)] rounded-2xl glass-solid border border-line p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)] focus:outline-none">
+        <RadixDialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/30 backdrop-blur-[6px] dark:bg-black/55" />
+        <RadixDialog.Content className="dialog-content fixed left-1/2 top-1/2 z-50 w-[min(94vw,640px)] max-h-[88vh] overflow-y-auto [transform:translate(-50%,-50%)] rounded-[1.75rem] glass-solid border border-line p-6 sm:p-7 shadow-xl focus:outline-none">
           <div className="flex items-start justify-between gap-4 mb-5">
             <div>
-              <RadixDialog.Title className="text-[17px] font-semibold tracking-[-0.015em] text-fg">
+              <RadixDialog.Title className="text-lg font-semibold text-fg">
                 {title}
               </RadixDialog.Title>
               {description && (
@@ -207,7 +203,7 @@ export function Modal({
               <button
                 type="button"
                 aria-label="Close dialog"
-                className="-mr-1.5 -mt-1 rounded-lg p-1.5 text-fg-muted hover:bg-fg/[0.06] hover:text-fg cursor-pointer"
+                className="-mr-2 -mt-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-subtle text-fg-muted hover:bg-fg/[0.1] hover:text-fg cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

@@ -48,11 +48,58 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* Readability: nothing in the app renders below ~12px */
+  /*
+   * Type scale. Sizes follow a 12/13/14/16/18/20/24/30/36/48 ladder; tracking follows Inter's
+   * optical curve (looser when small, tighter when large) so every size reads like it was set by hand.
+   * Nothing in the app renders below 12px.
+   */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-2xs--letter-spacing: 0.005em;
   --text-xs: 0.78125rem;
-  --text-xs--line-height: 1.5;
+  --text-xs--line-height: 1.125rem;
+  --text-xs--letter-spacing: 0;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.55;
+  --text-sm--line-height: 1.375rem;
+  --text-sm--letter-spacing: -0.006em;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-base--letter-spacing: -0.011em;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-lg--letter-spacing: -0.014em;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-xl--letter-spacing: -0.017em;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-2xl--letter-spacing: -0.019em;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-3xl--letter-spacing: -0.022em;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-4xl--letter-spacing: -0.025em;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1.08;
+  --text-5xl--letter-spacing: -0.032em;
+
+  /* Concentric radii: inner radius = outer radius minus the padding between them */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.5rem;
+  --radius-card: 1.375rem;
+
+  /* Elevation: one ladder for everything that floats */
+  --shadow-xs: 0 1px 1px rgb(13 21 29 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(13 21 29 / 0.05), 0 2px 6px -2px rgb(13 21 29 / 0.06);
+  --shadow-md: 0 1px 2px rgb(13 21 29 / 0.04), 0 8px 20px -8px rgb(13 21 29 / 0.14);
+  --shadow-lg: 0 2px 4px rgb(13 21 29 / 0.04), 0 18px 40px -14px rgb(13 21 29 / 0.22);
+  --shadow-xl: 0 4px 8px rgb(13 21 29 / 0.05), 0 32px 72px -18px rgb(13 21 29 / 0.32);
 
   /* Motion: strong custom curves; the built-in CSS easings are too weak */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -69,8 +116,8 @@
        soon, red costing money now. Actions are smoked ink glass. */
     --bg-canvas: #ece9e2;
     /* Materials (Apple-style): heavy blur + saturation, tinted enough that nothing behind is readable */
-    --bg-sidebar: rgba(250, 249, 246, 0.84);
-    --bg-surface: rgba(255, 255, 255, 0.8);
+    --bg-sidebar: rgba(250, 249, 246, 0.78);
+    --bg-surface: rgba(255, 255, 255, 0.74);
     --material-thick: #fbfaf8;
     --btn2-top: #ffffff;
     --btn2-bottom: #f4f3ef;
@@ -81,10 +128,19 @@
     --glass-edge: rgba(255, 255, 255, 0.9);
     --glass-rim: rgba(255, 255, 255, 0.7);
     --glass-shadow: 0 1px 2px rgba(13, 21, 29, 0.04), 0 14px 34px -14px rgba(13, 21, 29, 0.16);
+    --glass-shadow-raised: 0 2px 4px rgba(13, 21, 29, 0.05), 0 22px 44px -16px rgba(13, 21, 29, 0.24);
+    /* Specular sheen: light catching the top of a pane of glass */
+    --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 38%);
+    --glass-side: rgba(255, 255, 255, 0.45);
+    --focus-ring: #1b2733;
+    --focus-halo: rgba(27, 39, 51, 0.14);
+    --field-bg: rgba(255, 255, 255, 0.72);
+    --field-bg-focus: #ffffff;
+    --field-inset: inset 0 1px 2px rgba(13, 21, 29, 0.05);
     --text-primary: #0d151d;
     --text-secondary: #3c4752;
-    --text-muted: #67717b;
-    --text-faint: #9aa1a8;
+    --text-muted: #5f6870;
+    --text-faint: #737b83;
     --brand: #1b2733;
     --brand-hover: #0d151d;
     --brand-soft: rgba(13, 21, 29, 0.06);
@@ -93,10 +149,10 @@
     --accent: #0d151d;
     --accent-hover: #26313c;
     --accent-soft: rgba(13, 21, 29, 0.05);
-    --rail: rgba(250, 249, 246, 0.84);
+    --rail: rgba(250, 249, 246, 0.76);
     --rail-raised: rgba(255, 255, 255, 0.75);
     --rail-fg: #3c4752;
-    --rail-muted: #67717b;
+    --rail-muted: #5f6870;
     --rail-strong: #0d151d;
     --action: #1b2733;
     --action-hover: #0d151d;
@@ -106,7 +162,7 @@
     --action-bottom: #0d151d;
     --pos: #11704f;
     --pos-soft: rgba(17, 112, 79, 0.1);
-    --due: #9a6200;
+    --due: #8a5800;
     --due-soft: rgba(242, 165, 22, 0.16);
     --late: #c0322b;
     --late-soft: rgba(192, 50, 43, 0.09);
@@ -123,8 +179,8 @@
 
   .dark {
     --bg-canvas: #0b0c0e;
-    --bg-sidebar: rgba(28, 29, 32, 0.86);
-    --bg-surface: rgba(30, 31, 34, 0.82);
+    --bg-sidebar: rgba(28, 29, 32, 0.78);
+    --bg-surface: rgba(32, 33, 37, 0.7);
     --material-thick: #1e1f22;
     --btn2-top: #303135;
     --btn2-bottom: #26272a;
@@ -135,10 +191,18 @@
     --glass-edge: rgba(255, 255, 255, 0.16);
     --glass-rim: rgba(255, 255, 255, 0.1);
     --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+    --glass-shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.45), 0 26px 52px -18px rgba(0, 0, 0, 0.8);
+    --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 40%);
+    --glass-side: rgba(255, 255, 255, 0.05);
+    --focus-ring: #f4f3ef;
+    --focus-halo: rgba(244, 243, 239, 0.16);
+    --field-bg: rgba(255, 255, 255, 0.05);
+    --field-bg-focus: rgba(255, 255, 255, 0.08);
+    --field-inset: inset 0 1px 2px rgba(0, 0, 0, 0.25);
     --text-primary: #f4f3ef;
     --text-secondary: #cac9c3;
     --text-muted: #94938d;
-    --text-faint: #605f5a;
+    --text-faint: #85847e;
     --brand: #f4f3ef;
     --brand-hover: #ffffff;
     --brand-soft: rgba(255, 255, 255, 0.08);
@@ -147,7 +211,7 @@
     --accent: #f4f3ef;
     --accent-hover: #ffffff;
     --accent-soft: rgba(255, 255, 255, 0.07);
-    --rail: rgba(28, 29, 32, 0.86);
+    --rail: rgba(30, 31, 35, 0.74);
     --rail-raised: rgba(255, 255, 255, 0.1);
     --rail-fg: #cac9c3;
     --rail-muted: #94938d;
@@ -169,10 +233,10 @@
     --chart-3: #f2b544;
     --chart-4: #e08a6d;
     --chart-5: #4a4b4f;
-    --wall-1: rgba(242, 165, 22, 0.16);
-    --wall-2: rgba(76, 150, 110, 0.16);
-    --wall-3: rgba(110, 130, 150, 0.16);
-    --wall-4: rgba(180, 100, 80, 0.12);
+    --wall-1: rgba(242, 165, 22, 0.2);
+    --wall-2: rgba(76, 150, 110, 0.2);
+    --wall-3: rgba(110, 130, 150, 0.22);
+    --wall-4: rgba(180, 100, 80, 0.16);
   }
 
   html {
@@ -197,9 +261,25 @@
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv11", "ss01", "ss03";
     font-size: 0.875rem;
-    line-height: 1.55;
-    letter-spacing: -0.01em;
+    line-height: 1.375rem;
+    letter-spacing: -0.006em;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
     overflow-x: hidden;
+  }
+
+  /* Headings: tighter, heavier, and never orphaned */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-optical-sizing: auto;
+    font-feature-settings: "cv11", "ss01", "ss03", "kern";
+  }
+
+  /* Uppercase micro-labels need air between letters, or they read as a smear */
+  .uppercase {
+    letter-spacing: 0.06em;
   }
 
   h1,
@@ -236,9 +316,29 @@
     scale: 0.99;
   }
 
+  /*
+   * Focus: a crisp ink ring that grows into place, plus a soft halo. Follows each element's
+   * own corner radius. Keyboard only, never on mouse click.
+   */
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--focus-halo);
+    transition: outline-offset 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+  :where(input, textarea, select):focus-visible {
+    outline-offset: 0;
+    box-shadow: 0 0 0 4px var(--focus-halo);
+  }
+
+  ::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+  }
+
+  /* Native controls pick up the ink accent instead of browser blue */
+  :where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) {
+    accent-color: var(--action);
   }
 }
 
@@ -259,20 +359,61 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Glass materials. Every pane has the same anatomy:
+ *   1. a tinted, heavily blurred backdrop (nothing behind is legible)
+ *   2. a specular sheen across the top, where light would catch it
+ *   3. a lit top edge, faint side edges and a darker bottom lip (inset shadows)
+ *   4. one soft drop shadow from the elevation ladder
+ * -webkit-backdrop-filter must stay BEFORE backdrop-filter or the build drops the blur.
+ */
 .surface-card {
   background-color: var(--bg-surface);
+  background-image: var(--glass-sheen);
   border: 1px solid var(--glass-rim);
-  border-radius: 1.375rem;
-  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 1px 0 0 var(--glass-side),
+    inset -1px 0 0 var(--glass-side),
+    inset 0 -1px 0 var(--glass-rim),
+    var(--glass-shadow);
   -webkit-backdrop-filter: blur(40px) saturate(190%);
   backdrop-filter: blur(40px) saturate(190%);
+}
+
+/* Cards that are links or buttons lift a little toward the pointer */
+:is(a, button).surface-card {
+  transition:
+    box-shadow 220ms var(--ease-out),
+    translate 220ms var(--ease-out),
+    border-color 220ms var(--ease-out),
+    scale 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button).surface-card:hover {
+    translate: 0 -2px;
+    border-color: var(--border-strong);
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge),
+      inset 1px 0 0 var(--glass-side),
+      inset -1px 0 0 var(--glass-side),
+      inset 0 -1px 0 var(--glass-rim),
+      var(--glass-shadow-raised);
+  }
 }
 
 /* Liquid-glass panel for floating chrome (nav, tab bar, popovers) */
 .glass {
   background-color: var(--rail);
+  background-image: var(--glass-sheen);
   border: 1px solid var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 1px 0 0 var(--glass-side),
+    inset -1px 0 0 var(--glass-side),
+    inset 0 -1px 0 var(--glass-rim),
+    var(--glass-shadow);
   -webkit-backdrop-filter: blur(40px) saturate(190%);
   backdrop-filter: blur(40px) saturate(190%);
 }
@@ -287,7 +428,8 @@
 
 
 .glass-topbar {
-  background-color: color-mix(in srgb, var(--bg-canvas) 90%, transparent);
+  background-color: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+  box-shadow: 0 1px 0 var(--border-hairline);
   -webkit-backdrop-filter: saturate(190%) blur(36px);
   backdrop-filter: saturate(190%) blur(36px);
 }
@@ -302,8 +444,9 @@
 .kpi-strip {
   display: grid;
   border: 1px solid var(--glass-rim);
-  border-radius: 1.375rem;
+  border-radius: var(--radius-card);
   background-color: var(--bg-surface);
+  background-image: var(--glass-sheen);
   box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
   -webkit-backdrop-filter: blur(40px) saturate(190%);
   backdrop-filter: blur(40px) saturate(190%);
@@ -435,15 +578,34 @@
 /* One page-title style across every workspace screen */
 .page-title {
   font-family: var(--font-display);
-  font-size: 1.625rem;
-  line-height: 1.12;
-  font-weight: 650;
-  letter-spacing: -0.035em;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: 680;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
 }
 @media (min-width: 640px) {
   .page-title {
-    font-size: 2rem;
+    font-size: 2.125rem;
+    letter-spacing: -0.03em;
   }
+}
+
+/* Section headings inside cards: one size, one weight, one tracking everywhere */
+.section-title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  color: var(--text-primary);
+}
+.eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 /* Page frame: generous, consistent breathing room on every workspace screen */
@@ -462,23 +624,41 @@
 /* ---------- Buttons: one recipe for every call-to-action ---------- */
 @layer components {
   .btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.375rem;
+    gap: 0.4375rem;
     height: 2.375rem;
-    padding-inline: 1rem;
+    padding-inline: 1.0625rem;
     border-radius: 999px;
     border: 1px solid transparent;
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1;
+    letter-spacing: -0.006em;
+    text-align: center;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
-    transition-property: background-color, color, border-color, box-shadow, scale, filter;
-    transition-duration: 150ms;
+    -webkit-tap-highlight-color: transparent;
+    /* line-height 1 puts Inter's cap height exactly on the box centre, so labels and icons align */
+    transition-property: background-color, color, border-color, box-shadow, scale, filter, opacity;
+    transition-duration: 160ms;
     transition-timing-function: var(--ease-out);
+  }
+  /* Icons sit on the same optical centre as the label, sized to the text */
+  .btn svg {
+    flex-shrink: 0;
+    width: 1.0625em;
+    height: 1.0625em;
+  }
+  /* Optical balance: a leading icon pulls the padding in a touch, so the group looks centred */
+  .btn:has(> svg:first-child) {
+    padding-inline-start: 0.875rem;
+  }
+  .btn:has(> svg:last-child):not(:has(> svg:first-child)) {
+    padding-inline-end: 0.875rem;
   }
   .btn:active:not(:disabled) {
     scale: 0.97;
@@ -488,13 +668,28 @@
     opacity: 0.45;
     pointer-events: none;
   }
-  .btn svg {
-    flex-shrink: 0;
-  }
   .btn-sm {
-    height: 2.125rem;
+    height: 2rem;
+    gap: 0.375rem;
     padding-inline: 0.875rem;
     font-size: 0.8125rem;
+  }
+  .btn-sm:has(> svg:first-child) {
+    padding-inline-start: 0.6875rem;
+  }
+  .btn-lg {
+    height: 2.75rem;
+    padding-inline: 1.375rem;
+    font-size: 0.9375rem;
+    letter-spacing: -0.009em;
+  }
+  /* Square icon-only button: always a perfect circle */
+  .btn-icon {
+    width: 2.375rem;
+    padding: 0 !important;
+  }
+  .btn-icon.btn-sm {
+    width: 2rem;
   }
   /* Smoked-glass primary: a lit top edge, a dark bottom lip, a soft drop */
   .btn-primary,
@@ -505,11 +700,21 @@
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.38),
       inset 0 -1px 1px rgba(0, 0, 0, 0.25),
+      0 1px 2px rgba(13, 21, 29, 0.2),
       0 8px 20px -8px rgba(13, 21, 29, 0.5);
+  }
+  .dark .btn-primary,
+  .dark .btn-go {
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      inset 0 -1px 1px rgba(0, 0, 0, 0.12),
+      0 1px 2px rgba(0, 0, 0, 0.5),
+      0 10px 24px -10px rgba(0, 0, 0, 0.9);
   }
   .btn-ink {
     background-color: var(--text-primary);
-    color: var(--bg-surface);
+    color: var(--bg-surface-solid);
   }
   /* Clear-glass secondary */
   .btn-secondary {
@@ -521,10 +726,32 @@
       0 1px 2px rgba(13, 21, 29, 0.05),
       0 6px 16px -10px rgba(13, 21, 29, 0.25);
   }
+  /* Ghost: no chrome until hovered */
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  /* Destructive: the only red button, used for things that cost money or delete data */
+  .btn-danger {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--late) 88%, #fff), var(--late));
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.2),
+      0 8px 20px -10px color-mix(in srgb, var(--late) 70%, transparent);
+  }
+  .dark .btn-danger {
+    color: #1a0b09;
+  }
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover,
     .btn-go:hover {
-      filter: brightness(1.12);
+      filter: brightness(1.14);
+    }
+    .dark .btn-primary:hover,
+    .dark .btn-go:hover {
+      filter: brightness(0.94);
     }
     .btn-ink:hover {
       background-color: var(--accent-hover);
@@ -533,6 +760,90 @@
       background: var(--btn2-top);
       border-color: var(--border-strong);
     }
+    .btn-ghost:hover {
+      background-color: var(--bg-surface-subtle);
+      color: var(--text-primary);
+    }
+    .btn-danger:hover {
+      filter: brightness(1.08);
+    }
+  }
+
+  /*
+   * Chips and status pills: a fixed height and trimmed text box, so the label is truly centred
+   * whatever the font, and every chip in a row lines up.
+   */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    height: 1.375rem;
+    padding-inline: 0.5625rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface-subtle);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 550;
+    line-height: 1;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+  .chip svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    flex-shrink: 0;
+  }
+
+  /* Form fields: recessed glass wells that brighten when focused */
+  .field {
+    width: 100%;
+    height: 2.375rem;
+    padding-inline: 0.8125rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-hairline);
+    background-color: var(--field-bg);
+    box-shadow: var(--field-inset);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    letter-spacing: -0.006em;
+    transition:
+      border-color 160ms var(--ease-out),
+      background-color 160ms var(--ease-out),
+      box-shadow 160ms var(--ease-out);
+  }
+  textarea.field {
+    height: auto;
+    min-height: 5rem;
+    padding-block: 0.5625rem;
+    line-height: 1.375rem;
+  }
+  .field:hover {
+    border-color: var(--border-strong);
+  }
+  .field:focus,
+  .field:focus-visible {
+    outline: none;
+    border-color: color-mix(in srgb, var(--focus-ring) 55%, transparent);
+    background-color: var(--field-bg-focus);
+    box-shadow: var(--field-inset), 0 0 0 4px var(--focus-halo);
+  }
+  .field:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+/* Coarse pointers: every tappable control is at least 44px tall (Apple HIG) */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 2.75rem;
+  }
+  .btn-sm {
+    min-height: 2.5rem;
+  }
+  .btn-icon {
+    min-width: 2.75rem;
   }
 }
 
@@ -598,6 +909,78 @@
     opacity: 0;
     filter: blur(3px);
     transform: scale(0.97);
+  }
+}
+
+/* ---------- Route and theme transitions ---------- */
+
+/* Each page settles in: a short rise and fade. Fill "backwards" so no transform lingers afterwards
+   (a lingering transform would trap position:fixed children). */
+.route-enter {
+  animation: route-in 320ms var(--ease-out) backwards;
+}
+@keyframes route-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* Cards in a group arrive one after another, 30ms apart, capped so long lists never feel slow */
+.stagger > * {
+  animation: route-in 360ms var(--ease-out) backwards;
+}
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 150ms; }
+
+/* Theme switch: the new appearance wipes in as a circle from the toggle (set by theme-provider) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-reveal 520ms var(--ease-in-out);
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+/* Skeleton shimmer for loading states */
+.skeleton {
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--bg-surface-subtle) 0%, color-mix(in srgb, var(--bg-surface-subtle) 40%, transparent) 50%, var(--bg-surface-subtle) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-enter,
+  .stagger > * {
+    animation: overlay-in 200ms var(--ease-out) backwards;
+    animation-delay: 0ms !important;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+  }
+  .skeleton {
+    animation: none;
+  }
+  :is(a, button).surface-card:hover {
+    translate: none !important;
   }
 }
 
