@@ -10,10 +10,11 @@ import {
   type LetterheadStyle,
 } from "@/lib/ops/store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { sanitizeDesign, TEMPLATE_IDS } from "@/lib/letterhead/design";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_STYLES: LetterheadStyle[] = ["executive", "minimal", "classic", "modern"];
+const ALLOWED_STYLES: readonly LetterheadStyle[] = TEMPLATE_IDS;
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export async function GET(req: Request) {
@@ -76,7 +77,24 @@ export async function POST(req: Request) {
     const templateStyle: LetterheadStyle = ALLOWED_STYLES.includes(rawStyle) ? rawStyle : "executive";
 
     const rawColor = typeof body.accentColor === "string" ? body.accentColor.trim() : "#047857";
-    const accentColor = HEX_COLOR_RE.test(rawColor) ? rawColor : "#047857";
+    const fallbackAccent = HEX_COLOR_RE.test(rawColor) ? rawColor : "#047857";
+
+    const rawDesign = body.design && typeof body.design === "object" ? (body.design as Record<string, unknown>) : null;
+    const rawSignature = rawDesign?.signatureDataUrl;
+    if (typeof rawSignature === "string" && rawSignature) {
+      if (!rawSignature.startsWith("data:image/")) {
+        return NextResponse.json({ error: "Signature must be an image." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
+      }
+      if (rawSignature.length > 250_000) {
+        return NextResponse.json(
+          { error: "Signature image is over 180 KB. Please upload a smaller PNG." },
+          { status: 400, headers: BILLING_NO_STORE_HEADERS },
+        );
+      }
+    }
+    const design = sanitizeDesign(rawDesign, fallbackAccent, templateStyle);
+    // Older screens read accentColor; keep it in step with the designer's primary colour.
+    const accentColor = design.palette.primary;
 
     const jurisdiction: CompanyJurisdiction = body.jurisdiction === "US" ? "US" : "IN";
     const rawOpacity = Number(body.watermarkOpacity ?? 0.06);
@@ -104,6 +122,7 @@ export async function POST(req: Request) {
         signatoryName: typeof body.signatoryName === "string" ? body.signatoryName.trim() : "",
         signatoryTitle: typeof body.signatoryTitle === "string" ? body.signatoryTitle.trim() : "Director",
         footerNote: typeof body.footerNote === "string" ? body.footerNote.trim() : "",
+        design,
       },
       companyId,
     );
@@ -119,6 +138,8 @@ export async function POST(req: Request) {
         companyName: letterhead.companyName,
         jurisdiction: letterhead.jurisdiction,
         watermarkEnabled: letterhead.watermarkEnabled,
+        palette: letterhead.design.palette,
+        font: letterhead.design.font,
       },
     }).catch(() => {});
 

@@ -401,6 +401,37 @@
   }
 }
 
+/* Letterhead studio: print only the live sheet, at true paper size, edge to edge */
+@media print {
+  body.print-letterhead * {
+    visibility: hidden !important;
+  }
+  body.print-letterhead .lh-print-target,
+  body.print-letterhead .lh-print-target * {
+    visibility: visible !important;
+  }
+  body.print-letterhead .lh-print-outer {
+    position: static !important;
+    height: auto !important;
+  }
+  body.print-letterhead .lh-print-target {
+    position: fixed !important;
+    inset: 0 auto auto 0 !important;
+    transform: none !important;
+  }
+  body.print-letterhead .lh-print-target .letterhead-page {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: inherit !important;
+    white-space: normal !important;
+  }
+  .letterhead-page,
+  .letterhead-page * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 /* One page-title style across every workspace screen */
 .page-title {
   font-family: var(--font-display);
