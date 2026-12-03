@@ -1,2 +1,4 @@
 # Test-only placeholder Razorpay values in billing tests (not real credentials)
 e052c1611e6f6cf8b32819eaf0cebe2109b20248:src/lib/billing/billing.test.ts:generic-api-key:205
+# Test-only password in the cross-tenant sweep test (replaced in a later commit; not a credential)
+1fbe74d69978d516b20fe4bfe6145aea12719c8a:src/lib/access/tenant-sweep.test.ts:generic-api-key:88
