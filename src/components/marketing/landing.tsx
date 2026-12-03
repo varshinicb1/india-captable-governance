@@ -193,8 +193,8 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </p>
             </div>
             <div className="reveal relative [animation-delay:120ms]">
-              <div className="absolute -top-10 -left-6 z-10 hidden lg:block">
-                <MascotSlot pose="point" size={84} label="Orbit pointing at the product film" />
+              <div className="absolute -top-16 -left-12 z-10 hidden lg:block">
+                <MascotSlot pose="point" size={128} label="Dhaagu pointing at the product film" />
               </div>
               <HeroFilm />
             </div>
@@ -493,7 +493,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
         {/* Final CTA */}
         <section className="px-5 pb-20 sm:px-8 sm:pb-28">
           <div className="ledger-paper ledger-paper-soft relative mx-auto flex max-w-6xl flex-col items-center overflow-hidden rounded-3xl border border-line bg-surface px-6 py-14 text-center sm:py-20">
-            <MascotSlot pose="cheer" size={120} label="Orbit cheering" />
+            <MascotSlot pose="cheer" size={140} label="Dhaagu cheering" />
             <h2 className="mt-6 max-w-2xl font-editorial text-[34px] leading-[1.08] sm:text-[48px]">
               Your next allotment could file itself.
             </h2>
