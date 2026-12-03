@@ -7,7 +7,8 @@
  */
 const VERSION = "v1";
 const STATIC_CACHE = `static-${VERSION}`;
-const OFFLINE_URL = "/offline.html";
+// Cloudflare serves public/offline.html at /offline (it redirects the .html URL), so cache the final URL.
+const OFFLINE_URL = "/offline";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/brand/logo.svg"];
 
 self.addEventListener("install", (event) => {
