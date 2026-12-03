@@ -143,7 +143,7 @@ export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM?.trim() || "Stakethread <no-reply@stakethread.mldynamic.com>",
+        from: process.env.EMAIL_FROM?.trim() || "Stakethread <no-reply@mldynamic.com>",
         to: [to],
         reply_to: process.env.EMAIL_REPLY_TO?.trim() || COMPANY.email.support,
         subject: content.subject,
