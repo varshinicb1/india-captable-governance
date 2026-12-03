@@ -8,6 +8,7 @@ import { Download, KeyRound, LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } 
 import { Badge, Button, Card, Field, Input, Modal } from "@/components/ui/primitives";
 import { FormError, PasswordChecklist, PasswordInput, postJson } from "@/components/auth/auth-shell";
 import { notifyAuthChanged } from "@/components/auth-security-console";
+import { NotificationSettings } from "@/components/notifications/notification-settings";
 
 export interface AccountUser {
   id: string;
@@ -424,6 +425,12 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           </ul>
         )}
       </Section>
+
+      <div id="notifications" className="scroll-mt-24">
+        <Section title="Notifications" description="Filing deadline reminders and team activity: choose where they reach you.">
+          <NotificationSettings />
+        </Section>
+      </div>
 
       <Section title="Your data" description="Download a copy of the personal data we hold about you, or delete your account.">
         <div className="flex flex-wrap gap-2">

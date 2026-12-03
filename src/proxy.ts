@@ -51,6 +51,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/billing/webhook",
   "/api/billing/status",
   "/api/invitations/",
+  // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
+  "/api/notifications/cron",
 ];
 
 export function isPublicApi(pathname: string): boolean {
