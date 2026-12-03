@@ -53,6 +53,8 @@ export interface ExtraCommand {
 }
 
 export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
+  // G8: UX, mobile and performance
+  { section: "today", label: "Approvals", href: "/approve", hint: "Read and sign documents and minutes, from your phone too" },
   // G1 to G7: add one line per screen below this comment.
 ];
 

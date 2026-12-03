@@ -16,6 +16,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 const PROTECTED_ROUTES = [
   "/dashboard",
+  "/approve",
   "/automations",
   "/letterhead",
   "/studio",
