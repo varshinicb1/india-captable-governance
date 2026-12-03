@@ -6,8 +6,10 @@
  * filing. Nothing here files anything; packs are working drafts for professional review.
  *
  * Rules (as of 2026; review against current law before relying on them):
- * - PAS-3, return of allotment: within 30 days of allotment (s.39(4), Rule 12 of the Companies (Prospectus and
- *   Allotment of Securities) Rules, 2014).
+ * - PAS-3, return of allotment: within 15 days of a private placement (s.42(9)); within 30 days of other
+ *   allotments such as rights or bonus issues (s.39(4), Rule 12 of the Companies (Prospectus and Allotment of
+ *   Securities) Rules, 2014). Packs assume a private placement, the usual case for a round, so they show the
+ *   earlier date.
  * - MGT-14: special resolution for a private placement / preferential issue (s.42, s.62(1)(c)) filed within
  *   30 days of passing it (s.117).
  * - FC-GPR: issue of equity instruments to a person resident outside India, reported on FIRMS within 30 days of
@@ -168,7 +170,7 @@ export function buildFilingPacks(input: {
   for (const e of allotments) byDate.set(e.eventDate, [...(byDate.get(e.eventDate) ?? []), e]);
 
   for (const [date, evs] of [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    const due = addDays(date, 30);
+    const due = addDays(date, 15);
     const totalQty = evs.reduce((a, e) => a + e.quantity, 0);
     const totalAmount = evs.reduce((a, e) => a + e.amountInr, 0);
     const classes = [...new Set(evs.map((e) => (e.kind === "equity" ? "Equity" : e.series)))];
@@ -209,7 +211,7 @@ export function buildFilingPacks(input: {
           law: "s.39(4) and s.42(9) of the Companies Act, 2013; Rule 12 and 14 of the Prospectus and Allotment Rules",
           triggerDate: date,
           dueDate: due,
-          dueRule: "30 days from the date of allotment",
+          dueRule: "15 days from the date of allotment for a private placement (s.42(9)); 30 days for a rights or bonus issue (Rule 12(1))",
           fields: [
             ...companyFields,
             { label: "Date of allotment", value: fmtDate(date) },

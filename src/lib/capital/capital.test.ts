@@ -36,7 +36,7 @@ describe("capital overview", () => {
     const iss = o.issues[0]!;
     expect(iss.considerationInr).toBe(500_000);
     expect(iss.stampDutyInr).toBe(25); // 0.005%
-    expect(iss.pas3Due).toBe("2026-12-01");
+    expect(iss.pas3Due).toBe("2026-11-16"); // private placement: 15 days (s.42(9))
     expect(iss.fcgprDue).toBe("2026-12-01");
     expect(iss.checks.some((c) => c.tone === "late" && c.label.includes("92 days"))).toBe(true);
     expect(iss.checks.some((c) => c.label.includes("not yet received"))).toBe(true);
@@ -62,6 +62,8 @@ describe("capital overview", () => {
     const events = [ev({ id: "t", eventType: "transfer_in", kind: "equity", series: "Equity", holder: "Meera", counterparty: "Asha", quantity: 100, pricePerUnit: 1000 })];
     const o = buildCapitalOverview({ startup, instruments, events, entries, residency: [], today: "2026-12-03" });
     expect(o.exercises[0]!.perquisiteInr).toBe(24_000);
+    // An ESOP allotment is not a private placement: PAS-3 within 30 days (Rule 12(1)).
+    expect(o.exercises[0]!.pas3Due).toBe("2026-12-20");
     expect(o.transfers[0]!.stampDutyInr).toBe(15); // 0.015% of 1,00,000
     expect(o.dividends[0]!.payBy).toBe("2026-10-31");
     expect(o.dividends[0]!.tone).toBe("late");

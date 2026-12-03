@@ -3,7 +3,7 @@
   "title": "Allotment of shares",
   "summary": "Allot equity or preference shares after receiving subscription money, and issue share certificates.",
   "docCategory": "cs",
-  "law": "Companies Act, 2013 · ss.23, 39, 42, 62 · Form PAS-3 within 30 days",
+  "law": "Companies Act, 2013 · ss.23, 39, 42, 62 · Form PAS-3 within 15 days of a private placement (30 days otherwise)",
   "tags": ["allotment", "shares", "pas-3", "fundraise", "issue of shares"],
   "signing": "board",
   "popular": true,
@@ -28,6 +28,6 @@
 
 **RESOLVED FURTHER THAT** the shares so allotted shall rank pari passu with the existing {{shareType}} of the Company in all respects, and the names of the allottees be entered in the register of members.
 
-**RESOLVED FURTHER THAT** share certificates (or credit to the allottees' demat accounts) be issued within the time required by law, and any director of the Company be and is hereby severally authorised to sign the share certificates jointly with another director or the Company Secretary, file Form PAS-3 (return of allotment) with the Registrar of Companies within 30 days, and do all things necessary to give effect to this resolution."
+**RESOLVED FURTHER THAT** share certificates (or credit to the allottees' demat accounts) be issued within the time required by law, and any director of the Company be and is hereby severally authorised to sign the share certificates jointly with another director or the Company Secretary, file Form PAS-3 (return of allotment) with the Registrar of Companies within the time required by law (15 days for a private placement under section 42), and do all things necessary to give effect to this resolution."
 
 {{> board-foot}}
