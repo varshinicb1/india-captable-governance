@@ -15,6 +15,11 @@ interface LetterheadSheetProps {
   executionSeal?: string | null;
   /** Hide the title ribbon and body: shows the bare printed stationery. */
   blank?: boolean;
+  /**
+   * Render the body yourself. Gets a function that draws the saved signature and seal for any signer,
+   * so documents can place signatures inline. When set, the trailing signature block is not added.
+   */
+  renderBody?: (signatureFor: (name: string, title: string) => ReactNode) => ReactNode;
   className?: string;
 }
 
@@ -78,6 +83,7 @@ export function LetterheadSheet({
   executionSeal = null,
   blank = false,
   className = "",
+  renderBody,
 }: LetterheadSheetProps) {
   const lh = letterhead;
   const design = lh.design ?? sanitizeDesign(null, lh.accentColor, lh.templateStyle);
@@ -682,7 +688,7 @@ export function LetterheadSheet({
   const sealCity = (cityFromAddress(lh.registeredAddress) || (isUs ? "USA" : "INDIA")).toUpperCase().slice(0, 16);
   const sealId = `seal-${lh.id}`.replace(/[^a-z0-9-]/gi, "");
 
-  const signature = design.showSignatory ? (
+  const signatureFor = (signerName: string, signerTitle: string) => (
     <div className="flex items-end justify-between gap-6 mt-8">
       <div className="relative">
         <p className="text-[10.5px] text-[#3a424a]">For {lh.companyName}</p>
@@ -693,8 +699,8 @@ export function LetterheadSheet({
           )}
         </div>
         <div className="w-44 border-t border-black/30 pt-1">
-          <p className="text-[11px] font-semibold" style={{ color: ink }}>{lh.signatoryName || "Authorised Signatory"}</p>
-          <p className="text-[10px] text-[#5b636b]">{lh.signatoryTitle || "Director"}</p>
+          <p className="text-[11px] font-semibold" style={{ color: ink }}>{signerName || "Authorised Signatory"}</p>
+          <p className="text-[10px] text-[#5b636b]">{signerTitle || "Director"}</p>
         </div>
         {design.showSeal && (
           <svg aria-hidden="true" width="92" height="92" viewBox="0 0 100 100" className="absolute -right-24 bottom-0 -rotate-12 opacity-80 mix-blend-multiply">
@@ -712,7 +718,8 @@ export function LetterheadSheet({
         )}
       </div>
     </div>
-  ) : null;
+  );
+  const signature = design.showSignatory ? signatureFor(lh.signatoryName, lh.signatoryTitle) : null;
 
   const padT = compact ? 28 : 44;
   const padB = compact ? 22 : 32;
@@ -768,8 +775,10 @@ export function LetterheadSheet({
                 </span>
               </div>
             )}
-            <div className={`${documentTitle ? "" : "mt-6"} text-[12px] leading-[1.75] text-[#1f262d] whitespace-pre-wrap`}>{bodyText}</div>
-            {signature}
+            <div className={`${documentTitle ? "" : "mt-6"} text-[12px] leading-[1.75] text-[#1f262d] whitespace-pre-wrap`}>
+              {renderBody ? renderBody(design.showSignatory ? signatureFor : (n, t) => <TextSignature name={n} title={t} company={lh.companyName} />) : bodyText}
+            </div>
+            {renderBody ? null : signature}
             {executionSeal && (
               <div className="mt-5 rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[10px]" style={{ backgroundColor: tint, border: `1px solid ${mix(primary, "#ffffff", 0.7)}`, color: accentText }}>
                 <span className="font-semibold">✓ Digitally executed and recorded in the audit ledger</span>
@@ -785,5 +794,18 @@ export function LetterheadSheet({
         </footer>
       </div>
     </article>
+  );
+}
+
+function TextSignature({ name, title, company }: { name: string; title: string; company: string }) {
+  return (
+    <div className="mt-6">
+      <p className="text-[10.5px] text-[#3a424a]">For {company}</p>
+      <div className="h-[40px]" />
+      <div className="w-44 border-t border-black/30 pt-1">
+        <p className="text-[11px] font-semibold">{name || "Authorised Signatory"}</p>
+        <p className="text-[10px] text-[#5b636b]">{title || "Director"}</p>
+      </div>
+    </div>
   );
 }
