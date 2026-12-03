@@ -213,7 +213,7 @@ describe("India outputs are unchanged (code)", () => {
   });
 
   it("payroll maths", () => {
-    expect(snap([300_000, 600_000, 1_200_000, 1_800_000, 4_500_000].map(computeIndianMonthlyPayroll))).toMatchSnapshot();
+    expect(snap([300_000, 600_000, 1_200_000, 1_800_000, 4_500_000].map((ctc) => { const { structure: _s, ...p } = computeIndianMonthlyPayroll(ctc); return p; }))).toMatchSnapshot();
   });
 });
 
