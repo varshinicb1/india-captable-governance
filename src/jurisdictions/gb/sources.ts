@@ -1,0 +1,86 @@
+import type { Source } from "../types";
+
+/**
+ * Primary sources for the UK pack. Every URL was read on `checkedOn`. Legislation links point at the revised
+ * (current) text on legislation.gov.uk; guidance links at GOV.UK (Companies House, HMRC, DBT).
+ */
+const C = "2026-12-03";
+
+export const S = {
+  ca2006: { label: "Companies Act 2006", url: "https://www.legislation.gov.uk/ukpga/2006/46", checkedOn: C },
+  ca2006s30: { label: "Companies Act 2006 s.30 (resolutions to the registrar within 15 days)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/30", checkedOn: C },
+  ca2006s44: { label: "Companies Act 2006 s.44 (execution of documents)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/44", checkedOn: C },
+  ca2006s113: { label: "Companies Act 2006 s.113 (register of members)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/113", checkedOn: C },
+  ca2006s162: {
+    label: "Companies Act 2006 ss.161A-167F omitted from 18 Nov 2025 (ECCTA 2023 Sch.2; SI 2025/1118)",
+    url: "https://www.legislation.gov.uk/ukpga/2006/46/section/162",
+    checkedOn: C,
+  },
+  ca2006s282: { label: "Companies Act 2006 s.282 (ordinary resolutions)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/282", checkedOn: C },
+  ca2006s283: { label: "Companies Act 2006 s.283 (special resolutions)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/283", checkedOn: C },
+  ca2006s297: { label: "Companies Act 2006 s.297 (written resolution lapses after 28 days)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/297", checkedOn: C },
+  ca2006s442: { label: "Companies Act 2006 s.442 (period for filing accounts)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/442", checkedOn: C },
+  ca2006s555: { label: "Companies Act 2006 s.555 (return of allotment within one month)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/555", checkedOn: C },
+  ca2006s561: { label: "Companies Act 2006 s.561 (pre-emption on allotment)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/561", checkedOn: C },
+  ca2006s769: { label: "Companies Act 2006 s.769 (certificates within two months of allotment)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/769", checkedOn: C },
+  ca2006s776: { label: "Companies Act 2006 s.776 (certificates within two months of transfer)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/776", checkedOn: C },
+  ca2006s853A: { label: "Companies Act 2006 s.853A (confirmation statement)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/853A", checkedOn: C },
+  ca2006s859A: { label: "Companies Act 2006 s.859A (registration of charges)", url: "https://www.legislation.gov.uk/ukpga/2006/46/section/859A", checkedOn: C },
+  disclosures: {
+    label: "Company, LLP and Business (Names and Trading Disclosures) Regulations 2015, reg.25",
+    url: "https://www.legislation.gov.uk/uksi/2015/17/regulation/25",
+    checkedOn: C,
+  },
+  eca2000: { label: "Electronic Communications Act 2000 s.7", url: "https://www.legislation.gov.uk/ukpga/2000/7/section/7", checkedOn: C },
+  itepa431: { label: "ITEPA 2003 s.431 (restricted securities elections)", url: "https://www.legislation.gov.uk/ukpga/2003/1/section/431", checkedOn: C },
+  chEvents: { label: "Companies House: Life of a company, event-driven filings", url: "https://www.gov.uk/government/publications/life-of-a-company-event-driven-filings", checkedOn: C },
+  chFees: { label: "Companies House fees (from 1 February 2026)", url: "https://www.gov.uk/government/publications/companies-house-fees/companies-house-fees", checkedOn: C },
+  chCs01: { label: "Companies House: confirmation statement (CS01)", url: "https://www.gov.uk/government/publications/confirmation-statement-form-cs01-new-version", checkedOn: C },
+  chPsc: { label: "Companies House: people with significant control", url: "https://www.gov.uk/guidance/people-with-significant-control-pscs", checkedOn: C },
+  chAccounts: { label: "GOV.UK: prepare annual accounts (deadlines and late filing penalties)", url: "https://www.gov.uk/annual-accounts", checkedOn: C },
+  chEccta: {
+    label: "Companies House: ECCTA outline transition plan (identity verification timeline)",
+    url: "https://www.gov.uk/government/publications/economic-crime-and-corporate-transparency-act-outline-transition-plan-for-companies-house/economic-crime-and-corporate-transparency-act-outline-transition-plan-for-companies-house",
+    checkedOn: C,
+  },
+  chAccounts2028: { label: "Companies House: accounts filing from April 2028", url: "https://www.gov.uk/government/news/companies-house-update-to-accounts-filing-from-april-2028", checkedOn: C },
+  hmrcCtPay: { label: "HMRC: pay Corporation Tax (9 months and 1 day)", url: "https://www.gov.uk/pay-corporation-tax", checkedOn: C },
+  hmrcCt600: { label: "HMRC: Company Tax Returns (12 months; late filing penalties)", url: "https://www.gov.uk/company-tax-returns", checkedOn: C },
+  hmrcCtRates: { label: "HMRC: Corporation Tax rates", url: "https://www.gov.uk/corporation-tax-rates", checkedOn: C },
+  hmrcPaye: { label: "HMRC: pay employers' PAYE (22nd of the next tax month)", url: "https://www.gov.uk/pay-paye-tax", checkedOn: C },
+  hmrcRates2627: { label: "HMRC: rates and thresholds for employers 2026 to 2027", url: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027", checkedOn: C },
+  hmrcP11d: { label: "HMRC: expenses and benefits for employers", url: "https://www.gov.uk/employer-reporting-expenses-benefits", checkedOn: C },
+  hmrcP60: { label: "GOV.UK: your P45, P60 and P11D forms", url: "https://www.gov.uk/paye-forms-p45-p60-p11d", checkedOn: C },
+  hmrcPayrolling: { label: "HMRC: prepare for mandatory payrolling of benefits in kind", url: "https://www.gov.uk/guidance/prepare-for-mandatory-payrolling-of-benefits-in-kind", checkedOn: C },
+  hmrcEmiNotify: { label: "HMRC: submit an EMI notification", url: "https://www.gov.uk/guidance/submit-an-enterprise-management-incentives-emi-notification", checkedOn: C },
+  hmrcEmiLimits: {
+    label: "HMRC policy paper: expanding the EMI eligibility limits (from 6 April 2026)",
+    url: "https://www.gov.uk/government/publications/enterprise-management-incentive-scheme-increasing-the-limits/expanding-the-eligibility-limits-of-the-enterprise-management-incentive-scheme",
+    checkedOn: C,
+  },
+  hmrcErs: { label: "HMRC: how employment related securities work for employers", url: "https://www.gov.uk/guidance/how-employment-related-securities-work-if-youre-an-employer", checkedOn: C },
+  hmrcErsRegister: { label: "HMRC: register your employment related securities scheme", url: "https://www.gov.uk/guidance/tell-hmrc-about-your-employment-related-securities", checkedOn: C },
+  hmrcVal231: { label: "HMRC: get a share scheme valuation (VAL231, valid 90 days)", url: "https://www.gov.uk/guidance/get-a-share-scheme-valuation-from-hmrc", checkedOn: C },
+  hmrcSeis: { label: "HMRC: apply to use SEIS", url: "https://www.gov.uk/guidance/venture-capital-schemes-apply-to-use-the-seed-enterprise-investment-scheme", checkedOn: C },
+  hmrcEis: { label: "HMRC: apply to use EIS", url: "https://www.gov.uk/guidance/venture-capital-schemes-apply-for-the-enterprise-investment-scheme", checkedOn: C },
+  hmrcEisVct2026: {
+    label: "HMRC policy paper: EIS and VCT limits from 6 April 2026",
+    url: "https://www.gov.uk/government/publications/enterprise-investment-scheme-eis-and-venture-capital-trusts-vct-changes/venture-capital-trusts-enterprise-investment-scheme-investment-limit-increase-and-restructure",
+    checkedOn: C,
+  },
+  hmrcVcsInvestors: { label: "HMRC: tax relief for investors using venture capital schemes", url: "https://www.gov.uk/guidance/venture-capital-schemes-tax-relief-for-investors", checkedOn: C },
+  hmrcAsa: { label: "HMRC Venture Capital Schemes Manual VCM33025 (advance subscription agreements)", url: "https://www.gov.uk/hmrc-internal-manuals/venture-capital-schemes-manual/vcm33025", checkedOn: C },
+  hmrcStamp: { label: "HMRC: completing a stock transfer form (Stamp Duty)", url: "https://www.gov.uk/guidance/stamp-duty-on-shares", checkedOn: C },
+  hmrcBuyShares: { label: "HMRC: tax when you buy shares (0.5%, over £1,000)", url: "https://www.gov.uk/tax-buy-shares", checkedOn: C },
+  hmrcVat: { label: "HMRC: register for VAT (£90,000 threshold)", url: "https://www.gov.uk/register-for-vat", checkedOn: C },
+  nmw: { label: "GOV.UK: National Minimum Wage and National Living Wage rates", url: "https://www.gov.uk/national-minimum-wage-rates", checkedOn: C },
+  writtenStatement: { label: "GOV.UK: employment contracts and the written statement", url: "https://www.gov.uk/employment-contracts-and-conditions", checkedOn: C },
+  pensions: { label: "GOV.UK: workplace pensions for employers", url: "https://www.gov.uk/workplace-pensions-employers", checkedOn: C },
+  eraTimeline: {
+    label: "DBT: Employment Rights Act 2025 timeline update",
+    url: "https://www.gov.uk/government/publications/implementing-the-plan-to-make-work-pay-and-employment-rights-act/plan-to-make-work-pay-and-employment-rights-act-timeline-update",
+    checkedOn: C,
+  },
+  ukGdpr: { label: "ICO: UK GDPR guidance and resources", url: "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/", checkedOn: C },
+  duaa: { label: "DSIT: Data (Use and Access) Act 2025 commencement plans", url: "https://www.gov.uk/guidance/data-use-and-access-act-2025-plans-for-commencement", checkedOn: C },
+} satisfies Record<string, Source>;
