@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { POLICY_VERSIONS } from "@/lib/legal/company";
 import { buildMfaPendingCookie, buildSessionCookie, createUserSession, parseCookieHeader, signMfaPendingToken } from "@/lib/security/auth";
 import {
   buildGoogleCallbackUrl,
@@ -62,7 +63,10 @@ export async function GET(req: Request) {
       resourceType: "workspace_user",
       resourceId: user.id,
       summary: `${user.name} ${created ? "signed up" : "signed in"} with Google${securedUnverifiedAccount ? " (unverified password removed)" : ""}`,
-      metadata: { securedUnverifiedAccount },
+      // DPDP Act s.6: the sign-in page shows the Terms and Privacy notice next to "Continue with Google".
+      metadata: created
+        ? { securedUnverifiedAccount, consent: { termsVersion: POLICY_VERSIONS.terms, privacyVersion: POLICY_VERSIONS.privacy, via: "google", at: new Date().toISOString() } }
+        : { securedUnverifiedAccount },
       silentRealtime: true,
     });
 
