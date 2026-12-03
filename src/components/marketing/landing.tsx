@@ -375,7 +375,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 follow. CIN and GSTIN on one side, Delaware file number and EIN on the other.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {[
                 {
                   tag: "IN · Companies Act 2013",

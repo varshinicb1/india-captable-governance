@@ -387,7 +387,7 @@ export function RegistersTab({
 
       {view === "esop" && (
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {registers.esop.schemes.map((s) => (
               <Card key={s.scheme} className="p-5 space-y-2">
                 <p className="text-sm font-semibold text-fg">{s.scheme}</p>
@@ -615,7 +615,7 @@ function ProfileForm({
   };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   return (
-    <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={save} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label="PAN">
         <Input value={f.pan} onChange={(e) => setF({ ...f, pan: e.target.value.toUpperCase() })} placeholder="ABCDE1234F" maxLength={10} />
       </Field>
@@ -724,7 +724,7 @@ function TransferModal({
       {holdings.length === 0 ? (
         <p className="text-[13px] text-fg-secondary">There are no equity or CCPS holdings to transfer yet.</p>
       ) : (
-        <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={save} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field label="From">
               <Select value={fromId} onChange={(e) => setF({ ...f, fromInstrumentId: e.target.value })}>
