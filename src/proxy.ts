@@ -52,6 +52,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/billing/webhook",
   "/api/billing/status",
   "/api/invitations/",
+  // E-sign links for directors and members without an account; the token is checked by the route.
+  "/api/sign/",
   // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
   "/api/notifications/cron",
 ];
