@@ -79,8 +79,8 @@ function calmCase(text: string) {
 export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData }) {
   const [snap, setSnap] = useState(initial);
   const [erasureStartup, setErasureStartup] = useState(initial.startups[0]?.slug ?? "kaveri-agritech");
-  const [subjectLabel, setSubjectLabel] = useState("Former Prospective Investor");
-  const [reason, setReason] = useState("DPDP Act 2023 s.12 synthetic right-to-erasure drill");
+  const [subjectLabel, setSubjectLabel] = useState("");
+  const [reason, setReason] = useState("Erasure request under DPDP Act 2023 s.12");
   const [running, setRunning] = useState(false);
   const [resultMsg, setResultMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
 
@@ -95,15 +95,15 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         body: JSON.stringify({ startupSlug: erasureStartup, subjectLabel, reason }),
       });
       const json = (await res.json()) as { ok?: boolean; anonymizedLinks?: number; auditSeq?: number; error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Erasure drill failed");
+      if (!res.ok) throw new Error(json.error ?? "The erasure request failed.");
       setResultMsg({
         tone: "ok",
-        text: `Synthetic erasure drill logged at audit seq #${json.auditSeq}: anonymized & revoked ${json.anonymizedLinks} matching link(s).`,
+        text: `Erasure completed and logged (audit entry #${json.auditSeq}). ${json.anonymizedLinks} matching share link(s) anonymised and revoked.`,
       });
       const refresh = await fetch("/api/compliance/status", { cache: "no-store" });
       if (refresh.ok) setSnap((await refresh.json()) as ComplianceSnapshotData);
     } catch (err) {
-      setResultMsg({ tone: "err", text: err instanceof Error ? err.message : "Erasure drill failed" });
+      setResultMsg({ tone: "err", text: err instanceof Error ? err.message : "The erasure request failed." });
     } finally {
       setRunning(false);
     }
@@ -142,7 +142,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         </div>
       </div>
 
-      <NoticeBanner tone="amber" title="Technical Readiness Dashboard Only — Not Legal Advice or Regulatory Filing">
+      <NoticeBanner tone="amber" title="Readiness overview, not legal advice">
         {calmCase(snap.disclaimer)}
       </NoticeBanner>
 
@@ -177,7 +177,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
               Encryption at Rest
             </span>
             <Badge tone={snap.encryption.source === "env-configured" ? "emerald" : "blue"}>
-              {snap.encryption.source === "env-configured" ? "Env Master Key" : "Local Demo Key"}
+              {snap.encryption.source === "env-configured" ? "Configured key" : "Development key"}
             </Badge>
           </div>
           <p className="font-num text-base font-semibold">
@@ -231,8 +231,8 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold tracking-tight">Entity Secretarial &amp; Privacy Readiness Matrix</h3>
-            <p className="text-xs text-fg-muted">Live database telemetry across managed entities.</p>
+            <h3 className="text-sm font-semibold tracking-tight">Secretarial and privacy readiness by company</h3>
+            <p className="text-xs text-fg-muted">Live figures for every company you manage.</p>
           </div>
           <Badge tone="neutral">Live DB</Badge>
         </div>
@@ -287,13 +287,13 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
           <div>
             <h3 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
               <Eraser className="h-4 w-4 text-accent" />
-              DPDP Act 2023 / GDPR Right-to-Erasure Workflow
+              Right to erasure (DPDP Act 2023 and GDPR)
             </h3>
             <p className="text-xs text-fg-muted mt-0.5">
-              Anonymizes matching recipient labels, revokes external links, preserves statutory cap-table integrity, and appends a SHA-256 audit entry.
+              Removes a person&rsquo;s name from share links and revokes their access. Statutory cap-table records are kept as the law requires, and the request is written to the audit log.
             </p>
           </div>
-          <Badge tone="neutral">DPDP Workflow</Badge>
+          <Badge tone="neutral">DPDP</Badge>
         </div>
 
         {resultMsg && (
@@ -310,7 +310,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         )}
 
         <form onSubmit={runErasure} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          <Field label="Target Entity">
+          <Field label="Company">
             <Select value={erasureStartup} onChange={(e) => setErasureStartup(e.target.value)}>
               {snap.startups.map((s) => (
                 <option key={s.slug} value={s.slug}>
@@ -319,14 +319,14 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
               ))}
             </Select>
           </Field>
-          <Field label="Recipient Substring">
-            <Input required value={subjectLabel} onChange={(e) => setSubjectLabel(e.target.value)} />
+          <Field label="Person or recipient name">
+            <Input required value={subjectLabel} onChange={(e) => setSubjectLabel(e.target.value)} placeholder="e.g. Priya Sharma" />
           </Field>
-          <Field label="Drill Basis">
+          <Field label="Reason">
             <Input required value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
           <Button type="submit" disabled={running}>
-            {running ? "Running Drill…" : "Run Erasure Drill"}
+            {running ? "Erasing…" : "Erase personal data"}
           </Button>
         </form>
       </Card>

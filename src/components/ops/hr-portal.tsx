@@ -397,7 +397,7 @@ export function HrPortal({
                   Onboard New Employee
                 </h3>
                 <p className="text-xs text-fg-muted">
-                  Auto-assigns employee code and enables 1-click letterhead offers &amp; payslips.
+                  Assigns an employee code so you can issue offer letters and payslips on your letterhead.
                 </p>
               </div>
               <button

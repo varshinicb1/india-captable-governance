@@ -42,7 +42,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
   );
   const [instrument, setInstrument] = useState("Series A CCPS");
   const [sharesOrAmount, setSharesOrAmount] = useState("1,000,000 shares (₹10 Cr)");
-  const [allottee, setAllottee] = useState("Deccan Growth Ventures (synthetic)");
+  const [allottee, setAllottee] = useState("");
   const [issuePrice, setIssuePrice] = useState("₹100.00 (FV ₹10 + Premium ₹90)");
   const [signatory, setSignatory] = useState(`${startup.founderName}, Director`);
   const [resolutionKind, setResolutionKind] = useState<"Special" | "Ordinary">("Special");
@@ -148,7 +148,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
     if (!activeDraft) return;
     await navigator.clipboard.writeText(activeDraft.body);
     setCopied(true);
-    toast.success("Draft copied to clipboard.");
+    toast.success("Draft copied.");
     setTimeout(() => setCopied(false), 1800);
   };
 
@@ -168,8 +168,8 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
 
   return (
     <div className="space-y-6">
-      <NoticeBanner tone="amber" title="Drafting Workbench — Mandatory Qualified CA / CS / Legal Human Review" className="no-print">
-        All outputs are unexecuted secretarial drafts — not legal or tax advice. This workspace never conducts board/member meetings, allots securities, or files MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA forms.
+      <NoticeBanner tone="amber" title="Drafts need review by a qualified CA, CS or lawyer" className="no-print">
+        Everything here is an unsigned draft, not legal or tax advice. SutraLedger does not hold meetings, allot securities, or file MCA21 (PAS-3, MGT-14, SH-7, SH-4) or RBI/FEMA forms for you.
       </NoticeBanner>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -423,10 +423,10 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                     Reset to Draft
                   </Button>
                   <Button size="sm" variant="secondary" disabled={updating} onClick={() => updateStatus("in_review")}>
-                    Mark In CA/CS Review
+                    Send for CA/CS review
                   </Button>
                   <Button size="sm" disabled={updating} onClick={() => updateStatus("reviewed_by_human")}>
-                    Mark Reviewed by Qualified Professional
+                    Mark as reviewed
                   </Button>
                 </div>
               </div>
@@ -452,7 +452,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                       <Badge tone={(DRAFT_STATUS_META[activeDraft.status as DraftStatus] ?? DRAFT_STATUS_META.draft).tone}>
                         {(DRAFT_STATUS_META[activeDraft.status as DraftStatus] ?? DRAFT_STATUS_META.draft).label}
                       </Badge>
-                      <Badge tone="neutral">Unexecuted Draft · Qualified CA/CS Review Required</Badge>
+                      <Badge tone="neutral">Unsigned draft · needs CA/CS review</Badge>
                     </div>
                     <Drawer.Title className="text-lg font-semibold tracking-[-0.015em] text-fg truncate">
                       {activeDraft.title}
@@ -479,7 +479,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
 
                 <div className="px-6 py-4 border-t border-line flex flex-wrap items-center justify-between gap-2 no-print">
                   <span className="text-xs text-fg-muted">
-                    Not legal advice · Offline MCA21 / RBI execution by practicing CS/CA required
+                    Not legal advice · MCA21 and RBI filings must be made by a practising CS or CA
                   </span>
                   <div className="flex items-center gap-2">
                     <Button variant="secondary" size="sm" onClick={handleCopy}>

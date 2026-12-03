@@ -23,12 +23,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     }
 
     const d = parsed.data;
-    const token = `sim-${startup.slug}-${crypto.randomBytes(6).toString("hex")}`;
+    // 192 bits of randomness; the token is the only credential a recipient holds.
+    const token = crypto.randomBytes(24).toString("base64url");
     const expiresAt = new Date(Date.now() + d.expiresInDays * 86_400_000);
     const roleLabel = ROLE_META[d.role].label.toUpperCase();
     const watermark =
       d.watermark?.trim() ||
-      `CONFIDENTIAL · ${roleLabel} · ${d.recipientLabel} · ${startup.name} · SYNTHETIC SIMULATOR`;
+      `CONFIDENTIAL · ${roleLabel} · ${d.recipientLabel} · ${startup.name}`;
 
     const db = await getDb();
     const [created] = await db

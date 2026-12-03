@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { isPublicApi, proxy } from "@/proxy";
+
+describe("API session gate", () => {
+  it("classifies public API routes", () => {
+    for (const p of ["/api/auth/login", "/api/health", "/api/health/ready", "/api/share/abc", "/api/files/signed", "/api/billing/webhook"]) {
+      expect(isPublicApi(p)).toBe(true);
+    }
+    for (const p of ["/api/startups", "/api/files/123", "/api/compliance/erasure", "/api/ops/hr", "/api/metrics", "/api/stream", "/api/healthz-admin"]) {
+      expect(isPublicApi(p)).toBe(false);
+    }
+  });
+
+  it("rejects private API calls without a session cookie and lets public ones through", () => {
+    const blocked = proxy(new NextRequest("http://localhost/api/startups"));
+    expect(blocked.status).toBe(401);
+    const open = proxy(new NextRequest("http://localhost/api/health/live"));
+    expect(open.status).toBe(200);
+    const withCookie = proxy(new NextRequest("http://localhost/api/startups", { headers: { cookie: "sutraledger_session=x" } }));
+    expect(withCookie.status).toBe(200);
+  });
+});

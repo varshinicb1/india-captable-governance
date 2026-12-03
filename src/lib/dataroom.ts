@@ -3,22 +3,22 @@ export type DataRoomRole = "founder" | "ca_cs" | "investor" | "auditor";
 export const ROLE_META: Record<DataRoomRole, { label: string; permissions: string; tone: "blue" | "violet" | "emerald" | "amber" }> = {
   founder: {
     label: "Founder",
-    permissions: "Full room preview, cap-table export, manage drafts & revoke links (simulator)",
+    permissions: "Full data room, cap-table export, drafts and link management",
     tone: "blue",
   },
   ca_cs: {
     label: "CA / CS",
-    permissions: "Secretarial registers, draft verification, filing checklists & compliance pack",
+    permissions: "Secretarial registers, draft review, filing checklists and compliance pack",
     tone: "violet",
   },
   investor: {
     label: "Investor",
-    permissions: "Watermarked read-only diligence view; no editing or re-sharing",
+    permissions: "Read-only, watermarked diligence view with file downloads; no editing or re-sharing",
     tone: "emerald",
   },
   auditor: {
     label: "Auditor",
-    permissions: "Read-only statutory audit trail, registers & cap-table snapshot",
+    permissions: "Read-only audit trail, registers and cap-table snapshot",
     tone: "amber",
   },
 };

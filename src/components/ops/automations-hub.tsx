@@ -71,7 +71,7 @@ export function AutomationsHub({
       const data = (await res.json()) as { steps?: ExecutionStep[]; error?: string };
       if (!res.ok || !data.steps) throw new Error(data.error || "Automation failed.");
       setLastRun({ title, steps: data.steps });
-      toast.success(`${title} completed — ${data.steps.length} actions executed & logged to Audit Chain.`);
+      toast.success(`${title} completed: ${data.steps.length} steps done and recorded in the audit log.`);
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not execute automation.");
@@ -86,13 +86,13 @@ export function AutomationsHub({
     if (!q) return;
 
     if (q.includes("close") || q.includes("payroll") || q.includes("month")) {
-      await runAutomation("month_end_close", "Autonomous Month-End Close");
+      await runAutomation("month_end_close", "Month-end close");
     } else if (q.includes("intercompany") || q.includes("transfer") || q.includes("india")) {
       await runAutomation("intercompany_ip_shield", "US ↔ India Intercompany IP Shield");
     } else if (q.includes("diligence") || q.includes("audit") || q.includes("fix") || q.includes("posh")) {
-      await runAutomation("diligence_autofix", "Investor Diligence Auto-Fixer");
+      await runAutomation("diligence_autofix", "Diligence fixes");
     } else if (q.includes("hire") || q.includes("onboard") || q.includes("offer")) {
-      await runAutomation("new_hire_autopilot", "Zero-Touch New-Hire Autopilot", {
+      await runAutomation("new_hire_autopilot", "New-hire onboarding", {
         fullName: hireName,
         designation: hireRole,
         annualComp: hireComp,
@@ -151,7 +151,7 @@ export function AutomationsHub({
               Executed: {lastRun.title}
             </p>
             <Link href="/audit" className="text-xs font-semibold text-accent hover:underline">
-              Verify in SHA-256 Audit Ledger →
+              View in audit log →
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -179,7 +179,7 @@ export function AutomationsHub({
           </div>
           <div>
             <p className="text-sm font-semibold text-fg">
-              Series A / Investor Due-Diligence Readiness — {activeCompany.companyName}
+              Investor diligence readiness: {activeCompany.companyName}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5">
               {diligenceChecks.map((chk) => (
@@ -199,7 +199,7 @@ export function AutomationsHub({
         <button
           type="button"
           disabled={runningId !== null}
-          onClick={() => runAutomation("diligence_autofix", "Investor Diligence Auto-Fixer")}
+          onClick={() => runAutomation("diligence_autofix", "Diligence fixes")}
           className="btn btn-primary shrink-0"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
@@ -222,10 +222,10 @@ export function AutomationsHub({
             </div>
             <div>
               <h2 className="text-[15px] font-semibold text-fg">
-                Zero-Touch New-Hire Autopilot
+                New-hire onboarding
               </h2>
               <p className="text-xs text-fg-secondary mt-1">
-                Onboards employee, generates watermarked Offer Letter, drafts ESOP Board Resolution{isUs ? ", and prepares IRS §83(b) 30-day packet" : ""} in one execution.
+                Adds the employee, prepares the offer letter on your letterhead and drafts the ESOP board resolution{isUs ? ", plus the IRS §83(b) 30-day packet" : ""}.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
@@ -262,7 +262,7 @@ export function AutomationsHub({
             type="button"
             disabled={runningId !== null}
             onClick={() =>
-              runAutomation("new_hire_autopilot", "Zero-Touch New-Hire Autopilot", {
+              runAutomation("new_hire_autopilot", "New-hire onboarding", {
                 fullName: hireName,
                 designation: hireRole,
                 annualComp: hireComp,
@@ -272,7 +272,7 @@ export function AutomationsHub({
             className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />
-            <span>{runningId === "new_hire_autopilot" ? "Executing…" : "Run New-Hire Autopilot"}</span>
+            <span>{runningId === "new_hire_autopilot" ? "Running…" : "Run onboarding"}</span>
           </button>
         </div>
 
@@ -289,10 +289,10 @@ export function AutomationsHub({
             </div>
             <div>
               <h2 className="text-[15px] font-semibold text-fg">
-                Intercompany Transfer Pricing &amp; IP Shield
+                Intercompany transfer pricing and IP assignment
               </h2>
               <p className="text-xs text-fg-secondary mt-1">
-                Calculates arm&apos;s-length Cost-Plus 12% R&amp;D billing from live India payroll, archives the US Parent ↔ India Sub IP Assignment Deed, and issues a 0% GST LUT export invoice.
+                Calculates cost-plus 12% R&amp;D billing from India payroll, files the parent–subsidiary IP assignment deed, and issues a zero-rated GST export invoice under LUT.
               </p>
             </div>
             <ul className="space-y-1.5 text-xs text-fg-secondary pt-1">
@@ -326,7 +326,7 @@ export function AutomationsHub({
             </div>
             <div>
               <h2 className="text-[15px] font-semibold text-fg">
-                Autonomous Month-End Financial Close
+                Month-end financial close
               </h2>
               <p className="text-xs text-fg-secondary mt-1">
                 Posts monthly team payroll, sweeps and settles all pending partner commissions, updates Net Profit &amp; Margin, and archives a Board CFO Close Packet on official letterhead.
@@ -342,7 +342,7 @@ export function AutomationsHub({
           <button
             type="button"
             disabled={runningId !== null}
-            onClick={() => runAutomation("month_end_close", "Autonomous Month-End Financial Close")}
+            onClick={() => runAutomation("month_end_close", "Month-end close")}
             className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover dark:bg-accent dark:text-canvas disabled:opacity-60 text-white py-2 text-xs font-semibold cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />

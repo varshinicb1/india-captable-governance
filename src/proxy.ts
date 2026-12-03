@@ -33,10 +33,42 @@ const PROTECTED_ROUTES = [
   "/portal",
 ];
 
+/**
+ * API routes reachable without a session. Everything else under /api requires the
+ * session cookie here, and each route still verifies the session and permissions itself.
+ */
+const PUBLIC_API_PREFIXES = [
+  "/api/auth/",
+  "/api/health",
+  "/api/share/",
+  "/api/files/signed",
+  "/api/billing/webhook",
+  "/api/billing/status",
+  "/api/invitations/",
+];
+
+export function isPublicApi(pathname: string): boolean {
+  return PUBLIC_API_PREFIXES.some((p) =>
+    p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`),
+  );
+}
+
 function getClientIp(req: NextRequest): string {
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]!.trim();
   return req.headers.get("x-real-ip") ?? "127.0.0.1";
+}
+
+/** Lets a Prometheus scraper read /api/metrics with `Authorization: Bearer $METRICS_TOKEN`. */
+function hasMetricsToken(req: NextRequest, pathname: string): boolean {
+  const expected = process.env.METRICS_TOKEN;
+  if (pathname !== "/api/metrics" || !expected || expected.length < 16) return false;
+  const got = req.headers.get("authorization") ?? "";
+  const want = `Bearer ${expected}`;
+  if (got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= got.charCodeAt(i) ^ want.charCodeAt(i);
+  return diff === 0;
 }
 
 export function proxy(req: NextRequest) {
@@ -78,6 +110,14 @@ export function proxy(req: NextRequest) {
           { error: "Cross-origin mutating request rejected by CSRF protection", detail: csrf.reason },
           { status: 403 },
         ),
+      );
+    }
+
+    if (!isPublicApi(pathname) && !req.cookies.get("sutraledger_session")?.value && !hasMetricsToken(req, pathname)) {
+      metrics.incSecurityBlock("unauthenticated_api");
+      metrics.incHttp(pathname, 401);
+      return attachCommon(
+        NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers: { "Cache-Control": "no-store" } }),
       );
     }
 

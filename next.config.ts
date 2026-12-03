@@ -77,6 +77,11 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      // Uploaded files are served as attachments; a sandboxing CSP stops one ever running as a page.
+      ...["/api/files/:path*", "/api/share/:token/files/:fileId"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; sandbox" }],
+      })),
     ];
   },
 };

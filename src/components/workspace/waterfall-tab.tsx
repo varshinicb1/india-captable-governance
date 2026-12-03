@@ -74,10 +74,10 @@ export function WaterfallTab({ startup, instruments }: Props) {
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
               <Layers className="h-4 w-4 text-accent" />
-              Exit Waterfall &amp; Liquidation Preference Simulator
+              Exit waterfall and liquidation preferences
             </h2>
             <p className="text-xs text-fg-muted mt-0.5">
-              Continuous payout curves modeling senior &amp; pari-passu CCPS preferences, participating caps, rational conversion breakpoints, ESOPs, phantom rights, and RBF obligations.
+              See who gets paid what at any exit value, including senior and pari passu CCPS preferences, participation caps, conversion points, ESOPs, phantom units and revenue-based financing.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -285,7 +285,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line">
           <h4 className="text-sm font-semibold tracking-tight">Exit Scenarios Comparison Matrix</h4>
-          <p className="text-xs text-fg-muted">Select any scenario row to inspect its instrument-level breakdown above.</p>
+          <p className="text-xs text-fg-muted">Select a row to see its breakdown above.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
