@@ -8,3 +8,5 @@ e052c1611e6f6cf8b32819eaf0cebe2109b20248:src/lib/billing/billing.test.ts:generic
 a5b9216316297f299b9b725f7029ff187a21f3f0:src/lib/capital/equity-store.test.ts:generic-api-key:34
 # Test-only fixture password in the firm workspace isolation test (not a real credential)
 003d8eb205203617446e430440b054196cd916b5:src/lib/firm/firm.test.ts:generic-api-key:94
+# Same fixture in the squash-merge commit of the firm workspace PR
+d07b602fb8630e17290c65a4a85641b8270e91f1:src/lib/firm/firm.test.ts:generic-api-key:94
