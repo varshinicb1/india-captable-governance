@@ -143,7 +143,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-md rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
+          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-md rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-fg">
                 Add Legal Entity

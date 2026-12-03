@@ -281,7 +281,7 @@ ${selectedInvoice.commissionAgent ? `Partner Attribution: ${selectedInvoice.comm
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter surface-card w-full max-w-lg rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
+          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-lg rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-fg">
                 Issue {isUs ? "US Invoice (USD)" : "India GST Tax Invoice (INR)"}
