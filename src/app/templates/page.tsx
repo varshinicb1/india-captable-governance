@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getLetterhead, listCompanies } from "@/lib/ops/store";
+import { requirePageOpsAccess } from "@/lib/access/server";
+import { getLetterhead } from "@/lib/ops/store";
 import { listOrgMembers } from "@/lib/org/store";
 import { TemplateLibrary } from "@/components/templates/template-library";
 
@@ -14,7 +15,8 @@ export const metadata: Metadata = {
 
 export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
-  const [letterhead, companies] = await Promise.all([getLetterhead(company), listCompanies()]);
+  const access = await requirePageOpsAccess(company, "/templates");
+  const [letterhead, companies] = await Promise.all([getLetterhead(access.companyId), Promise.resolve(access.companies)]);
   const org = await listOrgMembers(letterhead.id).catch(() => []);
   return (
     <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading templates…</div>}>
