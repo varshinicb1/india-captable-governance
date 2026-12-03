@@ -8,7 +8,7 @@ import { ClientRequestsLazy } from "@/components/firm/lazy";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Document requests · Stakethread",
+  title: "Document requests",
   description: "What your CA or CS has asked your company for, and a place to send it.",
 };
 
