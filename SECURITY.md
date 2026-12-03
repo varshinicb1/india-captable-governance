@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Email **legal@mldynamicsolutions.in** with steps to reproduce. Please do not open a public issue. We acknowledge reports within three working days and aim to fix high-severity issues within 14 days. See also `/.well-known/security.txt`.
+Email **legal@mldynamic.com** with steps to reproduce. Please do not open a public issue. We acknowledge reports within three working days and aim to fix high-severity issues within 14 days. See also `/.well-known/security.txt`.
 
 ## Required production settings
 
