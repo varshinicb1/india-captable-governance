@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Copy, LifeBuoy, RefreshCw, ShieldCheck } from "lucide-react";
+import { OrbitMascot } from "@/components/brand/OrbitMascot";
 
 interface ServiceRecoveryProps {
   mode: "error" | "not-found";
@@ -50,6 +51,11 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
           <span className="font-mono text-xs text-fg-faint">
             {mode === "not-found" ? "404" : "500"}
           </span>
+        </div>
+
+        <div className="flex justify-center">
+          {/* Dhaagu owns the bad news: a lost page gets a puzzled look, a crash gets the facepalm. */}
+          <OrbitMascot look={mode === "not-found" ? "think" : "facepalm"} size={132} ariaLabel="Dhaagu, the Stakethread mascot" />
         </div>
 
         <div className="space-y-2">
