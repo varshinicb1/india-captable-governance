@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 /**
- * Worker bundle budget. Cloudflare's free plan rejects Workers over 3 MiB gzipped, and every
- * feature adds server code, so CI fails well before that line.
+ * Worker bundle budget. The account is on Workers Paid (since 2026-12-03), which allows 10 MiB
+ * gzipped. CI keeps a guard at 8,000 KiB so a runaway bundle (e.g. a browser library pulled into
+ * the server) still fails well before the platform limit.
  *
  * Run after `npm run cf:build`:
  *   npm run check:worker-size
- * Env: WORKER_BUDGET_KIB (default 2990) fails above it; WORKER_WARN_KIB (default 2930) warns.
+ * Env: WORKER_BUDGET_KIB (default 8000) fails above it; WORKER_WARN_KIB (default 7000) warns.
  */
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const LIMIT = 3072;
-const BUDGET = Number(process.env.WORKER_BUDGET_KIB || 2990);
-const WARN = Number(process.env.WORKER_WARN_KIB || 2930);
+const LIMIT = 10240;
+const BUDGET = Number(process.env.WORKER_BUDGET_KIB || 8000);
+const WARN = Number(process.env.WORKER_WARN_KIB || 7000);
 
 if (!existsSync(".open-next/worker.js")) {
   console.error("No .open-next/worker.js. Run `npm run cf:build` first.");
@@ -31,7 +32,7 @@ if (!m) {
   process.exit(2);
 }
 const kib = Number(m[1]);
-const line = `Worker size: ${kib.toFixed(0)} KiB gzip (budget ${BUDGET}, Cloudflare free limit ${LIMIT}, headroom ${(BUDGET - kib).toFixed(0)} KiB)`;
+const line = `Worker size: ${kib.toFixed(0)} KiB gzip (budget ${BUDGET}, Cloudflare Workers Paid limit ${LIMIT}, headroom ${(BUDGET - kib).toFixed(0)} KiB)`;
 if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFileSync } = await import("node:fs");
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${line}\n`);

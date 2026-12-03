@@ -104,7 +104,7 @@ blue gradients, no gradient text, no glow.**
 - `.route-enter` on route change, `.stagger` for lists, `.reveal` on marketing sections (scroll-driven where
   supported). The theme toggle does a View Transition wipe.
 - Everything respects `prefers-reduced-motion`.
-- Rive/Lottie and video load lazily and never inside the Worker bundle (CI budget 2,990 KiB gzip).
+- Rive/Lottie and video load lazily and never inside the Worker bundle (keep the Worker lean; CI guard 8,000 KiB gzip).
 
 ## Accessibility and fit
 
