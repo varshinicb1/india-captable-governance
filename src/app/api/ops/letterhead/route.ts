@@ -106,7 +106,7 @@ export async function POST(req: Request) {
 
     const jurisdiction: CompanyJurisdiction = body.jurisdiction === "US" ? "US" : "IN";
     const rawOpacity = Number(body.watermarkOpacity ?? 0.06);
-    const watermarkOpacity = Number.isFinite(rawOpacity) ? Math.max(0.03, Math.min(0.18, rawOpacity)) : 0.06;
+    const watermarkOpacity = Number.isFinite(rawOpacity) ? Math.max(0.03, Math.min(0.3, rawOpacity)) : 0.06;
 
     const letterhead = await saveLetterhead(
       {

@@ -2,7 +2,8 @@
 
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { ensureContrastOnWhite, readableOn } from "./color";
-import { resolveSignatory, type FontPairId } from "./design";
+import { resolveSignatory, type FontPairId, type LetterheadDesign } from "./design";
+import { contactIconDataUrl, emblemNameSize, type ContactIcon } from "./contact-icons";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                       */
@@ -119,6 +120,69 @@ export async function exportPdf(node: HTMLElement, paper: "A4" | "Letter", filen
 }
 
 /* ------------------------------------------------------------------ */
+/* Watermark image (Word)                                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Bake the watermark into a transparent PNG at its final strength, so Word shows it the same as the preview:
+ * upright and in colour for "centred", tilted and grey for "diagonal".
+ */
+export async function watermarkPng(
+  lh: Pick<CompanyLetterhead, "logoDataUrl" | "companyName" | "watermarkText" | "watermarkOpacity">,
+  design: Pick<LetterheadDesign, "watermarkStyle" | "palette">,
+): Promise<{ data: Uint8Array; width: number; height: number } | null> {
+  try {
+    const opacity = Math.max(0.03, Math.min(0.3, lh.watermarkOpacity ?? 0.06));
+    const centred = design.watermarkStyle === "centred";
+    const text = centred ? lh.watermarkText.trim() : (lh.watermarkText || lh.companyName).trim();
+    const size = 1000;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.globalAlpha = opacity;
+    ctx.translate(size / 2, size / 2);
+    if (!centred) {
+      ctx.rotate((-24 * Math.PI) / 180);
+      ctx.filter = "grayscale(1)";
+    }
+    const mark = text ? size * 0.62 : size * 0.9;
+    const top = text ? -mark / 2 - size * 0.08 : -mark / 2;
+    if (lh.logoDataUrl) {
+      const img = await loadImage(lh.logoDataUrl);
+      const w0 = img.naturalWidth || 300;
+      const h0 = img.naturalHeight || 300;
+      const k = mark / Math.max(w0, h0);
+      ctx.drawImage(img, (-w0 * k) / 2, top + (mark - h0 * k) / 2, w0 * k, h0 * k);
+      // Logos on a white square: drop the white so Word doesn't show a faint box behind the text.
+      const px = ctx.getImageData(0, 0, size, size);
+      for (let i = 0; i < px.data.length; i += 4) {
+        if ((px.data[i] ?? 0) > 238 && (px.data[i + 1] ?? 0) > 238 && (px.data[i + 2] ?? 0) > 238) px.data[i + 3] = 0;
+      }
+      ctx.putImageData(px, 0, 0);
+    } else {
+      ctx.fillStyle = design.palette.primary;
+      ctx.beginPath();
+      ctx.roundRect(-mark / 2, top, mark, mark, mark * 0.22);
+      ctx.fill();
+    }
+    if (text) {
+      ctx.filter = "none";
+      ctx.fillStyle = design.palette.primary;
+      ctx.textAlign = "center";
+      ctx.font = `700 ${Math.round(size * 0.055)}px Arial, sans-serif`;
+      ctx.fillText(text.toUpperCase().split("").join(String.fromCharCode(8202)), 0, top + mark + size * 0.1, size * 0.95);
+    }
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
+    if (!blob) return null;
+    return { data: new Uint8Array(await blob.arrayBuffer()), width: size, height: size };
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Word (.docx)                                                         */
 /* ------------------------------------------------------------------ */
 
@@ -178,6 +242,15 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
   const seal = opts.sealPng ? await toPng(opts.sealPng, 500) : null;
   const mark = opts.markPng ? await toPng(opts.markPng, 600) : null;
   const markTop = mark && opts.markPlacement !== "signature";
+  const emblem = lh.templateStyle === "emblem";
+  const wm = lh.watermarkEnabled ? await watermarkPng(lh, design) : null;
+  const iconPngs = emblem
+    ? Object.fromEntries(
+        await Promise.all(
+          (["address", "email", "web", "phone"] as ContactIcon[]).map(async (k) => [k, await toPng(contactIconDataUrl(k, `#${accent}`), 64)] as const),
+        ),
+      )
+    : {};
 
   const run = (text: string, o: Partial<{ bold: boolean; size: number; color: string; font: string; italics: boolean; caps: boolean }> = {}) =>
     new d.TextRun({ text, bold: o.bold, size: o.size ?? 18, color: o.color ?? grey, font: o.font ?? fonts.body, italics: o.italics, allCaps: o.caps });
@@ -228,7 +301,45 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
   const cellMargins = band ? { top: 160, bottom: 160, left: 200, right: 200 } : { top: 0, bottom: 80, left: 0, right: 120 };
 
   let headerChildren: Array<InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>>;
-  if (centred) {
+  if (emblem) {
+    const nameHalfPts = Math.round(emblemNameSize(lh.companyName) * 1.45);
+    headerChildren = [
+      new d.Table({
+        width: { size: 100, type: d.WidthType.PERCENTAGE },
+        borders: noBorders,
+        rows: [
+          new d.TableRow({
+            children: [
+              ...(logo
+                ? [
+                    new d.TableCell({
+                      width: { size: 18, type: d.WidthType.PERCENTAGE },
+                      verticalAlign: d.VerticalAlign.CENTER,
+                      borders: noBorders,
+                      margins: { top: 0, bottom: 0, left: 0, right: 160 },
+                      children: [new d.Paragraph({ children: [new d.ImageRun({ type: "png", data: logo.data, transformation: fit(logo, 104, 104) })] })],
+                    }),
+                  ]
+                : []),
+              new d.TableCell({
+                width: { size: logo ? 82 : 100, type: d.WidthType.PERCENTAGE },
+                verticalAlign: d.VerticalAlign.CENTER,
+                borders: noBorders,
+                margins: { top: 0, bottom: 0, left: 0, right: 0 },
+                children: [
+                  new d.Paragraph({
+                    border: { bottom: { style: d.BorderStyle.SINGLE, size: 18, color: hex(design.palette.primary), space: 4 } },
+                    children: [run(lh.companyName, { bold: true, size: nameHalfPts, color: accent, font: fonts.heading, caps: true })],
+                  }),
+                  ...identity.slice(1),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ];
+  } else if (centred) {
     headerChildren = [
       ...(logoPara ? [logoPara] : []),
       ...identity,
@@ -280,8 +391,39 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
     ids.join("   ·   "),
     lh.footerNote,
   ].filter(Boolean);
+  const iconRun = (k: ContactIcon) => {
+    const png = (iconPngs as Record<string, { data: Uint8Array } | null>)[k];
+    return png ? [new d.ImageRun({ type: "png", data: png.data, transformation: { width: 11, height: 11 } }), new d.TextRun({ text: " " })] : [];
+  };
+  const emblemAddress = lh.registeredAddress || design.corporateAddress;
+  type IconItem = { icon?: ContactIcon; text: string };
+  const contactPair: IconItem[] = [];
+  if (lh.email) contactPair.push({ icon: "email", text: lh.email });
+  if (web) contactPair.push({ icon: "web", text: web });
+  const emblemLines: IconItem[][] = [
+    emblemAddress ? [{ icon: "address" as const, text: emblemAddress }] : [],
+    design.corporateAddress && lh.registeredAddress ? [{ text: `Corp. Office: ${design.corporateAddress}` }] : [],
+    contactPair,
+    lh.phone ? [{ icon: "phone" as const, text: lh.phone }] : [],
+    ids.length ? [{ text: ids.join("  ·  ") }] : [],
+    lh.footerNote ? [{ text: lh.footerNote }] : [],
+  ].filter((l) => l.length > 0);
   const footer = new d.Footer({
-    children: footerLines.map(
+    children: emblem
+      ? emblemLines.map(
+          (line, i) =>
+            new d.Paragraph({
+              alignment: d.AlignmentType.CENTER,
+              spacing: { after: 30 },
+              border: i === 0 ? { top: { style: d.BorderStyle.SINGLE, size: 18, color: hex(design.palette.primary), space: 6 } } : undefined,
+              children: line.flatMap((item, j) => [
+                ...(j > 0 ? [new d.TextRun({ text: "     " })] : []),
+                ...(item.icon ? iconRun(item.icon) : []),
+                run(item.text, { size: 15, bold: Boolean(item.icon), color: "4A525A" }),
+              ]),
+            }),
+        )
+      : footerLines.map(
       (line, i) =>
         new d.Paragraph({
           alignment: d.AlignmentType.CENTER,
@@ -376,7 +518,37 @@ export async function buildDocx(lh: CompanyLetterhead, opts: DocxOptions): Promi
             margin: { top: 2268, bottom: 1700, left: 1134, right: 1134, header: 567, footer: 454 },
           },
         },
-        headers: { default: new d.Header({ children: headerChildren }) },
+        headers: {
+          default: new d.Header({
+            children: [
+              ...headerChildren,
+              ...(wm
+                ? [
+                    new d.Paragraph({
+                      children: [
+                        new d.ImageRun({
+                          type: "png",
+                          data: wm.data,
+                          transformation: (() => {
+                            const pagePx = letter ? 816 : 794;
+                            const side = Math.round(pagePx * (design.watermarkStyle === "centred" ? design.watermarkScale / 100 : 0.62));
+                            return { width: side, height: side };
+                          })(),
+                          floating: {
+                            horizontalPosition: { relative: d.HorizontalPositionRelativeFrom.PAGE, align: d.HorizontalPositionAlign.CENTER },
+                            verticalPosition: { relative: d.VerticalPositionRelativeFrom.PAGE, align: d.VerticalPositionAlign.CENTER },
+                            behindDocument: true,
+                            allowOverlap: true,
+                            wrap: { type: d.TextWrappingType.NONE },
+                          },
+                        }),
+                      ],
+                    }),
+                  ]
+                : []),
+            ],
+          }),
+        },
         footers: { default: footer },
         children: bodyParas,
       },

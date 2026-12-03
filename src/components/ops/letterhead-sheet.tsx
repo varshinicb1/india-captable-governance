@@ -7,6 +7,7 @@ import { resolveMark, resolveSignatory, sanitizeDesign, type IdKey, type Letterh
 import { CompanySeal, sealPropsFromDesign } from "./company-seal";
 import { OfficeStamp } from "./office-stamp";
 import { FONT_STACKS, LETTERHEAD_FONT_VARS } from "./letterhead-fonts";
+import { contactIconDataUrl, emblemNameSize, type ContactIcon } from "@/lib/letterhead/contact-icons";
 
 interface LetterheadSheetProps {
   letterhead: CompanyLetterhead;
@@ -93,7 +94,7 @@ export function LetterheadSheet({
   const initials = getInitials(lh.companyName);
   const isUs = lh.jurisdiction === "US";
   const ids = collectIds(lh, design);
-  const wmOpacity = Math.max(0.03, Math.min(0.18, lh.watermarkOpacity ?? 0.06));
+  const wmOpacity = Math.max(0.03, Math.min(0.3, lh.watermarkOpacity ?? 0.06));
   const logoPx = { s: 40, m: 52, l: 68 }[design.logoSize] ?? 52;
   const padX = compact ? 32 : 56;
   const web = lh.website ? displayHost(lh.website) : "";
@@ -143,12 +144,13 @@ export function LetterheadSheet({
       </span>
     );
 
-  const renderName = ({ size = 22, color, upper = false, className: cn = "" }: { size?: number; color?: string; upper?: boolean; className?: string }) => (
+  const renderName = ({ size = 22, color, upper = false, weight, className: cn = "" }: { size?: number; color?: string; upper?: boolean; weight?: number; className?: string }) => (
     <h2
       className={`leading-[1.15] ${cn}`}
       style={{
         ...headingStyle,
         fontSize: size,
+        fontWeight: weight ?? headingStyle.fontWeight,
         color: color ?? ink,
         textTransform: upper ? "uppercase" : undefined,
         letterSpacing: upper ? "0.06em" : headingStyle.letterSpacing,
@@ -652,6 +654,50 @@ export function LetterheadSheet({
       );
       break;
 
+    case "emblem": {
+      // Large logo on the left, the name in bold capitals in the brand colour, and a brand rule that runs to the page edge.
+      const emblemLogo = Math.round(logoPx * 1.9);
+      const emblemAddress = lh.registeredAddress || design.corporateAddress;
+      const iconLine = (items: Array<{ icon: ContactIcon; text: string }>) =>
+        items.length ? (
+          <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            {items.map((it) => (
+              <span key={it.icon} className="inline-flex items-center gap-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={contactIconDataUrl(it.icon, accentText)} alt="" className="h-[13px] w-[13px] shrink-0" />
+                <span>{it.text}</span>
+              </span>
+            ))}
+          </p>
+        ) : null;
+      header = (
+        <header className="flex items-center gap-4 pb-6">
+          {renderLogo({ size: emblemLogo })}
+          <div className="min-w-0 flex-1 -mr-[var(--pad)]">
+            <div className="pb-2 pr-[var(--pad)]" style={{ borderBottom: `2.5px solid ${primary}` }}>
+              {renderName({ size: emblemNameSize(lh.companyName), color: accentText, upper: true, weight: 800 })}
+            </div>
+            {(lh.tagline || design.formerName) && (
+              <div className="pt-1.5 pr-[var(--pad)]">
+                {renderTagline({ color: "#5b636b" })}
+                {renderFormer({})}
+              </div>
+            )}
+          </div>
+        </header>
+      );
+      footer = (
+        <div className="-mx-[var(--pad)] -mb-[calc(var(--padb)-10px)] px-[var(--pad)] pt-2.5 text-[10px] leading-[1.5] font-semibold text-center space-y-1" style={{ borderTop: `2.5px solid ${primary}`, color: "#4a525a" }}>
+          {iconLine(emblemAddress ? [{ icon: "address", text: emblemAddress }] : [])}
+          {design.corporateAddress && lh.registeredAddress && <p className="font-medium">Corp. Office: {design.corporateAddress}</p>}
+          {iconLine([lh.email && { icon: "email" as const, text: lh.email }, web && { icon: "web" as const, text: web }].filter(Boolean) as Array<{ icon: ContactIcon; text: string }>)}
+          {iconLine(lh.phone ? [{ icon: "phone", text: lh.phone }] : [])}
+          {renderIdsInline({ color: "#6b7178", sep: "  ·  ", className: "font-normal pt-0.5" })}
+        </div>
+      );
+      break;
+    }
+
     default:
       /* executive */
       decor = <div className="absolute top-0 inset-x-0 h-[6px]" style={{ backgroundColor: primary }} />;
@@ -755,7 +801,32 @@ export function LetterheadSheet({
     >
       {decor}
 
-      {lh.watermarkEnabled && (
+      {lh.watermarkEnabled && design.watermarkStyle === "centred" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center z-0 overflow-hidden"
+          style={{ opacity: wmOpacity }}
+        >
+          {lh.logoDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={lh.logoDataUrl} alt="" className="object-contain" style={{ width: `${design.watermarkScale}%`, aspectRatio: "1 / 1" }} />
+          ) : (
+            <span
+              className="rounded-[22%] flex items-center justify-center font-bold"
+              style={{ width: `${design.watermarkScale * 0.8}%`, aspectRatio: "1 / 1", fontSize: "clamp(40px, 9vw, 120px)", backgroundColor: primary, color: onPrimary }}
+            >
+              {initials}
+            </span>
+          )}
+          {lh.watermarkText && (
+            <p className="mt-4 text-2xl font-bold uppercase tracking-[0.28em] text-center whitespace-nowrap" style={{ color: primary }}>
+              {lh.watermarkText}
+            </p>
+          )}
+        </div>
+      )}
+
+      {lh.watermarkEnabled && design.watermarkStyle !== "centred" && (
         <div
           aria-hidden="true"
           className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center z-0 overflow-hidden"
