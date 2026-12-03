@@ -165,8 +165,8 @@ export function PlanCards({
             </header>
 
             <div className="mt-6">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-num text-[40px] leading-none font-semibold tracking-[-0.03em] text-fg tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                <span className="font-num text-[32px] xl:text-[40px] leading-none font-semibold tracking-[-0.03em] text-fg tabular-nums">
                   {rupees(showGst ? price.total : price.ex)}
                 </span>
                 <span className="text-[13px] text-fg-muted">/ month</span>
