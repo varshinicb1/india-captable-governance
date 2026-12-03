@@ -4,20 +4,79 @@
   "summary": "Two parties split the revenue from a product, channel or project, with reporting and audit rights.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872 · CGST Act, 2017",
-  "tags": ["revenue share", "rev share", "profit share", "collaboration", "white label"],
+  "tags": [
+    "revenue share",
+    "rev share",
+    "profit share",
+    "collaboration",
+    "white label"
+  ],
   "popular": true,
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "arrangement", "label": "What revenue is being shared", "type": "textarea", "required": true, "placeholder": "Revenue from subscriptions to the Product sold to customers introduced through the Partner's platform" },
-    { "key": "collector", "label": "Who collects the money from customers", "type": "select", "options": ["Company", "Partner"] },
-    { "key": "companyPct", "label": "Company's share (%)", "type": "percent", "required": true, "default": "70" },
-    { "key": "partnerPct", "label": "Partner's share (%)", "type": "percent", "required": true, "default": "30" },
-    { "key": "deductions", "label": "Deducted before splitting", "type": "textarea", "default": "GST and other taxes\nPayment gateway charges\nRefunds and chargebacks" },
-    { "key": "settlement", "label": "Settled", "type": "select", "options": ["monthly", "quarterly"] },
-    { "key": "minimumGuarantee", "label": "Minimum guarantee per period (optional)", "type": "money", "advanced": true },
-    { "key": "termMonths", "label": "Term (months)", "type": "number", "default": "24" }
-  ]
+    {
+      "key": "arrangement",
+      "label": "What revenue is being shared",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "Revenue from subscriptions to the Product sold to customers introduced through the Partner's platform"
+    },
+    {
+      "key": "collector",
+      "label": "Who collects the money from customers",
+      "type": "select",
+      "options": [
+        "Company",
+        "Partner"
+      ]
+    },
+    {
+      "key": "companyPct",
+      "label": "Company's share (%)",
+      "type": "percent",
+      "required": true,
+      "default": "70"
+    },
+    {
+      "key": "partnerPct",
+      "label": "Partner's share (%)",
+      "type": "percent",
+      "required": true,
+      "default": "30"
+    },
+    {
+      "key": "deductions",
+      "label": "Deducted before splitting",
+      "type": "textarea",
+      "default": "GST and other taxes\nPayment gateway charges\nRefunds and chargebacks"
+    },
+    {
+      "key": "settlement",
+      "label": "Settled",
+      "type": "select",
+      "options": [
+        "monthly",
+        "quarterly"
+      ]
+    },
+    {
+      "key": "minimumGuarantee",
+      "label": "Minimum guarantee per period (optional)",
+      "type": "money",
+      "advanced": true
+    },
+    {
+      "key": "termMonths",
+      "label": "Term (months)",
+      "type": "number",
+      "default": "24"
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 REVENUE SHARE AGREEMENT

@@ -4,17 +4,61 @@
   "summary": "You buy goods or services from a vendor: scope, price, delivery, warranties, GST input credit.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872 · Sale of Goods Act, 1930 · CGST Act, 2017",
-  "tags": ["vendor", "supplier", "purchase", "procurement"],
+  "tags": [
+    "vendor",
+    "supplier",
+    "purchase",
+    "procurement"
+  ],
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "supply", "label": "What they will supply", "type": "textarea", "required": true },
-    { "key": "price", "label": "Price", "type": "money", "required": true },
-    { "key": "priceBasis", "label": "Price is", "type": "select", "options": ["per month", "per order", "fixed", "per unit"] },
-    { "key": "paymentDays", "label": "You pay within (days of invoice)", "type": "number", "default": "30" },
-    { "key": "warrantyMonths", "label": "Warranty (months)", "type": "number", "default": "12" },
-    { "key": "termMonths", "label": "Term (months)", "type": "number", "default": "12" }
-  ]
+    {
+      "key": "supply",
+      "label": "What they will supply",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "type": "money",
+      "required": true
+    },
+    {
+      "key": "priceBasis",
+      "label": "Price is",
+      "type": "select",
+      "options": [
+        "per month",
+        "per order",
+        "fixed",
+        "per unit"
+      ]
+    },
+    {
+      "key": "paymentDays",
+      "label": "You pay within (days of invoice)",
+      "type": "number",
+      "default": "30"
+    },
+    {
+      "key": "warrantyMonths",
+      "label": "Warranty (months)",
+      "type": "number",
+      "default": "12"
+    },
+    {
+      "key": "termMonths",
+      "label": "Term (months)",
+      "type": "number",
+      "default": "12"
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 VENDOR AGREEMENT

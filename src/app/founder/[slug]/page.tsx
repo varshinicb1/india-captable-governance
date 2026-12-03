@@ -3,6 +3,7 @@ import { requirePageStartupAccess } from "@/lib/access/server";
 import type { Permission } from "@/lib/access/rbac";
 import { getDrafts, getInstruments, getLinks, linkState } from "@/lib/queries";
 import { FounderDashboard } from "@/components/founder-dashboard";
+import { JurisdictionProvider } from "@/jurisdictions/react";
 
 export const dynamic = "force-dynamic";
 
@@ -26,11 +27,13 @@ export default async function FounderPage({ params }: { params: Promise<{ slug: 
   const now = new Date();
 
   return (
+    <JurisdictionProvider company={{ jurisdiction: startup.jurisdiction, country: startup.country, currency: startup.currency }}>
     <FounderDashboard
       startup={startup}
       instruments={instruments}
       drafts={drafts}
       shareLinks={links.map((l) => ({ ...l, state: linkState(l, now) }))}
     />
+    </JurisdictionProvider>
   );
 }

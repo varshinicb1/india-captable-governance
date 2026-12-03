@@ -18,6 +18,7 @@ import {
 import { docToPlainText } from "@/components/templates/doc-body";
 import { buildTemplateContext, cityFromAddress, initialValues } from "./context";
 import { lookup } from "./engine";
+import { runTemplateCalc } from "./calcs";
 import { buildOrgTree, createsCycle, primarySignatory, type OrgMember } from "@/lib/org/types";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 
@@ -130,6 +131,7 @@ describe("template library", () => {
       for (const p of referencedPaths(t.body)) {
         const ok =
           keys.has(p) ||
+          (!!t.calc && p.startsWith(`${t.calc}.`)) ||
           (CONTEXT_PATHS as readonly string[]).includes(p) ||
           persons.some((k) => PERSON_SUFFIXES.some((s) => p === `${k}${s}`));
         expect(ok, `unknown placeholder {{${p}}}`).toBe(true);
@@ -149,7 +151,7 @@ describe("template library", () => {
         }
       }
       for (const k of persons) for (const s of PERSON_SUFFIXES) values[`${k}${s}`] ??= "x";
-      const { text } = renderTemplate(t.body, { ...ctx, ...values });
+      const { text } = renderTemplate(t.body, { ...ctx, ...values, ...runTemplateCalc(t, values, ctx).values });
       expect(text).not.toMatch(/\{\{|\}\}/);
       expect(text).not.toMatch(/\[[a-zA-Z.]+\]/);
       expect(text.length).toBeGreaterThan(300);
@@ -177,7 +179,7 @@ describe("template library", () => {
   for (const t of all) {
     it(`${t.id}: leaves no raw placeholders when details are missing`, () => {
       const values = initialValues(t, blankCtx, (p) => lookup(blankCtx, p));
-      const { text } = renderTemplate(t.body, { ...blankCtx, ...values }, templateLabels(t));
+      const { text } = renderTemplate(t.body, { ...blankCtx, ...values, ...runTemplateCalc(t, values, blankCtx).values }, templateLabels(t));
       const stripped = text
         .split("\n")
         .map((line) => {

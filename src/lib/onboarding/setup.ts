@@ -8,6 +8,7 @@ import { decodeIdentity, mergeIdentities } from "./identity";
 import { leftoverTokens } from "./kit";
 import { cityFromAddress } from "@/lib/templates/context";
 import crypto from "node:crypto";
+import { jurisdictionColumns } from "@/jurisdictions/registry";
 
 /**
  * Server side of onboarding: the cap-table record for a new company, client companies for CA/CS firms, and
@@ -70,10 +71,12 @@ export interface CompanyBasics {
 export async function ensureStartupRecord(firmId: string, input: CompanyBasics, summary: string) {
   const db = await getDb();
   const existing = await findStartupByName(firmId, input.name);
+  const [firm] = existing ? [] : await db.select({ country: schema.firms.country }).from(schema.firms).where(eq(schema.firms.id, firmId)).limit(1);
+  const place = existing ? { country: existing.country, jurisdiction: existing.jurisdiction, currency: existing.currency } : jurisdictionColumns(firm?.country);
   const id = mergeIdentities(decodeIdentity(input.cin ?? ""), decodeIdentity(input.gstin ?? ""));
   const values = {
     name: input.name,
-    cin: input.cin?.trim().toUpperCase() || "CIN pending",
+    cin: input.cin?.trim().toUpperCase() || (place.country === "IN" ? "CIN pending" : ""),
     sector: id.industry || "Unspecified",
     city: (input.address && cityFromAddress(input.address)) || "—",
     state: id.state || "—",
@@ -89,6 +92,7 @@ export async function ensureStartupRecord(firmId: string, input: CompanyBasics, 
     .insert(schema.startups)
     .values({
       firmId,
+      ...place,
       slug: await uniqueSlug(input.name),
       faceValueInr: 10,
       authorisedShares: 1_000_000,
@@ -118,7 +122,7 @@ export async function createClientCompany(firmId: string, input: ClientInput) {
   );
   let opsId = linked[0]?.id ? String(linked[0].id) : null;
   if (!opsId) {
-    const company = await createCompany({ companyName: input.name, domain: "", jurisdiction: "IN" });
+    const company = await createCompany({ companyName: input.name, domain: "", jurisdiction: startup.country || "IN" });
     await assignOpsCompanyToFirm(company.id, firmId);
     opsId = company.id;
   }

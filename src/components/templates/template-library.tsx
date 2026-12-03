@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   ChevronDown,
@@ -33,6 +34,7 @@ import {
   type TemplateIndexEntry,
 } from "@/lib/templates/engine";
 import { buildTemplateContext, cityFromAddress, initialValues, stateFromAddress } from "@/lib/templates/context";
+import { runTemplateCalc } from "@/lib/templates/calcs";
 import { LetterheadSheet } from "@/components/ops/letterhead-sheet";
 import { CompanySwitcher } from "@/components/ops/company-switcher";
 import { countBlanks, docToPlainText, docToWordHtml, renderDocBody } from "./doc-body";
@@ -389,10 +391,11 @@ function Composer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  const calc = useMemo(() => (tpl ? runTemplateCalc(tpl, values, ctx) : { values: {}, warnings: [] as string[] }), [tpl, values, ctx]);
   const rendered = useMemo(() => {
     if (!tpl) return { text: "", missing: [] as string[] };
-    return renderTemplate(tpl.body, { ...ctx, ...values }, templateLabels(tpl));
-  }, [tpl, ctx, values]);
+    return renderTemplate(tpl.body, { ...ctx, ...values, ...calc.values }, templateLabels(tpl));
+  }, [tpl, ctx, values, calc]);
 
   const text = edited ?? rendered.text;
 
@@ -699,6 +702,8 @@ function Composer({
           {tpl.filingNote && (
             <p className="text-xs rounded-lg bg-chart-2/10 text-fg-secondary p-3 leading-relaxed">{tpl.filingNote}</p>
           )}
+
+          <DocumentGuidance tpl={tpl} warnings={calc.warnings} />
         </section>
 
         <section className="min-w-0 xl:col-span-7 xl:sticky xl:top-20 space-y-2">
@@ -714,6 +719,59 @@ function Composer({
           </p>
         </section>
       </div>
+    </div>
+  );
+}
+
+/** What this document is and is not, when to get a professional, and law that is unsettled. Stated, not guessed. */
+function DocumentGuidance({ tpl, warnings }: { tpl: TemplateDef; warnings: string[] }) {
+  if (!warnings.length && !tpl.isNot && !tpl.review && !tpl.unsettled && !tpl.sources?.length) return null;
+  return (
+    <div className="border-t border-line pt-3 space-y-3 text-xs leading-relaxed">
+      {warnings.length > 0 && (
+        <div className="rounded-lg bg-due/10 p-3 text-fg">
+          <p className="flex items-center gap-1.5 font-medium">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-due" aria-hidden />
+            Check before you issue this
+          </p>
+          <ul className="mt-1.5 list-disc pl-5 space-y-1 text-fg-secondary">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {tpl.isNot && (
+        <p className="text-fg-secondary">
+          <span className="font-medium text-fg">What this is not. </span>
+          {tpl.isNot}
+        </p>
+      )}
+      {tpl.unsettled && (
+        <p className="text-fg-secondary">
+          <span className="font-medium text-fg">Recent or unsettled law. </span>
+          {tpl.unsettled}
+        </p>
+      )}
+      {tpl.review && (
+        <p className="text-fg-secondary">
+          <span className="font-medium text-fg">When to get a CA, CS or lawyer. </span>
+          {tpl.review}
+        </p>
+      )}
+      {tpl.sources && tpl.sources.length > 0 && (
+        <details className="group">
+          <summary className="cursor-pointer list-none inline-flex items-center gap-1 font-medium text-fg-secondary hover:text-fg">
+            <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" aria-hidden />
+            Sources this draft follows
+          </summary>
+          <ul className="mt-1.5 list-disc pl-5 space-y-0.5 text-fg-muted">
+            {tpl.sources.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

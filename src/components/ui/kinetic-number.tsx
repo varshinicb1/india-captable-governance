@@ -1,8 +1,9 @@
 "use client";
 
 import NumberFlow from "@number-flow/react";
+import { useMoney } from "@/jurisdictions/react";
 
-/** Kinetic INR Crore/Lakh odometer using @number-flow/react. */
+/** Kinetic money odometer: crore/lakh for India (the company's currency and million/thousand elsewhere). */
 export function KineticInrCompact({
   value,
   className,
@@ -10,7 +11,21 @@ export function KineticInrCompact({
   value: number;
   className?: string;
 }) {
+  const m = useMoney();
   const abs = Math.abs(value);
+  if (m.currency !== "INR" || m.unit.factor !== 1e7) {
+    const [div, suffix] = abs >= 1e9 ? [1e9, "B"] : abs >= 1e6 ? [1e6, "M"] : abs >= 1e3 ? [1e3, "K"] : [1, ""];
+    return (
+      <NumberFlow
+        value={Math.round((value / div) * 100) / 100}
+        prefix={m.symbol}
+        suffix={suffix}
+        locales={m.locale}
+        format={{ minimumFractionDigits: 0, maximumFractionDigits: div === 1 ? 0 : 2 }}
+        className={className}
+      />
+    );
+  }
   if (abs >= 1e7) {
     return (
       <NumberFlow
@@ -82,11 +97,12 @@ export function KineticPrice({
   decimals?: number;
   className?: string;
 }) {
+  const m = useMoney();
   return (
     <NumberFlow
       value={Number.isFinite(value) ? value : 0}
-      prefix="₹"
-      locales="en-IN"
+      prefix={m.symbol}
+      locales={m.locale}
       format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }}
       className={className}
     />
@@ -101,10 +117,11 @@ export function KineticInt({
   value: number;
   className?: string;
 }) {
+  const m = useMoney();
   return (
     <NumberFlow
       value={Math.round(Number.isFinite(value) ? value : 0)}
-      locales="en-IN"
+      locales={m.locale}
       format={{ maximumFractionDigits: 0 }}
       className={className}
     />

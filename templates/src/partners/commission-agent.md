@@ -4,21 +4,80 @@
   "summary": "An independent person or firm sells for you and earns only commission. Not an employee.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872 (agency, ss.182-238) · CGST Act, 2017",
-  "tags": ["commission", "sales agent", "independent", "freelance sales", "agency"],
+  "tags": [
+    "commission",
+    "sales agent",
+    "independent",
+    "freelance sales",
+    "agency"
+  ],
   "popular": true,
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "cpType", "default": "Individual" },
-    { "key": "products", "label": "What they will sell", "type": "textarea", "required": true },
-    { "key": "territory", "label": "Territory / customer segment", "default": "India" },
-    { "key": "commissionPct", "label": "Commission (% of net revenue collected)", "type": "percent", "required": true, "default": "10" },
-    { "key": "recurring", "label": "Commission on renewals", "type": "select", "options": ["First year only", "For as long as the customer pays", "None (first invoice only)"] },
-    { "key": "exclusive", "label": "Exclusive in the territory", "type": "toggle", "default": "no" },
-    { "key": "monthlyRetainer", "label": "Fixed monthly retainer (optional)", "type": "money", "advanced": true },
-    { "key": "tailMonths", "label": "Commission after exit on deals they brought (months)", "type": "number", "default": "3", "advanced": true },
-    { "key": "noticeDays", "label": "Notice to end (days)", "type": "number", "default": "30", "advanced": true }
-  ]
+    {
+      "key": "cpType",
+      "default": "Individual"
+    },
+    {
+      "key": "products",
+      "label": "What they will sell",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "key": "territory",
+      "label": "Territory / customer segment",
+      "default": "India"
+    },
+    {
+      "key": "commissionPct",
+      "label": "Commission (% of net revenue collected)",
+      "type": "percent",
+      "required": true,
+      "default": "10"
+    },
+    {
+      "key": "recurring",
+      "label": "Commission on renewals",
+      "type": "select",
+      "options": [
+        "First year only",
+        "For as long as the customer pays",
+        "None (first invoice only)"
+      ]
+    },
+    {
+      "key": "exclusive",
+      "label": "Exclusive in the territory",
+      "type": "toggle",
+      "default": "no"
+    },
+    {
+      "key": "monthlyRetainer",
+      "label": "Fixed monthly retainer (optional)",
+      "type": "money",
+      "advanced": true
+    },
+    {
+      "key": "tailMonths",
+      "label": "Commission after exit on deals they brought (months)",
+      "type": "number",
+      "default": "3",
+      "advanced": true
+    },
+    {
+      "key": "noticeDays",
+      "label": "Notice to end (days)",
+      "type": "number",
+      "default": "30",
+      "advanced": true
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 COMMISSION SALES AGENT AGREEMENT

@@ -116,7 +116,9 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
   const [paletteId, setPaletteId] = useState<string | null>(null);
   const [logoBusy, setLogoBusy] = useState(false);
 
-  // Company / firm
+  // Company / firm. Indian identifiers (CIN, GSTIN, PAN, PIN code) only for an Indian profile; other countries
+  // get the neutral fields and their pack's rules.
+  const india = initialLh.jurisdiction === "IN";
   const isNamePlaceholder = !initialLh.cin && !initialLh.registeredAddress;
   const [name, setName] = useState(initialLh.companyName || firmName);
   const [idNumber, setIdNumber] = useState(initialLh.cin || initialLh.design.llpin || "");
@@ -211,7 +213,7 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
   const companyErrors = useMemo(() => {
     const e: Record<string, string> = {};
     if (name.trim().length < 2) e.name = kind === "practice" ? "Enter your firm's name." : "Enter the company's legal name.";
-    if (kind === "founder") {
+    if (kind === "founder" && india) {
       if (idNumber && !identity.cin && !identity.llpin) e.id = decodeIdentity(idNumber).note || "That doesn't look like a CIN or LLPIN.";
       const hint = nameSuffixHint(name, identity.companyType);
       if (hint) e.nameHint = hint;
@@ -221,9 +223,9 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
     if (gstin && pan && !gstinMatchesPan(gstin, pan)) e.pan = "This GSTIN belongs to a different PAN.";
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "That email doesn't look right.";
     if (address.trim() && address.trim().length < 10) e.address = "Add the full address with the PIN code.";
-    if (address.trim() && !/\b\d{6}\b/.test(address)) e.addressHint = "Add the 6-digit PIN code so documents and the seal show the right city.";
+    if (india && address.trim() && !/\b\d{6}\b/.test(address)) e.addressHint = "Add the 6-digit PIN code so documents and the seal show the right city.";
     return e;
-  }, [name, kind, idNumber, identity, gstin, pan, email, address]);
+  }, [name, kind, india, idNumber, identity, gstin, pan, email, address]);
   const companyBlocking = ["name", "id", "gstin", "pan", "email", "address"].some((k) => companyErrors[k]);
 
   const peopleErrors = useMemo(() => {
@@ -563,11 +565,13 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
           hint={
             kind === "practice"
               ? "This goes on your firm letterhead and every engagement letter."
-              : "Paste your CIN and we read the state, year, company type and industry from it. GSTIN fills in your PAN."
+              : !india
+                ? "This goes on your letterhead and every document we prepare."
+                : "Paste your CIN and we read the state, year, company type and industry from it. GSTIN fills in your PAN."
           }
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {kind === "founder" && (
+            {kind === "founder" && india && (
               <Labeled label="CIN or LLPIN" error={companyErrors.id} className="md:col-span-2">
                 <input className={FIELD} value={idNumber} onChange={(e) => setIdNumber(e.target.value.toUpperCase())} placeholder="U62013KA2025PTC198421" autoComplete="off" spellCheck={false} inputMode="text" />
                 {identity.source && (identity.cin || identity.llpin) && (
@@ -587,38 +591,42 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
             <Labeled label={kind === "practice" ? "Firm name" : "Legal name (as on the certificate of incorporation)"} error={companyErrors.name} warn={companyErrors.nameHint} className="md:col-span-2">
               <input className={FIELD} value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "practice" ? "Sharma & Associates" : "Acme Technologies Private Limited"} />
             </Labeled>
-            {kind === "practice" && (
+            {kind === "practice" && india && (
               <Labeled label="Firm registration number (ICAI FRN or ICSI unique code)" hint="Optional. Printed under your firm's name.">
                 <input className={FIELD} value={frn} onChange={(e) => setFrn(e.target.value.toUpperCase())} placeholder="012345S" />
               </Labeled>
             )}
+            {india && (
+            <>
             <Labeled label="GSTIN" error={companyErrors.gstin} hint={gstin && checkGstin(gstin).status === "ok" ? (checkGstin(gstin) as { note?: string }).note : "Optional"} warn={checkGstin(gstin).status === "warn" ? (checkGstin(gstin) as { note: string }).note : undefined}>
               <input className={FIELD} value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().trim())} placeholder="29AAKCT1234F1Z5" spellCheck={false} />
             </Labeled>
             <Labeled label="PAN" error={companyErrors.pan} hint={pan && checkPan(pan).status === "ok" ? `${(checkPan(pan) as { note?: string }).note ?? "Valid"}${gstin ? " · from your GSTIN" : ""}` : "Read from your GSTIN when you add it"}>
               <input className={FIELD} value={pan} onChange={(e) => setPan(e.target.value.toUpperCase().trim())} placeholder="AAKCT1234F" spellCheck={false} />
             </Labeled>
+            </>
+            )}
             <Labeled label="Registered office address" error={companyErrors.address} warn={companyErrors.addressHint} className="md:col-span-2">
               <textarea
                 className={cn(FIELD, "h-auto min-h-[76px] py-2")}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder={`12, 4th Cross, Indiranagar, Bengaluru, ${identity.state ?? "Karnataka"} 560038`}
+                placeholder={india ? `12, 4th Cross, Indiranagar, Bengaluru, ${identity.state ?? "Karnataka"} 560038` : "Street, city, region and postal code"}
               />
             </Labeled>
             <Labeled label="Email for official letters" error={companyErrors.email}>
-              <input className={FIELD} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="legal@yourcompany.in" />
+              <input className={FIELD} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={india ? "legal@yourcompany.in" : "legal@yourcompany.com"} />
             </Labeled>
             <Labeled label="Phone">
-              <input className={FIELD} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 80 4000 1234" />
+              <input className={FIELD} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={india ? "+91 80 4000 1234" : "Phone with country code"} />
             </Labeled>
             <Labeled label="Website" hint="Optional" className="md:col-span-2">
-              <input className={FIELD} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="yourcompany.in" />
+              <input className={FIELD} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={india ? "yourcompany.in" : "yourcompany.com"} />
             </Labeled>
           </div>
-          <p className="text-xs text-fg-muted">
+          {india && <p className="text-xs text-fg-muted">
             Section 12(3)(c) of the Companies Act needs your name, registered office, CIN, phone, email and website on every letterhead. We print whatever you fill in here.
-          </p>
+          </p>}
         </Section>
       )}
 
