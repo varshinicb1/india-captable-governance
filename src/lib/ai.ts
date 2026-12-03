@@ -2,24 +2,108 @@ import { DISCLAIMER } from "@/lib/drafts";
 import { getCircuitBreaker } from "@/lib/resilience/circuit-breaker";
 import { logger } from "@/lib/logger";
 
-export type Provider = "openai" | "anthropic" | "gemini";
+export type Provider = "workers-ai" | "sarvam" | "openai" | "anthropic" | "gemini";
+
+const PROVIDERS: readonly Provider[] = ["workers-ai", "sarvam", "openai", "anthropic", "gemini"];
+
+/** Default Workers AI model: free-plan model that keeps the disclaimer and placeholders intact (~25 neurons per draft). */
+export const DEFAULT_WORKERS_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+export const DEFAULT_SARVAM_MODEL = "glm5.3";
+
+interface WorkersAiBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
+/**
+ * The Workers AI binding (`"ai": { "binding": "AI" }` in wrangler.jsonc), when running inside a Cloudflare Worker.
+ * OpenNext keeps the request's Cloudflare env on this global symbol; reading it directly avoids a hard dependency.
+ */
+function workersAiBinding(): WorkersAiBinding | undefined {
+  const ctx = (globalThis as Record<symbol, { env?: Record<string, unknown> } | undefined>)[
+    Symbol.for("__cloudflare-context__")
+  ];
+  const ai = ctx?.env?.AI as WorkersAiBinding | undefined;
+  return ai && typeof ai.run === "function" ? ai : undefined;
+}
+
+function hasWorkersAiRest(): boolean {
+  return !!(process.env.CF_ACCOUNT_ID && process.env.CF_AI_API_TOKEN);
+}
 
 export function activeProvider(): Provider | null {
+  if (process.env.AI_PROVIDER === "off" || process.env.AI_PROVIDER === "local") return null;
   const forced = process.env.AI_PROVIDER as Provider | undefined;
-  const has = {
+  const has: Record<Provider, boolean> = {
+    "workers-ai": !!workersAiBinding() || hasWorkersAiRest(),
+    sarvam: !!process.env.SARVAM_API_KEY,
     openai: !!process.env.OPENAI_API_KEY,
     anthropic: !!process.env.ANTHROPIC_API_KEY,
     gemini: !!process.env.GEMINI_API_KEY,
   };
   if (forced && has[forced]) return forced;
-  return (["openai", "anthropic", "gemini"] as const).find((p) => has[p]) ?? null;
+  return PROVIDERS.find((p) => has[p]) ?? null;
 }
 
 const PROMPT = (body: string) =>
-  `You are assisting a Company Secretary in India. Improve the clarity and consistency of this DRAFT without adding facts, dates, names or legal claims that are not already present. Keep every placeholder in [square brackets], keep the DRAFT/NOT LEGAL ADVICE disclaimer at the top verbatim, and never state that anything was held, passed, allotted or filed.\n\n${body}`;
+  `You are assisting a Company Secretary in India. Improve the clarity and consistency of this DRAFT without adding facts, dates, names or legal claims that are not already present. Keep every placeholder in [square brackets], keep the DRAFT/NOT LEGAL ADVICE disclaimer at the top verbatim, and never state that anything was held, passed, allotted or filed. Reply with only the revised draft as plain text: no Markdown, no options and no commentary.\n\n${body}`;
+
+type ChatJson = {
+  choices?: { message?: { content?: string | null } }[];
+  response?: string;
+  result?: { choices?: { message?: { content?: string | null } }[]; response?: string };
+};
+
+/** Reads the answer from an OpenAI-style or classic Workers AI response. */
+export function chatText(j: ChatJson): string {
+  const r = j.result ?? j;
+  return r.choices?.[0]?.message?.content ?? r.response ?? "";
+}
+
+async function callWorkersAi(text: string, signal: AbortSignal): Promise<string> {
+  const model = process.env.WORKERS_AI_MODEL ?? DEFAULT_WORKERS_AI_MODEL;
+  const input = {
+    messages: [{ role: "user", content: PROMPT(text) }],
+    max_tokens: 4000,
+    // Gemma 4 and similar models think by default; polishing doesn't need it and it would eat the token budget.
+    chat_template_kwargs: { enable_thinking: false },
+    reasoning_effort: "low",
+  };
+  const binding = workersAiBinding();
+  if (binding) return chatText((await binding.run(model, input)) as ChatJson);
+  const r = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/ai/v1/chat/completions`,
+    {
+      method: "POST",
+      signal,
+      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.CF_AI_API_TOKEN}` },
+      body: JSON.stringify({ model, ...input }),
+    },
+  );
+  if (!r.ok) throw new Error(`Workers AI ${r.status}`);
+  return chatText((await r.json()) as ChatJson);
+}
+
+async function callSarvam(text: string, signal: AbortSignal): Promise<string> {
+  const r = await fetch("https://api.sarvam.ai/v2/chat/completions", {
+    method: "POST",
+    signal,
+    headers: { "content-type": "application/json", "api-subscription-key": process.env.SARVAM_API_KEY ?? "" },
+    body: JSON.stringify({
+      model: process.env.SARVAM_MODEL ?? DEFAULT_SARVAM_MODEL,
+      messages: [{ role: "user", content: PROMPT(text) }],
+      // GLM-5.3 always reasons and reasoning counts against max_tokens; "low" keeps it to a few tokens here.
+      reasoning_effort: "low",
+      max_tokens: 6000,
+    }),
+  });
+  if (!r.ok) throw new Error(`Sarvam ${r.status}`);
+  return chatText((await r.json()) as ChatJson);
+}
 
 async function callProvider(p: Provider, text: string): Promise<string> {
-  const ctl = AbortSignal.timeout(20_000);
+  const ctl = AbortSignal.timeout(Number(process.env.AI_TIMEOUT_MS) || 45_000);
+  if (p === "workers-ai") return callWorkersAi(text, ctl);
+  if (p === "sarvam") return callSarvam(text, ctl);
   if (p === "openai") {
     const r = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",

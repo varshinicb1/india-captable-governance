@@ -22,7 +22,7 @@ SutraLedger is an India-first cap-table, dilution/waterfall simulator, and secre
 
 3. **Secretarial Draft Workflow (Mandatory Human CA/CS Review)**
    - Generates structured drafts for **Board Meeting Notices**, **Board Resolutions**, **Shareholder Resolutions (EGM/AGM)**, **Minutes Skeletons**, and **MCA & FEMA Filing Checklists** (PAS-3, PAS-4, PAS-5, MGT-14, SH-7, SH-4, FC-GPR).
-   - Enforces a mandatory reviewer name before marking `reviewed_by_human`, encrypts `reviewNotes` at rest via AES-256-GCM, supports optional circuit-breaker-guarded LLM polishing (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) failing fast to deterministic local templates, and provides copy, `.txt` export, and print styles.
+   - Enforces a mandatory reviewer name before marking `reviewed_by_human`, encrypts `reviewNotes` at rest via AES-256-GCM, supports optional circuit-breaker-guarded LLM polishing (Cloudflare Workers AI on the free plan by default via the `AI` binding; optionally `SARVAM_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) failing fast to deterministic local templates, and provides copy, `.txt` export, and print styles.
 
 4. **Defense-in-Depth Security & Auditability (`/audit`, `/auth`)**
    - **Envelope AES-256-GCM Encryption at Rest**: Per-startup **HKDF-SHA256** derived 256-bit DEKs, 96-bit random IVs, and strict **AAD binding (`startupId|recordId`)** protecting draft review notes, confidential instrument notes, and MFA secrets.
