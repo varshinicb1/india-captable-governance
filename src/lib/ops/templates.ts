@@ -346,7 +346,7 @@ ITEM: ALLOTMENT OF EQUITY / COMPULSORILY CONVERTIBLE PREFERENCE SHARES
 
 "RESOLVED THAT pursuant to Sections 42 and 62(1)(c) of the Companies Act, 2013 and the rules made thereunder, the Board of Directors hereby approves the allotment of ${Number(v.shareCount || 10000).toLocaleString("en-IN")} shares at an issue price of ₹${Number(v.issuePrice || 1250).toLocaleString("en-IN")} per share (aggregating to ₹${total.toLocaleString("en-IN")}) to ${v.allottee || "Investor"}.
 
-RESOLVED FURTHER THAT any Director of the Company be authorized to file e-Form PAS-3 with the Registrar of Companies within 30 days, issue share certificates in Form SH-1, and update the Register of Members in Form MGT-1."
+RESOLVED FURTHER THAT any Director of the Company be authorized to file e-Form PAS-3 with the Registrar of Companies within 15 days of allotment as required by Section 42(9), issue share certificates in Form SH-1, and update the Register of Members in Form MGT-1."
 
 CERTIFIED TRUE COPY · For ${lh.companyName} (CIN: ${lh.cin || "Pending"})
 ${lh.signatoryName || "Director"} · ${lh.signatoryTitle || "Director"}

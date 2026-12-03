@@ -152,8 +152,8 @@ export function PlanCards({
               featured ? "pricing-card-featured" : "surface-card",
             )}
           >
-            <header className="flex items-start justify-between gap-3 min-h-[44px]">
-              <div>
+            <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 min-h-[44px]">
+              <div className="min-w-0">
                 <h3 className="text-[17px] font-semibold tracking-tight text-fg leading-6">{plan.short}</h3>
                 <p className="text-[12.5px] text-fg-muted leading-5">{plan.buyer}</p>
               </div>
@@ -165,8 +165,8 @@ export function PlanCards({
             </header>
 
             <div className="mt-6">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-num text-[40px] leading-none font-semibold tracking-[-0.03em] text-fg tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                <span className="font-num text-[32px] xl:text-[40px] leading-none font-semibold tracking-[-0.03em] text-fg tabular-nums">
                   {rupees(showGst ? price.total : price.ex)}
                 </span>
                 <span className="text-[13px] text-fg-muted">/ month</span>

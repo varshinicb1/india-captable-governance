@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 /**
@@ -9,6 +9,11 @@ import { getDb, schema } from "@/db";
  * that they have VERIFIED. Members with other roles never count, so a listed person who
  * is invited into someone else's workspace doesn't unlock it. Removing an email from the
  * list removes the access on the next request; nothing is written to the database.
+ *
+ * BILLING_COMP_GRANDFATHER_BEFORE (an ISO timestamp) lets accounts that already existed
+ * before that moment qualify without a verified email. Emails are unique, so nobody can
+ * take over an address that was registered before the cutoff. Accounts created later
+ * still need to verify their email.
  */
 export const COMP_ALLOWLIST_PLAN = "practice_scale" as const;
 export const COMP_ALLOWLIST_COMPANIES = 75;
@@ -27,10 +32,22 @@ export function compAllowlist(): Set<string> {
   return parseCompAllowlist(process.env.BILLING_COMP_EMAILS);
 }
 
+export function grandfatherCutoff(raw = process.env.BILLING_COMP_GRANDFATHER_BEFORE): Date | null {
+  if (!raw?.trim()) return null;
+  const d = new Date(raw.trim());
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+type OwnerRow = { email: string; role: string; emailVerifiedAt: Date | null; createdAt?: Date | null };
+
 /** Pure check used by tests and by the DB lookup below. */
-export function ownersQualify(owners: { email: string; role: string; emailVerifiedAt: Date | null }[], list: Set<string>): boolean {
+export function ownersQualify(owners: OwnerRow[], list: Set<string>, cutoff: Date | null = null): boolean {
   if (list.size === 0) return false;
-  return owners.some((o) => o.role === "owner" && o.emailVerifiedAt !== null && list.has(o.email.trim().toLowerCase()));
+  return owners.some((o) => {
+    if (o.role !== "owner" || !list.has(o.email.trim().toLowerCase())) return false;
+    if (o.emailVerifiedAt !== null) return true;
+    return Boolean(cutoff && o.createdAt && new Date(o.createdAt) < cutoff);
+  });
 }
 
 export async function isCompAllowlistedOrg(orgId: string): Promise<boolean> {
@@ -38,9 +55,14 @@ export async function isCompAllowlistedOrg(orgId: string): Promise<boolean> {
   if (list.size === 0) return false;
   const db = await getDb();
   const owners = await db
-    .select({ email: schema.workspaceUsers.email, role: schema.orgMemberships.role, emailVerifiedAt: schema.workspaceUsers.emailVerifiedAt })
+    .select({
+      email: schema.workspaceUsers.email,
+      role: schema.orgMemberships.role,
+      emailVerifiedAt: schema.workspaceUsers.emailVerifiedAt,
+      createdAt: schema.workspaceUsers.createdAt,
+    })
     .from(schema.orgMemberships)
     .innerJoin(schema.workspaceUsers, eq(schema.workspaceUsers.id, schema.orgMemberships.userId))
-    .where(and(eq(schema.orgMemberships.firmId, orgId), eq(schema.orgMemberships.role, "owner"), isNotNull(schema.workspaceUsers.emailVerifiedAt)));
-  return ownersQualify(owners, list);
+    .where(and(eq(schema.orgMemberships.firmId, orgId), eq(schema.orgMemberships.role, "owner")));
+  return ownersQualify(owners, list, grandfatherCutoff());
 }

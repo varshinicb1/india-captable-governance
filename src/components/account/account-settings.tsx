@@ -273,13 +273,13 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           <Field label="Phone">
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" inputMode="tel" placeholder="+91 98xxx xxxxx" />
           </Field>
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">Email</span>
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] text-fg truncate">{user.email}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 text-[13px] text-fg truncate">{user.email}</span>
               {user.emailVerified ? <Badge tone="emerald">Verified</Badge> : <Badge tone="amber">Not verified</Badge>}
             </div>
-            <div className="flex gap-3 text-xs">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               {!user.emailVerified && (
                 <button type="button" onClick={resendVerification} className="text-fg-secondary underline hover:text-fg cursor-pointer">
                   Resend confirmation
@@ -304,12 +304,12 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           {hasPassword && (
             <div className="space-y-1.5">
               <span className="block text-xs font-medium text-fg-secondary">Current password</span>
-              <PasswordInput value={currentPw} onChange={setCurrentPw} autoComplete="current-password" />
+              <PasswordInput label="Current password" value={currentPw} onChange={setCurrentPw} autoComplete="current-password" />
             </div>
           )}
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">New password</span>
-            <PasswordInput value={newPw} onChange={setNewPw} autoComplete="new-password" />
+            <PasswordInput label="New password" value={newPw} onChange={setNewPw} autoComplete="new-password" />
             <PasswordChecklist password={newPw} />
           </div>
           <Button type="submit" disabled={savingPw}>
@@ -453,7 +453,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           </Field>
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">Your password</span>
-            <PasswordInput value={emailPassword} onChange={setEmailPassword} autoComplete="current-password" />
+            <PasswordInput label="Your password" value={emailPassword} onChange={setEmailPassword} autoComplete="current-password" />
           </div>
           <Button type="submit">Send confirmation link</Button>
         </form>
@@ -467,7 +467,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           {hasPassword && (
             <div className="space-y-1.5">
               <span className="block text-xs font-medium text-fg-secondary">Your password</span>
-              <PasswordInput value={disablePw} onChange={setDisablePw} autoComplete="current-password" />
+              <PasswordInput label="Your password" value={disablePw} onChange={setDisablePw} autoComplete="current-password" />
             </div>
           )}
           <Button type="submit" variant="danger">Turn off</Button>
@@ -489,7 +489,7 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           {hasPassword && (
             <div className="space-y-1.5">
               <span className="block text-xs font-medium text-fg-secondary">Your password</span>
-              <PasswordInput value={deletePw} onChange={setDeletePw} autoComplete="current-password" />
+              <PasswordInput label="Your password" value={deletePw} onChange={setDeletePw} autoComplete="current-password" />
             </div>
           )}
           <Field label="Type DELETE to confirm">

@@ -21,11 +21,12 @@ export function appBaseUrlFromEnv(): string {
 }
 
 /**
- * Base URL for links in emails. APP_BASE_URL is preferred so a forged Host header can never point a
- * password-reset link at someone else's site.
+ * Base URL for links in emails. A configured URL (APP_BASE_URL, else the site's canonical
+ * NEXT_PUBLIC_SITE_URL) is preferred so a forged Host header can never point a password-reset link at
+ * someone else's site, and every email links to the same domain.
  */
 export function appBaseUrl(req: Request): string {
-  const configured = process.env.APP_BASE_URL?.trim();
+  const configured = process.env.APP_BASE_URL?.trim() || process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) return configured.replace(/\/+$/, "");
   if (process.env.NODE_ENV === "production") {
     logger.warn("APP_BASE_URL is not set; email links use the request origin. Set APP_BASE_URL in production.");

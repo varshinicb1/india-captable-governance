@@ -149,7 +149,8 @@ export function HeroFilm() {
                 type="button"
                 onClick={() => jump(c.start)}
                 className={`hero-film-chapter w-full text-left ${i === active && (playing || time > 0) ? "is-active" : ""}`}
-                aria-label={`Play chapter ${i + 1}: ${c.title}`}
+                // The accessible name starts with the visible label (WCAG 2.5.3, label in name).
+                aria-label={`${c.label}: play chapter ${i + 1}, ${c.title}`}
               >
                 <span className="hero-film-track">
                   <span style={{ width: `${playing || time > 0 ? pct : 0}%` }} />

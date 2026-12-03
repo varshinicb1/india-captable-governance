@@ -96,7 +96,7 @@ export const FOUNDER_TOUR: TourStep[] = [
     points: [
       "Board approves, then shareholders pass a special resolution (MGT-14 within 30 days).",
       "Offer by private placement letter (PAS-4); money must come from the investor's own bank account.",
-      "Allot within 60 days, then file PAS-3 within 30 days. Foreign money also needs FC-GPR within 30 days.",
+      "Allot within 60 days, then file PAS-3 within 15 days (30 for a rights or bonus issue). Foreign money also needs FC-GPR within 30 days.",
     ],
     app: "The round modeler shows dilution before you sign a term sheet.",
     pose: "think",

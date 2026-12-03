@@ -5,7 +5,7 @@ import { COMPANY } from "@/lib/legal/company";
  * metadata, JSON-LD, the sitemap and the OG image. Set NEXT_PUBLIC_SITE_URL in each
  * deploy so canonical links and the sitemap point at the real domain.
  */
-const FALLBACK_URL = "https://india-captable-governance-978232153579.us-central1.run.app";
+const FALLBACK_URL = "https://sutraledger.mldynamic.com";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || FALLBACK_URL).replace(/\/+$/, "");
 

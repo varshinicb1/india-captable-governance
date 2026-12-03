@@ -135,17 +135,17 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       </div>
 
       {/* Executive Kinetic Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6 [&>*]:min-w-0">
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Founders (fully diluted)</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-accent">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-accent">
             <KineticPct value={founderTotalPct} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted">{founderHoldings.length} founding holders</p>
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Investors (fully diluted)</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-fg">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticPct value={investorTotalPct} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
@@ -154,7 +154,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">ESOP Pool Health</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-fg">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticPct value={cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0} decimals={1} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
@@ -163,7 +163,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Implied Founder Value</p>
-          <p className="mt-2 font-num text-3xl font-semibold text-fg">
+          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticInrCompact value={(startup.latestValuationInr * founderTotalPct) / 100} />
           </p>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
@@ -276,7 +276,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           </div>
 
           {quickModel && (
-            <div className="grid grid-cols-3 gap-4 rounded-xl bg-surface-subtle border border-line p-4 font-num">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 rounded-xl bg-surface-subtle border border-line p-3 sm:p-4 font-num [&>div]:min-w-0 [overflow-wrap:anywhere]">
               <div>
                 <p className="text-xs font-medium text-fg-muted">Founders Post</p>
                 <p className="text-xl font-semibold mt-1 text-accent">
@@ -300,7 +300,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                 <p className="text-xl font-semibold mt-1">
                   <KineticInrCompact value={quickModel.postMoneyInr} />
                 </p>
-                <p className="text-xs text-fg-muted">
+                <p className="text-[11px] sm:text-xs text-fg-muted">
                   +<KineticInt value={quickModel.poolTopUpShares} /> ESOP
                 </p>
               </div>
@@ -424,8 +424,8 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
                     className="rounded-xl border border-line p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs font-semibold truncate">{l.recipientLabel}</p>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="min-w-0 max-w-full text-xs font-semibold truncate">{l.recipientLabel}</p>
                         <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
                       </div>
                       <p className="text-xs text-fg-muted">

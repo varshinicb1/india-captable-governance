@@ -72,19 +72,19 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
   return (
     <>
       {/* Compact entity picker: one quiet chip instead of a full-width toolbar on every screen */}
-      <div ref={menuRef} className="no-print relative inline-block">
+      <div ref={menuRef} className="no-print relative inline-block max-w-full">
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3 h-8 text-[13px] text-fg-secondary hover:border-line-strong hover:text-fg cursor-pointer"
+          className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3 h-8 text-[13px] text-fg-secondary hover:border-line-strong hover:text-fg cursor-pointer"
         >
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent">
             {activeCompany.jurisdiction}
           </span>
-          <span className="font-medium text-fg truncate max-w-[220px]">{activeCompany.companyName}</span>
-          <ChevronDown className={`h-3.5 w-3.5 text-fg-muted transition-transform duration-200 ${menuOpen ? "rotate-180" : ""}`} />
+          <span className="min-w-0 font-medium text-fg truncate max-w-[220px]">{activeCompany.companyName}</span>
+          <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-fg-muted transition-transform duration-200 ${menuOpen ? "rotate-180" : ""}`} />
         </button>
 
         {menuOpen && (

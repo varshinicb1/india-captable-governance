@@ -473,7 +473,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
               Hover any slice or stakeholder class card to inspect exact share counts. Unconverted CCD/iSAFE notes and cash-settled phantom units are tracked separately.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={exportCsv}>
               <Download className="h-3.5 w-3.5" />
               Export CSV
