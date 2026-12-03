@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { COMPANY } from "@/lib/legal/company";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { usePathname, useRouter } from "next/navigation";
@@ -25,14 +26,13 @@ import {
   Moon,
   PieChart,
   Plus,
-  ReceiptText,
+  Landmark,
   Search,
   Settings,
   ShieldCheck,
   Sun,
   UserPlus,
   Users,
-  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -61,7 +61,10 @@ const PUBLIC_INFO_ROUTES = new Set([
   "/terms",
   "/privacy-policy",
   "/refund-policy",
+  "/shipping-policy",
+  "/cookie-policy",
   "/contact",
+  "/switch-from-pulley",
 ]);
 
 export function TopNav({
@@ -146,14 +149,14 @@ export function TopNav({
   };
 
   const sections = buildSections(activeSlug);
-  const [today, equity, , money] = sections as [NavSection, NavSection, NavSection, NavSection];
+  const [today, equity, , capital] = sections as [NavSection, NavSection, NavSection, NavSection];
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
     activeSection?.label ?? (pathname === "/account" ? "Account & security" : pathname === "/settings/team" ? "Team & roles" : pathname === "/pricing" || pathname.startsWith("/billing") ? "Plan & billing" : "SutraLedger");
 
   const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
-    { label: "Issue invoice", hint: "GST filled for you", href: "/invoices", icon: ReceiptText, tone: "bg-pos-soft text-pos" },
+    { label: "Record money in", hint: "Against a share issue", href: `/capital/${activeSlug}`, icon: Landmark, tone: "bg-pos-soft text-pos" },
     { label: "Add a hire", hint: "Offer letter and ESOP together", href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
     { label: "Model a round", hint: "See dilution live", href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
     { label: "Draft a document", hint: "68 ready-to-sign templates", href: "/templates", icon: FileText, tone: "bg-chart-4/15 text-due" },
@@ -371,11 +374,12 @@ export function TopNav({
         <footer className="no-print border-t border-line mt-10 mb-24 lg:mb-0 py-5 px-4 sm:px-8 text-xs text-fg-muted">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
             <p>
-              © {new Date().getFullYear()} SutraLedger ·{" "}
+              © {new Date().getFullYear()} {COMPANY.legalName} ·{" "}
               <Link href="/terms" className="hover:underline">Terms</Link> ·{" "}
               <Link href="/privacy-policy" className="hover:underline">Privacy</Link> ·{" "}
               <Link href="/refund-policy" className="hover:underline">Refunds</Link> ·{" "}
-              <Link href="/contact" className="hover:underline">Contact</Link>
+              <Link href="/contact" className="hover:underline">Contact</Link> ·{" "}
+              <Link href="/contact#grievance" className="hover:underline">Grievances</Link>
             </p>
             <p>Drafts need a CA, CS or lawyer to review before filing.</p>
           </div>
@@ -401,13 +405,13 @@ export function TopNav({
             <Plus className="h-6 w-6" strokeWidth={2.6} />
           </button>
         </div>
-        <MobileTab href={money.href} label={money.label} icon={money.icon} active={money === activeSection} />
+        <MobileTab href={capital.href} label={capital.label} icon={capital.icon} active={capital === activeSection} />
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
           className={cn(
             "flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold leading-none tracking-[0.005em] cursor-pointer",
-            activeSection && ![today, equity, money].includes(activeSection) ? "text-fg" : "text-rail-muted",
+            activeSection && ![today, equity, capital].includes(activeSection) ? "text-fg" : "text-rail-muted",
           )}
         >
           <MoreHorizontal className="h-[22px] w-[22px]" />
@@ -537,20 +541,18 @@ function buildSections(slug: string): NavSection[] {
       href: "/hr",
       tour: "nav:/hr",
       pages: [
-        { label: "Team & payroll", href: "/hr", match: exact("/hr") },
+        { label: "Team", href: "/hr", match: exact("/hr") },
         { label: "Contractors", href: "/contractors", match: exact("/contractors") },
       ],
     },
     {
-      id: "money",
-      label: "Money",
-      icon: Wallet,
-      href: "/finance",
-      tour: "nav:/finance",
-      pages: [
-        { label: "Cash & profit", href: "/finance", match: exact("/finance") },
-        { label: "Invoices", href: "/invoices", match: exact("/invoices") },
-      ],
+      // Money as company secretaries see it: rounds, share capital, valuations. Bookkeeping lives in the accounting app.
+      id: "capital",
+      label: "Capital",
+      icon: Landmark,
+      href: `/capital/${slug}`,
+      tour: "nav:capital",
+      pages: [{ label: "Rounds & capital", href: `/capital/${slug}`, match: (p) => p.startsWith("/capital") }],
     },
     {
       id: "docs",

@@ -10,11 +10,11 @@ The Board of Directors
 
 **Subject: Consent to act as a director**
 
-I, {{director}}, holding Director Identification Number {{director_din}}, residing at {{director_address|or:[address]}}, hereby give my consent to act as a director of {{company.name}} pursuant to Section 152(5) of the Companies Act, 2013, and certify that:
+I, {{director}}, holding Director Identification Number {{director_din}}, residing at {{director_address}}, hereby give my consent to act as a director of {{company.name}} pursuant to Section 152(5) of the Companies Act, 2013, and certify that:
 
 1. I am not disqualified from being appointed as a director under the Companies Act, 2013.
 2. I am a director in {{otherDirectorships|or:0}} other companies, which is within the limit under Section 165.
-3. My email address for receiving notices and communication is {{director_email|or:[email]}}.
+3. My email address for receiving notices and communication is {{director_email}}.
 4. I have attached my proof of identity and address as required.
 
 ______________________________

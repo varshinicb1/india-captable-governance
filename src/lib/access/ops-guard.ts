@@ -5,7 +5,7 @@ import { DEMO_SEED_EMAIL } from "@/db/access-ddl";
 import { createCompany, ensureOpsTables, listCompanies, type CompanyLetterhead } from "@/lib/ops/store";
 import { ensureExtendedOpsTables } from "@/lib/ops/extended-store";
 import { requirePermission, type AccessContext, type GuardResult } from "./guard";
-import { orgPermissions } from "./rbac";
+import { ANY_OPS_READ, docCategoryArea, hasAnyPermission, opsAreaPermissions, orgPermissions, type OpsArea } from "./rbac";
 
 /**
  * Tenant isolation for the company-operations workspace (letterheads, HR, finance, invoices, contractors,
@@ -42,7 +42,7 @@ export async function ensureOpsTenancy(): Promise<void> {
 /** Ops company ids (with names) the user may see with ops:read, across their organisations. */
 export async function listOpsCompanyIdsForUser(ctx: Pick<AccessContext, "memberships">): Promise<Map<string, string>> {
   await ensureOpsTenancy();
-  const firmIds = ctx.memberships.orgs.filter((o) => orgPermissions(o.role).has("ops:read")).map((o) => o.firmId);
+  const firmIds = ctx.memberships.orgs.filter((o) => hasAnyPermission(orgPermissions(o.role), ANY_OPS_READ)).map((o) => o.firmId);
   const out = new Map<string, string>();
   if (firmIds.length === 0) return out;
   const db = await getDb();
@@ -59,6 +59,14 @@ export interface OpsContext extends AccessContext {
 }
 
 /**
+ * Which operations area each kind of record belongs to. A Finance member opens invoices but not payroll;
+ * HR opens payroll but not the books; Legal opens contracts; the Company Secretary opens board work.
+ * Omitting the area (letterhead, org chart, dashboard) needs the all-areas ops permission to write, and any
+ * area to read.
+ */
+export type { OpsArea };
+
+/**
  * Checks access to an ops company. With no companyId, falls back to the first ops company in the caller's
  * active organisation. Companies outside the caller's organisations are reported as not found.
  */
@@ -66,10 +74,13 @@ export async function requireOpsAccess(
   req: Request,
   mode: "read" | "write",
   companyId?: string | null,
+  area?: OpsArea | null,
 ): Promise<GuardResult<OpsContext>> {
   await ensureOpsTenancy();
-  const perm = mode === "write" ? "ops:write" : "ops:read";
-  const base = await requirePermission(req, perm);
+  // Reading a page without a specific area (dashboard, letterhead) is open to anyone in any area;
+  // writing without an area needs the all-areas permission.
+  const perm = area ? opsAreaPermissions(mode, area) : mode === "read" ? ANY_OPS_READ : opsAreaPermissions("write");
+  const base = await requirePermission(req, perm, {}, { anyOf: true });
   const db = await getDb();
   let targetId = companyId?.trim() || null;
   let firmId: string | null = null;
@@ -84,7 +95,7 @@ export async function requireOpsAccess(
     );
     targetId = rows[0]?.id ? String(rows[0].id) : null;
     firmId = base.ctx.firmId;
-    if (!targetId && firmId && base.ctx.permissions.has("ops:write")) {
+    if (!targetId && firmId && (base.ctx.permissions.has("ops:write") || base.ctx.permissions.has("secretarial:write"))) {
       targetId = await provisionOpsCompany(firmId);
     }
   }
@@ -92,7 +103,7 @@ export async function requireOpsAccess(
     if (!base.ok) return base;
     return { ok: false, response: NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 }) };
   }
-  const scoped = await requirePermission(req, perm, { firmId });
+  const scoped = await requirePermission(req, perm, { firmId }, { anyOf: true });
   if (!scoped.ok) {
     return { ok: false, response: NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 }) };
   }
@@ -115,19 +126,26 @@ export async function requireOpsRecordAccess(
   mode: "read" | "write",
   table: keyof typeof RECORD_TABLES,
   recordId: string,
+  area?: OpsArea | null,
 ): Promise<GuardResult<OpsContext>> {
   await ensureOpsTenancy();
   const db = await getDb();
   const rows = rowsOf(
-    await db.execute(sql`SELECT "company_id" FROM ${sql.identifier(RECORD_TABLES[table])} WHERE "id" = ${recordId} LIMIT 1`),
+    await db.execute(
+      table === "ops_documents"
+        ? sql`SELECT "company_id", "category" FROM "ops_documents" WHERE "id" = ${recordId} LIMIT 1`
+        : sql`SELECT "company_id" FROM ${sql.identifier(RECORD_TABLES[table])} WHERE "id" = ${recordId} LIMIT 1`,
+    ),
   );
   const companyId = rows[0]?.company_id ? String(rows[0].company_id) : null;
+  // A vault document belongs to the area of its category (HR, secretarial or legal).
+  if (table === "ops_documents" && rows[0] && area === undefined) area = docCategoryArea(String(rows[0].category ?? "legal"));
   if (!companyId) {
-    const base = await requirePermission(req, mode === "write" ? "ops:write" : "ops:read");
+    const base = await requirePermission(req, area ? opsAreaPermissions(mode, area) : ANY_OPS_READ, {}, { anyOf: true });
     if (!base.ok) return base;
     return { ok: false, response: NextResponse.json({ error: "Not found.", code: "not_found" }, { status: 404 }) };
   }
-  return requireOpsAccess(req, mode, companyId);
+  return requireOpsAccess(req, mode, companyId, area);
 }
 
 /** Tags a newly created ops company with the organisation that created it. */
@@ -151,7 +169,7 @@ async function provisionOpsCompany(firmId: string): Promise<string> {
   const db = await getDb();
   const firm = rowsOf(await db.execute(sql`SELECT "name" FROM "firms" WHERE "id" = ${firmId}::uuid LIMIT 1`))[0];
   const name = String(firm?.name ?? "My company");
-  const company = await createCompany({ companyName: name, domain: "example.in", jurisdiction: "IN" });
+  const company = await createCompany({ companyName: name, domain: "", jurisdiction: "IN" });
   await db.execute(sql`
     UPDATE "company_letterheads" SET "firm_id" = ${firmId}::uuid, "domain" = '', "cin" = '', "gstin" = '',
       "registered_address" = '', "email" = '', "phone" = '', "website" = '', "signatory_name" = '', "footer_note" = ''

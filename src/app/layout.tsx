@@ -71,6 +71,7 @@ export const dynamic = "force-dynamic";
 // Rive splash. Set RIVE_ENABLED=0 to fall back to the splash-free Lottie versions.
 const RIVE_FILES: Record<string, string> = {
   orbit: "mascot/orbit.riv",
+  dhaagu: "mascot/dhaagu.riv",
   loader: "rive/loader.riv",
   success: "rive/success.riv",
   empty: "rive/empty.riv",

@@ -9,19 +9,25 @@ import {
   FileStack,
   Fingerprint,
   Globe2,
+  IndianRupee,
+  LifeBuoy,
   KeyRound,
   Layers,
   Link2,
   LockKeyhole,
   PieChart,
+  RotateCcw,
   ScrollText,
   TrendingUp,
   Users,
+  Zap,
 } from "lucide-react";
-import { OrbitMascot } from "@/components/brand/OrbitMascot";
+import { MascotSlot } from "./mascot-slot";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
-import { HeroVisual } from "./hero-visual";
+import { HeroFilm } from "./hero-film";
+import { BeforeAfter } from "./before-after";
+import { SITE } from "@/lib/site";
 import { ProductPreview } from "./product-preview";
 import { FAQ } from "./faq-data";
 
@@ -33,18 +39,18 @@ const FORMS = [
 const STEPS = [
   {
     n: "01",
-    title: "Bring the spreadsheet you already have",
-    body: "Upload your cap table as Excel or CSV. SutraLedger maps the columns, flags rows that don't add up, and shows you exactly what it will write before it writes anything.",
+    title: "Upload the Excel you already have",
+    body: "We map the columns, flag what doesn't add up, and show every change before saving it.",
   },
   {
     n: "02",
     title: "Registers keep themselves",
-    body: "Every allotment, transfer and ESOP grant posts to the register of members, the SH-6 register and the audit trail at the same moment. No second copy to keep in sync.",
+    body: "Each allotment, transfer and ESOP grant updates every register at once.",
   },
   {
     n: "03",
-    title: "File from a pack, not from memory",
-    body: "When an event needs a filing, a pack appears: resolutions, allottee lists and form data, field by field, ready for your CS to review and file on the MCA portal.",
+    title: "File from a ready pack",
+    body: "Resolutions, allottee lists and form data appear for your CS to review and file.",
   },
 ];
 
@@ -106,6 +112,37 @@ const TRUST = [
   { Icon: BadgeCheck, title: "Roles, not shared passwords", body: "Founder, CA/CS, HR and employee roles, each seeing only their part." },
 ];
 
+const PLAIN_TERMS = [
+  {
+    Icon: IndianRupee,
+    title: "Prices in rupees",
+    body: "Every plan is priced in INR, plus 18% GST, with a GST invoice. 3 days free, no card needed.",
+    href: "/pricing",
+    cta: "See pricing",
+  },
+  {
+    Icon: RotateCcw,
+    title: "Cancel any time",
+    body: "Stop renewal from Billing. How refunds work, and how long they take, is written down.",
+    href: "/refund-policy",
+    cta: "Refunds and cancellation",
+  },
+  {
+    Icon: Zap,
+    title: "Delivered online, instantly",
+    body: "This is software you use in the browser. Access starts when you sign up. Nothing is shipped.",
+    href: "/shipping-policy",
+    cta: "Delivery policy",
+  },
+  {
+    Icon: LifeBuoy,
+    title: "A real person to write to",
+    body: "Support by email, and a grievance process for complaints under Indian law.",
+    href: "/contact#grievance",
+    cta: "Contact and grievances",
+  },
+];
+
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="inline-flex items-center gap-2 font-mono text-[11.5px] tracking-wide text-fg-muted uppercase">
@@ -135,6 +172,12 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--marigold)]" />
                 For Indian startups and their CA &amp; CS firms
               </p>
+              <Link
+                href="/switch-from-pulley"
+                className="mt-3 ml-0 inline-flex items-center gap-1.5 text-[13px] text-fg-secondary underline-offset-2 hover:text-fg hover:underline sm:ml-2"
+              >
+                Moving from Pulley? Import your cap table here →
+              </Link>
               <h1 className="mt-6 font-editorial text-[42px] leading-[1.02] text-fg sm:text-[58px] lg:text-[66px]">
                 Who owns your company, <em className="text-accent">and the paperwork</em> that proves it.
               </h1>
@@ -144,7 +187,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link href="/auth?mode=register" className="btn btn-primary h-12 px-6 text-[15px]">
-                  Start free
+                  Start free trial
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link href="#product" className="btn btn-secondary h-12 px-6 text-[15px]">
@@ -152,11 +195,14 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 </Link>
               </div>
               <p className="mt-4 text-[13px] text-fg-muted">
-                Free for one company. No card needed. Bring your Excel cap table.
+                3 days free with every feature. No card needed. Bring your Excel cap table.
               </p>
             </div>
-            <div className="reveal [animation-delay:120ms]">
-              <HeroVisual />
+            <div className="reveal relative [animation-delay:120ms]">
+              <div className="absolute -top-16 -left-12 z-10 hidden lg:block">
+                <MascotSlot pose="point" size={128} label="Dhaagu pointing at the product film" />
+              </div>
+              <HeroFilm />
             </div>
           </div>
         </section>
@@ -181,23 +227,32 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
           </div>
         </section>
 
-        {/* How it works */}
+        {/* How it works: show it, don't tell it */}
         <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
-          <div className="max-w-2xl">
-            <SectionLabel>How it works</SectionLabel>
-            <h2 className="mt-4 font-editorial text-[32px] leading-[1.1] sm:text-[44px]">
-              From spreadsheet to filed form, without retyping a single folio.
-            </h2>
+          <div className="grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+            <div>
+              <SectionLabel>How it works</SectionLabel>
+              <h2 className="mt-4 font-editorial text-[32px] leading-[1.1] sm:text-[44px]">
+                Drag the line. That&apos;s the whole pitch.
+              </h2>
+              <ol className="mt-10 space-y-6">
+                {STEPS.map((s) => (
+                  <li key={s.n} className="reveal flex gap-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fg font-num text-[13px] font-semibold text-canvas">
+                      {Number(s.n)}
+                    </span>
+                    <div>
+                      <h3 className="text-[16.5px] font-semibold tracking-[-0.01em]">{s.title}</h3>
+                      <p className="mt-1 text-[14px] leading-relaxed text-fg-secondary">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="reveal">
+              <BeforeAfter />
+            </div>
           </div>
-          <ol className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
-            {STEPS.map((s) => (
-              <li key={s.n} className="reveal relative border-t border-line-strong pt-6">
-                <span className="font-editorial text-[44px] leading-none text-[var(--marigold)] italic">{s.n}</span>
-                <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.01em]">{s.title}</h3>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-fg-secondary">{s.body}</p>
-              </li>
-            ))}
-          </ol>
         </section>
 
         {/* Product preview */}
@@ -264,7 +319,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                 ))}
               </ul>
               <Link href="/auth?mode=register" className="btn btn-secondary mt-8">
-                Start free for one company
+                Start your 3-day free trial
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </article>
@@ -295,10 +350,10 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </ul>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link href="/pricing" className="btn bg-[#f3efe7] text-[#1d1b17] hover:bg-white">
-                  Firm plan from {firmPriceInr} per company a month
+                  Firm plans from {firmPriceInr} a month for 5 clients
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
-                <span className="text-[12.5px] text-[#a39c90]">Plus GST. Cheaper above 50 client companies</span>
+                <span className="text-[12.5px] text-[#a39c90]">Plus 18% GST. Extra clients from ₹99 each</span>
               </div>
             </article>
           </div>
@@ -326,13 +381,13 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                   tag: "IN · Companies Act 2013",
                   title: "India Private Limited",
                   Icon: Building2,
-                  items: ["PAS-3, SH-7 and MGT-14 packs", "FC-GPR and FC-TRS for foreign investment", "Statutory registers under Sec 88", "GST invoices and TDS on payroll"],
+                  items: ["PAS-3, SH-7 and MGT-14 packs", "FC-GPR and FC-TRS for foreign investment", "Statutory registers under Sec 88", "Stamp duty, FMV reports and ESOP perquisite workings"],
                 },
                 {
                   tag: "US · Delaware DGCL",
                   title: "Delaware C-Corp",
                   Icon: Globe2,
-                  items: ["§141(f) unanimous written consents", "§83(b) election packets on grant", "Franchise tax and 409A reminders", "W-2 payroll and 1099 contractors"],
+                  items: ["§141(f) unanimous written consents", "§83(b) election packets on grant", "Franchise tax and 409A reminders", "SAFE and convertible note conversions"],
                 },
               ].map(({ tag, title, Icon, items }) => (
                 <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
@@ -379,6 +434,41 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
           </div>
         </section>
 
+        {/* Plain terms: who runs this, what it costs, how refunds and delivery work */}
+        <section aria-labelledby="plain-terms" className="border-t border-line bg-surface-subtle/60">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div>
+                <SectionLabel>Plain terms</SectionLabel>
+                <h2 id="plain-terms" className="mt-4 font-editorial text-[28px] leading-[1.12] sm:text-[36px]">
+                  No surprises in the small print.
+                </h2>
+              </div>
+              <p className="max-w-md text-[14px] text-fg-secondary">
+                {SITE.name} is a product of {SITE.legalName}, a company registered in India.
+              </p>
+            </div>
+            <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {PLAIN_TERMS.map(({ Icon, title, body, href, cta }) => (
+                <li key={title}>
+                  <Link
+                    href={href}
+                    className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-line-strong"
+                  >
+                    <Icon className="h-5 w-5 text-fg" />
+                    <h3 className="mt-4 text-[15.5px] font-semibold">{title}</h3>
+                    <p className="mt-1 flex-1 text-[13.5px] leading-relaxed text-fg-secondary">{body}</p>
+                    <span className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-fg">
+                      {cta}
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         {/* FAQ */}
         <section id="faq" className="scroll-mt-16 border-t border-line">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[1fr_2fr]">
@@ -409,7 +499,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
         {/* Final CTA */}
         <section className="px-5 pb-20 sm:px-8 sm:pb-28">
           <div className="ledger-paper ledger-paper-soft relative mx-auto flex max-w-6xl flex-col items-center overflow-hidden rounded-3xl border border-line bg-surface px-6 py-14 text-center sm:py-20">
-            <OrbitMascot pose="cheer" size={120} ariaLabel="Orbit cheering" />
+            <MascotSlot pose="cheer" size={140} label="Dhaagu cheering" />
             <h2 className="mt-6 max-w-2xl font-editorial text-[34px] leading-[1.08] sm:text-[48px]">
               Your next allotment could file itself.
             </h2>
@@ -418,7 +508,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/auth?mode=register" className="btn btn-primary h-12 px-6 text-[15px]">
-                Start free
+                Start 3-day free trial
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link href="/pricing" className="btn btn-secondary h-12 px-6 text-[15px]">

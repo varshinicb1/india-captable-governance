@@ -5,7 +5,7 @@ import type { CompanyLetterhead } from "@/lib/ops/store";
 import { getDataScope, listAccessibleStartupIds } from "./accounts";
 import { requirePermission, requireSession, type AccessContext } from "./guard";
 import { listCompaniesForUser, requireOpsAccess } from "./ops-guard";
-import type { Permission } from "./rbac";
+import type { OpsArea, Permission } from "./rbac";
 
 /**
  * Server components can't receive a Request, so we rebuild a minimal one from the incoming cookies and
@@ -55,9 +55,10 @@ export async function requirePageStartupAccess(slug: string, perm: Permission, p
 export async function requirePageOpsAccess(
   company: string | null | undefined,
   path: string,
+  area?: OpsArea | null,
 ): Promise<{ ctx: AccessContext; companyId: string; companies: CompanyLetterhead[] }> {
   const req = await internalRequest();
-  const g = await requireOpsAccess(req, "read", company ?? null);
+  const g = await requireOpsAccess(req, "read", company ?? null, area);
   if (!g.ok) {
     if (g.response.status === 401) toAuth(path);
     notFound();

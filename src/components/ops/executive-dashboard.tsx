@@ -20,6 +20,7 @@ import {
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { TodayActionCall, TodayCategory, TodayItem } from "@/lib/today/actions";
 import { fmtMoney } from "@/lib/ops/templates";
+import { fmtInrCompact } from "@/lib/format";
 import { cn } from "@/components/ui/primitives";
 import { CompanySwitcher } from "./company-switcher";
 
@@ -34,13 +35,8 @@ interface ExecutiveDashboardProps {
   activeCompany: CompanyLetterhead;
   companies: CompanyLetterhead[];
   queue: TodayItem[];
-  netProfit: number;
-  totalPayIn: number;
-  totalPayOut: number;
-  openAr: number;
-  unpaidInvoices: number;
-  overdueInvoices: number;
-  monthlyPayroll: number;
+  /** Capital side of money (from the cap table), not bookkeeping. */
+  capital: { raisedInr: number; rounds: number; paidUpInr: number; authorisedInr: number; headroomPct: number; href: string };
   headcount: number;
   contractorCount: number;
   readiness: ReadinessCheck[];
@@ -113,13 +109,7 @@ export function ExecutiveDashboard({
   activeCompany,
   companies,
   queue,
-  netProfit,
-  totalPayIn,
-  totalPayOut,
-  openAr,
-  unpaidInvoices,
-  overdueInvoices,
-  monthlyPayroll,
+  capital,
   headcount,
   contractorCount,
   readiness,
@@ -169,7 +159,6 @@ export function ExecutiveDashboard({
   const later = (item: TodayItem) => setCleared((c) => [...c, item.id]);
 
   const gaps = readiness.filter((r) => !r.ok);
-  const flow = Math.max(totalPayIn + totalPayOut, 1);
   const shown = open.slice(0, 6);
 
   const verdict =
@@ -345,21 +334,19 @@ export function ExecutiveDashboard({
 
       {/* 5. The numbers, each with context */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        <Stat label="Profit so far" value={fmtMoney(netProfit, cur)} href={`/finance${q}`}>
+        <Stat label="Raised to date" value={fmtInrCompact(capital.raisedInr)} href={capital.href}>
+          {capital.rounds} round{capital.rounds === 1 ? "" : "s"} on the cap table
+        </Stat>
+        <Stat label="Paid-up share capital" value={fmtInrCompact(capital.paidUpInr)} href={capital.href}>
           <span className="block h-1.5 rounded-full bg-surface-subtle overflow-hidden mt-3" aria-hidden>
-            <span className="block h-full bg-fg rounded-full" style={{ width: `${Math.round((totalPayIn / flow) * 100)}%` }} />
+            <span className="block h-full bg-fg rounded-full" style={{ width: `${Math.min(100, Math.max(2, 100 - capital.headroomPct))}%` }} />
           </span>
-          <span className="mt-2 block">{fmtMoney(totalPayIn, cur)} in · {fmtMoney(totalPayOut, cur)} out</span>
+          <span className={capital.headroomPct < 10 ? "mt-2 block font-semibold text-due" : "mt-2 block"}>
+            {capital.headroomPct}% of {fmtInrCompact(capital.authorisedInr)} authorised left
+          </span>
         </Stat>
-        <Stat label="Owed to you" value={fmtMoney(openAr, cur)} href={`/invoices${q}`}>
-          {overdueInvoices > 0 ? (
-            <span className="font-semibold text-late">{overdueInvoices} overdue</span>
-          ) : (
-            <span>{unpaidInvoices} open invoice{unpaidInvoices === 1 ? "" : "s"}</span>
-          )}
-        </Stat>
-        <Stat label="Payroll per month" value={fmtMoney(monthlyPayroll, cur)} href={`/hr${q}`}>
-          {headcount} people · {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
+        <Stat label="Team" value={`${headcount} people`} href={`/hr${q}`}>
+          {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
         </Stat>
         <Stat label="Investor-ready" value={`${readiness.length - gaps.length} / ${readiness.length}`} href={gaps[0]?.href ?? capTableHref}>
           {gaps.length === 0 ? (

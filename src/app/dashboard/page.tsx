@@ -1,20 +1,12 @@
 import { listAccessibleStartupIds, requirePageOpsAccess } from "@/lib/access/server";
 import { Suspense } from "react";
-import {
-  getLetterhead,
-  listFinanceTransactions,
-  listHrEmployees,
-  listOpsDocuments,
-} from "@/lib/ops/store";
-import {
-  listBoardMeetings,
-  listComplianceDeadlines,
-  listContractors,
-  listInvoices,
-} from "@/lib/ops/extended-store";
+import { areaFilter } from "@/lib/access/ops-scope";
+import { getLetterhead, listHrEmployees, listOpsDocuments } from "@/lib/ops/store";
+import { listBoardMeetings, listComplianceDeadlines, listContractors } from "@/lib/ops/extended-store";
 import { ExecutiveDashboard } from "@/components/ops/executive-dashboard";
 import { buildTodayQueue, complianceArea } from "@/lib/today/actions";
-import { listStartups } from "@/lib/queries";
+import { getInstruments, listStartups } from "@/lib/queries";
+import { fundingRounds, shareCapital } from "@/lib/capital/capital";
 
 export const dynamic = "force-dynamic";
 
@@ -26,13 +18,13 @@ export default async function DashboardPage({
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/dashboard");
   const companyId = access.companyId;
+  // Each role sees only its own areas: HR never gets the books, Finance never gets salaries.
+  const view = areaFilter(access.ctx.permissions);
   const [
     activeCompany,
     companies,
     employees,
     documents,
-    transactions,
-    invoices,
     contractors,
     meetings,
     deadlines,
@@ -40,12 +32,10 @@ export default async function DashboardPage({
   ] = await Promise.all([
     getLetterhead(companyId),
     Promise.resolve(access.companies),
-    listHrEmployees(companyId),
-    listOpsDocuments(companyId),
-    listFinanceTransactions(companyId),
-    listInvoices(companyId),
-    listContractors(companyId),
-    listBoardMeetings(companyId),
+    listHrEmployees(companyId).then((r) => view.only("hr", r)),
+    listOpsDocuments(companyId).then((r) => view.documents(r)),
+    listContractors(companyId).then((r) => view.only("finance", r)),
+    listBoardMeetings(companyId).then((r) => view.only("secretarial", r)),
     listComplianceDeadlines(companyId),
     listStartups().then(async (all) => {
       const visible = await listAccessibleStartupIds(access.ctx.user.id);
@@ -53,14 +43,14 @@ export default async function DashboardPage({
     }),
   ]);
 
-  const monthlyPayroll = Math.round(employees.reduce((s, e) => s + e.annualCtcInr, 0) / 12);
-  const totalPayIn = transactions.filter((t) => t.txType === "pay_in").reduce((s, t) => s + t.amountInr, 0);
-  const totalPayOut = transactions.filter((t) => t.txType === "pay_out").reduce((s, t) => s + t.amountInr, 0);
-  const netProfit = totalPayIn - totalPayOut;
-  const openAr = invoices.filter((i) => i.status !== "paid").reduce((s, i) => s + i.totalAmount, 0);
+  // Money on Today is the capital side (rounds, share capital) from the cap table. Bookkeeping lives in the accounting app.
+  const primary = startups[0];
+  const instruments = primary && access.ctx.permissions.has("captable:read") ? await getInstruments(primary.id) : [];
+  const cap = primary ? shareCapital(primary, instruments) : null;
 
   const q = `?company=${encodeURIComponent(activeCompany.id)}`;
   const readiness = [
+    { label: "Company kit (letterhead, seal, first documents)", ok: documents.some((d) => d.docType.startsWith("kit:")), href: "/onboarding" },
     { label: "Letterhead and company IDs", ok: Boolean(activeCompany.companyName && activeCompany.cin), href: `/letterhead${q}` },
     { label: "A signed document in the vault", ok: documents.some((d) => d.status === "signed"), href: `/studio${q}` },
     { label: "Signed board minutes", ok: meetings.some((m) => m.status === "minutes_signed"), href: `/boardroom${q}` },
@@ -68,8 +58,8 @@ export default async function DashboardPage({
     { label: "Filings due this week", ok: deadlines.filter((d) => d.status === "due_soon").length === 0, href: `/calendar${q}` },
   ];
   const today = new Date().toISOString().slice(0, 10);
-  const unpaid = invoices.filter((i) => i.status !== "paid");
-  const queue = buildTodayQueue({ companyQuery: q, deadlines, invoices, transactions, documents, meetings, contractors });
+  // Invoices and commissions are no longer part of this product; their old records stay stored but don't drive Today.
+  const queue = buildTodayQueue({ companyQuery: q, deadlines, invoices: [], transactions: [], documents, meetings, contractors });
 
   const areaMap = new Map<string, { label: string; done: number; total: number; late: boolean }>();
   for (const d of deadlines) {
@@ -90,13 +80,14 @@ export default async function DashboardPage({
         activeCompany={activeCompany}
         companies={companies}
         queue={queue}
-        netProfit={netProfit}
-        totalPayIn={totalPayIn}
-        totalPayOut={totalPayOut}
-        openAr={openAr}
-        unpaidInvoices={unpaid.length}
-        overdueInvoices={unpaid.filter((i) => i.dueDate < today).length}
-        monthlyPayroll={monthlyPayroll}
+        capital={{
+          raisedInr: cap?.totalRaisedInr ?? 0,
+          rounds: fundingRounds(instruments, []).length,
+          paidUpInr: cap?.paidUpCapitalInr ?? 0,
+          authorisedInr: cap?.authorisedCapitalInr ?? 0,
+          headroomPct: cap?.headroomPct ?? 0,
+          href: primary ? `/capital/${primary.slug}` : "/onboarding",
+        }}
         headcount={employees.length}
         contractorCount={contractors.length}
         readiness={readiness}

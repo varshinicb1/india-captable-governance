@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { createInvitation } from "@/lib/access/invitations";
 import { canAssignCompanyRole, canAssignOrgRole, COMPANY_ROLES, ORG_ROLES } from "@/lib/access/rbac";
+import { gateNewTeamMember } from "@/lib/billing/gates";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
@@ -44,9 +45,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "You've sent a lot of invitations. Try again in an hour." }, { status: 429 });
     }
 
+    if (!d.startupId) {
+      const blocked = await gateNewTeamMember(g.ctx.firmId!);
+      if (blocked) return blocked;
+    }
+
     const db = await getDb();
     const [firm] = await db.select().from(schema.firms).where(eq(schema.firms.id, g.ctx.firmId!)).limit(1);
-    const { invitation, delivered } = await createInvitation(req, {
+    const { invitation, delivered, acceptUrl } = await createInvitation(req, {
       firmId: firm!.id,
       firmName: firm!.name,
       startupId: g.ctx.startup?.id ?? null,
@@ -70,6 +76,9 @@ export async function POST(req: Request) {
       {
         ok: true,
         delivered,
+        // Until an email provider is configured, the inviter (already allowed to invite) gets the link to send
+        // themselves. It only works for the invited email address and expires in 7 days.
+        ...(delivered ? {} : { shareLink: acceptUrl }),
         invitation: { id: invitation.id, email: invitation.email, role: invitation.role, expiresAt: invitation.expiresAt },
       },
       { status: 201 },

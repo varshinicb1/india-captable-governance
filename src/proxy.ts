@@ -27,6 +27,7 @@ const PROTECTED_ROUTES = [
   "/contractors",
   "/invoices",
   "/finance",
+  "/capital",
   "/startups",
   "/import",
   "/filings",
@@ -62,6 +63,10 @@ export function isPublicApi(pathname: string): boolean {
 }
 
 function getClientIp(req: NextRequest): string {
+  // On Cloudflare the client can prepend its own X-Forwarded-For entries, so trust
+  // CF-Connecting-IP first; otherwise rotating a fake header would dodge rate limits.
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]!.trim();
   return req.headers.get("x-real-ip") ?? "127.0.0.1";

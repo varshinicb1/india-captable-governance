@@ -2,7 +2,7 @@ import { and, count, countDistinct, eq, gt, isNull } from "drizzle-orm";
 import type { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
 import type { FeatureKey } from "./catalog";
-import { checkFeature, checkLimit, getEntitlementsReadOnly, planBlockedResponse } from "./entitlements";
+import { checkFeature, checkLimit, checkWritable, getEntitlementsReadOnly, planBlockedResponse } from "./entitlements";
 
 /**
  * Plan checks for API routes. Each returns a ready 402 response when the
@@ -68,4 +68,35 @@ export async function gateStakeholderTotal(startup: StartupRef, incoming: string
   if (limit === null || names.size <= limit) return null;
   const block = checkLimit(ent, "stakeholdersPerCompany", names.size);
   return block ? planBlockedResponse({ ...block, error: `This import has ${names.size} stakeholders. ${block.error}` }) : null;
+}
+
+/**
+ * Organisation seats: members plus open invitations. Company-only roles (founders,
+ * investors, employees, auditors on one company) are free and never count.
+ */
+export async function gateNewTeamMember(firmId: string): Promise<NextResponse | null> {
+  const db = await getDb();
+  const [[{ members }], [{ pending }]] = (await Promise.all([
+    db.select({ members: count() }).from(schema.orgMemberships).where(eq(schema.orgMemberships.firmId, firmId)),
+    db
+      .select({ pending: count() })
+      .from(schema.invitations)
+      .where(
+        and(
+          eq(schema.invitations.firmId, firmId),
+          isNull(schema.invitations.startupId),
+          isNull(schema.invitations.acceptedAt),
+          isNull(schema.invitations.revokedAt),
+          gt(schema.invitations.expiresAt, new Date()),
+        ),
+      ),
+  ])) as [[{ members: number }], [{ pending: number }]];
+  const block = checkLimit(await getEntitlementsReadOnly(firmId), "teamMembers", Number(members) + Number(pending));
+  return block ? planBlockedResponse(block) : null;
+}
+
+/** Any change while the trial is over and no plan is active. The access guard already does this for writes. */
+export async function gateWritable(firmId: string): Promise<NextResponse | null> {
+  const block = checkWritable(await getEntitlementsReadOnly(firmId));
+  return block ? planBlockedResponse(block) : null;
 }

@@ -16,13 +16,13 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "rm -rf .data && tsx scripts/seed.ts",
     "billing:comp": "tsx scripts/billing-comp.ts",
-    "cf:build": "CF_WORKERS_BUILD=1 NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://india-captable-governance.cbvarshini1.workers.dev} opennextjs-cloudflare build",
+    "cf:build": "CF_WORKERS_BUILD=1 NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://sutraledger.mldynamic.com} opennextjs-cloudflare build",
     "cf:migrate": "DB_DRIVER=neon-http NODE_USE_ENV_PROXY=1 tsx scripts/cf-migrate.ts",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@neondatabase/serverless": "^1.2.2",
     "@number-flow/react": "^0.6.2",
     "@radix-ui/react-dialog": "^1.3.1",
@@ -30,21 +30,20 @@
     "@rive-app/react-canvas": "^4.41.0",
     "@tanstack/react-table": "^9.3.1",
     "aws4fetch": "^1.0.20",
-    "@types/qrcode": "^1.5.5",
     "clsx": "^2.1.1",
-    "docx": "9.15.4",
+    "docx": "9.16.2",
     "drizzle-orm": "^0.45.4",
     "html-to-image": "1.11.13",
     "jspdf": "4.2.1",
     "lottie-web": "^5.13.0",
-    "lucide-react": "^1.80.0",
+    "lucide-react": "^1.84.0",
     "motion": "^14.14.0",
     "next": "^16.4.6",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.2",
+    "recharts": "^3.11.3",
     "sonner": "^2.0.8",
     "vaul": "^1.1.2",
     "zod": "^4.6.7"
@@ -52,18 +51,27 @@
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.20.19",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "terser": "^5.51.3",
+    "ws": "^8.23.0",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    }
   }
 }

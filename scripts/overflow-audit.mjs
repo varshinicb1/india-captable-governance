@@ -34,11 +34,16 @@ const PASSWORD = process.env.AUDIT_PASSWORD || "DemoSecure#2026";
 const SHOTS = process.env.OVERFLOW_SCREENSHOTS || "";
 const THEMES = (process.env.OVERFLOW_THEMES || "light,dark").split(",");
 
-const PUBLIC_ROUTES = ["/", "/pricing", "/auth", "/contact", "/terms", "/privacy-policy", "/refund-policy", "/this-page-does-not-exist"];
+const PUBLIC_ROUTES = ["/", "/pricing", "/auth", "/contact", "/terms", "/privacy-policy", "/refund-policy", "/cookie-policy", "/shipping-policy", "/switch-from-pulley", "/this-page-does-not-exist"];
 const APP_ROUTES = [
   "/dashboard",
   "/startups/{slug}",
   "/founder/{slug}",
+  "/capital",
+  "/capital/{slug}",
+  "/capital/{slug}/certificates",
+  "/onboarding",
+  "/settings/roles",
   "/calendar",
   "/compliance",
   "/filings",

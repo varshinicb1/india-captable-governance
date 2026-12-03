@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BillingConsole } from "@/components/billing/billing-console";
-import { isPlanCode, normalizeCompanyCount } from "@/lib/billing/catalog";
+import { isPaidPlan, PRACTICE_MAX_COMPANIES } from "@/lib/billing/catalog";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Plans and billing", robots: { index: false } };
+export const metadata: Metadata = { title: "Plan and billing", robots: { index: false } };
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ plan?: string; companies?: string }> }) {
   const sp = await searchParams;
@@ -15,6 +15,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     const next = `/billing${sp.plan ? `?plan=${encodeURIComponent(sp.plan)}${sp.companies ? `&companies=${encodeURIComponent(sp.companies)}` : ""}` : ""}`;
     redirect(`/auth?next=${encodeURIComponent(next)}`);
   }
-  const plan = isPlanCode(sp.plan) ? sp.plan : null;
-  return <BillingConsole initialPlan={plan} initialCompanies={normalizeCompanyCount("firm", Number(sp.companies ?? 10))} />;
+  const plan = isPaidPlan(sp.plan) ? sp.plan : null;
+  return <BillingConsole initialPlan={plan} initialCompanies={Math.max(1, Math.min(PRACTICE_MAX_COMPANIES, Math.floor(Number(sp.companies ?? 25)) || 25))} />;
 }

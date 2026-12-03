@@ -51,6 +51,23 @@ describe("Database-backed throttling", () => {
     expect(statuses.slice(0, 4).every((s) => s === 401)).toBe(true);
     expect(statuses[5]).toBe(429);
   });
+
+  it("caps failures per account even when every attempt comes from a new IP", async () => {
+    const { ACCOUNT_FAIL_LIMIT } = await import("./auth");
+    const attempt = (ip: string) =>
+      loginPost(
+        new Request("http://localhost/api/auth/login", {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+          body: JSON.stringify({ email: "rotating-ip@sutraledger.demo", password: "WrongPassword#1" }),
+        }),
+      );
+    for (let i = 0; i < ACCOUNT_FAIL_LIMIT; i++) {
+      expect((await attempt(`198.51.100.${i + 1}`)).status).toBe(401);
+    }
+    const blocked = await attempt("198.51.100.250");
+    expect(blocked.status).toBe(429);
+  });
 });
 
 describe("Password hash cost", () => {

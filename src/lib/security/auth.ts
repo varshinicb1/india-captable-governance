@@ -4,8 +4,12 @@ import { getDb, schema } from "@/db";
 import { logger } from "@/lib/logger";
 import { decryptSecret, encryptSecret } from "./crypto";
 import { normalizeLockoutKey } from "./lockout";
-import { checkLockoutShared as checkLockout, clearLockoutShared as clearLockout, pruneThrottle, recordFailureShared as recordFailedAttempt } from "./throttle";
+import { checkLockoutShared as checkLockout, clearLockoutShared as clearLockout, consumeRateLimit, peekRateLimit, pruneThrottle, recordFailureShared as recordFailedAttempt } from "./throttle";
 import { verifyTotpCode } from "./totp";
+
+const ACCOUNT_FAIL_PREFIX = "login-acct-fail:";
+export const ACCOUNT_FAIL_LIMIT = 20;
+const ACCOUNT_FAIL_WINDOW_MS = 15 * 60_000;
 
 export const SESSION_COOKIE_NAME = "sutraledger_session";
 /** Absolute session lifetime. */
@@ -386,6 +390,18 @@ export async function authenticateUser(params: {
       retryAfterSec: lock.retryAfterSec,
     };
   }
+  // The email+IP lockout above can be dodged by rotating IPs. This per-account cap stops a
+  // distributed guessing run against one account (OWASP ASVS 2.2.1).
+  const acctKey = `${ACCOUNT_FAIL_PREFIX}${normalizedEmail}`;
+  const acct = await peekRateLimit(acctKey, ACCOUNT_FAIL_LIMIT, ACCOUNT_FAIL_WINDOW_MS);
+  if (!acct.allowed) {
+    return {
+      ok: false,
+      status: 429,
+      error: `Too many failed sign-in attempts on this account. Try again in ${acct.retryAfterSec} seconds, or reset your password.`,
+      retryAfterSec: acct.retryAfterSec,
+    };
+  }
 
   const db = await getDb();
   const [user] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.email, normalizedEmail)).limit(1);
@@ -394,6 +410,7 @@ export async function authenticateUser(params: {
   if (!user || user.deletedAt || demoBlocked) {
     runDummyPasswordWork(params.password);
     const updated = await recordFailedAttempt(lockKey);
+    await consumeRateLimit(acctKey, ACCOUNT_FAIL_LIMIT, ACCOUNT_FAIL_WINDOW_MS);
     return {
       ok: false,
       status: updated.locked ? 429 : 401,
@@ -404,6 +421,7 @@ export async function authenticateUser(params: {
 
   if (!verifyPassword(params.password, user.passwordHash)) {
     const updated = await recordFailedAttempt(lockKey);
+    await consumeRateLimit(acctKey, ACCOUNT_FAIL_LIMIT, ACCOUNT_FAIL_WINDOW_MS);
     return {
       ok: false,
       status: updated.locked ? 429 : 401,
@@ -421,6 +439,7 @@ export async function authenticateUser(params: {
     const factor = await verifySecondFactor(user, params.totpCode);
     if (!factor) {
       const updated = await recordFailedAttempt(lockKey);
+      await consumeRateLimit(acctKey, ACCOUNT_FAIL_LIMIT, ACCOUNT_FAIL_WINDOW_MS);
       return {
         ok: false,
         status: updated.locked ? 429 : 401,

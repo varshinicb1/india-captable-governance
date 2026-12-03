@@ -137,11 +137,11 @@ alias("securityClass", "class", "share class", "security", "security type", "ins
 alias("series", "series", "round", "tranche", "series name", "plan", "scheme", "esop plan", "esop scheme", "round name");
 alias("shares", "shares", "no of shares", "number of shares", "shares held", "no of shares held", "quantity", "units",
   "shares outstanding", "outstanding", "options", "options granted", "number of options", "no of options", "holding",
-  "securities held", "no of securities", "number of securities", "count", "qty", "share count");
+  "securities held", "no of securities", "number of securities", "count", "qty", "share count", "quantity issued", "issued shares");
 alias("vestedShares", "vested", "vested options", "vested shares", "options vested", "vested units");
 alias("investedInr", "amount invested", "investment", "invested", "amount", "consideration", "amount paid",
   "total consideration", "investment amount", "principal", "invested amount", "cash paid", "amount inr",
-  "amount paid inr", "investment inr", "capital invested", "subscription amount");
+  "amount paid inr", "investment inr", "capital invested", "subscription amount", "purchase amount", "safe amount", "note amount");
 alias("pricePerShare", "price", "price per share", "issue price", "share price", "subscription price",
   "issue price per share", "price inr", "allotment price", "price per security");
 alias("strikeInr", "exercise price", "strike", "strike price", "grant price", "exercise price inr");

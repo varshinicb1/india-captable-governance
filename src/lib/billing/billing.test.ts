@@ -4,8 +4,19 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "@/db";
-import { annualValuePaise, firmBillingUnits, gatewayPricing, periodPricePaise } from "./catalog";
-import { checkFeature, checkLimit, getEntitlements } from "./entitlements";
+import {
+  annualValuePaise,
+  canonicalPlanCode,
+  cheapestPlanWith,
+  gatewayPricing,
+  gstPaise,
+  nextPlanFor,
+  normalizeCompanyCount,
+  periodPricePaise,
+  trialEndsAt,
+  TRIAL_EPOCH,
+} from "./catalog";
+import { checkFeature, checkLimit, checkWritable, entitlementsFromState, getEntitlements } from "./entitlements";
 import { financialYear, formatDocumentNumber, taxFromInclusive, taxOnTop, unusedValuePaise, validateGstin } from "./gst";
 import { verifyCheckoutSignature, verifyWebhookSignature, type RzpSubscription } from "./razorpay";
 import {
@@ -13,6 +24,7 @@ import {
   cancelPlan,
   cancelScheduledChange,
   confirmCheckout,
+  deriveState,
   handleWebhook,
   listOrgDocuments,
   loadState,
@@ -28,22 +40,52 @@ import { setComp } from "./store";
 // Pure maths
 
 describe("plan pricing", () => {
-  it("prices the Firm plan at ₹500 per company up to 50, then ₹250", () => {
-    expect(periodPricePaise("firm", 1)).toBe(500_00);
-    expect(periodPricePaise("firm", 50)).toBe(25_000_00);
-    expect(periodPricePaise("firm", 51)).toBe(25_250_00);
-    expect(periodPricePaise("firm", 120)).toBe(25_000_00 + 70 * 250_00);
-    for (const n of [1, 7, 50, 51, 300]) {
-      const { unitPaise, quantity } = gatewayPricing("firm", n);
-      expect(unitPaise * quantity).toBe(periodPricePaise("firm", n));
-    }
-    expect(firmBillingUnits(10)).toBe(20);
+  it("prices one-company and group plans monthly in rupees, before GST", () => {
+    expect(periodPricePaise("starter")).toBe(399_00);
+    expect(periodPricePaise("growth")).toBe(999_00);
+    expect(periodPricePaise("scale")).toBe(2_499_00);
+    expect(periodPricePaise("group_starter")).toBe(999_00);
+    expect(periodPricePaise("group_scale")).toBe(4_999_00);
+    expect(annualValuePaise("starter")).toBe(4_788_00);
+    expect(gstPaise(399_00)).toBe(71_82);
   });
 
-  it("prices Startup and Growth yearly in rupees", () => {
-    expect(periodPricePaise("startup")).toBe(40_000_00);
-    expect(periodPricePaise("growth")).toBe(1_50_000_00);
-    expect(annualValuePaise("firm", 10)).toBe(60_000_00);
+  it("prices practice plans as a base for included clients plus each extra client", () => {
+    expect(periodPricePaise("practice", 1)).toBe(1_499_00); // never below the included 5
+    expect(normalizeCompanyCount("practice", 3)).toBe(5);
+    expect(periodPricePaise("practice", 30)).toBe(1_499_00 + 25 * 199_00);
+    expect(periodPricePaise("practice_pro", 25)).toBe(4_999_00);
+    expect(periodPricePaise("practice_scale", 100)).toBe(9_999_00 + 25 * 99_00);
+    for (const n of [1, 10, 37, 300]) {
+      const { unitPaise, quantity } = gatewayPricing("practice_pro", n);
+      expect(unitPaise * quantity).toBe(periodPricePaise("practice_pro", n));
+    }
+  });
+
+  it("maps legacy plan codes and points upgrades at the right plan", () => {
+    expect(canonicalPlanCode("startup")).toBe("starter");
+    expect(canonicalPlanCode("firm")).toBe("practice");
+    expect(canonicalPlanCode("nonsense")).toBe("free");
+    expect(nextPlanFor("starter", "teamMembers", 4)).toBe("growth");
+    expect(nextPlanFor("growth", "companies", 2)).toBe("group_starter");
+    expect(nextPlanFor("group_scale", "companies", 11)).toBe("practice");
+    expect(cheapestPlanWith("femaWorkflows", "company")).toBe("growth");
+    expect(cheapestPlanWith("clientPortal", "practice")).toBe("practice_pro");
+  });
+
+  it("starts every workspace on a 3-day trial, counted from launch for older ones, then goes read-only", () => {
+    const old = new Date("2026-11-01T00:00:00Z");
+    expect(trialEndsAt(old).getTime()).toBe(TRIAL_EPOCH.getTime() + 3 * 86_400_000);
+    const created = new Date("2027-01-10T10:00:00Z");
+    expect(trialEndsAt(created).toISOString()).toBe("2027-01-13T10:00:00.000Z");
+    const org = { orgId: "o", legalName: "", billingEmail: "", gstin: null, stateCode: null, address: "", trialUsed: false, compPlan: null, compCompanies: null, compUntil: null, compReason: null };
+    const during = entitlementsFromState(deriveState(org, [], new Date("2027-01-11T00:00:00Z"), created), false, new Date("2027-01-11T00:00:00Z"));
+    expect(during).toMatchObject({ plan: "trial", source: "trial", readOnly: false });
+    expect(checkWritable(during)).toBeNull();
+    const after = entitlementsFromState(deriveState(org, [], new Date("2027-01-14T00:00:00Z"), created), false, new Date("2027-01-14T00:00:00Z"));
+    expect(after).toMatchObject({ plan: "free", source: "free", readOnly: true });
+    expect(checkWritable(after)).toMatchObject({ code: "plan_required" });
+    expect(checkLimit(after, "companies", 0)).toMatchObject({ code: "plan_required" });
   });
 });
 
@@ -224,17 +266,17 @@ beforeEach(() => {
 });
 
 describe("subscription lifecycle", () => {
-  it("starts on Free with Free limits", async () => {
+  it("starts on the automatic trial with every feature", async () => {
     const ent = await getEntitlements(orgId);
-    expect(ent.plan).toBe("free");
-    expect(checkLimit(ent, "companies", 0)).toBeNull();
-    expect(checkLimit(ent, "companies", 1)).toMatchObject({ code: "plan_limit", upgradeTo: "growth" });
-    expect(checkLimit(ent, "stakeholdersPerCompany", 25)).toMatchObject({ upgradeTo: "startup" });
-    expect(checkFeature(ent, "filingPacks")).toMatchObject({ code: "plan_feature", upgradeTo: "growth" });
+    expect(ent).toMatchObject({ plan: "trial", source: "trial", readOnly: false });
+    expect(checkLimit(ent, "companies", 9)).toBeNull();
+    expect(checkLimit(ent, "companies", 10)).toMatchObject({ code: "plan_limit" });
+    expect(checkFeature(ent, "femaWorkflows")).toBeNull();
+    await expect(startTrial(actor, "growth")).rejects.toMatchObject({ code: "trial_automatic" });
   });
 
   it("requires billing details before checkout and validates GSTIN", async () => {
-    await expect(startCheckout(actor, "startup")).rejects.toMatchObject({ code: "profile_incomplete" });
+    await expect(startCheckout(actor, "starter")).rejects.toMatchObject({ code: "profile_incomplete" });
     await expect(
       saveProfile(actor, { legalName: "Acme Advisors LLP", billingEmail: "bills@acme.example", gstin: "27AAPFU0939F1ZX", stateCode: "27" }),
     ).rejects.toBeInstanceOf(BillingError);
@@ -248,27 +290,20 @@ describe("subscription lifecycle", () => {
     expect(org).toMatchObject({ gstin: "27AAPFU0939F1ZV", stateCode: "27", billingEmail: "bills@acme.example" });
   });
 
-  it("gives one 14-day trial per organisation", async () => {
-    await startTrial(actor, "firm", 10);
-    const ent = await getEntitlements(orgId);
-    expect(ent).toMatchObject({ plan: "firm", source: "trial", companies: 10 });
-    await expect(startTrial(actor, "growth")).rejects.toMatchObject({ code: "already_subscribed" });
-  });
-
   it("converts a trial without charging during it", async () => {
-    const preview = await previewChange(orgId, "firm", 10);
-    expect(preview).toMatchObject({ kind: "new", dueTodayPaise: 0, recurringPaise: 5_900_00 });
-    const checkout = await startCheckout(actor, "firm", 10);
+    const preview = await previewChange(orgId, "practice", 30);
+    expect(preview).toMatchObject({ kind: "new", dueTodayPaise: 0, recurringPaise: 7_639_32 });
+    const checkout = await startCheckout(actor, "practice", 30);
     expect(checkout.startsAt).not.toBeNull();
     const s = fake.subs.get(checkout.subscriptionId)!;
-    expect(s.quantity).toBe(20);
-    expect(s.start_at).toBeGreaterThan(now() + 13 * 86_400);
-    expect(fake.plans[0]!.item.amount).toBe(295_00); // ₹250 + 18% GST per unit
+    expect(s.quantity).toBe(1);
+    expect(s.start_at).toBe(Math.floor(new Date(checkout.startsAt!).getTime() / 1000));
+    expect(fake.plans[0]!.item.amount).toBe(7_639_32); // ₹6,474 + 18% GST, one plan per price point
 
     // Checkout signature from Razorpay's handler.
     await gatewayEvent(checkout.subscriptionId, "subscription.authenticated", { status: "authenticated" });
     let state = await loadState(orgId);
-    expect(state.scheduled?.planCode).toBe("firm");
+    expect(state.scheduled?.planCode).toBe("practice");
     expect((await getEntitlements(orgId)).source).toBe("trial");
 
     // Trial ends; Razorpay charges and activates.
@@ -277,12 +312,12 @@ describe("subscription lifecycle", () => {
       checkout.subscriptionId,
       "subscription.charged",
       { status: "active", current_start: start, current_end: start + 30 * 86_400, paid_count: 1 },
-      5_900_00,
+      7_639_32,
     );
     state = await loadState(orgId);
     expect(state.current?.status).toBe("active");
     const ent = await getEntitlements(orgId);
-    expect(ent).toMatchObject({ plan: "firm", source: "subscription", companies: 10 });
+    expect(ent).toMatchObject({ plan: "practice", source: "subscription", companies: 30 });
   });
 
   it("issues a GST invoice per payment, exactly once, with consecutive numbers", async () => {
@@ -291,14 +326,14 @@ describe("subscription lifecycle", () => {
     const inv = docs[0]!;
     expect(inv.number).toMatch(/^SL\/\d{4}\/000001$/);
     // Supplier in Karnataka (default), buyer in Maharashtra → IGST.
-    expect(inv).toMatchObject({ kind: "invoice", totalPaise: 5_900_00, taxablePaise: 5_000_00, igstPaise: 900_00, cgstPaise: 0, placeOfSupply: "27" });
+    expect(inv).toMatchObject({ kind: "invoice", totalPaise: 7_639_32, taxablePaise: 6_474_00, igstPaise: 1_165_32, cgstPaise: 0, placeOfSupply: "27" });
     expect(inv.customer).toMatchObject({ name: "Acme Advisors LLP", gstin: "27AAPFU0939F1ZV" });
     expect(inv.supplier.registered).toBe(false);
   });
 
   it("ignores replayed webhooks and rejects bad signatures", async () => {
     const sub = fake.subs.get((await loadState(orgId)).current!.rzpSubscriptionId!)!;
-    const first = await gatewayEvent(sub.id, "subscription.charged", {}, 5_900_00, { eventId: "evt_replay" });
+    const first = await gatewayEvent(sub.id, "subscription.charged", {}, 7_639_32, { eventId: "evt_replay" });
     expect(first.res.status).toBe(200);
     const raw = first.raw;
     const again = await handleWebhook(raw, first.sig, "evt_replay");
@@ -319,40 +354,40 @@ describe("subscription lifecycle", () => {
     const sub = fake.subs.get((await loadState(orgId)).current!.rzpSubscriptionId!)!;
     await gatewayEvent(sub.id, "subscription.pending", { status: "pending" }, undefined, { at: now() + 100 });
     let ent = await getEntitlements(orgId);
-    expect(ent).toMatchObject({ plan: "firm", pastDue: true });
+    expect(ent).toMatchObject({ plan: "practice", pastDue: true });
     await expect(startCheckout(actor, "growth")).rejects.toMatchObject({ code: "past_due" });
 
     await gatewayEvent(sub.id, "subscription.halted", { status: "halted" }, undefined, { at: now() + 200 });
     ent = await getEntitlements(orgId);
-    expect(ent).toMatchObject({ plan: "free", halted: true });
+    expect(ent).toMatchObject({ plan: "free", halted: true, readOnly: true });
     expect(checkLimit(ent, "companies", 1)?.error).toMatch(/payment failed/);
 
     // Customer fixes the card on Razorpay's page; Razorpay reactivates.
     await gatewayEvent(sub.id, "subscription.activated", { status: "active" }, undefined, { at: now() + 300 });
     ent = await getEntitlements(orgId);
-    expect(ent).toMatchObject({ plan: "firm", pastDue: false, halted: false });
+    expect(ent).toMatchObject({ plan: "practice", pastDue: false, halted: false });
   });
 
   it("upgrades immediately and refunds the unused part of the old plan with a credit note", async () => {
     const old = fake.subs.get((await loadState(orgId)).current!.rzpSubscriptionId!)!;
     // Put the old period half-used so the refund is predictable.
     const start = now() - 15 * 86_400;
-    await gatewayEvent(old.id, "subscription.charged", { current_start: start, current_end: start + 30 * 86_400 }, 5_900_00, { at: now() + 400 });
+    await gatewayEvent(old.id, "subscription.charged", { current_start: start, current_end: start + 30 * 86_400 }, 7_639_32, { at: now() + 400 });
 
-    const preview = await previewChange(orgId, "firm", 60);
+    const preview = await previewChange(orgId, "practice_pro", 60);
     expect(preview.kind).toBe("upgrade");
-    expect(preview.creditPaise).toBeGreaterThan(2_900_00);
-    expect(preview.creditPaise).toBeLessThan(3_000_00);
+    expect(preview.creditPaise).toBeGreaterThan(3_750_00);
+    expect(preview.creditPaise).toBeLessThan(3_900_00);
 
-    const checkout = await startCheckout(actor, "firm", 60);
+    const checkout = await startCheckout(actor, "practice_pro", 60);
     expect(checkout.startsAt).toBeNull();
-    expect(fake.subs.get(checkout.subscriptionId)!.quantity).toBe(110);
+    expect(fake.subs.get(checkout.subscriptionId)!.quantity).toBe(1);
 
     // Browser confirms with the checkout signature.
     const t = now();
     Object.assign(fake.subs.get(checkout.subscriptionId)!, { status: "active", current_start: t, current_end: t + 30 * 86_400 });
     const payId = fakeId("pay");
-    payments.set(payId, { id: payId, amount: 35_695_00, currency: "INR", status: "captured", created_at: t });
+    payments.set(payId, { id: payId, amount: 12_052_52, currency: "INR", status: "captured", created_at: t });
     const signature = crypto.createHmac("sha256", "key_secret").update(`${payId}|${checkout.subscriptionId}`).digest("hex");
     await expect(confirmCheckout(actor, { paymentId: payId, subscriptionId: checkout.subscriptionId, signature: "0".repeat(64) })).rejects.toMatchObject({
       code: "bad_signature",
@@ -363,7 +398,7 @@ describe("subscription lifecycle", () => {
     expect(fake.refunds).toHaveLength(1);
     expect(Math.abs(fake.refunds[0]!.amount - preview.creditPaise)).toBeLessThan(1_000);
     const ent = await getEntitlements(orgId);
-    expect(ent).toMatchObject({ plan: "firm", companies: 60 });
+    expect(ent).toMatchObject({ plan: "practice_pro", companies: 60 });
 
     // The webhook for the same activation must not refund again.
     await gatewayEvent(checkout.subscriptionId, "subscription.activated", {}, undefined, { at: now() + 500 });
@@ -376,9 +411,9 @@ describe("subscription lifecycle", () => {
 
   it("schedules a downgrade for the end of the paid period", async () => {
     const cur = (await loadState(orgId)).current!;
-    const preview = await previewChange(orgId, "firm", 5);
-    expect(preview).toMatchObject({ kind: "downgrade", dueTodayPaise: 0 });
-    const checkout = await startCheckout(actor, "firm", 5);
+    const preview = await previewChange(orgId, "practice", 5);
+    expect(preview).toMatchObject({ kind: "downgrade", dueTodayPaise: 0, companies: 5 });
+    const checkout = await startCheckout(actor, "practice", 5);
     expect(new Date(checkout.startsAt!).getTime()).toBe(cur.currentEnd!.getTime());
     await gatewayEvent(checkout.subscriptionId, "subscription.authenticated", { status: "authenticated" }, undefined, { at: now() + 600 });
     const state = await loadState(orgId);
@@ -395,10 +430,11 @@ describe("subscription lifecycle", () => {
     await cancelPlan(actor);
     const state = await loadState(orgId);
     expect(state.current?.cancelAtPeriodEnd).toBe(true);
-    expect((await getEntitlements(orgId)).plan).toBe("firm");
+    expect((await getEntitlements(orgId)).plan).toBe("practice_pro");
     const rzpId = state.current!.rzpSubscriptionId!;
     await gatewayEvent(rzpId, "subscription.cancelled", { status: "cancelled", ended_at: now() + 700 }, undefined, { at: now() + 700 });
-    expect((await getEntitlements(orgId)).plan).toBe("free");
+    // Paid once, so cancelling doesn't bring the trial back: the workspace is read-only.
+    expect(await getEntitlements(orgId)).toMatchObject({ plan: "free", readOnly: true });
   });
 
   it("lets an operator comp a design partner", async () => {
@@ -414,7 +450,7 @@ describe("billing routes", () => {
     const { POST: webhook } = await import("@/app/api/billing/webhook/route");
     expect((await status(new Request("http://localhost/api/billing/status"))).status).toBe(401);
     const co = await checkout(
-      new Request("http://localhost/api/billing/checkout", { method: "POST", body: JSON.stringify({ planCode: "firm" }) }),
+      new Request("http://localhost/api/billing/checkout", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }),
     );
     expect(co.status).toBe(401);
     const wh = await webhook(

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PAID_PLANS } from "@/lib/billing/catalog";
+import { PAID_PLANS, PRACTICE_MAX_COMPANIES } from "@/lib/billing/catalog";
 import { resolveBillingContext } from "@/lib/billing/context";
 import { billingRateLimited, errorResponse, json, readJson } from "@/lib/billing/http";
 import { startCheckout } from "@/lib/billing/service";
@@ -7,8 +7,8 @@ import { startCheckout } from "@/lib/billing/service";
 export const dynamic = "force-dynamic";
 
 const Body = z.object({
-  planCode: z.enum(PAID_PLANS as ["startup", "growth", "firm"]),
-  companies: z.number().int().min(1).max(2000).optional(),
+  planCode: z.enum(PAID_PLANS),
+  companies: z.number().int().min(1).max(PRACTICE_MAX_COMPANIES).optional(),
 });
 
 /** Creates a Razorpay subscription for the chosen plan and returns what Razorpay Checkout needs. */

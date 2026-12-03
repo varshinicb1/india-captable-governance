@@ -3,20 +3,42 @@
 import * as React from "react";
 import { useRive } from "@rive-app/react-canvas";
 import "./rive-runtime";
-import type { AnimationItem } from "lottie-web";
-import { LottieArt, markerSegments } from "./LottieArt";
 
+/**
+ * Dhaagu, the Stakethread mascot: a spool of ink thread with a marigold topknot.
+ * (The file keeps its old Orbit name so every caller follows without changes.)
+ *
+ * Engines, best first:
+ *  - Rive (public/mascot/dhaagu.riv), only when the layout lists "dhaagu" in <body data-rive>.
+ *  - Animated SVG (public/mascot/dhaagu/<pose>-animated.svg): CSS keyframes inside the file,
+ *    no runtime, about 4 KB gzipped, and it stops for reduced motion. Used on the public site
+ *    (engine="svg") so the free-plan Rive splash never shows there.
+ * Source art: design/mascot/dhaagu.py. Rive project: design/rive/dhaagu/.
+ */
 export type OrbitPose = "idle" | "wave" | "point" | "think" | "cheer" | "sleep";
+export type DhaaguPose = OrbitPose;
 
 const POSES: OrbitPose[] = ["idle", "wave", "point", "think", "cheer", "sleep"];
 
-/** Rive file contract: artboard "Orbit", state machine "OrbitStateMachine", number input "pose" (index into POSES). */
-export const ORBIT_RIVE = {
-  src: "/mascot/orbit.riv",
-  artboard: "Orbit",
-  stateMachine: "OrbitStateMachine",
+/** Animated SVG per pose (static stickers for other expressions live next to them). */
+const SVG_FOR_POSE: Record<OrbitPose, string> = {
+  idle: "happy",
+  wave: "hello",
+  point: "point",
+  think: "think",
+  cheer: "celebrate",
+  sleep: "sleepy",
+};
+
+/** Rive file contract: artboard "Dhaagu", state machine "DhaaguStateMachine", number input "pose" (index into POSES). */
+export const DHAAGU_RIVE = {
+  src: "/mascot/dhaagu.riv",
+  artboard: "Dhaagu",
+  stateMachine: "DhaaguStateMachine",
   poseInput: "pose",
 } as const;
+/** @deprecated kept for older imports; Orbit was replaced by Dhaagu. */
+export const ORBIT_RIVE = DHAAGU_RIVE;
 
 interface OrbitMascotProps {
   pose?: OrbitPose;
@@ -26,93 +48,51 @@ interface OrbitMascotProps {
   float?: boolean;
   onClick?: () => void;
   ariaLabel?: string;
+  /** "svg" (or the older "lottie") skips Rive, whose free-plan files open with a splash. */
+  engine?: "auto" | "svg" | "lottie";
 }
 
-/**
- * The layout lists "orbit" in <body data-rive> only when public/mascot/orbit.riv exists, so the app
- * never requests a missing file. Until then Orbit renders the pre-rendered pose images.
- */
 const noopSubscribe = () => () => {};
 function useHasRiveFile() {
   return React.useSyncExternalStore(
     noopSubscribe,
-    () => (document.body.dataset.rive ?? "").split(" ").includes("orbit"),
+    () => (document.body.dataset.rive ?? "").split(" ").includes("dhaagu"),
     () => false,
   );
 }
 
-function RiveOrbit({ pose, size, onError }: { pose: OrbitPose; size: number; onError: () => void }) {
+function RiveDhaagu({ pose, size, onError }: { pose: OrbitPose; size: number; onError: () => void }) {
   const { rive, RiveComponent } = useRive({
-    src: ORBIT_RIVE.src,
-    artboard: ORBIT_RIVE.artboard,
-    stateMachines: ORBIT_RIVE.stateMachine,
+    src: DHAAGU_RIVE.src,
+    artboard: DHAAGU_RIVE.artboard,
+    stateMachines: DHAAGU_RIVE.stateMachine,
     autoplay: true,
     onLoadError: onError,
   });
   React.useEffect(() => {
-    const input = rive?.stateMachineInputs(ORBIT_RIVE.stateMachine)?.find((i) => i.name === ORBIT_RIVE.poseInput);
+    const input = rive?.stateMachineInputs(DHAAGU_RIVE.stateMachine)?.find((i) => i.name === DHAAGU_RIVE.poseInput);
     if (input) input.value = POSES.indexOf(pose);
   }, [rive, pose]);
 
   return <RiveComponent style={{ width: size, height: size }} />;
 }
 
-/** Orbit from public/lottie/orbit.json: one timeline with a marker per pose, each looped on its own. */
-function LottieOrbit({
-  pose,
-  size,
-  fallback,
-  onReady,
-}: {
-  pose: OrbitPose;
-  size: number;
-  fallback: React.ReactNode;
-  onReady: () => void;
-}) {
-  const anim = React.useRef<{ item: AnimationItem; reduced: boolean } | null>(null);
-  const show = React.useCallback((p: OrbitPose) => {
-    const a = anim.current;
-    const seg = a && markerSegments(a.item)[p];
-    if (!a || !seg) return;
-    // A still pose for reduced motion: hold a frame a third of the way in, where each pose reads best.
-    if (a.reduced) a.item.goToAndStop(seg[0] + Math.round((seg[1] - seg[0]) / 3), true);
-    else a.item.playSegments(seg, true);
-  }, []);
-  React.useEffect(() => show(pose), [pose, show]);
-  return (
-    <LottieArt
-      name="orbit"
-      width={size}
-      height={size}
-      autoplay={false}
-      fallback={fallback}
-      onReady={(item, reduced) => {
-        anim.current = { item, reduced };
-        show(pose);
-        onReady();
-      }}
-    />
-  );
-}
-
 /**
- * Orbit, SutraLedger's guide. Shows up where a human would: greetings, empty states,
- * errors, loading and the app tour. Animated with Rive (Lottie when RIVE_ENABLED=0); the
- * pose images show while it loads. A new still pose fades in through a touch of blur, so the
- * swap reads as one character changing rather than two images.
+ * Dhaagu shows up where a human would: greetings, empty states, errors, loading and the app
+ * tour. A new pose fades in through a touch of blur, so the swap reads as one character
+ * changing rather than two images.
  */
 export function OrbitMascot({
   pose = "idle",
   size = 88,
   className = "",
-  float = true,
+  float = false,
   onClick,
-  ariaLabel = "Orbit, your SutraLedger guide",
+  ariaLabel = "Dhaagu, your Stakethread guide",
+  engine = "auto",
 }: OrbitMascotProps) {
-  const hasRive = useHasRiveFile();
+  const hasRive = useHasRiveFile() && engine === "auto";
   const [riveFailed, setRiveFailed] = React.useState(false);
-  // The Lottie Orbit floats on its own; the CSS float is only for the still image.
-  const [animated, setAnimated] = React.useState(false);
   const interactiveProps = onClick
     ? {
         role: "button" as const,
@@ -131,36 +111,34 @@ export function OrbitMascot({
     <div
       {...interactiveProps}
       aria-label={ariaLabel}
-      className={`orbit relative inline-flex shrink-0 select-none items-center justify-center ${
+      className={`orbit dhaagu relative inline-flex shrink-0 select-none items-center justify-center ${
         onClick ? "cursor-pointer" : ""
-      } ${float && !animated ? "orbit-float" : ""} ${className}`}
+      } ${float ? "orbit-float" : ""} ${className}`}
       style={{ width: size, height: size }}
     >
       {hasRive && !riveFailed ? (
-        <RiveOrbit pose={pose} size={size} onError={() => setRiveFailed(true)} />
+        <RiveDhaagu pose={pose} size={size} onError={() => setRiveFailed(true)} />
       ) : (
-        <LottieOrbit
-          pose={pose}
-          size={size}
-          onReady={() => setAnimated(true)}
-          fallback={
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={pose}
-              src={`/mascot/orbit-${pose}.webp`}
-              alt=""
-              width={size}
-              height={size}
-              draggable={false}
-              decoding="async"
-              className="orbit-pose h-full w-full object-contain"
-            />
-          }
+        // The SVG animates itself (bob, blink, pose move), so no JS runs for it.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={pose}
+          src={`/mascot/dhaagu/${SVG_FOR_POSE[pose]}-animated.svg`}
+          alt=""
+          width={size}
+          height={size}
+          draggable={false}
+          decoding="async"
+          loading="lazy"
+          className="orbit-pose h-full w-full object-contain"
         />
       )}
     </div>
   );
 }
+
+/** The same component under the mascot's own name. */
+export const DhaaguMascot = OrbitMascot;
 
 /** Mascot + message block for empty states, errors and first-run moments. */
 export function OrbitNote({

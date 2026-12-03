@@ -71,3 +71,29 @@ describe("Signed-out access sweep", () => {
     }
   });
 });
+
+describe("Page guard check", () => {
+  // Pages that load data must check the session first. Public-by-design pages are listed here.
+  const PUBLIC_PAGES = new Set(["share/[token]"]);
+  const DATA_IMPORT = /from "@\/lib\/(queries|ops|filings|registers|files|billing\/service)|getDb\(|listCompanies\(/;
+  const GUARD = /requirePage\w+|getPageSession|validateSessionToken|verifySessionToken|resolveBillingContext/;
+
+  function pages(dir: string, base = dir): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) return e.name === "api" ? [] : pages(p, base);
+      return e.name === "page.tsx" ? [path.relative(base, path.dirname(p)).split(path.sep).join("/")] : [];
+    });
+  }
+
+  const appDir = path.join(process.cwd(), "src/app");
+  const unguarded = pages(appDir).filter((route) => {
+    if (PUBLIC_PAGES.has(route)) return false;
+    const src = fs.readFileSync(path.join(appDir, route, "page.tsx"), "utf8");
+    return DATA_IMPORT.test(src) && !GUARD.test(src);
+  });
+
+  it("every page that loads data checks who is signed in", () => {
+    expect(unguarded).toEqual([]);
+  });
+});
