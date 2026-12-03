@@ -73,6 +73,10 @@ const nextConfig: NextConfig = {
             ...Object.fromEntries(
               ["docx", "jspdf", "html-to-image"].map((m) => [m, { browser: m, default: "./src/lib/letterhead/export-server-stub.ts" }]),
             ),
+            // Animation engines render only in the browser; keep them out of the Worker too.
+            ...Object.fromEntries(
+              ["@rive-app/react-canvas", "lottie-web/build/player/lottie_light"].map((m) => [m, { browser: m, default: "./src/lib/brand/animation-server-stub.ts" }]),
+            ),
           },
         },
         webpack: (config: { resolve: { alias: Record<string, string> } }) => {
