@@ -34,6 +34,28 @@ export interface TodayItem {
   href: string;
   /** Lower sorts first */
   priority: number;
+  /** ISO due date, when the item has one (drives the 30-day timeline) */
+  dueDate: string | null;
+  /** What waiting costs, in plain words: "₹100/day per form" */
+  costNote: string | null;
+  /** Estimated fines already accrued, in rupees (0 when not late or not per-day) */
+  fineSoFar: number;
+}
+
+/** Which compliance bucket a statutory deadline belongs to. */
+export function complianceArea(authority: string): string {
+  const a = authority.toLowerCase();
+  if (a.includes("mca") || a.includes("roc")) return "ROC / MCA";
+  if (a.includes("gst")) return "GST";
+  if (a.includes("income tax") || a.includes("tds")) return "TDS";
+  if (a.includes("epf") || a.includes("esic") || a.includes("pf")) return "Payroll";
+  return "Other";
+}
+
+/** Per-day late fee written in the penalty text, e.g. "₹100/day per form" -> 100. */
+export function perDayFee(penalty: string): number {
+  const m = penalty.replace(/,/g, "").match(/₹\s*(\d+)\s*\/\s*day/i);
+  return m ? Number(m[1]) : 0;
 }
 
 const DAY = 86_400_000;
@@ -93,6 +115,9 @@ export function buildTodayQueue(
       call: { kind: "file-deadline", id: d.id },
       href: `/calendar${q}`,
       priority: days,
+      dueDate: d.dueDate,
+      costNote: d.penaltyRisk || null,
+      fineSoFar: days < 0 ? -days * perDayFee(d.penaltyRisk) : 0,
     });
   }
 
@@ -112,6 +137,9 @@ export function buildTodayQueue(
       call: { kind: "mark-invoice-paid", invoiceId: inv.id },
       href: `/invoices${q}`,
       priority: days - 1,
+      dueDate: inv.dueDate,
+      costNote: days < 0 ? "Cash you are waiting on" : null,
+      fineSoFar: 0,
     });
   }
 
@@ -129,6 +157,9 @@ export function buildTodayQueue(
       call: { kind: "settle-commission", txId: tx.id },
       href: `/finance${q}`,
       priority: 20,
+      dueDate: null,
+      costNote: null,
+      fineSoFar: 0,
     });
   }
 
@@ -146,6 +177,9 @@ export function buildTodayQueue(
       call: { kind: "sign-document", id: doc.id },
       href: `/studio${q}`,
       priority: doc.status === "review" ? 15 : 25,
+      dueDate: null,
+      costNote: null,
+      fineSoFar: 0,
     });
   }
 
@@ -163,6 +197,9 @@ export function buildTodayQueue(
       call: { kind: "sign-minutes", id: m.id },
       href: `/boardroom${q}`,
       priority: 18,
+      dueDate: null,
+      costNote: null,
+      fineSoFar: 0,
     });
   }
 
@@ -180,8 +217,17 @@ export function buildTodayQueue(
       call: { kind: "open", href: `/contractors${q}` },
       href: `/contractors${q}`,
       priority: 22,
+      dueDate: null,
+      costNote: null,
+      fineSoFar: 0,
     });
   }
 
-  return items.sort((a, b) => a.priority - b.priority || (b.amount ?? 0) - (a.amount ?? 0));
+  return items.sort(
+    (a, b) =>
+      (a.tone === "late" ? 0 : 1) - (b.tone === "late" ? 0 : 1) ||
+      b.fineSoFar - a.fineSoFar ||
+      a.priority - b.priority ||
+      (b.amount ?? 0) - (a.amount ?? 0),
+  );
 }

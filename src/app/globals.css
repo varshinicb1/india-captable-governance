@@ -64,101 +64,108 @@
 
 @layer base {
     :root {
-    /* "Horizon": calm, spatial and glassy. Neutral light with a soft aurora
-       behind translucent panels, one luminous ion-blue accent, and coral kept
-       for what is late. Inspired by where interfaces are heading: content
-       first, controls floating on glass, the system preparing work for you. */
-    --bg-canvas: #f2f4f8;
-    --bg-sidebar: rgba(255, 255, 255, 0.6);
-    --bg-surface: rgba(255, 255, 255, 0.74);
-    --bg-surface-solid: #ffffff;
-    --bg-surface-subtle: rgba(15, 23, 42, 0.04);
-    --border-hairline: rgba(15, 23, 42, 0.08);
-    --border-strong: rgba(15, 23, 42, 0.16);
-    --glass-edge: rgba(255, 255, 255, 0.85);
-    --glass-shadow: 0 1px 1px rgba(15, 23, 42, 0.03), 0 8px 28px -12px rgba(15, 23, 42, 0.12);
-    --text-primary: #0b0e14;
-    --text-secondary: #464d5b;
-    --text-muted: #6f7686;
-    --text-faint: #a3a9b6;
-    --brand: #4656e8;
-    --brand-hover: #3644d0;
-    --brand-soft: rgba(70, 86, 232, 0.09);
+    /* "Glass": Apple-style frosted glass over a warm, neutral wallpaper.
+       Calm by default. Colour carries status only: green done, amber due
+       soon, red costing money now. Actions are smoked ink glass. */
+    --bg-canvas: #ece9e2;
+    --bg-sidebar: rgba(255, 255, 255, 0.5);
+    --bg-surface: rgba(255, 255, 255, 0.52);
+    --bg-surface-solid: #fbfaf8;
+    --bg-surface-subtle: rgba(13, 21, 29, 0.05);
+    --border-hairline: rgba(13, 21, 29, 0.08);
+    --border-strong: rgba(13, 21, 29, 0.16);
+    --glass-edge: rgba(255, 255, 255, 0.9);
+    --glass-rim: rgba(255, 255, 255, 0.7);
+    --glass-shadow: 0 1px 2px rgba(13, 21, 29, 0.04), 0 14px 34px -14px rgba(13, 21, 29, 0.16);
+    --text-primary: #0d151d;
+    --text-secondary: #3c4752;
+    --text-muted: #67717b;
+    --text-faint: #9aa1a8;
+    --brand: #1b2733;
+    --brand-hover: #0d151d;
+    --brand-soft: rgba(13, 21, 29, 0.06);
     --brand-fg: #ffffff;
-    --marigold: #f2a93b;
-    --accent: #0b0e14;
-    --accent-hover: #262b36;
-    --accent-soft: rgba(11, 14, 20, 0.05);
-    --rail: rgba(255, 255, 255, 0.62);
-    --rail-raised: rgba(15, 23, 42, 0.06);
-    --rail-fg: #464d5b;
-    --rail-muted: #7a8190;
-    --rail-strong: #0b0e14;
-    --action: #4656e8;
-    --action-hover: #3644d0;
+    --marigold: #f2a516;
+    --accent: #0d151d;
+    --accent-hover: #26313c;
+    --accent-soft: rgba(13, 21, 29, 0.05);
+    --rail: rgba(255, 255, 255, 0.5);
+    --rail-raised: rgba(255, 255, 255, 0.75);
+    --rail-fg: #3c4752;
+    --rail-muted: #67717b;
+    --rail-strong: #0d151d;
+    --action: #1b2733;
+    --action-hover: #0d151d;
     --action-fg: #ffffff;
-    --action-soft: rgba(70, 86, 232, 0.09);
-    --pos: #12865f;
-    --pos-soft: rgba(18, 134, 95, 0.1);
-    --due: #b26a00;
-    --due-soft: rgba(242, 169, 59, 0.16);
-    --late: #e0453a;
-    --late-soft: rgba(224, 69, 58, 0.1);
-    --chart-1: #4656e8;
-    --chart-2: #22a6c7;
-    --chart-3: #a46bf0;
-    --chart-4: #f2a93b;
-    --chart-5: #b4bac6;
-    --aurora-1: rgba(110, 125, 255, 0.3);
-    --aurora-2: rgba(64, 200, 230, 0.2);
-    --aurora-3: rgba(190, 140, 255, 0.2);
+    --action-soft: rgba(13, 21, 29, 0.06);
+    --action-top: rgba(52, 64, 76, 0.94);
+    --action-bottom: rgba(13, 21, 29, 0.9);
+    --pos: #11704f;
+    --pos-soft: rgba(17, 112, 79, 0.1);
+    --due: #9a6200;
+    --due-soft: rgba(242, 165, 22, 0.16);
+    --late: #c0322b;
+    --late-soft: rgba(192, 50, 43, 0.09);
+    --chart-1: #1b2733;
+    --chart-2: #11704f;
+    --chart-3: #d99a1e;
+    --chart-4: #b5654a;
+    --chart-5: #b9bcb8;
+    --wall-1: #f3dcae;
+    --wall-2: #cfdccf;
+    --wall-3: #d5dde4;
+    --wall-4: #e8d3c3;
   }
 
   .dark {
-    --bg-canvas: #07090f;
-    --bg-sidebar: rgba(22, 25, 36, 0.6);
-    --bg-surface: rgba(24, 28, 40, 0.62);
-    --bg-surface-solid: #161a25;
-    --bg-surface-subtle: rgba(255, 255, 255, 0.05);
+    --bg-canvas: #0b0c0e;
+    --bg-sidebar: rgba(36, 38, 42, 0.5);
+    --bg-surface: rgba(40, 42, 46, 0.5);
+    --bg-surface-solid: #1a1b1e;
+    --bg-surface-subtle: rgba(255, 255, 255, 0.06);
     --border-hairline: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --glass-edge: rgba(255, 255, 255, 0.1);
-    --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 12px 32px -14px rgba(0, 0, 0, 0.6);
-    --text-primary: #f2f4f9;
-    --text-secondary: #c2c7d3;
-    --text-muted: #8d94a5;
-    --text-faint: #5b6273;
-    --brand: #8e9bff;
-    --brand-hover: #a9b3ff;
-    --brand-soft: rgba(142, 155, 255, 0.14);
-    --brand-fg: #0a0c14;
-    --marigold: #f5b95a;
-    --accent: #f2f4f9;
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-rim: rgba(255, 255, 255, 0.1);
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+    --text-primary: #f4f3ef;
+    --text-secondary: #cac9c3;
+    --text-muted: #94938d;
+    --text-faint: #605f5a;
+    --brand: #f4f3ef;
+    --brand-hover: #ffffff;
+    --brand-soft: rgba(255, 255, 255, 0.08);
+    --brand-fg: #0d151d;
+    --marigold: #f5b43c;
+    --accent: #f4f3ef;
     --accent-hover: #ffffff;
-    --accent-soft: rgba(242, 244, 249, 0.07);
-    --rail: rgba(22, 25, 36, 0.62);
-    --rail-raised: rgba(255, 255, 255, 0.08);
-    --rail-fg: #c2c7d3;
-    --rail-muted: #8d94a5;
-    --rail-strong: #f2f4f9;
-    --action: #8e9bff;
-    --action-hover: #a9b3ff;
-    --action-fg: #0a0c14;
-    --action-soft: rgba(142, 155, 255, 0.14);
-    --pos: #4fd6a2;
-    --pos-soft: rgba(79, 214, 162, 0.12);
-    --due: #f5b95a;
-    --due-soft: rgba(245, 185, 90, 0.13);
-    --late: #ff7b70;
-    --late-soft: rgba(255, 123, 112, 0.13);
-    --chart-1: #8e9bff;
-    --chart-2: #4fd0ee;
-    --chart-3: #c39bff;
-    --chart-4: #f5b95a;
-    --chart-5: #4a5163;
-    --aurora-1: rgba(90, 100, 255, 0.22);
-    --aurora-2: rgba(30, 170, 210, 0.12);
-    --aurora-3: rgba(160, 90, 255, 0.14);
+    --accent-soft: rgba(255, 255, 255, 0.07);
+    --rail: rgba(36, 38, 42, 0.5);
+    --rail-raised: rgba(255, 255, 255, 0.1);
+    --rail-fg: #cac9c3;
+    --rail-muted: #94938d;
+    --rail-strong: #f4f3ef;
+    --action: #f4f3ef;
+    --action-hover: #ffffff;
+    --action-fg: #0d151d;
+    --action-soft: rgba(255, 255, 255, 0.08);
+    --action-top: rgba(255, 255, 255, 0.95);
+    --action-bottom: rgba(222, 221, 216, 0.88);
+    --pos: #4cc38a;
+    --pos-soft: rgba(76, 195, 138, 0.13);
+    --due: #f2b544;
+    --due-soft: rgba(242, 181, 68, 0.13);
+    --late: #ff6b5e;
+    --late-soft: rgba(255, 107, 94, 0.13);
+    --chart-1: #f4f3ef;
+    --chart-2: #4cc38a;
+    --chart-3: #f2b544;
+    --chart-4: #e08a6d;
+    --chart-5: #4a4b4f;
+    --wall-1: rgba(242, 165, 22, 0.16);
+    --wall-2: rgba(76, 150, 110, 0.16);
+    --wall-3: rgba(110, 130, 150, 0.16);
+    --wall-4: rgba(180, 100, 80, 0.12);
   }
 
   html {
@@ -172,9 +179,10 @@
   body {
     background-color: var(--bg-canvas);
     background-image:
-      radial-gradient(60rem 40rem at 85% -10%, var(--aurora-1), transparent 60%),
-      radial-gradient(50rem 36rem at -5% 30%, var(--aurora-2), transparent 60%),
-      radial-gradient(44rem 30rem at 60% 110%, var(--aurora-3), transparent 60%);
+      radial-gradient(40% 55% at 10% 15%, var(--wall-1), transparent 70%),
+      radial-gradient(45% 60% at 90% 10%, var(--wall-2), transparent 70%),
+      radial-gradient(50% 60% at 72% 100%, var(--wall-3), transparent 70%),
+      radial-gradient(35% 45% at 22% 92%, var(--wall-4), transparent 70%);
     background-attachment: fixed;
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -246,18 +254,18 @@
 
 .surface-card {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: 1.25rem;
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-rim);
+  border-radius: 1.375rem;
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
 
 /* Liquid-glass panel for floating chrome (nav, tab bar, popovers) */
 .glass {
   background-color: var(--rail);
-  border: 1px solid var(--border-hairline);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+  border: 1px solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
@@ -272,7 +280,7 @@
 
 
 .glass-topbar {
-  background-color: color-mix(in srgb, var(--bg-canvas) 55%, transparent);
+  background-color: color-mix(in srgb, var(--bg-canvas) 18%, transparent);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
@@ -286,12 +294,12 @@
 
 .kpi-strip {
   display: grid;
-  border: 1px solid var(--border-hairline);
-  border-radius: 1.25rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: 1.375rem;
   background-color: var(--bg-surface);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), var(--glass-shadow);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   overflow: hidden;
 }
 
@@ -430,7 +438,7 @@
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
-    transition-property: background-color, color, border-color, box-shadow, scale;
+    transition-property: background-color, color, border-color, box-shadow, scale, filter;
     transition-duration: 150ms;
     transition-timing-function: var(--ease-out);
   }
@@ -450,43 +458,45 @@
     padding-inline: 0.875rem;
     font-size: 0.8125rem;
   }
-  .btn-primary {
-    background-color: var(--brand);
-    color: var(--brand-fg);
-    box-shadow:
-      0 6px 18px -8px color-mix(in srgb, var(--brand) 70%, transparent),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  }
+  /* Smoked-glass primary: a lit top edge, a dark bottom lip, a soft drop */
+  .btn-primary,
   .btn-go {
-    background-color: var(--action);
+    background: linear-gradient(180deg, var(--action-top), var(--action-bottom));
     color: var(--action-fg);
+    border-color: rgba(255, 255, 255, 0.2);
     box-shadow:
-      0 8px 22px -8px color-mix(in srgb, var(--action) 75%, transparent),
-      inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      inset 0 1px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.25),
+      0 8px 20px -8px rgba(13, 21, 29, 0.5);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
   }
   .btn-ink {
     background-color: var(--text-primary);
     color: var(--bg-surface);
   }
+  /* Clear-glass secondary */
   .btn-secondary {
-    background-color: var(--bg-surface-solid);
-    border-color: var(--border-hairline);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface-solid) 85%, transparent), color-mix(in srgb, var(--bg-surface-solid) 45%, transparent));
+    border-color: var(--glass-rim);
     color: var(--text-primary);
-    box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge),
+      0 1px 2px rgba(13, 21, 29, 0.05),
+      0 6px 16px -10px rgba(13, 21, 29, 0.25);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
   }
   @media (hover: hover) and (pointer: fine) {
-    .btn-primary:hover {
-      background-color: var(--brand-hover);
-    }
+    .btn-primary:hover,
     .btn-go:hover {
-      background-color: var(--action-hover);
+      filter: brightness(1.12);
     }
     .btn-ink:hover {
       background-color: var(--accent-hover);
     }
     .btn-secondary:hover {
-      background-color: var(--bg-surface-subtle);
-      border-color: var(--border-strong);
+      background: color-mix(in srgb, var(--bg-surface-solid) 92%, transparent);
     }
   }
 }

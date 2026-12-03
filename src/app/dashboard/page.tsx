@@ -16,7 +16,7 @@ import {
   listInvoices,
 } from "@/lib/ops/extended-store";
 import { ExecutiveDashboard } from "@/components/ops/executive-dashboard";
-import { buildTodayQueue } from "@/lib/today/actions";
+import { buildTodayQueue, complianceArea } from "@/lib/today/actions";
 import { listStartups } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +75,17 @@ export default async function DashboardPage({
   const unpaid = invoices.filter((i) => i.status !== "paid");
   const queue = buildTodayQueue({ companyQuery: q, deadlines, invoices, transactions, documents, meetings, contractors });
 
+  const areaMap = new Map<string, { label: string; done: number; total: number; late: boolean }>();
+  for (const d of deadlines) {
+    const label = complianceArea(d.authority);
+    const a = areaMap.get(label) ?? { label, done: 0, total: 0, late: false };
+    a.total += 1;
+    if (d.status === "filed") a.done += 1;
+    else if (d.dueDate < today) a.late = true;
+    areaMap.set(label, a);
+  }
+  const areas = [...areaMap.values()].sort((x, y) => Number(y.late) - Number(x.late) || x.label.localeCompare(y.label));
+
   return (
     <Suspense fallback={<div className="p-8 text-xs text-fg-muted">Loading workspace…</div>}>
       <ExecutiveDashboard
@@ -94,6 +105,7 @@ export default async function DashboardPage({
         contractorCount={contractors.length}
         readiness={readiness}
         capTableHref={`/startups/${startups[0]?.slug ?? "dhanu-climate"}`}
+        areas={areas}
       />
     </Suspense>
   );

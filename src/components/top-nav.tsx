@@ -213,71 +213,86 @@ export function TopNav({
 
   return (
     <div className="min-h-screen">
-      {/* Desktop: a slim icon rail with seven plain-language sections */}
+      {/* Desktop: a floating glass sidebar with seven plain-language sections */}
       <aside
         aria-label="Primary"
-        className="no-print glass hidden lg:flex fixed top-3 bottom-3 left-3 z-30 w-[76px] flex-col items-center rounded-[28px] py-4 gap-1"
+        className="no-print glass hidden lg:flex fixed top-3 bottom-3 left-3 z-30 w-[232px] flex-col rounded-[26px] p-3"
       >
-        <Link href="/dashboard" aria-label="SutraLedger home" className="mb-4">
+        <Link href="/dashboard" aria-label="SutraLedger home" className="flex items-center gap-2.5 px-2 pt-1 pb-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo.svg" alt="" className="h-10 w-10 rounded-[14px]" />
+          <img src="/brand/logo.svg" alt="" className="h-9 w-9" />
+          <span className="text-[16px] font-semibold tracking-[-0.03em] text-fg">
+            Sutra<span className="font-normal text-fg-secondary">Ledger</span>
+          </span>
         </Link>
-        {sections.map((sec) => {
-          const active = sec === activeSection;
-          return (
-            <Link
-              key={sec.id}
-              href={sec.href}
-              aria-current={active ? "page" : undefined}
-              data-tour={sec.tour}
-              className={cn(
-                "group w-[62px] flex flex-col items-center gap-1 rounded-2xl py-2.5 text-[10.5px] font-medium transition-colors duration-100",
-                active ? "bg-rail-raised text-rail-strong" : "text-rail-muted hover:text-rail-strong hover:bg-rail-raised",
-              )}
-            >
-              <sec.icon className={cn("h-[21px] w-[21px]", active ? "text-brand" : "")} strokeWidth={1.75} />
-              <span>{sec.label}</span>
-            </Link>
-          );
-        })}
+        <nav className="flex flex-col gap-0.5">
+          {sections.map((sec) => {
+            const active = sec === activeSection;
+            return (
+              <Link
+                key={sec.id}
+                href={sec.href}
+                aria-current={active ? "page" : undefined}
+                data-tour={sec.tour}
+                className={cn(
+                  "flex h-10 items-center gap-3 rounded-[14px] px-3 text-[14px] font-medium transition-colors duration-100",
+                  active
+                    ? "bg-rail-raised text-rail-strong font-semibold shadow-[inset_0_1px_0_var(--glass-edge),0_4px_12px_-6px_rgba(13,21,29,0.25)]"
+                    : "text-rail-fg hover:text-rail-strong hover:bg-rail-raised",
+                )}
+              >
+                <sec.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+                <span>{sec.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
         <div className="flex-1" />
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event("orbit:open-tour"))}
-          aria-label="Take the app tour"
-          title="App tour"
-          className="h-10 w-10 grid place-items-center rounded-xl text-rail-muted hover:text-rail-strong hover:bg-rail-raised cursor-pointer"
-        >
-          <HelpCircle className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          title={theme === "dark" ? "Light mode" : "Dark mode"}
-          className="h-10 w-10 grid place-items-center rounded-xl text-rail-muted hover:text-rail-strong hover:bg-rail-raised cursor-pointer"
-        >
-          {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-        </button>
-        <div className="relative mt-1">
+        <div className="flex items-center gap-1 px-1 pb-2">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("orbit:open-tour"))}
+            aria-label="Take the app tour"
+            title="App tour"
+            className="h-9 w-9 grid place-items-center rounded-xl text-rail-muted hover:text-rail-strong hover:bg-rail-raised cursor-pointer"
+          >
+            <HelpCircle className="h-[18px] w-[18px]" />
+          </button>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+            className="h-9 w-9 grid place-items-center rounded-xl text-rail-muted hover:text-rail-strong hover:bg-rail-raised cursor-pointer"
+          >
+            {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+          </button>
+        </div>
+        <div className="relative">
           <button
             type="button"
             onClick={() => setAccountOpen((v) => !v)}
             aria-label="Account menu"
             aria-expanded={accountOpen}
-            className="h-10 w-10 rounded-full bg-gradient-to-br from-chart-1 to-chart-3 text-white text-xs font-semibold grid place-items-center ring-2 ring-transparent hover:ring-brand/30 cursor-pointer overflow-hidden"
+            className="w-full flex items-center gap-2.5 rounded-[16px] p-2 text-left hover:bg-rail-raised cursor-pointer"
           >
-            {navUser?.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={navUser.avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              initials
-            )}
+            <span className="h-9 w-9 shrink-0 rounded-full bg-fg text-canvas text-xs font-semibold grid place-items-center overflow-hidden">
+              {navUser?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={navUser.avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                initials
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold text-fg">{navUser?.name ?? "Your account"}</span>
+              <span className="block truncate text-[12px] text-fg-muted">{activeStartup?.name ?? "Workspace"}</span>
+            </span>
           </button>
           {accountOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setAccountOpen(false)} aria-hidden />
-              <div className="popover-enter glass-solid origin-bottom-left absolute left-12 bottom-0 z-50 w-64 rounded-3xl p-2">
+              <div className="popover-enter glass-solid origin-bottom-left absolute left-0 bottom-14 z-50 w-64 rounded-3xl p-2">
                 <AccountMenu
                   user={navUser}
                   onNavigate={(href) => {
@@ -295,7 +310,7 @@ export function TopNav({
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col lg:pl-[92px]">
+      <div className="flex min-h-screen flex-col lg:pl-[256px]">
         <header className="no-print glass-topbar sticky top-0 z-20">
           <div className="h-16 px-4 sm:px-8 flex items-center gap-3">
             <Link href="/dashboard" aria-label="SutraLedger home" className="lg:hidden shrink-0">

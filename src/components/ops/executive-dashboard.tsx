@@ -1,21 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   ArrowRight,
   BadgeIndianRupee,
+  CalendarClock,
   CheckCircle2,
   CircleAlert,
   FileSignature,
-  FileText,
   Landmark,
   PartyPopper,
-  PieChart,
-  ReceiptText,
-  UserPlus,
+  ShieldCheck,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -47,6 +45,14 @@ interface ExecutiveDashboardProps {
   contractorCount: number;
   readiness: ReadinessCheck[];
   capTableHref: string;
+  areas: ComplianceAreaStat[];
+}
+
+export interface ComplianceAreaStat {
+  label: string;
+  done: number;
+  total: number;
+  late: boolean;
 }
 
 const CATEGORY: Record<TodayCategory, { icon: LucideIcon; tone: string; label: string }> = {
@@ -118,13 +124,13 @@ export function ExecutiveDashboard({
   contractorCount,
   readiness,
   capTableHref,
+  areas,
 }: ExecutiveDashboardProps) {
   const router = useRouter();
   const cur = activeCompany.currency;
   const q = `?company=${encodeURIComponent(activeCompany.id)}`;
   const [cleared, setCleared] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [filter, setFilter] = useState<TodayCategory | "all">("all");
 
   const firstName =
     userName
@@ -134,14 +140,11 @@ export function ExecutiveDashboard({
       .find((part) => part && !HONORIFICS.has(part.toLowerCase())) || "there";
 
   const open = useMemo(() => queue.filter((i) => !cleared.includes(i.id)), [queue, cleared]);
-  const [hero, ...rest] = open;
-  const visible = filter === "all" ? rest : rest.filter((i) => i.category === filter);
   const total = queue.length;
   const doneCount = total - open.length;
-  const counts = rest.reduce<Record<string, number>>((acc, i) => {
-    acc[i.category] = (acc[i.category] ?? 0) + 1;
-    return acc;
-  }, {});
+  const late = open.filter((i) => i.tone === "late");
+  const fines = open.reduce((sum, i) => sum + i.fineSoFar, 0);
+  const next30 = open.filter((i) => i.dueDate && i.tone !== "late").length;
 
   const act = async (item: TodayItem) => {
     if (item.call.kind === "open") {
@@ -165,236 +168,270 @@ export function ExecutiveDashboard({
 
   const later = (item: TodayItem) => setCleared((c) => [...c, item.id]);
 
-  const readyScore = readiness.length ? Math.round((readiness.filter((r) => r.ok).length / readiness.length) * 100) : 100;
   const gaps = readiness.filter((r) => !r.ok);
   const flow = Math.max(totalPayIn + totalPayOut, 1);
+  const shown = open.slice(0, 6);
 
-  const quick: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
-    { label: "Issue invoice", hint: "GST filled for you", href: `/invoices${q}`, icon: ReceiptText, tone: "bg-pos-soft text-pos" },
-    { label: "Add a hire", hint: "Offer + ESOP together", href: `/hr${q}`, icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
-    { label: "Model a round", hint: "See dilution live", href: `${capTableHref}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
-    { label: "Draft a document", hint: "On your letterhead", href: `/studio${q}`, icon: FileText, tone: "bg-due-soft text-due" },
-  ];
+  const verdict =
+    open.length === 0
+      ? { tone: "ok" as const, title: `All clear, ${firstName}`, line: `${activeCompany.companyName} is fully compliant. Nothing needs you today.` }
+      : late.length > 0
+        ? {
+            tone: "late" as const,
+            title: `${late.length} overdue item${late.length === 1 ? " is" : "s are"} ${fines > 0 ? "adding fines every day" : "waiting on you"}`,
+            line: `Clear ${late.length === 1 ? "it" : "them"} and ${activeCompany.companyName} is back on track. Everything else is on schedule.`,
+          }
+        : {
+            tone: "due" as const,
+            title: `You're on track, ${firstName}`,
+            line: `${open.length} thing${open.length === 1 ? "" : "s"} coming up. Nothing is late.`,
+          };
 
   return (
-    <div className="page space-y-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div className="page space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
         <CompanySwitcher companies={companies} activeCompany={activeCompany} />
         {total > 0 && (
-          <div className="ml-auto flex w-full sm:w-auto items-center gap-3 text-[13px] font-semibold text-fg-secondary">
-            <div className="h-2 flex-1 sm:w-44 rounded-full bg-surface-subtle overflow-hidden" aria-hidden>
-              <div
-                className="h-full rounded-full bg-brand transition-[width] duration-500"
-                style={{ width: `${Math.round((doneCount / total) * 100)}%` }}
-              />
+          <div className="ml-auto flex w-full sm:w-auto items-center gap-3 text-[13px] font-medium text-fg-muted">
+            <div className="h-1.5 flex-1 sm:w-40 rounded-full bg-surface-subtle overflow-hidden" aria-hidden>
+              <div className="h-full rounded-full bg-fg transition-[width] duration-500" style={{ width: `${Math.round((doneCount / total) * 100)}%` }} />
             </div>
-            <span className="tabular-nums">
-              {doneCount} of {total} cleared
-            </span>
+            <span className="tabular-nums">{doneCount} of {total} cleared</span>
           </div>
         )}
       </div>
 
-      <h1 className="text-[30px] sm:text-[40px] font-semibold tracking-[-0.045em] text-fg leading-[1.05]">
-        {open.length === 0
-          ? `All clear, ${firstName}`
-          : `${open.length} thing${open.length === 1 ? "" : "s"} to clear, ${firstName}`}
-      </h1>
+      {/* 1. The verdict: am I okay? Read first, top-left. */}
+      <section className="surface-card p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center gap-4">
+        <div
+          className={cn(
+            "h-11 w-11 shrink-0 rounded-[14px] grid place-items-center shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]",
+            verdict.tone === "late" ? "bg-late-soft text-late" : verdict.tone === "due" ? "bg-due-soft text-due" : "bg-pos-soft text-pos",
+          )}
+        >
+          {verdict.tone === "late" ? <CircleAlert className="h-5 w-5" /> : verdict.tone === "due" ? <CalendarClock className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.03em] text-fg leading-tight">{verdict.title}</h1>
+          <p className="mt-1 text-[14px] text-fg-secondary">{verdict.line}</p>
+        </div>
+        <dl className="flex gap-8 sm:text-right">
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">Fines so far</dt>
+            <dd className={cn("mt-1 text-[20px] font-semibold font-num", fines > 0 ? "text-late" : "text-fg")}>{fmtMoney(fines, cur)}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">Next 30 days</dt>
+            <dd className="mt-1 text-[20px] font-semibold font-num text-fg">{next30} due</dd>
+          </div>
+        </dl>
+      </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5">
-        <div className="space-y-5 min-w-0">
-          {hero ? (
-            <section className="surface-card relative overflow-hidden !rounded-[28px] p-5 sm:p-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-              {/* Soft light behind the one thing to do first */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -left-24 -top-32 h-80 w-80 rounded-full blur-2xl"
-                style={{ background: "radial-gradient(circle, var(--aurora-1), transparent 70%)" }}
-              />
-              <div
-                aria-hidden
-                className="pointer-events-none absolute right-0 -bottom-40 h-80 w-96 rounded-full blur-2xl"
-                style={{ background: "radial-gradient(circle, var(--aurora-3), transparent 70%)" }}
-              />
-              <div className="relative min-w-0 flex-1 basis-72">
-                <p className="flex items-center gap-2 text-[12.5px] font-medium text-fg-muted">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 motion-safe:animate-ping" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-                  </span>
-                  Ready for you · <span className={hero.tone === "late" ? "text-late" : "text-fg-secondary"}>{hero.when}</span>
-                </p>
-                <h2 className="mt-2 text-[24px] sm:text-[30px] font-semibold tracking-[-0.035em] leading-[1.1] text-fg">{hero.title}</h2>
-                <p className="mt-1 text-[14px] text-fg-muted truncate">{hero.detail}</p>
-              </div>
-              {hero.amount !== null && (
-                <p className="relative text-[30px] font-semibold tracking-[-0.04em] font-num text-fg">{fmtMoney(hero.amount, cur)}</p>
-              )}
-              <div className="relative flex w-full sm:w-auto items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => act(hero)}
-                  disabled={busy === hero.id}
-                  className="btn btn-go h-12 px-7 text-[15px] flex-1 sm:flex-none"
-                >
-                  {busy === hero.id ? "Working…" : hero.cta}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => later(hero)} className="btn h-12 px-4 text-fg-muted hover:text-fg hover:bg-surface-subtle">
-                  Later
-                </button>
-              </div>
-            </section>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-stretch">
+        {/* 2. Do next: one button per row, sorted by what waiting costs */}
+        <section className="surface-card overflow-hidden min-w-0">
+          <header className="flex items-center justify-between px-5 sm:px-6 h-14 border-b border-line">
+            <h2 className="text-[14px] font-semibold text-fg">Do next</h2>
+            <span className="text-[12px] text-fg-muted">Sorted by cost of waiting</span>
+          </header>
+          {shown.length === 0 ? (
+            <div className="px-6 py-14 text-center">
+              <PartyPopper className="mx-auto h-7 w-7 text-pos" />
+              <p className="mt-3 text-[15px] font-semibold text-fg">Nothing to do</p>
+              <p className="mt-1 text-[13px] text-fg-muted">New items show up here the moment they need you.</p>
+            </div>
           ) : (
-            <section className="rounded-[22px] border border-line bg-surface p-8 text-center">
-              <PartyPopper className="mx-auto h-8 w-8 text-brand" />
-              <p className="mt-2 text-[17px] font-semibold tracking-[-0.02em]">Nothing needs you right now</p>
-              <p className="text-sm text-fg-muted">New deadlines, invoices and approvals land here.</p>
-            </section>
-          )}
-
-          {rest.length > 0 && (
-            <section className="surface-card overflow-hidden">
-              <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 pt-4 pb-3">
-                <h2 className="text-[16px] font-semibold tracking-[-0.02em]">Up next</h2>
-                <div className="ml-auto flex gap-0.5 rounded-full bg-surface-subtle p-1 overflow-x-auto max-w-full [scrollbar-width:none]">
-                  {(["all", "pay", "collect", "approve", "sign", "fix"] as const)
-                    .filter((k) => k === "all" || counts[k])
-                    .map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        onClick={() => setFilter(k)}
-                        className={cn(
-                          "shrink-0 rounded-full px-3 py-1 text-[12.5px] font-medium cursor-pointer",
-                          filter === k ? "bg-surface-solid text-fg shadow-sm" : "text-fg-muted hover:text-fg",
-                        )}
-                      >
-                        {k === "all" ? "All" : CATEGORY[k].label} {k === "all" ? rest.length : counts[k]}
-                      </button>
-                    ))}
-                </div>
-              </div>
-              <ul>
-                {visible.map((item) => {
-                  const C = CATEGORY[item.category];
-                  return (
-                    <li key={item.id} className="border-t border-line px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3.5 gap-y-2.5">
-                      <span className={cn("h-10 w-10 shrink-0 rounded-full grid place-items-center", C.tone)}>
-                        <C.icon className="h-5 w-5" />
-                      </span>
-                      <Link href={item.href} className="min-w-0 flex-1 group">
-                        <p className="text-[14.5px] font-semibold tracking-[-0.015em] text-fg truncate group-hover:underline">{item.title}</p>
-                        <p className="mt-0.5 flex items-center gap-2 text-[12.5px] text-fg-muted min-w-0">
-                          <span className={cn("shrink-0 rounded-full px-2 py-px text-[11.5px] font-bold", TONE_PILL[item.tone])}>{item.when}</span>
-                          <span className="truncate">{item.detail}</span>
-                        </p>
-                      </Link>
-                      {item.amount !== null && (
-                        <p className="text-[15px] font-semibold font-num text-fg shrink-0">{fmtMoney(item.amount, cur)}</p>
+            <ul>
+              {shown.map((item, idx) => {
+                const Icon = item.tone === "late" ? CircleAlert : CATEGORY[item.category].icon;
+                return (
+                  <li
+                    key={item.id}
+                    className={cn(
+                      "grid grid-cols-[36px_minmax(0,1fr)_auto] sm:grid-cols-[36px_minmax(0,1fr)_150px_120px] items-center gap-x-3 gap-y-2 px-5 sm:px-6 py-3.5 border-b border-line last:border-b-0",
+                      idx === 0 && item.tone === "late" && "bg-[linear-gradient(90deg,var(--late-soft),transparent_55%)]",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-9 w-9 rounded-[12px] grid place-items-center shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]",
+                        item.tone === "late" ? "bg-late-soft text-late" : item.tone === "due" ? "bg-due-soft text-due" : "bg-surface-subtle text-fg-secondary",
                       )}
-                      <div className="flex w-full sm:w-auto items-center gap-1.5 pl-[54px] sm:pl-0">
-                        <button
-                          type="button"
-                          onClick={() => act(item)}
-                          disabled={busy === item.id}
-                          className="btn btn-secondary btn-sm flex-1 sm:flex-none sm:min-w-[96px]"
-                        >
-                          {busy === item.id ? "Working…" : item.cta}
-                        </button>
-                        <button type="button" onClick={() => later(item)} className="btn btn-sm text-fg-muted hover:bg-surface-subtle">
-                          Later
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+                    >
+                      <Icon className="h-[17px] w-[17px]" />
+                    </span>
+                    <div className="min-w-0">
+                      <Link href={item.href} className="block truncate text-[14px] font-semibold text-fg hover:underline underline-offset-2">
+                        {item.title}
+                      </Link>
+                      <p className="truncate text-[12.5px] text-fg-muted">
+                        {item.amount != null && <span className="font-num">{fmtMoney(item.amount, cur)} · </span>}
+                        {item.detail}
+                      </p>
+                    </div>
+                    <div className="hidden sm:block">
+                      <p className={cn("text-[12.5px] font-semibold", item.tone === "late" ? "text-late" : item.tone === "due" ? "text-due" : "text-fg-muted")}>
+                        {item.when}
+                      </p>
+                      {item.tone === "late" && item.costNote && (
+                        <p className="truncate text-[11.5px] text-late/80" title={item.costNote}>
+                          {item.fineSoFar > 0 ? `${fmtMoney(item.fineSoFar, cur)} so far` : item.costNote}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy === item.id}
+                      onClick={() => act(item)}
+                      className={cn("btn btn-sm justify-self-end px-3 sm:w-[112px]", idx === 0 ? "btn-go" : "btn-secondary")}
+                    >
+                      {busy === item.id ? "Saving…" : item.cta}
+                    </button>
+                    <p className={cn("sm:hidden col-start-2 col-span-2 -mt-1 text-[12px] font-semibold", item.tone === "late" ? "text-late" : item.tone === "due" ? "text-due" : "text-fg-muted")}>
+                      {item.when}
+                      {item.fineSoFar > 0 && ` · ${fmtMoney(item.fineSoFar, cur)} in fines`}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {quick.map((a) => (
-              <Link key={a.label} href={a.href} className="surface-card p-4 flex flex-col gap-2.5 hover:border-line-strong transition-colors">
-                <span className={cn("h-10 w-10 rounded-full grid place-items-center", a.tone)}>
-                  <a.icon className="h-5 w-5" />
-                </span>
-                <span>
-                  <span className="block text-[14px] font-semibold text-fg">{a.label}</span>
-                  <span className="block text-xs text-fg-muted">{a.hint}</span>
-                </span>
+          {open.length > shown.length && (
+            <div className="px-6 py-3 border-t border-line text-[13px]">
+              <Link href={`/calendar${q}`} className="font-semibold text-fg hover:underline">
+                See all {open.length} <ArrowRight className="inline h-3.5 w-3.5" />
               </Link>
-            ))}
+            </div>
+          )}
+        </section>
+
+        <div className="grid gap-4 content-start">
+          {/* 3. Time as position: what lands when */}
+          <section className="surface-card">
+            <header className="flex items-center justify-between px-5 h-14 border-b border-line">
+              <h2 className="text-[14px] font-semibold text-fg">Next 30 days</h2>
+              <Link href={`/calendar${q}`} className="text-[12px] font-medium text-fg-muted hover:text-fg">Calendar</Link>
+            </header>
+            <Timeline items={open} />
+          </section>
+
+          {/* 4. Progress as length: done per area */}
+          <section className="surface-card">
+            <header className="flex items-center justify-between px-5 h-14 border-b border-line">
+              <h2 className="text-[14px] font-semibold text-fg">Compliance by area</h2>
+              <span className="text-[12px] text-fg-muted">Filed this year</span>
+            </header>
+            <ul className="px-5 py-3 space-y-3">
+              {areas.length === 0 && <li className="text-[13px] text-fg-muted py-2">No statutory deadlines yet.</li>}
+              {areas.map((a) => {
+                const pct = a.total ? Math.round((a.done / a.total) * 100) : 0;
+                return (
+                  <li key={a.label} className="grid grid-cols-[88px_minmax(0,1fr)_44px] items-center gap-3 text-[13px]">
+                    <span className="text-fg-secondary">{a.label}</span>
+                    <span className="h-2 rounded-full bg-surface-subtle overflow-hidden">
+                      <span
+                        className={cn("block h-full rounded-full", a.late ? "bg-late" : pct === 100 ? "bg-pos" : "bg-due")}
+                        style={{ width: `${Math.max(pct, 4)}%` }}
+                      />
+                    </span>
+                    <span className="text-right font-num text-fg">{a.done}/{a.total}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         </div>
+      </div>
 
-        {/* Glance column: numbers with context, each one a tap away from its detail */}
-        <aside className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3 content-start">
-          <Link href={`/finance${q}`} className="surface-card p-4 sm:p-5 block hover:border-line-strong transition-colors">
-            <div className="flex items-center justify-between text-[12.5px] font-semibold text-fg-muted">
-              Profit so far
-              <span className={cn("rounded-full px-2 py-px text-[11.5px] font-bold", netProfit >= 0 ? "bg-pos-soft text-pos" : "bg-late-soft text-late")}>
-                {netProfit >= 0 ? "In profit" : "Loss"}
-              </span>
-            </div>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{fmtMoney(netProfit, cur)}</p>
-            <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-              <span className="bg-chart-1" style={{ width: `${(totalPayIn / flow) * 100}%` }} />
-              <span className="bg-chart-3" style={{ width: `${(totalPayOut / flow) * 100}%` }} />
-            </div>
-            <div className="mt-2 flex justify-between text-[12px] font-semibold text-fg-secondary">
-              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-chart-1" />In {fmtMoney(totalPayIn, cur)}</span>
-              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-chart-3" />Out {fmtMoney(totalPayOut, cur)}</span>
-            </div>
-          </Link>
+      {/* 5. The numbers, each with context */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <Stat label="Profit so far" value={fmtMoney(netProfit, cur)} href={`/finance${q}`}>
+          <span className="block h-1.5 rounded-full bg-surface-subtle overflow-hidden mt-3" aria-hidden>
+            <span className="block h-full bg-fg rounded-full" style={{ width: `${Math.round((totalPayIn / flow) * 100)}%` }} />
+          </span>
+          <span className="mt-2 block">{fmtMoney(totalPayIn, cur)} in · {fmtMoney(totalPayOut, cur)} out</span>
+        </Stat>
+        <Stat label="Owed to you" value={fmtMoney(openAr, cur)} href={`/invoices${q}`}>
+          {overdueInvoices > 0 ? (
+            <span className="font-semibold text-late">{overdueInvoices} overdue</span>
+          ) : (
+            <span>{unpaidInvoices} open invoice{unpaidInvoices === 1 ? "" : "s"}</span>
+          )}
+        </Stat>
+        <Stat label="Payroll per month" value={fmtMoney(monthlyPayroll, cur)} href={`/hr${q}`}>
+          {headcount} people · {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
+        </Stat>
+        <Stat label="Investor-ready" value={`${readiness.length - gaps.length} / ${readiness.length}`} href={gaps[0]?.href ?? capTableHref}>
+          {gaps.length === 0 ? (
+            <span className="font-semibold text-pos">Ready for diligence</span>
+          ) : (
+            <span>
+              <span className="font-semibold text-due">{gaps.length} to fix</span> · {gaps[0]?.label}
+            </span>
+          )}
+        </Stat>
+      </div>
 
-          <Link href={`/invoices${q}`} className="surface-card p-4 sm:p-5 block hover:border-line-strong transition-colors">
-            <div className="flex items-center justify-between text-[12.5px] font-semibold text-fg-muted">
-              Owed to you
-              {overdueInvoices > 0 ? (
-                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-late-soft text-late">{overdueInvoices} late</span>
-              ) : (
-                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-pos-soft text-pos">On time</span>
-              )}
-            </div>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{fmtMoney(openAr, cur)}</p>
-            <p className="text-[12.5px] text-fg-muted">{unpaidInvoices} unpaid invoice{unpaidInvoices === 1 ? "" : "s"}</p>
-          </Link>
+      <p className="flex items-center gap-1.5 text-[12px] text-fg-muted">
+        <ShieldCheck className="h-3.5 w-3.5" />
+        Every action you take here is logged in the{" "}
+        <Link href={`/audit${q}`} className="underline underline-offset-2 hover:text-fg">audit trail</Link>.
+      </p>
+    </div>
+  );
+}
 
-          <Link href={`/hr${q}`} className="surface-card p-4 sm:p-5 block hover:border-line-strong transition-colors">
-            <div className="text-[12.5px] font-semibold text-fg-muted">Payroll per month</div>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{fmtMoney(monthlyPayroll, cur)}</p>
-            <p className="text-[12.5px] text-fg-muted">
-              {headcount} people · {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
-            </p>
-          </Link>
+function Stat({ label, value, href, children }: { label: string; value: string; href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="surface-card block p-4 sm:p-5 transition-transform duration-150 hover:-translate-y-0.5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">{label}</p>
+      <p className="mt-1.5 text-[19px] sm:text-[24px] font-semibold tracking-[-0.03em] text-fg font-num">{value}</p>
+      <div className="mt-1 text-[12.5px] text-fg-secondary">{children}</div>
+    </Link>
+  );
+}
 
-          <div className="surface-card p-4 sm:p-5">
-            <div className="flex items-center justify-between text-[12.5px] font-semibold text-fg-muted">
-              Investor-ready
-              {gaps.length > 0 ? (
-                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-due-soft text-due">{gaps.length} gap{gaps.length === 1 ? "" : "s"}</span>
-              ) : (
-                <span className="rounded-full px-2 py-px text-[11.5px] font-bold bg-pos-soft text-pos">Ready</span>
-              )}
-            </div>
-            <p className="mt-1 text-[28px] font-semibold tracking-[-0.04em] font-num">{readyScore}%</p>
-            <div className="mt-2 h-2.5 rounded-full bg-surface-subtle overflow-hidden" aria-hidden>
-              <div className="h-full rounded-full bg-brand" style={{ width: `${readyScore}%` }} />
-            </div>
-            <ul className="mt-3 space-y-1.5">
-              {gaps.slice(0, 3).map((g) => (
-                <li key={g.label} className="flex items-center gap-2 text-[12.5px] font-semibold text-fg-secondary">
-                  <CircleAlert className="h-4 w-4 text-due shrink-0" />
-                  <span className="truncate">{g.label}</span>
-                  <Link href={g.href} className="ml-auto shrink-0 font-semibold text-brand hover:underline">
-                    Fix →
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
+const DAY_MS = 86_400_000;
+
+function Timeline({ items }: { items: TodayItem[] }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = today.getTime() - 5 * DAY_MS;
+  const span = 35 * DAY_MS;
+  const pins = items
+    .filter((i) => i.dueDate)
+    .map((i) => {
+      const t = new Date(`${i.dueDate}T00:00:00`).getTime();
+      return { item: i, x: Math.min(Math.max((t - start) / span, 0.01), 0.99) };
+    });
+  const todayX = (today.getTime() - start) / span;
+  const ticks = [0, 7, 14, 21, 30].map((d) => {
+    const t = today.getTime() + d * DAY_MS;
+    return { x: (t - start) / span, label: d === 0 ? "Today" : new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) };
+  });
+  return (
+    <div className="px-5 pt-5 pb-4">
+      <div className="relative h-10">
+        <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-line-strong" />
+        <div className="absolute top-0 bottom-0 w-0.5 rounded-full bg-fg" style={{ left: `${todayX * 100}%` }} />
+        {pins.map(({ item, x }) => (
+          <span
+            key={item.id}
+            title={`${item.title} · ${item.when}`}
+            className={cn(
+              "absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-[3px] ring-surface-solid shadow-sm",
+              item.tone === "late" ? "bg-late" : item.tone === "due" ? "bg-due" : "bg-fg-muted",
+            )}
+            style={{ left: `${x * 100}%` }}
+          />
+        ))}
+      </div>
+      <div className="relative mt-2 h-4 text-[11px] text-fg-muted font-num">
+        {ticks.map((t) => (
+          <span key={t.label} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${t.x * 100}%` }}>
+            {t.label}
+          </span>
+        ))}
       </div>
     </div>
   );
