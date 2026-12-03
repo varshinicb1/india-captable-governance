@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { requirePermission } from "@/lib/access/guard";
 import {
   BILLING_NO_STORE_HEADERS,
   enforceBillingMutationGuard,
@@ -11,6 +11,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const g = await requirePermission(req, "billing:manage", {}, { requireVerifiedEmail: true });
+  if (!g.ok) return g.response;
+  // Billing belongs to the organisation, not the person clicking.
+  const accountId = g.ctx.firmId!;
+  const accountEmail = g.ctx.email;
   const guard = enforceBillingMutationGuard(req);
   if (!guard.ok) {
     return NextResponse.json({ ok: false, error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
@@ -23,9 +28,7 @@ export async function POST(req: NextRequest) {
     };
     const validGstin =
       body.customerGstin !== undefined ? normalizeAndValidateGstin(body.customerGstin) : undefined;
-    const [session, db] = await Promise.all([getActiveSessionFromRequest(req), getDb()]);
-    const accountId = session?.userId ?? "practice-workspace";
-    const accountEmail = session?.email ?? "practice@mldynamicsolutions.in";
+    const db = await getDb();
 
     const subscription = await updateSubscriptionSettings({
       db,

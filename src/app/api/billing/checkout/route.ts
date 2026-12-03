@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { getActiveSessionFromRequest } from "@/lib/security/auth";
+import { requirePermission } from "@/lib/access/guard";
 import {
   BILLING_NO_STORE_HEADERS,
   activateSubscription,
@@ -18,6 +18,11 @@ import { getSutraPlan } from "@/lib/billing/plans";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const g = await requirePermission(req, "billing:manage", {}, { requireVerifiedEmail: true });
+  if (!g.ok) return g.response;
+  // Billing belongs to the organisation, not the person clicking.
+  const accountId = g.ctx.firmId!;
+  const accountEmail = g.ctx.email;
   const guard = enforceBillingMutationGuard(req);
   if (!guard.ok) {
     return NextResponse.json({ ok: false, error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
@@ -37,9 +42,7 @@ export async function POST(req: NextRequest) {
     const seats = Math.max(1, Math.min(500, Math.floor(Number(body.seats ?? 1))));
     const validGstin = normalizeAndValidateGstin(body.customerGstin);
 
-    const [session, db] = await Promise.all([getActiveSessionFromRequest(req), getDb()]);
-    const accountId = session?.userId ?? "practice-workspace";
-    const accountEmail = session?.email ?? "practice@mldynamicsolutions.in";
+    const db = await getDb();
 
     if (plan.id !== "starter") {
       if (currency === "USD" && isStripeConfigured()) {
