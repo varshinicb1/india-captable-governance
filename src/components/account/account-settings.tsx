@@ -273,13 +273,13 @@ export function AccountSettings({ initialUser, organisations, welcome }: { initi
           <Field label="Phone">
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" inputMode="tel" placeholder="+91 98xxx xxxxx" />
           </Field>
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <span className="block text-xs font-medium text-fg-secondary">Email</span>
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] text-fg truncate">{user.email}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 text-[13px] text-fg truncate">{user.email}</span>
               {user.emailVerified ? <Badge tone="emerald">Verified</Badge> : <Badge tone="amber">Not verified</Badge>}
             </div>
-            <div className="flex gap-3 text-xs">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               {!user.emailVerified && (
                 <button type="button" onClick={resendVerification} className="text-fg-secondary underline hover:text-fg cursor-pointer">
                   Resend confirmation
