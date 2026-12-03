@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
-import { BookOpenCheck, Calculator, FileStack, FileText, FolderLock, Layers, PieChart, ShieldCheck, UserRound } from "lucide-react";
+import { BookOpenCheck, Calculator, FileStack, FileText, FolderLock, Layers, PieChart, ShieldCheck, UserRound, Wrench } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
@@ -21,6 +21,11 @@ import type { FilingPack } from "@/lib/filings/packs";
 import { FilingsTab } from "./filings-tab";
 
 const PrivacyTab = dynamic(() => import("@/components/security/privacy-tab").then((m) => m.PrivacyTab), { ssr: false });
+// Equity tools (G1) load on demand, in the browser only, so they stay out of the Worker bundle.
+const EquityTools = dynamic(() => import("@/components/capital/equity-tools"), {
+  ssr: false,
+  loading: () => <p className="text-sm text-fg-muted">Loading equity tools…</p>,
+});
 
 export interface WorkspaceInitialData {
   startup: StartupRow;
@@ -137,6 +142,7 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
             },
             { id: "round", label: "Round Modeler", icon: Calculator },
             { id: "waterfall", label: "Exit Waterfall", icon: Layers },
+            { id: "equity", label: "Equity Tools", icon: Wrench },
             { id: "drafts", label: "Secretarial Drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
             { id: "dataroom", label: "Data Room", icon: FolderLock, badge: `${activeLinks} active` },
             { id: "privacy", label: "Privacy & Export", icon: ShieldCheck },
@@ -193,6 +199,10 @@ export function StartupWorkspace({ initial, defaultTab = "captable" }: { initial
 
         <RadixTabs.Content value="waterfall" className="focus:outline-none">
           <WaterfallTab startup={data.startup} instruments={domainInstruments} />
+        </RadixTabs.Content>
+
+        <RadixTabs.Content value="equity" className="focus:outline-none">
+          {activeTab === "equity" && <EquityTools startup={data.startup} instruments={domainInstruments} onRefresh={refresh} />}
         </RadixTabs.Content>
 
         <RadixTabs.Content value="drafts" className="focus:outline-none">

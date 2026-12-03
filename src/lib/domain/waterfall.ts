@@ -73,7 +73,7 @@ export function exitWaterfall(instruments: Instrument[], exitValueInr: number): 
     .map((i) => ({ i, asConv: i.shares * (i.conversionRatio || 1), prefAmount: i.investedInr * i.liqMultiple, converts: false }));
   const commons = instruments.filter((i) => i.kind === "equity");
   const opts: Opt[] = instruments
-    .filter((i) => i.kind === "esop_grant" || i.kind === "phantom")
+    .filter((i) => i.kind === "esop_grant" || i.kind === "phantom" || i.kind === "sar" || i.kind === "warrant")
     .map((i) => ({ i, units: i.shares, exercised: false }));
   const commonShares = commons.reduce((a, c) => a + c.shares, 0);
 
@@ -173,9 +173,10 @@ export function exitWaterfall(instruments: Instrument[], exitValueInr: number): 
   }
   for (const c of commons) pay(c, "common", c.shares * result.priceCommon);
   for (const o of opts) {
-    const cashSettled = o.i.kind === "phantom";
-    if (o.exercised) pay(o.i, cashSettled ? "phantom cash settlement" : "options exercised (net of strike)", o.units * (result.priceCommon - o.i.strikeInr));
-    else pay(o.i, cashSettled ? "phantom: out of the money" : "options: out of the money / not exercised", 0);
+    const cashSettled = o.i.kind === "phantom" || o.i.kind === "sar";
+    const what = o.i.kind === "sar" ? "SARs" : o.i.kind === "phantom" ? "phantom" : o.i.kind === "warrant" ? "warrants" : "options";
+    if (o.exercised) pay(o.i, cashSettled ? `${what} cash settlement` : `${what} exercised (net of strike)`, o.units * (result.priceCommon - o.i.strikeInr));
+    else pay(o.i, `${what}: out of the money${cashSettled ? "" : " / not exercised"}`, 0);
   }
 
   const list = [...payouts.values()].map((p) => ({ ...p, amountInr: money(p.amountInr) }));
