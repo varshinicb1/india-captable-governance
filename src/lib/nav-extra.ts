@@ -54,10 +54,15 @@ export interface ExtraCommand {
 
 export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
   // G1 to G7: add one line per screen below this comment.
+  { section: "today", label: "Practice", href: "/practice", hint: "All clients, staff, document requests, UDIN log, bulk actions", when: "practice" },
+  { section: "comply", label: "Document requests", href: "/requests", hint: "What your CA/CS has asked your company for", when: "client" },
 ];
 
 export const EXTRA_COMMANDS: ExtraCommand[] = [
   // G1 to G7: add one line per palette action below this comment.
+  { label: "Request documents from clients", hint: "Ask many clients at once, with reminders", href: "/practice?tab=clients", group: "Do it now", keywords: ["chase", "papers", "kyc"], when: "practice" },
+  { label: "Add clients from CINs", hint: "Paste CINs or upload a CSV", href: "/practice?tab=onboard", group: "Do it now", keywords: ["onboard", "import", "cin"], when: "practice" },
+  { label: "Log a UDIN", hint: "Certificate register for the firm", href: "/practice?tab=udin", group: "Do it now", keywords: ["udin", "certificate"], when: "practice" },
 ];
 
 export function resolveHref(href: string, slug: string): string {
