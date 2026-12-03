@@ -1288,3 +1288,21 @@ html {
     margin: 0 !important;
   }
 }
+
+/* Keyboard users jump past the navigation (WCAG 2.4.1). Hidden until focused. */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -64px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--bg-canvas, #fff);
+  font-size: 14px;
+  font-weight: 600;
+  transition: top 120ms var(--ease-out, ease-out);
+}
+.skip-link:focus {
+  top: 12px;
+}

@@ -104,6 +104,13 @@ export async function collectDeadlines(userId: string): Promise<DeadlineSource[]
       }
     }
   }
+  // Document requests from the user's CA/CS firm (client users only).
+  try {
+    const { collectRequestDeadlines } = await import("@/lib/firm/reminders");
+    out.push(...(await collectRequestDeadlines(userId)));
+  } catch (err) {
+    logger.warn("Document request reminders skipped", { error: err instanceof Error ? err.message : String(err) });
+  }
   return out;
 }
 

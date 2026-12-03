@@ -449,7 +449,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                   className={`rounded-md px-3 py-1 font-semibold transition cursor-pointer ${
                     builderTab === "templates"
                       ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
-                      : "text-fg-muted"
+                      : "text-fg-secondary"
                   }`}
                 >
                   1. Templates ({DOC_TEMPLATES.length})
@@ -460,7 +460,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-semibold transition cursor-pointer ${
                     builderTab === "fields"
                       ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
-                      : "text-fg-muted"
+                      : "text-fg-secondary"
                   }`}
                 >
                   <SlidersHorizontal className="h-3 w-3" />

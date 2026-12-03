@@ -16,6 +16,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 const PROTECTED_ROUTES = [
   "/dashboard",
+  "/approve",
   "/automations",
   "/letterhead",
   "/studio",
@@ -47,6 +48,8 @@ const PROTECTED_ROUTES = [
 const PUBLIC_API_PREFIXES = [
   "/api/auth/",
   "/api/health",
+  // Browser error reports (no session needed, so sign-in page errors are seen too).
+  "/api/client-error",
   "/api/share/",
   // One-time director disclosure links (MBP-1 / DIR-8): the token is the credential.
   "/api/disclose/",
