@@ -46,3 +46,16 @@ jobs:
           ENABLE_DEMO_SIGNIN=true npx next start -p 3000 > /tmp/next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
           BASE_URL=http://localhost:3000 OVERFLOW_THEMES=light npm run check:overflow
+
+  # Separate job: the Cloudflare build overwrites .next, which the layout check above still needs.
+  worker-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Cloudflare Worker stays under the free-plan size budget
+        run: npm run cf:build && npm run check:worker-size
