@@ -12,3 +12,28 @@ a6f8fd2ee9601b326ec18f421616bb932824afa1:src/lib/security/g7-routes.test.ts:gene
 d07b602fb8630e17290c65a4a85641b8270e91f1:src/lib/firm/firm.test.ts:generic-api-key:94
 # Test-only fixture password in the equity route test (not a real credential; replaced in the next commit)
 a5b9216316297f299b9b725f7029ff187a21f3f0:src/lib/capital/equity-store.test.ts:generic-api-key:34
+# India snapshot calendar ids stored as "key" in commit 83a8069 (not credentials; renamed to "ref" in the next commit)
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:3186
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:3274
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:3372
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:3460
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:3686
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:3918
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:4160
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:4392
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:4514
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:4634
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:4740
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:4860
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:5094
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:5358
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:5608
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:5872
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:5994
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:6122
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:6228
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:6356
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:6590
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:6862
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:7112
+83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:7384
