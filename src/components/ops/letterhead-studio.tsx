@@ -818,8 +818,16 @@ export function LetterheadStudio({
                           setForm((p) => ({
                             ...p,
                             templateStyle: t.id as TemplateId,
-                            // Adopt the layout's typeface unless the user picked one deliberately.
-                            design: { ...p.design, font: p.design.font === TEMPLATES.find((x) => x.id === p.templateStyle)?.font ? t.font : p.design.font },
+                            // Emblem is made for the big upright logo behind the text, so switch that on with it.
+                            ...(t.id === "emblem" && p.templateStyle !== "emblem"
+                              ? { watermarkEnabled: true, watermarkOpacity: Math.max(p.watermarkOpacity ?? 0.06, 0.12) }
+                              : {}),
+                            design: {
+                              ...p.design,
+                              // Adopt the layout's typeface unless the user picked one deliberately.
+                              font: p.design.font === TEMPLATES.find((x) => x.id === p.templateStyle)?.font ? t.font : p.design.font,
+                              ...(t.id === "emblem" && p.templateStyle !== "emblem" ? { watermarkStyle: "centred" as const } : {}),
+                            },
                           }))
                         }
                         className={`group text-left rounded-2xl p-2 transition cursor-pointer ${
@@ -894,11 +902,36 @@ export function LetterheadStudio({
                     <Switch on={form.watermarkEnabled} onChange={(v) => update("watermarkEnabled", v)} label="Watermark" />
                   </div>
                   {form.watermarkEnabled && (
+                    <Segmented
+                      size="sm"
+                      value={d.watermarkStyle}
+                      onChange={(v) => updateDesign("watermarkStyle", v)}
+                      options={[
+                        { id: "centred", label: "Upright, in colour" },
+                        { id: "diagonal", label: "Tilted, grey" },
+                      ]}
+                    />
+                  )}
+                  {form.watermarkEnabled && d.watermarkStyle === "centred" && (
+                    <label className="flex items-center gap-2 text-xs text-fg-secondary">
+                      <span className="w-16 shrink-0">Size {d.watermarkScale}%</span>
+                      <input
+                        type="range"
+                        min={30}
+                        max={80}
+                        value={d.watermarkScale}
+                        onChange={(e) => updateDesign("watermarkScale", Number(e.target.value))}
+                        className="w-full accent-[var(--text-primary)] cursor-pointer"
+                        aria-label="Watermark size"
+                      />
+                    </label>
+                  )}
+                  {form.watermarkEnabled && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <input
                         value={form.watermarkText}
                         onChange={(e) => update("watermarkText", e.target.value)}
-                        placeholder="CONFIDENTIAL"
+                        placeholder={d.watermarkStyle === "centred" ? "Text (optional)" : "CONFIDENTIAL"}
                         className={inputCls}
                         aria-label="Watermark text"
                       />
@@ -907,7 +940,7 @@ export function LetterheadStudio({
                         <input
                           type="range"
                           min={3}
-                          max={16}
+                          max={30}
                           value={Math.round((form.watermarkOpacity ?? 0.06) * 100)}
                           onChange={(e) => update("watermarkOpacity", Number(e.target.value) / 100)}
                           className="w-full accent-[var(--text-primary)] cursor-pointer"
