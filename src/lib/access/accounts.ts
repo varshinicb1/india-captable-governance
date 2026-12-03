@@ -154,6 +154,8 @@ export async function createOrganisation(params: {
   name: string;
   kind: "practice" | "company";
   city?: string;
+  /** ISO country picked at sign-up; default for the companies this organisation adds. */
+  country?: string;
   ownerId: string;
 }): Promise<FirmRow> {
   const db = await getDb();
@@ -163,6 +165,7 @@ export async function createOrganisation(params: {
       name: params.name,
       city: params.city ?? "",
       kind: params.kind,
+      country: params.country ?? "IN",
       registrationNote: "",
     })
     .returning();

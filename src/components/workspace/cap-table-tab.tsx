@@ -37,6 +37,7 @@ import { fmtInr, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL, KIND_LABEL } 
 import { Badge, Button, Card, Field, Input, Modal, Select, Textarea } from "@/components/ui/primitives";
 import { EquityDonutChart } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct } from "@/components/ui/kinetic-number";
+import { useMoney } from "@/jurisdictions/react";
 
 interface Props {
   startup: StartupRow;
@@ -138,6 +139,7 @@ const capTableFeatures = tableFeatures({
 const columnHelper = createColumnHelper<typeof capTableFeatures, EnrichedInstrumentRow>();
 
 export function CapTableTab({ startup, instruments, onRefresh }: Props) {
+  const { money: fmtInr, compact: fmtInrCompact, number: fmtNum } = useMoney();
   const [filterKind, setFilterKind] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "fdPct", desc: true }]);
@@ -396,7 +398,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         },
       }) as ColumnDef<typeof capTableFeatures, EnrichedInstrumentRow, unknown>,
     ],
-    [],
+    [fmtInrCompact, fmtNum],
   );
 
   const table = useTable({

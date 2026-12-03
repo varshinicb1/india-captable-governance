@@ -18,7 +18,7 @@ Before your last working day, please:
 • delete any Company data from personal devices; and
 • complete the exit formalities with the People team.
 
-Your full and final settlement will be processed within the time required by law after the exit formalities are complete. Your relieving and experience letter will be issued along with it. Your confidentiality and intellectual property obligations continue after you leave.
+Your final wages will be paid within two working days of your last working day, as the Code on Wages, 2019 requires, and other dues (such as gratuity, if eligible) within the time the law allows. Your relieving and experience letter will be issued on completion of handover and will not be withheld to recover any amount. Your confidentiality and intellectual property obligations continue after you leave.
 
 We thank you for your contributions and wish you success.
 

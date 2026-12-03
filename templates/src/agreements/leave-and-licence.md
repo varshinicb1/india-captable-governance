@@ -4,22 +4,89 @@
   "summary": "Rent office space for up to 11 months (or longer). Covers licence fee, deposit, lock-in and escalation.",
   "docCategory": "legal",
   "law": "Indian Easements Act, 1882 · State stamp and registration laws",
-  "tags": ["lease", "rent", "office", "licence", "premises"],
+  "tags": [
+    "lease",
+    "rent",
+    "office",
+    "licence",
+    "premises"
+  ],
   "signing": "both",
-  "filingNote": "Most States require stamp duty, and Maharashtra requires registration of every leave and licence agreement. Check your State's rules before signing.",
-  "fieldSets": ["agreementTerms"],
+  "filingNote": "Most States require stamp duty, and Maharashtra requires registration of every leave and licence agreement. Check your State's rules before signing. Where registration is compulsory (as in Maharashtra), both parties must sign before the sub-registrar (biometric e-registration is available there); an e-signature alone is not enough.",
+  "fieldSets": [
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "licensorName", "label": "Owner's name", "required": true },
-    { "key": "licensorAddress", "label": "Owner's address", "type": "textarea", "required": true },
-    { "key": "premises", "label": "Premises address and description", "type": "textarea", "required": true, "placeholder": "Unit 402, 4th floor, ... admeasuring 1,200 sq ft carpet area" },
-    { "key": "months", "label": "Licence period (months)", "type": "number", "default": "11" },
-    { "key": "fee", "label": "Monthly licence fee", "type": "money", "required": true },
-    { "key": "deposit", "label": "Security deposit", "type": "money", "required": true },
-    { "key": "lockIn", "label": "Lock-in (months)", "type": "number", "default": "6" },
-    { "key": "escalation", "label": "Yearly increase (%)", "type": "percent", "default": "5" },
-    { "key": "startDate", "label": "Licence starts", "type": "date", "default": "today" },
-    { "key": "maintenanceBy", "label": "Society maintenance paid by", "type": "select", "options": ["Licensor", "Licensee"], "advanced": true },
-    { "key": "purpose", "label": "Use", "default": "office use of the Licensee", "advanced": true }
+    {
+      "key": "licensorName",
+      "label": "Owner's name",
+      "required": true
+    },
+    {
+      "key": "licensorAddress",
+      "label": "Owner's address",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "key": "premises",
+      "label": "Premises address and description",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "Unit 402, 4th floor, ... admeasuring 1,200 sq ft carpet area"
+    },
+    {
+      "key": "months",
+      "label": "Licence period (months)",
+      "type": "number",
+      "default": "11"
+    },
+    {
+      "key": "fee",
+      "label": "Monthly licence fee",
+      "type": "money",
+      "required": true
+    },
+    {
+      "key": "deposit",
+      "label": "Security deposit",
+      "type": "money",
+      "required": true
+    },
+    {
+      "key": "lockIn",
+      "label": "Lock-in (months)",
+      "type": "number",
+      "default": "6"
+    },
+    {
+      "key": "escalation",
+      "label": "Yearly increase (%)",
+      "type": "percent",
+      "default": "5"
+    },
+    {
+      "key": "startDate",
+      "label": "Licence starts",
+      "type": "date",
+      "default": "today"
+    },
+    {
+      "key": "maintenanceBy",
+      "label": "Society maintenance paid by",
+      "type": "select",
+      "options": [
+        "Licensor",
+        "Licensee"
+      ],
+      "advanced": true
+    },
+    {
+      "key": "purpose",
+      "label": "Use",
+      "default": "office use of the Licensee",
+      "advanced": true
+    }
   ]
 }
 ---

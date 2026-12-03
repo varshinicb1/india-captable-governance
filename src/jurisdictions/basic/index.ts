@@ -136,7 +136,7 @@ export function basicPack(country: string): JurisdictionPack {
       financialYear: "financial year",
       registrar: "companies registry",
       equityPlanShort: "options",
-      disclaimer: `Stakethread does not yet track ${name}'s statutory filings. Records here are for your own tracking; check local requirements with an adviser.`,
+      disclaimer: `Filing deadlines for ${name} are not in Stakethread yet. Records here are for your own tracking; check local requirements with an adviser.`,
     },
 
     sources: [],

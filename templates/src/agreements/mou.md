@@ -4,18 +4,61 @@
   "summary": "Record what two parties intend to do together before a full contract. Non-binding except for confidentiality and exclusivity.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872",
-  "tags": ["mou", "memorandum", "collaboration", "partnership", "letter of intent"],
+  "tags": [
+    "mou",
+    "memorandum",
+    "collaboration",
+    "partnership",
+    "letter of intent"
+  ],
   "popular": true,
   "signing": "both",
-  "fieldSets": ["counterparty", "agreementTerms"],
+  "fieldSets": [
+    "counterparty",
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "objective", "label": "What you want to achieve together", "type": "textarea", "required": true, "placeholder": "jointly develop and market an AI-based compliance product for Indian SMEs" },
-    { "key": "companyRole", "label": "What your company will do", "type": "textarea", "required": true, "placeholder": "One line per item" },
-    { "key": "cpRole", "label": "What they will do", "type": "textarea", "required": true, "placeholder": "One line per item" },
-    { "key": "commercials", "label": "Money, revenue share or costs (if agreed)", "type": "textarea", "placeholder": "To be agreed in the definitive agreement" },
-    { "key": "validityMonths", "label": "MoU valid for (months)", "type": "number", "default": "6" },
-    { "key": "exclusive", "label": "Exclusive talks during the MoU", "type": "toggle", "default": "no" }
-  ]
+    {
+      "key": "objective",
+      "label": "What you want to achieve together",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "jointly develop and market an AI-based compliance product for Indian SMEs"
+    },
+    {
+      "key": "companyRole",
+      "label": "What your company will do",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "One line per item"
+    },
+    {
+      "key": "cpRole",
+      "label": "What they will do",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "One line per item"
+    },
+    {
+      "key": "commercials",
+      "label": "Money, revenue share or costs (if agreed)",
+      "type": "textarea",
+      "placeholder": "To be agreed in the definitive agreement"
+    },
+    {
+      "key": "validityMonths",
+      "label": "MoU valid for (months)",
+      "type": "number",
+      "default": "6"
+    },
+    {
+      "key": "exclusive",
+      "label": "Exclusive talks during the MoU",
+      "type": "toggle",
+      "default": "no"
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 MEMORANDUM OF UNDERSTANDING

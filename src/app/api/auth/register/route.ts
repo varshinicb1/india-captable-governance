@@ -12,6 +12,8 @@ import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { POLICY_VERSIONS } from "@/lib/legal/company";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
 import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
+import { isCountryCode } from "@/jurisdictions/countries";
+import { globalPacksEnabled } from "@/jurisdictions/registry";
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
@@ -20,6 +22,13 @@ const registerSchema = z.object({
   password: z.string().min(1, "Choose a password.").max(512, PASSWORD_TOO_LONG_MESSAGE),
   accountType: z.enum(["practice", "company"]).default("practice"),
   organisationName: z.string().trim().max(160).optional(),
+  /** Country of the company (or the firm's home country). Decides currency, formats, registers and filings. */
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .optional()
+    .refine((c) => c === undefined || isCountryCode(c), "Choose a country from the list."),
   inviteToken: z.string().trim().max(200).optional(),
   acceptTerms: z.literal(true, { error: "Please accept the Terms and Privacy Policy." }),
 });
@@ -89,14 +98,15 @@ export async function POST(req: Request) {
         await createOrganisation({ name: `${d.name.split(/\s+/)[0]}'s workspace`, kind: "practice", ownerId: user.id });
       }
     } else {
-      const firm = await createOrganisation({ name: d.organisationName!, kind: d.accountType, ownerId: user.id });
+      const country = globalPacksEnabled() && d.country ? d.country : "IN";
+      const firm = await createOrganisation({ name: d.organisationName!, kind: d.accountType, country, ownerId: user.id });
       await appendAuditEntry({
         actor: `${user.name} (owner)`,
         action: "org.created",
         resourceType: "firm",
         resourceId: firm.id,
         summary: `Created organisation "${firm.name}"`,
-        metadata: { kind: firm.kind },
+        metadata: { kind: firm.kind, country: firm.country },
         silentRealtime: true,
       });
     }

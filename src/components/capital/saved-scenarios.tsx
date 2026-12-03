@@ -6,6 +6,7 @@ import { modelRound } from "@/lib/domain/round";
 import type { Instrument } from "@/lib/domain/types";
 import { fmtInr2, fmtInrCompact, fmtNum, fmtPct } from "@/lib/format";
 import { Card, cn, Input } from "@/components/ui/primitives";
+import { useMoney } from "@/jurisdictions/react";
 
 /** The Round Modeler inputs a scenario stores (crore units, as typed). */
 export interface ScenarioInputs {
@@ -68,6 +69,7 @@ function summarise(instruments: Instrument[], s: ScenarioInputs): { ok: Summary 
  * sheets at once. Stored per company on the server (equity_scenarios), so the whole team sees them.
  */
 export default function SavedScenarios({ slug, instruments, current, onLoad }: { slug: string; instruments: Instrument[]; current: ScenarioInputs; onLoad: (s: ScenarioInputs) => void }) {
+  const { money2: fmtInr2, compact: fmtInrCompact, number: fmtNum } = useMoney();
   const [list, setList] = useState<Saved[]>([]);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);

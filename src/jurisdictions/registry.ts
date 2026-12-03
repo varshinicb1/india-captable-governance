@@ -124,6 +124,17 @@ export function companyFormatter(company: { jurisdiction?: string | null; countr
 }
 
 /**
+ * Columns to store on a new company registered in `country`: its pack code and reporting currency.
+ * India (and anything unknown) gives exactly what every company had before countries existed.
+ */
+export function jurisdictionColumns(country: string | null | undefined): { country: string; jurisdiction: PackCode; currency: string } {
+  const cc = country?.trim().toUpperCase();
+  if (!cc || !isCountryCode(cc) || cc === "IN" || !globalPacksEnabled()) return { country: "IN", jurisdiction: "in", currency: "INR" };
+  const code = resolvePackCode({ country: cc });
+  return { country: cc, jurisdiction: code, currency: packSummary(code).locale.currency };
+}
+
+/**
  * Feature flag for everything country-related in the UI (picker, non-India packs). India behaviour never
  * depends on it. Set NEXT_PUBLIC_GLOBAL_PACKS=0 to hide the picker and treat every new company as India.
  */

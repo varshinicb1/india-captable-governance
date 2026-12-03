@@ -4,20 +4,77 @@
   "summary": "Roles, equity split, vesting, IP, decision-making and what happens if a founder leaves.",
   "docCategory": "legal",
   "law": "Indian Contract Act, 1872 · Companies Act, 2013",
-  "tags": ["founders", "co-founder", "vesting", "equity split", "founder agreement"],
+  "tags": [
+    "founders",
+    "co-founder",
+    "vesting",
+    "equity split",
+    "founder agreement"
+  ],
   "popular": true,
   "signing": "individual",
-  "fieldSets": ["agreementTerms"],
+  "fieldSets": [
+    "agreementTerms"
+  ],
   "fields": [
-    { "key": "founders", "label": "Founders: name, role, shareholding (%)", "type": "textarea", "required": true, "placeholder": "Priya Sharma, CEO, 50%\nArjun Mehta, CTO, 50%" },
-    { "key": "vestYears", "label": "Founder shares vest over (years)", "type": "number", "default": "4" },
-    { "key": "cliffMonths", "label": "Cliff (months)", "type": "number", "default": "12" },
-    { "key": "vestingStart", "label": "Vesting starts from", "type": "date", "default": "today" },
-    { "key": "goodLeaverPrice", "label": "Good leaver: unvested shares bought back at", "type": "select", "options": ["fair market value", "face value"] },
-    { "key": "badLeaverPrice", "label": "Bad leaver: all shares bought back at", "type": "select", "options": ["face value", "lower of cost and fair market value"] },
-    { "key": "reserved", "label": "Decisions needing all founders", "type": "textarea", "default": "Raising equity or debt above ₹25 lakh\nIssuing or transferring shares\nHiring or firing a CXO\nSelling the company or its main assets\nChanging the business" },
-    { "key": "nonCompeteMonths", "label": "No competing business while a founder", "type": "toggle", "default": "yes", "advanced": true }
-  ]
+    {
+      "key": "founders",
+      "label": "Founders: name, role, shareholding (%)",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "Priya Sharma, CEO, 50%\nArjun Mehta, CTO, 50%"
+    },
+    {
+      "key": "vestYears",
+      "label": "Founder shares vest over (years)",
+      "type": "number",
+      "default": "4"
+    },
+    {
+      "key": "cliffMonths",
+      "label": "Cliff (months)",
+      "type": "number",
+      "default": "12"
+    },
+    {
+      "key": "vestingStart",
+      "label": "Vesting starts from",
+      "type": "date",
+      "default": "today"
+    },
+    {
+      "key": "goodLeaverPrice",
+      "label": "Good leaver: unvested shares bought back at",
+      "type": "select",
+      "options": [
+        "fair market value",
+        "face value"
+      ]
+    },
+    {
+      "key": "badLeaverPrice",
+      "label": "Bad leaver: all shares bought back at",
+      "type": "select",
+      "options": [
+        "face value",
+        "lower of cost and fair market value"
+      ]
+    },
+    {
+      "key": "reserved",
+      "label": "Decisions needing all founders",
+      "type": "textarea",
+      "default": "Raising equity or debt above ₹25 lakh\nIssuing or transferring shares\nHiring or firing a CXO\nSelling the company or its main assets\nChanging the business"
+    },
+    {
+      "key": "nonCompeteMonths",
+      "label": "No competing business while a founder",
+      "type": "toggle",
+      "default": "yes",
+      "advanced": true
+    }
+  ],
+  "filingNote": "Stamp duty: an agreement is chargeable under your State's Stamp Act (often a fixed amount for an 'agreement not otherwise provided for', more for leases, loans, guarantees and some service or commission agreements). Pay it before or at signing, usually by e-stamp; an unstamped agreement cannot be relied on in court until duty and a penalty are paid (Indian Stamp Act, 1899, s.35). E-signature: an Aadhaar eSign or digital signature is valid for this agreement under the IT Act, 2000 (s.3A, s.5), but not for documents in its First Schedule such as a power of attorney, a will, or a contract for sale of immovable property."
 }
 ---
 FOUNDERS' AGREEMENT
@@ -40,7 +97,7 @@ Each Founder will work full-time for the Company in the role listed above and de
 3.4 The Founders will cause the Company's Articles of Association to include these provisions so that they bind the Company.
 
 **4. INTELLECTUAL PROPERTY**
-Each Founder assigns to the Company all intellectual property they have created, alone or with others, relating to the Company's business, including before incorporation, and all such property they create while a Founder. Each Founder will sign any document needed to record the assignment.
+Each Founder assigns to the Company, worldwide and for the full term of protection, all intellectual property they have created, alone or with others, relating to the Company's business, including before incorporation, and all such property they create while a Founder (for copyright, an assignment under sections 18 and 19 of the Copyright Act, 1957, covering all rights of reproduction, adaptation and commercial exploitation). Each Founder will sign any document needed to record the assignment.
 
 **5. LEAVING THE COMPANY**
 5.1 A "**Good Leaver**" is a Founder who leaves because of death, permanent incapacity, termination without cause, or resignation after the cliff with 3 months' notice.

@@ -18,6 +18,7 @@ import {
 import { fmtInr, fmtInrCompact, fmtNum, HOLDER_TYPE_LABEL, KIND_LABEL } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, Select, Textarea, cn } from "@/components/ui/primitives";
 import { EmptyState } from "@/components/brand/RiveAsset";
+import { useMoney } from "@/jurisdictions/react";
 
 export interface StakeholderRecord extends StakeholderProfile {
   id: string;
@@ -58,6 +59,7 @@ export function RegistersTab({
   stakeholders: StakeholderRecord[];
   onRefresh: () => Promise<void>;
 }) {
+  const { money: fmtInr, compact: fmtInrCompact, number: fmtNum } = useMoney();
   const [view, setView] = useState<RegisterView>("members");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editing, setEditing] = useState<MemberEntry | null>(null);
@@ -679,6 +681,7 @@ function TransferModal({
   stakeholders: StakeholderRecord[];
   onSaved: () => Promise<void>;
 }) {
+  const { money: fmtInr, number: fmtNum } = useMoney();
   const holdings = instruments.filter((i) => (i.kind === "equity" || i.kind === "ccps") && i.shares > 0);
   const [f, setF] = useState({
     fromInstrumentId: "",
