@@ -12,8 +12,10 @@ import {
   renderTemplate,
   rupeesInWords,
   TEMPLATE_SHELVES,
+  templateLabels,
   type TemplateDef,
 } from "./engine";
+import { docToPlainText } from "@/components/templates/doc-body";
 import { buildTemplateContext, cityFromAddress, initialValues } from "./context";
 import { lookup } from "./engine";
 import { buildOrgTree, createsCycle, primarySignatory, type OrgMember } from "@/lib/org/types";
@@ -151,6 +153,43 @@ describe("template library", () => {
       expect(text).not.toMatch(/\{\{|\}\}/);
       expect(text).not.toMatch(/\[[a-zA-Z.]+\]/);
       expect(text.length).toBeGreaterThan(300);
+    });
+  }
+
+  // A brand-new workspace: placeholder company name, no CIN, address, org chart or typed values.
+  // Nothing may leak as a raw [token] or a broken [[marker]]; every gap must be a labelled blank.
+  const blankLetterhead = {
+    ...letterhead,
+    companyName: "Someone's workspace",
+    cin: "",
+    gstin: "",
+    registeredAddress: "",
+    email: "",
+    phone: "",
+    website: "",
+    signatoryName: "",
+    signatoryTitle: "",
+  } as CompanyLetterhead;
+  const blankCtx = buildTemplateContext(blankLetterhead, []);
+  const BLANK = /\[\[blank:[^\[\]|]*\]\]/g;
+  const SIGN_LINE = /^\[\[sign:[^\[\]|]*(?:\|[^\[\]|]*)?\]\]$/;
+
+  for (const t of all) {
+    it(`${t.id}: leaves no raw placeholders when details are missing`, () => {
+      const values = initialValues(t, blankCtx, (p) => lookup(blankCtx, p));
+      const { text } = renderTemplate(t.body, { ...blankCtx, ...values }, templateLabels(t));
+      const stripped = text
+        .split("\n")
+        .map((line) => {
+          const bare = line.replace(BLANK, "").trim();
+          return SIGN_LINE.test(bare) ? "" : line.replace(BLANK, "");
+        })
+        .join("\n");
+      expect(stripped, "malformed [[marker]]").not.toMatch(/\[\[|\]\]/);
+      expect(stripped, "leftover [token]").not.toMatch(/\[[A-Za-z_][\w.]*\]/);
+      const plain = docToPlainText(text, blankLetterhead.companyName);
+      expect(plain).not.toMatch(/\[\[|\]\]|\{\{|\}\}/);
+      expect(plain).not.toMatch(/\[[A-Za-z_][\w.]*\]/);
     });
   }
 });

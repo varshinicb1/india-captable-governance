@@ -1,19 +1,39 @@
 import { Fragment, type ReactNode } from "react";
 
-const SIGN = /^\[\[sign:([^|\]]*)\|?([^\]]*)\]\]$/;
+const SIGN = /^\[\[sign:(.*?)(?:\|(.*))?\]\]$/;
+const BLANK = /\[\[blank:([^\]]*)\]\]/g;
+const FILL_LINE = "____________";
 
-/** Inline **bold** spans. */
+/** Text with blanks removed, for names inside a signature block. */
+function stripBlanks(s: string): string {
+  return s.replace(BLANK, "").trim();
+}
+
+/** Inline **bold** spans and highlighted [[blank:Label]] gaps. */
 function inline(text: string, keyBase: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\[\[blank:[^\]]*\]\])/g);
   parts.forEach((p, i) => {
+    const key = `${keyBase}-${i}`;
     if (p.startsWith("**") && p.endsWith("**") && p.length > 4) {
-      out.push(<strong key={`${keyBase}-${i}`} className="font-semibold text-[#11161b]">{p.slice(2, -2)}</strong>);
+      out.push(<strong key={key} className="font-semibold text-[#11161b]">{inline(p.slice(2, -2), key)}</strong>);
+    } else if (p.startsWith("[[blank:")) {
+      out.push(
+        <mark key={key} data-blank className="rounded-[3px] bg-amber-100 px-1 text-[#8a5300] print:bg-transparent print:text-inherit">
+          <span className="print:hidden">{p.slice(8, -2)}</span>
+          <span className="hidden print:inline">{FILL_LINE}</span>
+        </mark>,
+      );
     } else if (p) {
-      out.push(<Fragment key={`${keyBase}-${i}`}>{p}</Fragment>);
+      out.push(<Fragment key={key}>{p}</Fragment>);
     }
   });
   return out;
+}
+
+/** Number of gaps still to fill in a rendered document. */
+export function countBlanks(text: string): number {
+  return (text.match(BLANK) ?? []).length;
 }
 
 /**
@@ -36,7 +56,7 @@ export function renderDocBody(text: string, signatureFor: (name: string, title: 
       flush(`t${i}`);
       chunks.push(
         <div key={`s${i}`} className="whitespace-normal break-inside-avoid">
-          {signatureFor(m[1]!.trim(), m[2]!.trim())}
+          {signatureFor(stripBlanks(m[1] ?? ""), stripBlanks(m[2] ?? ""))}
         </div>,
       );
     } else {
@@ -53,8 +73,9 @@ export function docToPlainText(text: string, companyName: string): string {
     .split("\n")
     .map((line) => {
       const m = SIGN.exec(line.trim());
-      if (!m) return line.replace(/\*\*([^*]+)\*\*/g, "$1");
-      return `For and on behalf of ${companyName}\n\n\n______________________________\n${m[1]!.trim()}\n${m[2]!.trim()}`;
+      if (!m) return line.replace(/\*\*([^*]+)\*\*/g, "$1").replace(BLANK, FILL_LINE);
+      const name = stripBlanks(m[1] ?? "") || "Authorised signatory";
+      return `For and on behalf of ${companyName}\n\n\n______________________________\n${name}\n${stripBlanks(m[2] ?? "")}`;
     })
     .join("\n");
 }
@@ -73,9 +94,10 @@ export function docToWordHtml(opts: {
     .map((line) => {
       const m = SIGN.exec(line.trim());
       if (m) {
-        return `<p style="margin-top:28px">For and on behalf of ${esc(opts.companyName)}</p><p style="margin-top:42px">______________________________<br>${esc(m[1]!.trim())}<br>${esc(m[2]!.trim())}</p>`;
+        const name = stripBlanks(m[1] ?? "") || "Authorised signatory";
+        return `<p style="margin-top:28px">For and on behalf of ${esc(opts.companyName)}</p><p style="margin-top:42px">______________________________<br>${esc(name)}<br>${esc(stripBlanks(m[2] ?? ""))}</p>`;
       }
-      const html = esc(line).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+      const html = esc(line.replace(BLANK, FILL_LINE)).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
       return html ? `<p>${html}</p>` : "";
     })
     .join("\n");
