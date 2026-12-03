@@ -199,7 +199,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
               </p>
             </div>
             <div className="reveal relative [animation-delay:120ms]">
-              <div className="absolute -top-16 -left-12 z-10 hidden lg:block">
+              <div className="absolute -top-24 -left-12 z-10 hidden lg:block">
                 <MascotSlot pose="point" size={128} label="Dhaagu pointing at the product film" />
               </div>
               <HeroFilm />
