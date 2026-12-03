@@ -3,14 +3,15 @@ import { getDb } from "@/db";
 import { companyPermissions, isCompanyRole } from "@/lib/access/rbac";
 import { logger } from "@/lib/logger";
 import { deliver } from "@/lib/notifications/sweep";
-import { insertNotifications, type NewNotification } from "@/lib/notifications/store";
+import { insertNotifications, markDeliveryTried, type NewNotification } from "@/lib/notifications/store";
 import { rowsOf } from "./store";
 
 /**
  * Notifies the client company's own users (founders, company admins, client users) — never the firm's
  * staff and never investors or employees. Never throws.
  */
-export async function notifyClientUsers(startupId: string, notification: NewNotification): Promise<number> {
+export async function notifyClientUsers(startupId: string, notification: NewNotification, opts: { deliverNow?: boolean } = {}): Promise<number> {
+  const deliverNow = opts.deliverNow ?? true;
   try {
     const db = await getDb();
     const rows = rowsOf(await db.execute(sql`SELECT "user_id", "role" FROM "company_memberships" WHERE "startup_id" = ${startupId}::uuid`));
@@ -18,7 +19,15 @@ export async function notifyClientUsers(startupId: string, notification: NewNoti
       .filter((r) => isCompanyRole(String(r.role)) && companyPermissions(String(r.role) as never).has("documents:write"))
       .map((r) => String(r.user_id))
       .slice(0, 10);
-    for (const uid of to) await deliver(uid, await insertNotifications(uid, [notification]));
+    let n = 0;
+    for (const uid of to) {
+      const fresh = await insertNotifications(uid, [notification]);
+      // First few now; the daily job emails the rest (Workers subrequest limit).
+      if (deliverNow && fresh.length && n++ < 3) {
+        await markDeliveryTried(uid, fresh.map((f) => f.id));
+        await deliver(uid, fresh);
+      }
+    }
     return to.length;
   } catch (err) {
     logger.warn("Client notification failed", { error: err instanceof Error ? err.message : String(err) });

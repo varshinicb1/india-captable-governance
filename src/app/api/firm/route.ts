@@ -180,13 +180,13 @@ export async function POST(req: Request) {
         const created = await createRequests(firmId, [...mine], d, { actor, userId: g.ctx.userId });
         for (const r of created) {
           await notifyClientUsers(r.startupId, {
-            kind: "activity",
+            kind: "document_request",
             dedupeKey: `docreq:new:${r.id}`,
             title: `Your CA/CS asked for: ${r.title}`,
             body: `Due ${r.dueDate}`,
             url: "/requests",
             severity: "info",
-          });
+          }, { deliverNow: created.length === 1 });
         }
         return NextResponse.json({ ok: true, created }, { status: 201 });
       }
