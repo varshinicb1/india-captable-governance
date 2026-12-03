@@ -18,6 +18,7 @@ import {
 } from "./catalog";
 import { deriveState, loadState, orgCreatedAt, type BillingState } from "./service";
 import { ensureBillingSchema, getOrg } from "./store";
+import { COMP_ALLOWLIST_COMPANIES, COMP_ALLOWLIST_PLAN, isCompAllowlistedOrg } from "./comp-allowlist";
 
 export type PlanSource = "free" | "trial" | "subscription" | "comp" | "demo";
 
@@ -55,7 +56,7 @@ export interface Entitlements {
 }
 
 /** Pure: entitlements from billing state. */
-export function entitlementsFromState(state: BillingState, demo: boolean, now = new Date()): Entitlements {
+export function entitlementsFromState(state: BillingState, demo: boolean, now = new Date(), allowlisted = false): Entitlements {
   const org = state.org;
   const base = { orgId: org.orgId, pastDue: false, readOnly: false, halted: Boolean(state.halted), trialEndsAt: null, periodEnd: null };
   const make = (plan: PlanCode, companies: number, source: PlanSource, extra: Partial<Entitlements> = {}): Entitlements => ({
@@ -72,6 +73,7 @@ export function entitlementsFromState(state: BillingState, demo: boolean, now = 
   if (org.compPlan && (!org.compUntil || org.compUntil > now)) {
     candidates.push(make(org.compPlan, org.compCompanies ?? 1, "comp", { periodEnd: org.compUntil?.toISOString() ?? null }));
   }
+  if (allowlisted) candidates.push(make(COMP_ALLOWLIST_PLAN, COMP_ALLOWLIST_COMPANIES, "comp"));
   const cur = state.current;
   if (cur?.status === "trialing") {
     candidates.push(make(cur.planCode, cur.companies, "trial", { trialEndsAt: cur.trialEndsAt?.toISOString() ?? null }));
@@ -117,7 +119,7 @@ export async function getEntitlements(orgId: string, state?: BillingState): Prom
   const db = await getDb();
   await ensureBillingSchema(db);
   const s = state ?? (await loadState(orgId, db));
-  return entitlementsFromState(s, await isDemoOrg(orgId));
+  return entitlementsFromState(s, await isDemoOrg(orgId), new Date(), await isCompAllowlistedOrg(orgId));
 }
 
 /** Cheap read used on hot paths: no row is created for orgs that never touched billing. */
@@ -125,7 +127,7 @@ export async function getEntitlementsReadOnly(orgId: string): Promise<Entitlemen
   const db = await getDb();
   await ensureBillingSchema(db);
   const org = await getOrg(db, orgId);
-  if (!org) return entitlementsFromState(deriveState(emptyOrg(orgId), [], new Date(), await orgCreatedAt(orgId)), await isDemoOrg(orgId));
+  if (!org) return entitlementsFromState(deriveState(emptyOrg(orgId), [], new Date(), await orgCreatedAt(orgId)), await isDemoOrg(orgId), new Date(), await isCompAllowlistedOrg(orgId));
   return getEntitlements(orgId);
 }
 
