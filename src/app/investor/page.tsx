@@ -12,7 +12,7 @@ import { fmtInrCompact, fmtNum } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Investor portal — Stakethread",
+  title: "Investor portal",
   description: "Your holdings, documents and founder updates across every company you have invested in.",
 };
 

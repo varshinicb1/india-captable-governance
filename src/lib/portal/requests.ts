@@ -214,7 +214,23 @@ export async function companyManagerIds(startup: { id: string; firmId: string })
   return [...new Set([...org, ...co].map((r) => r.userId))];
 }
 
-/** In-app notifications (also pushed where the person turned push on). Never throws: a failed alert must not fail the action. */
+/** How many recipients get email/push straight away; the daily job emails the rest (Workers subrequest limit). */
+const DELIVER_NOW = 3;
+
+/**
+ * In-app notification for each person, plus email and push per their preferences. The first few are
+ * delivered now; anyone beyond that gets theirs from the daily job. Never throws: a failed alert must not
+ * fail the action.
+ */
 export async function notifyUsers(userIds: string[], n: NewNotification): Promise<void> {
-  await Promise.all(userIds.map((u) => insertNotifications(u, [n]).catch(() => [])));
+  const unique = [...new Set(userIds)];
+  const stored = await Promise.all(unique.map((u) => insertNotifications(u, [n]).catch(() => [])));
+  const { deliver } = await import("@/lib/notifications/sweep");
+  const { markDeliveryTried } = await import("@/lib/notifications/store");
+  for (let i = 0; i < Math.min(unique.length, DELIVER_NOW); i++) {
+    const rows = stored[i]!;
+    if (rows.length === 0) continue;
+    await markDeliveryTried(unique[i]!, rows.map((r) => r.id)).catch(() => {});
+    await deliver(unique[i]!, rows);
+  }
 }

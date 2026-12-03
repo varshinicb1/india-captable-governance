@@ -4,7 +4,7 @@ import { getPageSession } from "@/lib/access/server";
 import { InvitePanel } from "@/components/auth/invite-panel";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Invitation — Stakethread", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Invitation", referrer: "no-referrer" };
 
 export default async function InvitePage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const token = ((await searchParams).token ?? "").slice(0, 200);

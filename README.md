@@ -42,6 +42,10 @@ Stakethread is an India-first cap-table, dilution/waterfall simulator, and secre
 
 ---
 
+## Design system
+
+All UI follows [`DESIGN.md`](DESIGN.md): colour tokens, type, buttons, icons, layout patterns, Dhaagu rules and a do/don't list.
+
 ## Quick Start (Zero-Config Local Dev)
 
 ```bash

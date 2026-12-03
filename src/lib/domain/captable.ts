@@ -30,8 +30,10 @@ export interface CapTable {
   unconvertedNotes: Instrument[];
   /** Total principal across unconverted CCD/iSAFE notes. */
   unconvertedNotesInr: number;
-  /** Phantom units, cash-settled, excluded from ownership percentages. */
+  /** Phantom units and cash-settled SARs, excluded from ownership percentages. */
   phantomUnits: number;
+  /** Shares under outstanding warrants (in fully diluted, not issued). */
+  warrantShares: number;
   /** Outstanding contractual revenue-share cap remaining (INR). */
   revShareRemainingInr: number;
 }
@@ -49,6 +51,7 @@ export function buildCapTable(instruments: Instrument[]): CapTable {
   let grantedOptions = 0;
   let vestedOptions = 0;
   let phantomUnits = 0;
+  let warrantShares = 0;
   let revShareRemainingInr = 0;
   const notes: Instrument[] = [];
 
@@ -89,7 +92,12 @@ export function buildCapTable(instruments: Instrument[]): CapTable {
         add(i, i.shares, 0);
         break;
       case "phantom":
+      case "sar":
         phantomUnits += i.shares;
+        break;
+      case "warrant":
+        warrantShares += i.shares;
+        add(i, i.shares, 0);
         break;
       case "ccd":
       case "isafe":
@@ -117,6 +125,7 @@ export function buildCapTable(instruments: Instrument[]): CapTable {
     unconvertedNotes: notes,
     unconvertedNotesInr: notes.reduce((a, n) => a + n.investedInr, 0),
     phantomUnits,
+    warrantShares,
     revShareRemainingInr,
   };
 }

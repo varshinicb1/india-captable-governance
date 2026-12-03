@@ -57,8 +57,14 @@ const PUBLIC_API_PREFIXES = [
   "/api/billing/webhook",
   "/api/billing/status",
   "/api/invitations/",
+  // Public REST API and calendar feeds: each route checks its own API key or feed token.
+  "/api/v1/",
+  // E-sign links for directors and members without an account; the token is checked by the route.
+  "/api/sign/",
   // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
   "/api/notifications/cron",
+  // One-click unsubscribe from emails: a signed per-user token, and it can only turn email alerts off.
+  "/api/notifications/unsubscribe",
 ];
 
 export function isPublicApi(pathname: string): boolean {

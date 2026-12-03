@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Minus, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Minus, ShieldCheck } from "lucide-react";
 import {
   FAMILIES,
   FEATURE_LABELS,
@@ -130,17 +130,13 @@ export function PricingView({ initialFamily = "company" }: { initialFamily?: Fam
     <div className="page space-y-16 pb-8">
       <PricingStyles />
       <header className="mx-auto max-w-3xl text-center space-y-5 pt-4">
-        <span className="glass inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[12.5px] font-medium text-fg-secondary">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
-          {TRIAL_DAYS} days free · every feature · no card
-        </span>
         <h1 className="text-[34px] sm:text-[48px] leading-[1.05] font-semibold tracking-[-0.035em] text-fg text-balance">
           Simple pricing in rupees.
           <br className="hidden sm:block" /> Pay for what you run.
         </h1>
         <p className="mx-auto max-w-xl text-[15px] sm:text-[16px] leading-relaxed text-fg-secondary text-pretty">
-          One company, a group of companies, or a whole practice of client companies. Monthly, cancel any time, with a GST
-          invoice for every payment.
+          One company, a group of companies, or a whole practice of client companies. {TRIAL_DAYS} days free with every
+          feature and no card, then monthly, cancel any time, with a GST invoice for every payment.
         </p>
       </header>
 

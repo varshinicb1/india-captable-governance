@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
   ArrowRight,
+  Check,
   CheckCircle2,
   Globe2,
   Play,
@@ -190,7 +192,8 @@ export function AutomationsHub({
                     chk.passed ? "text-pos dark:text-pos" : "text-due dark:text-due"
                   }`}
                 >
-                  <span>{chk.passed ? "✓" : "!"}</span>
+                  {chk.passed ? <Check className="h-3.5 w-3.5" aria-hidden /> : <AlertTriangle className="h-3.5 w-3.5" aria-hidden />}
+                  <span className="sr-only">{chk.passed ? "Passed:" : "Needs attention:"}</span>
                   <span>{chk.label}</span>
                 </span>
               ))}

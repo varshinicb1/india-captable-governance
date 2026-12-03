@@ -8,7 +8,7 @@ import { OrgManager } from "@/components/org/org-manager";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Org chart · Stakethread",
+  title: "Org chart",
   description: "Directors, officers and team: roles, reporting lines and who may sign what. Feeds every template.",
 };
 

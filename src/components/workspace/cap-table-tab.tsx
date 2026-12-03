@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { BASIS_LABEL, ownershipOnBasis, type OwnershipBasis } from "@/lib/domain/basis";
 import Link from "next/link";
 import {
   createColumnHelper,
@@ -175,6 +176,11 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
   );
 
   const cap = useMemo(() => buildCapTable(domainInstruments), [domainInstruments]);
+  const [basis, setBasis] = useState<OwnershipBasis>("fully_diluted");
+  const basisPct = useMemo(() => {
+    const r = ownershipOnBasis(domainInstruments, basis);
+    return { total: r.total, pct: new Map(r.rows.map((x) => [`${x.holder}|${x.holderType}`, x.pct])) };
+  }, [domainInstruments, basis]);
 
   const byGroup = useMemo(() => {
     const groups = {
@@ -507,7 +513,22 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <h3 className="text-sm font-semibold tracking-tight">Stakeholder Ownership Register</h3>
-          <span className="text-xs font-num text-fg-muted">{cap.holdings.length} holders</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div role="group" aria-label="Ownership basis" className="inline-flex rounded-lg bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-line">
+              {(Object.keys(BASIS_LABEL) as OwnershipBasis[]).map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  aria-pressed={basis === b}
+                  onClick={() => setBasis(b)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${basis === b ? "bg-surface text-fg shadow-2xs" : "text-fg-muted"}`}
+                >
+                  {BASIS_LABEL[b]}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs font-num text-fg-muted">{cap.holdings.length} holders</span>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -517,7 +538,9 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <th className="px-4 py-3.5 font-medium">Category</th>
                 <th className="px-4 py-3.5 font-medium text-right">Issued Shares</th>
                 <th className="px-4 py-3.5 font-medium text-right">FD Shares</th>
-                <th className="px-4 py-3.5 font-medium text-right">FD Ownership</th>
+                <th className="px-4 py-3.5 font-medium text-right" title={`Out of ${fmtNum(basisPct.total)} ${BASIS_LABEL[basis].toLowerCase()} shares`}>
+                  {BASIS_LABEL[basis]} %
+                </th>
                 <th className="px-6 py-3.5 font-medium text-right">Invested Capital</th>
               </tr>
             </thead>
@@ -535,7 +558,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                   </td>
                   <td className="px-4 py-3.5 text-right font-num text-xs font-medium">{fmtNum(h.fdShares)}</td>
                   <td className="px-4 py-3.5 text-right font-num text-xs font-semibold text-accent">
-                    {fmtPct(h.fdPct)}
+                    {basisPct.pct.has(`${h.holder}|${h.holderType}`) ? fmtPct(basisPct.pct.get(`${h.holder}|${h.holderType}`)!) : "—"}
                   </td>
                   <td className="px-6 py-3.5 text-right font-num text-xs text-fg-secondary">
                     {h.investedInr > 0 ? fmtInrCompact(h.investedInr) : "—"}
@@ -569,7 +592,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {(["all", "equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share"] as const).map((k) => (
+            {(["all", "equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share", "warrant", "sar"] as const).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -940,6 +963,8 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <option value="esop_grant">ESOP Grant (Employee Options)</option>
                 <option value="phantom">Phantom Units (Cash-settled)</option>
                 <option value="rev_share">Revenue-Share Agreement</option>
+                <option value="warrant">Share Warrant</option>
+                <option value="sar">SARs (Cash-settled)</option>
               </Select>
             </Field>
             <Field label="Series / Class Label">
@@ -954,22 +979,22 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {form.kind !== "ccd" && form.kind !== "isafe" && form.kind !== "rev_share" && (
-              <Field label={form.kind === "phantom" ? "Phantom Units" : "Number of Shares / Options"}>
+              <Field label={form.kind === "phantom" || form.kind === "sar" ? "Units" : form.kind === "warrant" ? "Shares under the warrant" : "Number of Shares / Options"}>
                 <Input type="number" min={0} step="1" value={form.shares} onChange={(e) => setForm({ ...form, shares: e.target.value })} />
               </Field>
             )}
-            {(form.kind === "esop_grant" || form.kind === "phantom") && (
+            {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar") && (
               <Field label="Vested Options / Units" hint="Must not exceed total granted shares">
                 <Input type="number" min={0} step="1" value={form.vestedShares} onChange={(e) => setForm({ ...form, vestedShares: e.target.value })} />
               </Field>
             )}
-            {(form.kind === "ccps" || form.kind === "ccd" || form.kind === "isafe" || form.kind === "rev_share" || form.kind === "equity") && (
-              <Field label="Invested / Principal Amount (INR)">
+            {(form.kind === "ccps" || form.kind === "ccd" || form.kind === "isafe" || form.kind === "rev_share" || form.kind === "equity" || form.kind === "warrant") && (
+              <Field label={form.kind === "warrant" ? "Paid upfront for the warrant (INR)" : "Invested / Principal Amount (INR)"}>
                 <Input type="number" min={0} step="1000" value={form.investedInr} onChange={(e) => setForm({ ...form, investedInr: e.target.value })} />
               </Field>
             )}
-            {(form.kind === "esop_grant" || form.kind === "phantom") && (
-              <Field label="Strike / Base Price (INR)">
+            {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar" || form.kind === "warrant") && (
+              <Field label={form.kind === "warrant" ? "Exercise price per share (INR)" : "Strike / Base Price (INR)"}>
                 <Input type="number" min={0} step="0.5" value={form.strikeInr} onChange={(e) => setForm({ ...form, strikeInr: e.target.value })} />
               </Field>
             )}

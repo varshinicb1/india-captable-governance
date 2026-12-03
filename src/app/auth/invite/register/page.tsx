@@ -4,7 +4,7 @@ import { isGoogleOAuthConfigured } from "@/lib/security/google-oauth";
 import { AuthSecurityConsole } from "@/components/auth-security-console";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Create your account — Stakethread", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Create your account", referrer: "no-referrer" };
 
 export default async function InviteRegisterPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const token = ((await searchParams).token ?? "").slice(0, 200);

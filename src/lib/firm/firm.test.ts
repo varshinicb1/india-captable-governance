@@ -9,6 +9,7 @@ import { readCookie, requester, signIn } from "@/test/session";
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import { GET as firmGet, POST as firmPost } from "@/app/api/firm/route";
 import { PATCH as firmPatch } from "@/app/api/firm/[id]/route";
+import { saveG2Record } from "@/lib/registers/g2-store";
 import { GET as reqGet, POST as reqPost } from "@/app/api/startups/[slug]/requests/route";
 import { parseCin, parseOnboardingInput } from "./cin";
 import { checkUdin } from "./udin";
@@ -141,12 +142,20 @@ describe("Firm workspace isolation", () => {
     const kaveriReq = reqs.find((r) => r.startupId === kaveri.id)!;
     const otherReq = reqs.find((r) => r.startupId === other.id)!;
 
+    // A director on the firm's client shows in the firm's DSC & KYC view.
+    const saved = await saveG2Record(kaveri.id, { kind: "director", data: { name: "Meera Rao", din: "01234567", designation: "director", appointedOn: "2024-04-01", dscExpiry: "2026-12-31" } }, me);
+    expect(saved && !("error" in saved)).toBe(true);
+    const withDirs = await (await firmGet(owner("http://localhost/api/firm"))).json();
+    expect(withDirs.directors.some((d: { name: string; startupId: string }) => d.name === "Meera Rao" && d.startupId === kaveri.id)).toBe(true);
+    expect(withDirs.directors.every((d: Record<string, unknown>) => !("email" in d))).toBe(true);
+
     // An outsider firm sees none of it and can change none of it.
     const outsider = await register("partner@outsider-firm.example", "Priya Partner", "Outsider & Co");
     const theirs = await (await firmGet(outsider("http://localhost/api/firm"))).json();
     expect(theirs.clients).toEqual([]);
     expect(theirs.requests).toEqual([]);
-    expect(JSON.stringify(theirs)).not.toMatch(/kaveri|Bank statements/i);
+    expect(theirs.directors).toEqual([]);
+    expect(JSON.stringify(theirs)).not.toMatch(/kaveri|Bank statements|Meera Rao/i);
     for (const body of [
       { action: "assign", startupIds: [kaveri.id], leadUserId: null },
       { action: "request", startupIds: [kaveri.id], title: "Give me everything", dueDate: "2026-12-20" },
