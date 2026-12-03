@@ -48,6 +48,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/",
   "/api/health",
   "/api/share/",
+  // One-time director disclosure links (MBP-1 / DIR-8): the token is the credential.
+  "/api/disclose/",
   "/api/files/signed",
   "/api/billing/webhook",
   "/api/billing/status",

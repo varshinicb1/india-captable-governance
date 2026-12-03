@@ -21,6 +21,7 @@ const PUBLIC = new Set([
   "auth/google/callback",
   "auth/logout",
   "share/[token]",
+  "disclose/[token]",
   "invitations/[token]",
   "billing/webhook",
   "billing/plans",
@@ -74,7 +75,7 @@ describe("Signed-out access sweep", () => {
 
 describe("Page guard check", () => {
   // Pages that load data must check the session first. Public-by-design pages are listed here.
-  const PUBLIC_PAGES = new Set(["share/[token]"]);
+  const PUBLIC_PAGES = new Set(["share/[token]", "disclose/[token]"]);
   const DATA_IMPORT = /from "@\/lib\/(queries|ops|filings|registers|files|billing\/service)|getDb\(|listCompanies\(/;
   const GUARD = /requirePage\w+|getPageSession|validateSessionToken|verifySessionToken|resolveBillingContext/;
 
