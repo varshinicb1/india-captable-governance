@@ -3,6 +3,7 @@ import { listVisibleAuditEntries } from "@/lib/access/audit-scope";
 import { requirePageSession } from "@/lib/access/server";
 import { listStartups } from "@/lib/queries";
 import { AuditLedgerView } from "@/components/audit-ledger-view";
+import { auditWhereFields } from "@/lib/audit/view";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function AuditPage() {
         prevHash: e.prevHash,
         entryHash: e.entryHash,
         createdAt: e.createdAt.toISOString(),
+        ...auditWhereFields(e.metadata),
       }))}
     />
   );

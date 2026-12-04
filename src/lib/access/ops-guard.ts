@@ -1,3 +1,4 @@
+import { applyMemberAccess, listMemberAccessForUser } from "./member-access";
 import { sql } from "drizzle-orm";
 import { POLICY_HEADER } from "@/lib/security/org-policy";
 import { NextResponse } from "next/server";
@@ -41,9 +42,12 @@ export async function ensureOpsTenancy(): Promise<void> {
 }
 
 /** Ops company ids (with names) the user may see with ops:read, across their organisations. */
-export async function listOpsCompanyIdsForUser(ctx: Pick<AccessContext, "memberships">): Promise<Map<string, string>> {
+export async function listOpsCompanyIdsForUser(ctx: Pick<AccessContext, "memberships"> & Partial<Pick<AccessContext, "userId">>): Promise<Map<string, string>> {
   await ensureOpsTenancy();
-  const firmIds = ctx.memberships.orgs.filter((o) => hasAnyPermission(orgPermissions(o.role), ANY_OPS_READ)).map((o) => o.firmId);
+  const overrides = ctx.memberships.orgs.length > 0 && "userId" in ctx ? await listMemberAccessForUser(String((ctx as { userId: string }).userId)) : new Map();
+  const firmIds = ctx.memberships.orgs
+    .filter((o) => hasAnyPermission(applyMemberAccess(o.role, overrides.get(o.firmId)), ANY_OPS_READ))
+    .map((o) => o.firmId);
   const out = new Map<string, string>();
   if (firmIds.length === 0) return out;
   const db = await getDb();

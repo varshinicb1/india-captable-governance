@@ -8,6 +8,37 @@ import { consumeRateLimit } from "@/lib/security/throttle";
 import { getLetterhead } from "@/lib/ops/store";
 import { DECISION_LABEL, isFinal, LEGAL_NOTICE, RULE_DECISIONS, RULE_LABEL, validSignatureImage, type Decision, type Verification } from "@/lib/esign/core";
 import { checkOtp, findByToken, issueOtp, markViewed, recordResponse, type SignerSession } from "@/lib/esign/store";
+import { AGREEMENT_LEGAL_POINTS, AGREEMENT_PREFIX } from "@/lib/esign/agreements";
+import { recordAudit } from "@/lib/audit/trail";
+
+/** The company shown to the signer. Agreements are filed under `startup:<id>`; board papers under the ops company. */
+async function signerCompany(companyId: string): Promise<{ name: string; cin: string; logo: string | null; startupId: string | null } | null> {
+  if (companyId.startsWith(AGREEMENT_PREFIX)) {
+    const startupId = companyId.slice(AGREEMENT_PREFIX.length);
+    if (!/^[0-9a-f-]{36}$/i.test(startupId)) return null;
+    const db = await getDb();
+    const res = await db.execute(sql`SELECT "name", "cin" FROM "startups" WHERE "id" = ${startupId}::uuid LIMIT 1`);
+    const row = ((res as { rows?: Array<Record<string, unknown>> }).rows ?? (res as unknown as Array<Record<string, unknown>>))[0];
+    return row ? { name: String(row.name), cin: String(row.cin ?? ""), logo: null, startupId } : null;
+  }
+  const lh = await getLetterhead(companyId).catch(() => null);
+  // getLetterhead falls back to another company when the id is unknown: only trust an exact match.
+  return lh && lh.id === companyId ? { name: lh.companyName, cin: lh.cin, logo: lh.logoDataUrl, startupId: null } : null;
+}
+
+/** Signing-link activity on the main audit trail, with the signer's IP and VPN check, filed under the company. */
+async function auditSigner(req: Request, s: SignerSession, action: string, summary: string) {
+  const company = s.envelope.companyId.startsWith(AGREEMENT_PREFIX) ? s.envelope.companyId.slice(AGREEMENT_PREFIX.length) : null;
+  await recordAudit(req, { guest: true, label: s.signer.name, email: s.signer.email, via: "esign_link" }, {
+    action,
+    category: "signature",
+    resourceType: "esign_envelope",
+    resourceId: s.envelope.id,
+    summary,
+    startupId: company,
+    document: { kind: s.envelope.kind, title: s.envelope.title, sha256: s.envelope.bodyHash },
+  });
+}
 
 /**
  * Public signing endpoint. The random token in the URL is the only key: it maps to exactly one signer row,
@@ -26,11 +57,11 @@ function notFound() {
 }
 
 async function view(s: SignerSession) {
-  const company = await getLetterhead(s.envelope.companyId).catch(() => null);
+  const company = await signerCompany(s.envelope.companyId);
   const env = s.envelope;
   const answered = env.signers.filter((x) => x.decision).length;
   return {
-    company: company ? { name: company.companyName, cin: company.cin, logo: company.logoDataUrl } : null,
+    company: company ? { name: company.name, cin: company.cin, logo: company.logo } : null,
     envelope: {
       title: env.title,
       body: env.body,
@@ -58,7 +89,7 @@ async function view(s: SignerSession) {
     },
     choices: RULE_DECISIONS[env.rule].map((d) => ({ value: d, label: DECISION_LABEL[d] })),
     emailCodes: isEmailConfigured(),
-    legal: LEGAL_NOTICE,
+    legal: env.companyId.startsWith(AGREEMENT_PREFIX) ? { short: LEGAL_NOTICE.short, points: AGREEMENT_LEGAL_POINTS } : LEGAL_NOTICE,
   };
 }
 
@@ -79,7 +110,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
     if (!rl.allowed) return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429, headers: NO_STORE });
     const s = await findByToken(token);
     if (!s) return notFound();
-    if (s.envelope.status === "sent") await markViewed(s, meta(req));
+    if (s.envelope.status === "sent") {
+      if (!s.signer.viewedAt) await auditSigner(req, s, "esign.viewed", `${s.signer.name} opened "${s.envelope.title}" to sign`);
+      await markViewed(s, meta(req));
+    }
     const body = await view(s);
     return NextResponse.json({ ...body, accountVerified: await accountMatches(req, s.signer.email) }, { headers: NO_STORE });
   } catch (err) {
@@ -178,6 +212,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
       m,
     );
     if (!ok) return NextResponse.json({ error: "You have already responded to this document." }, { status: 409, headers: NO_STORE });
+    await auditSigner(req, s, decision === "decline" ? "esign.declined" : "esign.signed", `${s.signer.name} ${DECISION_LABEL[decision].toLowerCase()} "${s.envelope.title}" (${verification.replace("_", " ")})`);
     const fresh = await findByToken(token);
     return NextResponse.json(fresh ? await view(fresh) : { ok: true }, { headers: NO_STORE });
   } catch (err) {
