@@ -14,6 +14,7 @@ import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/br
 import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
 import { isCountryCode } from "@/jurisdictions/countries";
 import { globalPacksEnabled } from "@/jurisdictions/registry";
+import { ACCESS_CODE_INVALID_MESSAGE, checkAccessCode, redeemAccessCode } from "@/lib/billing/access-codes";
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
@@ -30,6 +31,8 @@ const registerSchema = z.object({
     .optional()
     .refine((c) => c === undefined || isCountryCode(c), "Choose a country from the list."),
   inviteToken: z.string().trim().max(200).optional(),
+  /** Optional: a valid code gives the new workspace full access straight away. Ignored when joining by invitation. */
+  accessCode: z.string().trim().max(64).optional(),
   acceptTerms: z.literal(true, { error: "Please accept the Terms and Privacy Policy." }),
 });
 
@@ -67,6 +70,20 @@ export async function POST(req: Request) {
     }
 
     const db = await getDb();
+    const accessCode = !invite && d.accessCode ? d.accessCode : null;
+    if (accessCode) {
+      // Separate, tighter budget for codes so they can't be guessed through sign-up.
+      const codeRl = await consumeRateLimit(`access-code-ip:${clientIpFromRequest(req)}`, 10, 60 * 60_000);
+      if (!codeRl.allowed) {
+        return NextResponse.json(
+          { error: "Too many access code attempts. Try again in an hour, or sign up without a code." },
+          { status: 429, headers: { "retry-after": String(codeRl.retryAfterSec) } },
+        );
+      }
+      if (!(await checkAccessCode(db, accessCode))) {
+        return NextResponse.json({ error: ACCESS_CODE_INVALID_MESSAGE, details: { accessCode: [ACCESS_CODE_INVALID_MESSAGE] } }, { status: 400 });
+      }
+    }
     await retireSandboxAccount(d.email);
     const [existing] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.email, d.email)).limit(1);
     if (existing) {
@@ -90,6 +107,7 @@ export async function POST(req: Request) {
       })
       .returning();
     let user = created!;
+    let accessGranted = false;
 
     if (invite && d.inviteToken) {
       const accepted = await acceptInvitation(d.inviteToken, user);
@@ -109,6 +127,19 @@ export async function POST(req: Request) {
         metadata: { kind: firm.kind, country: firm.country },
         silentRealtime: true,
       });
+      if (accessCode) {
+        const r = await redeemAccessCode(db, { code: accessCode, orgId: firm.id, userId: user.id });
+        await appendAuditEntry({
+          actor: `${user.name} (owner)`,
+          action: r.ok ? "billing.access_code_redeemed" : "billing.access_code_rejected",
+          resourceType: "firm",
+          resourceId: firm.id,
+          summary: r.ok ? "Full access unlocked with an access code at sign-up" : "An access code was entered at sign-up but was used up",
+          metadata: r.ok ? { codeId: r.codeId, plan: r.plan } : {},
+          silentRealtime: true,
+        });
+        accessGranted = r.ok;
+      }
     }
 
     const [fresh] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, user.id)).limit(1);
@@ -130,7 +161,7 @@ export async function POST(req: Request) {
       mfaVerified: true,
       authMethod: "password",
       status: 201,
-      body: { emailVerificationSent: !user.emailVerifiedAt },
+      body: { emailVerificationSent: !user.emailVerifiedAt, accessCodeApplied: accessGranted },
     });
   } catch (err) {
     return serverError(err, "Registration");
