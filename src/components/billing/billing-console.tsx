@@ -338,6 +338,7 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
               </Button>
             )}
           </div>
+          {data.canManage && ent.source !== "comp" && ent.source !== "demo" && <AccessCodeForm onApplied={() => void refresh()} />}
         </div>
 
         <div className="surface-card rounded-[22px] p-6 space-y-4">
@@ -503,6 +504,62 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
         />
       )}
     </div>
+  );
+}
+
+function AccessCodeForm({ onApplied }: { onApplied: () => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [code, setCode] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="text-[13px] text-fg-secondary underline hover:text-fg">
+        Have an access code?
+      </button>
+    );
+  }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/billing/access-code", { code: code.trim() });
+      setCode("");
+      setOpen(false);
+      onApplied();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That code didn't work.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="space-y-2 max-w-md">
+      <label className="block space-y-1.5">
+        <span className="block text-[13px] font-medium text-fg-secondary">Access code</span>
+        <div className="flex gap-2">
+          <input
+            className="field flex-1 min-w-0"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={64}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="ST-XXXXX-XXXXX-XXXXX-XXXXX"
+            required
+          />
+          <Button type="submit" size="sm" variant="secondary" disabled={busy || !code.trim()}>
+            {busy ? "Checking…" : "Apply code"}
+          </Button>
+        </div>
+      </label>
+      {error && (
+        <p role="alert" className="text-[12.5px] text-late">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

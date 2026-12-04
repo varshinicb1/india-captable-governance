@@ -82,6 +82,7 @@ export function AuthSecurityConsole({
   const country = picked ?? guessed;
   const countries = useMemo(() => (globalPacksEnabled() ? countryList() : []), []);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [accessCode, setAccessCode] = useState("");
 
   const go = (m: Mode) => {
     setError(null);
@@ -150,6 +151,7 @@ export function AuthSecurityConsole({
         organisationName: inviteToken ? undefined : orgName,
         country: inviteToken || !countries.length ? undefined : country,
         inviteToken: inviteToken ?? undefined,
+        accessCode: inviteToken || !accessCode.trim() ? undefined : accessCode.trim(),
         acceptTerms,
       });
       if (!r.ok) throw new Error(r.json.error ?? "We couldn't create your account.");
@@ -364,6 +366,19 @@ export function AuthSecurityConsole({
                   </option>
                 ))}
               </select>
+            </Field>
+          )}
+          {!inviteToken && (
+            <Field label="Access code (optional)" hint="If we gave you a code, enter it for full access. Leave it empty to start the free trial.">
+              <Input
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={64}
+                value={accessCode}
+                onChange={(e) => setAccessCode(e.target.value)}
+                placeholder="ST-XXXXX-XXXXX-XXXXX-XXXXX"
+              />
             </Field>
           )}
           <div className="space-y-1.5">

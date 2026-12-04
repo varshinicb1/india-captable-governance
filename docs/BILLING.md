@@ -93,3 +93,23 @@ npm run billing:comp -- <firm-id> none          # remove
 
 The seeded synthetic demo firm gets Practice Scale automatically outside production
 (`BILLING_DEMO_COMP=on` turns that on in production too).
+
+## Access codes (full access without the trial lock)
+
+Anyone can sign up. Whoever enters a valid access code, at sign-up or later under Settings → Billing
+("Have an access code?"), gets the same top plan as the comp allowlist (Practice Scale, 75 companies)
+on their own workspace. Codes are never stored: only a SHA-256 hash is kept in `access_codes`, and each
+redemption is recorded in `access_code_redemptions` and the audit log. Each code can have a maximum number
+of uses, an expiry date and a fixed number of days of access, and can be revoked. Attempts are limited to
+10 an hour per network and per person. Invitations ignore the code (the invited person joins someone else's
+workspace).
+
+```bash
+# Run against production over HTTPS (port 5432 is blocked from cloud containers)
+export DATABASE_URL=... DB_DRIVER=neon-http NODE_USE_ENV_PROXY=1
+npx tsx scripts/access-codes.ts create --label "Launch partners" --max-uses 50 --expires 2027-03-31
+npx tsx scripts/access-codes.ts list
+npx tsx scripts/access-codes.ts revoke ac_... [--remove-access]
+```
+
+`create` prints the code once. It can't be shown again, so copy it somewhere safe and never commit it.
