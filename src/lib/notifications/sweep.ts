@@ -1,3 +1,4 @@
+import { applyMemberAccess, listMemberAccess, memberMayOpenCompany } from "@/lib/access/member-access";
 import { inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getUserMemberships, listAccessibleStartupIds } from "@/lib/access/accounts";
@@ -201,18 +202,28 @@ export async function notifyCompanyMembers(input: {
   try {
     const db = await getDb();
     const res = (await db.execute(sql`
-      SELECT m."user_id", m."role", 'org' AS "scope" FROM "org_memberships" m
+      SELECT m."user_id", m."role", 'org' AS "scope", m."firm_id" FROM "org_memberships" m
         JOIN "startups" s ON s."firm_id" = m."firm_id" WHERE s."id" = ${input.startupId}::uuid
       UNION ALL
-      SELECT c."user_id", c."role", 'company' AS "scope" FROM "company_memberships" c WHERE c."startup_id" = ${input.startupId}::uuid
+      SELECT c."user_id", c."role", 'company' AS "scope", NULL AS "firm_id" FROM "company_memberships" c WHERE c."startup_id" = ${input.startupId}::uuid
     `)) as unknown;
     const rows = (Array.isArray(res) ? res : (res as { rows: Record<string, unknown>[] }).rows) ?? [];
     const recipients = new Set<string>();
+    // Per-member access set by the primary user: removed permissions and company limits apply to alerts too.
+    const orgFirm = rows.find((r) => r.scope === "org")?.firm_id;
+    const overrides = orgFirm ? new Map((await listMemberAccess(String(orgFirm))).map((a) => [a.userId, a])) : new Map();
     for (const r of rows) {
       const uid = String(r.user_id);
       if (uid === input.exceptUserId) continue;
       const role = String(r.role);
-      const perms = r.scope === "org" ? (isOrgRole(role) ? orgPermissions(role) : null) : isCompanyRole(role) ? companyPermissions(role) : null;
+      const perms =
+        r.scope === "org"
+          ? isOrgRole(role) && memberMayOpenCompany(role, overrides.get(uid), input.startupId)
+            ? applyMemberAccess(role, overrides.get(uid))
+            : null
+          : isCompanyRole(role)
+            ? companyPermissions(role)
+            : null;
       if (perms?.has(input.perm)) recipients.add(uid);
     }
     // Everyone gets the in-app alert; the first few get email/push now and the daily job sends the rest

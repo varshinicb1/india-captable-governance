@@ -12,7 +12,8 @@ import {
   type UserMemberships,
   type UserRow,
 } from "./accounts";
-import { hasAnyPermission, hasPermission, orgPermissions, type CompanyRole, type OrgRole, type Permission } from "./rbac";
+import { applyMemberAccess, getMemberAccess } from "./member-access";
+import { hasAnyPermission, hasPermission, type CompanyRole, type OrgRole, type Permission } from "./rbac";
 
 export interface AccessContext {
   session: SessionPayload;
@@ -31,6 +32,11 @@ export interface AccessContext {
   memberships: UserMemberships;
   /** "Name (role)" for audit entries. */
   actor: string;
+  /**
+   * Organisation-level checks only: when the primary user limited this member to some companies,
+   * the ids they may work on. null = every company in the organisation. Firm-wide lists must filter by it.
+   */
+  allowedStartupIds: Set<string> | null;
 }
 
 export type GuardResult<T> = { ok: true; ctx: T } | { ok: false; response: NextResponse };
@@ -137,13 +143,15 @@ export async function requirePermission(
         holderName: access.holderName,
         permissions: access.permissions,
         actor: `${user.name} (${roleLabel})`,
+        allowedStartupIds: null,
       },
     };
   }
 
   const firmId = scope.firmId ?? pickActiveFirmId(user, memberships);
   const orgRole = firmId ? await getOrgRole(user.id, firmId) : null;
-  const permissions = orgPermissions(orgRole);
+  const memberAccess = firmId && orgRole && orgRole !== "owner" ? await getMemberAccess(firmId, user.id) : null;
+  const permissions = applyMemberAccess(orgRole, memberAccess);
   if (!firmId || !orgRole) return deny(403, "You're not a member of this organisation.", "forbidden");
   if (!allowed(permissions)) return deny(403, "Your role doesn't allow this action.", "forbidden");
   const policyBlock = await enforceOrgPolicy(firmId, user, req);
@@ -163,6 +171,7 @@ export async function requirePermission(
       holderName: null,
       permissions,
       actor: `${user.name} (${orgRole})`,
+      allowedStartupIds: memberAccess?.companyIds ? new Set(memberAccess.companyIds) : null,
     },
   };
 }

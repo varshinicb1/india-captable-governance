@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { requirePermission } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { maskEmail } from "@/lib/access/invitations";
+import { listMemberAccess } from "@/lib/access/member-access";
 
 /** Members of the active organisation, plus pending invitations for people who can manage members. */
 export async function GET(req: Request) {
@@ -32,9 +33,11 @@ export async function GET(req: Request) {
           )
           .orderBy(desc(schema.invitations.createdAt))
       : [];
+    const access = canManage ? new Map((await listMemberAccess(g.ctx.firmId!)).map((a) => [a.userId, a])) : new Map();
     return NextResponse.json(
       {
         myRole: g.ctx.orgRole,
+        myPermissions: [...g.ctx.permissions],
         canManage,
         canInvite: g.ctx.permissions.has("members:invite"),
         members: rows.map(({ m, u }) => ({
@@ -48,6 +51,12 @@ export async function GET(req: Request) {
           lastLoginAt: canManage ? u.lastLoginAt : undefined,
           joinedAt: m.createdAt,
           isYou: u.id === g.ctx.userId,
+          // Per-member access the primary user set (only for people who manage members).
+          access: canManage && access.has(u.id)
+            ? { granted: access.get(u.id)!.granted, revoked: access.get(u.id)!.revoked, companyIds: access.get(u.id)!.companyIds }
+            : canManage
+              ? { granted: [], revoked: [], companyIds: null }
+              : undefined,
         })),
         invitations: invites.map(({ i, s }) => ({
           id: i.id,
