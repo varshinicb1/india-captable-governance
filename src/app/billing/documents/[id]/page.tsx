@@ -84,7 +84,7 @@ export default async function BillingDocumentPage({ params }: { params: Promise<
             <tr className="border-b border-line">
               <td className="py-3 pr-4">
                 {doc.description}
-                <span className="block text-xs text-fg-muted">{plan.name} plan</span>
+                <span className="block text-xs text-fg-muted">{doc.subscriptionId || isCredit ? `${plan.name} plan` : "Prepaid signing balance"}</span>
               </td>
               <td className="py-3 font-mono">{doc.supplier.sac}</td>
               <td className="py-3 text-right font-num tabular-nums">{formatInrExact(doc.taxablePaise)}</td>

@@ -24,6 +24,8 @@ import {
   type LeegalityMethod,
   type StampChoice,
 } from "./leegality";
+import { chargeForSend, reverseCharge } from "@/lib/esign/wallet/wallet";
+import type { SigningQuote } from "@/lib/esign/wallet/prices";
 
 /**
  * Links an e-sign envelope to the document a provider holds. The envelope, its signers and its
@@ -174,11 +176,14 @@ export async function findLinkByExternalId(externalId: string): Promise<Provider
 
 // ── Usage (every company draws on Stakethread's one Leegality wallet) ─────────
 
-/** Leegality signers a company may send each calendar month (IST). LEEGALITY_MONTHLY_SIGNER_CAP, default 10; 0 = no cap. */
+/**
+ * Optional safety limit on Leegality signers a company may send each calendar month (IST).
+ * Customers pay for their own signatures from a prepaid balance, so there is no limit unless
+ * LEEGALITY_MONTHLY_SIGNER_CAP is set (0 or unset = no limit).
+ */
 export function monthlySignerCap(): number {
-  const raw = process.env.LEEGALITY_MONTHLY_SIGNER_CAP?.trim();
-  const n = raw === undefined || raw === "" ? 10 : Number(raw);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 10;
+  const n = Number(process.env.LEEGALITY_MONTHLY_SIGNER_CAP?.trim() || 0);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
 function istMonthStart(now = new Date()): Date {
@@ -242,6 +247,8 @@ export interface SendOptions {
   cc: Array<{ name: string; email: string }>;
   /** Where Leegality sends the signer after signing. */
   redirectUrl: string | null;
+  /** Charged to the company's prepaid signing balance before the document goes to Leegality. */
+  charge?: { orgId: string; quote: SigningQuote } | null;
 }
 
 /**
@@ -282,6 +289,10 @@ export async function sendViaLeegality(
   }
 
   const pdfSha256 = sha256Hex(pdf);
+  if (opts.charge) {
+    const paid = await chargeForSend({ companyId: env.companyId, orgId: opts.charge.orgId, envelopeId: env.id, title: env.title, quote: opts.charge.quote, actor });
+    if (!paid.ok) return paid.message;
+  }
   let created;
   try {
     created = await createSignRequest(cfg, {
@@ -294,7 +305,9 @@ export async function sendViaLeegality(
       cc: opts.cc,
     });
   } catch (e) {
-    return e instanceof LeegalityError ? `Leegality: ${e.message}` : "Could not reach Leegality. Try again in a minute.";
+    const msg = e instanceof LeegalityError ? `Leegality: ${e.message}` : "Could not reach Leegality. Try again in a minute.";
+    if (opts.charge) await reverseCharge(env.companyId, env.id, msg).catch((err) => logger.error("Signing charge not reversed", { envelopeId: env.id, error: err instanceof Error ? err.message : String(err) }));
+    return opts.charge ? `${msg} Nothing was taken from the signing balance.` : msg;
   }
   const byEmail = new Map(created.invitees.map((i) => [i.email, i]));
   const links = env.signers.map((s, i) => {

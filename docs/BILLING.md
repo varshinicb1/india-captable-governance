@@ -34,7 +34,8 @@ Razorpay plan is created automatically for each price point on its first checkou
    choice, and set the same value as `RAZORPAY_WEBHOOK_SECRET`. Tick these events:
    `subscription.authenticated`, `subscription.activated`, `subscription.charged`,
    `subscription.pending`, `subscription.halted`, `subscription.cancelled`,
-   `subscription.completed`, `subscription.updated`, `refund.processed`, `refund.failed`.
+   `subscription.completed`, `subscription.updated`, `refund.processed`, `refund.failed`, and for
+   signing balance top-ups `payment.captured` and `order.paid`.
 4. Set the seller details printed on invoices: `BILLING_SUPPLIER_NAME`, `BILLING_SUPPLIER_GSTIN`,
    `BILLING_SUPPLIER_ADDRESS`. Confirm the SAC code (`BILLING_SAC_CODE`, default 997331) with your CA.
 5. For live payments, complete Razorpay KYC, enable Subscriptions on the live account, and swap in
@@ -113,3 +114,24 @@ npx tsx scripts/access-codes.ts revoke ac_... [--remove-access]
 ```
 
 `create` prints the code once. It can't be shown again, so copy it somewhere safe and never commit it.
+
+## Signing balance (Aadhaar eSign, DSC, e-stamp)
+
+Leegality signatures are paid by each company from a prepaid **signing balance**; the simple
+e-signature stays free. Code: `src/lib/esign/wallet/`, API `/api/startups/<slug>/signing-balance`.
+
+- **Prices** (before GST, `src/lib/esign/wallet/prices.ts`): Aadhaar eSign ₹35 per signer, DSC ₹25 per
+  signer, e-stamp paper ₹75 per paper plus the state's stamp duty at cost. Leegality's Basic Plan costs us
+  ₹25, ₹15 and ₹45 (+ ₹500 per stamp order).
+- **Top-up**: a one-time Razorpay order for the amount + 18% GST; the balance is credited with the
+  amount before GST. Confirmed by the browser (`order_id|payment_id` signature) and by the webhook
+  (`payment.captured` / `order.paid`); credit is keyed by payment id, so it happens once. The payment
+  must match the order we created (amount, currency). Each top-up gets a GST tax invoice to the
+  organisation (its billing profile, or the company's name and state if there is none yet).
+- **Charging**: the price is shown before sending and taken from the balance before the document goes
+  to Leegality (one charge per agreement). Too little balance answers 402 and nothing is sent. If
+  Leegality refuses the document, the charge is reversed. Withdrawing an agreement returns the
+  signature price for each signer who had not signed; e-stamp paper and duty are not returned.
+- Every movement is a row in `signing_wallet_ledger` with the balance after it, shown under
+  "Show history" in the Agreements tab with links to the GST invoices.
+- `LEEGALITY_MONTHLY_SIGNER_CAP` is now an optional safety limit (unset = no limit).

@@ -62,6 +62,7 @@ import {
   type SubStatus,
 } from "./store";
 import { getSupplier } from "./supplier";
+import { creditFromPayment, isTopupPayment } from "@/lib/esign/wallet/wallet";
 
 export interface BillingActor {
   orgId: string;
@@ -709,12 +710,27 @@ export async function handleWebhook(rawBody: string, signature: string | null, e
       await updateDocumentRefund(tx, doc.id, type === "refund.processed" ? "refunded" : type === "refund.failed" ? "refund_failed" : doc.status, refund.id);
       return "processed";
     }
+    // One-time payments for a company's prepaid signing balance (no subscription involved).
+    if ((type === "payment.captured" || type === "order.paid") && isTopupPayment(payment)) return "topup";
     if (!type.startsWith("subscription.") || !sub) return "ignored";
     const row = await getSubByGatewayId(tx, sub.id);
     if (!row) return "unknown_subscription";
     return "processed:" + row.id;
   });
   if (outcome === "duplicate") return { status: 200, body: { ok: true, duplicate: true } };
+  if (outcome === "topup") {
+    try {
+      const result = await creditFromPayment(payment!);
+      await setWebhookOutcome(conn, eventId, `topup:${result}`);
+      return { status: 200, body: { ok: true } };
+    } catch (err) {
+      await withTx(conn, async (tx) => {
+        await tx.execute(sql`DELETE FROM "billing_webhook_log" WHERE "event_id" = ${eventId}`);
+      });
+      logger.error("Signing top-up webhook failed", { type, eventId, error: err instanceof Error ? err.message : String(err) });
+      return { status: 500, body: { ok: false, error: "Processing failed; will retry" } };
+    }
+  }
   if (outcome.startsWith("processed:")) {
     const rowId = outcome.slice("processed:".length);
     const charged = type === "subscription.charged" || (type === "subscription.activated" && Boolean(payment));

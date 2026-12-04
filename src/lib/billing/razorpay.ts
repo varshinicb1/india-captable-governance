@@ -119,6 +119,8 @@ export interface RzpPayment {
   status: string;
   method?: string;
   invoice_id?: string | null;
+  order_id?: string | null;
+  notes?: Record<string, string> | unknown[];
   email?: string;
   contact?: string;
   created_at: number;
@@ -132,6 +134,16 @@ export interface RzpRefund {
   amount: number;
   payment_id: string;
   status: string;
+}
+
+export interface RzpOrder {
+  id: string;
+  amount: number;
+  amount_paid: number;
+  currency: string;
+  receipt: string | null;
+  status: "created" | "attempted" | "paid";
+  notes?: Record<string, string> | unknown[];
 }
 
 export function notesOf(entity: { notes?: Record<string, string> | unknown[] }): Record<string, string> {
@@ -178,6 +190,16 @@ export const razorpay = {
       cancel_at_cycle_end: atCycleEnd ? 1 : 0,
     });
   },
+  /** One-time payment (signing balance top-ups). */
+  createOrder(input: { amountPaise: number; receipt: string; notes: Record<string, string> }) {
+    return rzp<RzpOrder>("POST", "/orders", { amount: input.amountPaise, currency: "INR", receipt: input.receipt, notes: input.notes });
+  },
+  fetchOrder(id: string) {
+    return rzp<RzpOrder>("GET", `/orders/${encodeURIComponent(id)}`);
+  },
+  fetchOrderPayments(id: string) {
+    return rzp<{ items: RzpPayment[] }>("GET", `/orders/${encodeURIComponent(id)}/payments`);
+  },
   fetchPayment(id: string) {
     return rzp<RzpPayment>("GET", `/payments/${encodeURIComponent(id)}`);
   },
@@ -208,5 +230,11 @@ export function verifyWebhookSignature(rawBody: string, signature: string | null
 /** Checkout signature for subscriptions: HMAC-SHA256 of "payment_id|subscription_id" with the key secret. */
 export function verifyCheckoutSignature(paymentId: string, subscriptionId: string, signature: string, keySecret: string): boolean {
   const expected = crypto.createHmac("sha256", keySecret).update(`${paymentId}|${subscriptionId}`, "utf8").digest("hex");
+  return timingSafeHexEqual(expected, signature);
+}
+
+/** Checkout signature for orders: HMAC-SHA256 of "order_id|payment_id" with the key secret. */
+export function verifyOrderSignature(orderId: string, paymentId: string, signature: string, keySecret: string): boolean {
+  const expected = crypto.createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`, "utf8").digest("hex");
   return timingSafeHexEqual(expected, signature);
 }

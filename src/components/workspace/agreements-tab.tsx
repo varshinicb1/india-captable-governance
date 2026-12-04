@@ -7,6 +7,8 @@ import { Button, Card, Field, Input, Select } from "@/components/ui/primitives";
 import { AGREEMENT_LABEL, AGREEMENT_LEGAL_POINTS, agreementTemplate, RECOMMENDED_METHOD, type AgreementParty, type AgreementType } from "@/lib/esign/agreements";
 import { DECISION_LABEL, VERIFICATION_LABEL, type Decision, type EnvelopeStatus, type Verification } from "@/lib/esign/labels";
 import { isLeegalityMethod, METHOD_HINT, METHOD_LABEL, type SigningMethod } from "@/lib/esign/providers/methods";
+import { quoteSigning } from "@/lib/esign/wallet/prices";
+import { SendPrice, SigningBalance } from "./signing-balance";
 
 interface Signer {
   id: string;
@@ -93,6 +95,13 @@ interface Loaded {
   providerSandbox: boolean | null;
   methods: SigningMethod[];
   usage: { used: number; cap: number } | null;
+  wallet: { balancePaise: number } | null;
+}
+
+/** Balance and a way to open the top-up form, passed down to wherever a price is shown. */
+interface Wallet {
+  balancePaise: number | null;
+  onTopUp: () => void;
 }
 
 /** Builds the PDF Leegality needs from the agreement text (or uses the one the company attached). */
@@ -149,6 +158,17 @@ export function AgreementsTab({ slug }: { slug: string }) {
     [slug],
   );
   const [sendChoice, setSendChoice] = useState<MethodChoice | null>(null);
+  const [topUpOpen, setTopUpOpen] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [balanceKey, setBalanceKey] = useState(0);
+  const onBalance = useCallback((b: number) => setBalance(b), []);
+  const wallet: Wallet = {
+    balancePaise: balance ?? data?.wallet?.balancePaise ?? null,
+    onTopUp: () => {
+      setTopUpOpen(true);
+      document.getElementById("signing-balance")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+  };
 
   const act = async (id: string, action: "remind" | "void" | "send" | "sync" | "activate" | "reopen", extra: Record<string, unknown> = {}) => {
     setBusy(`${id}:${action}`);
@@ -167,8 +187,12 @@ export function AgreementsTab({ slug }: { slug: string }) {
       }
       const res = await fetch(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
       const j = (await res.json().catch(() => ({}))) as { error?: string; delivery?: Delivery; changes?: number; message?: string; filed?: boolean };
-      if (!res.ok) return toast.error(j.error ?? "Couldn't update the agreement.");
+      if (!res.ok) {
+        if (res.status === 402) setBalanceKey((k) => k + 1);
+        return toast.error(j.error ?? "Couldn't update the agreement.");
+      }
       if (j.delivery) setDelivery(j.delivery);
+      if (action === "send" || action === "void") setBalanceKey((k) => k + 1);
       toast.success(
         j.message ??
           (action === "void"
@@ -214,6 +238,11 @@ export function AgreementsTab({ slug }: { slug: string }) {
       {leegality && data.providerSandbox && (
         <p className="text-[13px] text-fg-secondary">Leegality is in sandbox mode: signatures are test signatures and are not legally binding.</p>
       )}
+      {leegality && data.wallet && (
+        <div id="signing-balance">
+          <SigningBalance key={balanceKey} slug={slug} open={topUpOpen} onOpenChange={setTopUpOpen} onChanged={onBalance} />
+        </div>
+      )}
       {leegality && data.usage && data.usage.cap > 0 && (
         <p className="text-[13px] text-fg-muted">
           Aadhaar eSign and DSC this month: <span className="font-num">{data.usage.used}</span> of <span className="font-num">{data.usage.cap}</span> signatures used.
@@ -231,8 +260,10 @@ export function AgreementsTab({ slug }: { slug: string }) {
         <Composer
           slug={slug}
           data={data}
+          wallet={wallet}
           onDone={(d) => {
             setComposing(false);
+            setBalanceKey((k) => k + 1);
             if (d) setDelivery(d);
             void load();
           }}
@@ -375,7 +406,14 @@ export function AgreementsTab({ slug }: { slug: string }) {
                           {e.status === "draft" && (
                             <div className="w-full space-y-3">
                               {data.methods.length > 1 && (
-                                <MethodPicker slug={slug} methods={data.methods} value={sendChoice ?? { ...emptyChoice, method: "simple" }} onChange={setSendChoice} />
+                                <MethodPicker
+                                  slug={slug}
+                                  methods={data.methods}
+                                  value={sendChoice ?? { ...emptyChoice, method: "simple" }}
+                                  onChange={setSendChoice}
+                                  signers={e.signers.length}
+                                  wallet={wallet}
+                                />
                               )}
                               <Button size="sm" disabled={busy !== null} onClick={() => void act(e.id, "send")}>
                                 {busy === `${e.id}:send` ? "Sending…" : "Send for signature"}
@@ -494,7 +532,21 @@ function ProviderFacts({ p }: { p: ProviderView }) {
 }
 
 /** Choose how signers prove who they are, and for e-stamp, which state's paper and how much duty. */
-function MethodPicker({ slug, methods, value, onChange }: { slug: string; methods: SigningMethod[]; value: MethodChoice; onChange: (c: MethodChoice) => void }) {
+function MethodPicker({
+  slug,
+  methods,
+  value,
+  onChange,
+  signers,
+  wallet,
+}: {
+  slug: string;
+  methods: SigningMethod[];
+  value: MethodChoice;
+  onChange: (c: MethodChoice) => void;
+  signers: number;
+  wallet: Wallet;
+}) {
   const [stamps, setStamps] = useState<StampOptions | null>(null);
   const [stampError, setStampError] = useState<string | null>(null);
   const wantStamps = value.method === "aadhaar_estamp";
@@ -509,6 +561,14 @@ function MethodPicker({ slug, methods, value, onChange }: { slug: string; method
       .catch(() => setStampError("Couldn't load the stamp papers."));
   }, [wantStamps, stamps, stampError, slug]);
   const group = stamps?.groups.find((g) => g.number === value.stampGroup);
+  const series = stamps?.series.find((x) => x.number === value.stampSeries);
+  const quote = useMemo(() => {
+    if (!isLeegalityMethod(value.method)) return null;
+    if (value.method !== "aadhaar_estamp") return quoteSigning(value.method, signers, null);
+    if (value.stampGroup) return quoteSigning(value.method, signers, { dutyPaise: (Number(value.stampValue) || 0) * 100, papers: 1 });
+    if (series) return quoteSigning(value.method, signers, { dutyPaise: series.denomination * 100, papers: Number(value.stampQuantity) || 1 });
+    return quoteSigning(value.method, signers, null);
+  }, [value, signers, series]);
 
   return (
     <fieldset className="space-y-2">
@@ -572,6 +632,7 @@ function MethodPicker({ slug, methods, value, onChange }: { slug: string; method
           </p>
         </div>
       )}
+      {quote && signers > 0 && <SendPrice quote={quote} balancePaise={wallet.balancePaise} onTopUp={wallet.onTopUp} />}
       {isLeegalityMethod(value.method) && (
         <label className="flex items-center gap-2 text-[13px] text-fg-secondary cursor-pointer">
           <input type="checkbox" checked={value.copyMe} onChange={(e) => onChange({ ...value, copyMe: e.target.checked })} />
@@ -588,7 +649,7 @@ interface Row extends AgreementParty {
   fixed: boolean;
 }
 
-function Composer({ slug, data, onDone }: { slug: string; data: Loaded; onDone: (delivery: Delivery | null) => void }) {
+function Composer({ slug, data, wallet, onDone }: { slug: string; data: Loaded; wallet: Wallet; onDone: (delivery: Delivery | null) => void }) {
   const [type, setType] = useState<AgreementType>("shareholders_agreement");
   const initialRows = useMemo<Row[]>(() => {
     const seen = new Set<string>();
@@ -755,6 +816,8 @@ function Composer({ slug, data, onDone }: { slug: string; data: Loaded; onDone: 
             setChoice(c);
             setMethodTouched(true);
           }}
+          signers={rows.filter((r) => r.picked).length}
+          wallet={wallet}
         />
       )}
       {leegality && (
