@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Paperclip } from "lucide-react";
-import { Button, Card, Select, Textarea } from "@/components/ui/primitives";
+import { Button, Card, Field, Input, Select, Textarea } from "@/components/ui/primitives";
 import { api, fmtDate, StatusChip, todayIso, type DocRequest } from "./shared";
 import { BrandPreview } from "./branding-panel";
 
@@ -104,6 +104,7 @@ export default function ClientRequests({ companies, initialSlug }: { companies: 
               open.map((r) => <Answer key={r.id} r={r} slug={data.company.slug} onDone={load} />)
             )}
           </section>
+          <AskCompliance slug={data.company.slug} />
           {rest.length > 0 && (
             <section className="space-y-3">
               <h2 className="section-title">Sent</h2>
@@ -176,5 +177,48 @@ function Answer({ r, slug, onDone }: { r: DocRequest; slug: string; onDone: () =
         </Button>
       </div>
     </Card>
+  );
+}
+
+/** The company asks its CA/CS firm for a compliance; it lands in the firm's "Client requests" table. */
+function AskCompliance({ slug }: { slug: string }) {
+  const [title, setTitle] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await api("/api/cacs", { method: "POST", body: JSON.stringify({ action: "client_request", slug, title, dueDate: dueDate || null, note }) });
+      toast.success("Sent to your CA/CS.");
+      setTitle("");
+      setDueDate("");
+      setNote("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't send.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="space-y-3">
+      <h2 className="section-title">Ask your CA/CS for a compliance</h2>
+      <Card className="p-5 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+          <Field label="What do you need?">
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="File DIR-12 for our new director" maxLength={200} />
+          </Field>
+          <Field label="Needed by (optional)">
+            <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          </Field>
+        </div>
+        <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything they should know (optional)" maxLength={1000} aria-label="Note for your CA/CS" />
+        <div className="flex justify-end">
+          <Button onClick={() => void send()} disabled={busy || title.trim().length < 3}>
+            {busy ? "Sending…" : "Send request"}
+          </Button>
+        </div>
+      </Card>
+    </section>
   );
 }
