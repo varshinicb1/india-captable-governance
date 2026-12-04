@@ -2,12 +2,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { readCookie, requester, signIn } from "@/test/session";
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import { GET as agGet, PATCH as agPatch, POST as agPost } from "@/app/api/startups/[slug]/agreements/route";
 import { POST as hook } from "@/app/api/esign/leegality/webhook/route";
+import { GET as balGet, POST as balPost } from "@/app/api/startups/[slug]/signing-balance/route";
+import { POST as rzpHook } from "@/app/api/billing/webhook/route";
+import crypto from "node:crypto";
 import { readTrail } from "@/lib/audit/trail";
 import { normaliseSignType, parseLeegalityDate, parseStampChoice, safeSignUrl, verificationFor, verifyWebhookMac, webhookDocumentId, webhookMac } from "./leegality";
 
@@ -26,13 +29,29 @@ const fake = {
   /** When true, new documents use a signing order: only the first invitee is active. */
   ordered: false,
   wallet: 500,
+  /** Razorpay: orders we created and payments "made" against them. */
+  orders: new Map<string, { amount: number; notes: Record<string, string> }>(),
+  payments: new Map<string, { id: string; amount: number; currency: string; status: string; order_id: string; notes: Record<string, string>; created_at: number }>(),
 };
+const RZP_SECRET = "test-key-secret-not-real";
+const RZP_HOOK_SECRET = "test-hook-secret-not-real";
 const urlFor = (id: string, email: string) => `https://sandbox.leegality.com/sign/${id}-${email.replace(/[^a-z0-9]/g, "")}`;
 const docFromUrl = (u: string) => [...fake.docs.entries()].find(([id, d]) => d.invitees.some((i) => urlFor(id, i.email) === u));
 
 const realFetch = globalThis.fetch;
 function leegalityFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+  if (url.host === "api.razorpay.com") {
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    if (url.pathname === "/v1/orders" && init?.method === "POST") {
+      const id = `order_TEST${fake.orders.size + 1}abcdef`;
+      fake.orders.set(id, { amount: body.amount, notes: body.notes });
+      return Promise.resolve(Response.json({ id, amount: body.amount, amount_paid: 0, currency: "INR", receipt: body.receipt, status: "created", notes: body.notes }));
+    }
+    const pay = url.pathname.match(/^\/v1\/payments\/(pay_[A-Za-z0-9]+)$/);
+    if (pay && fake.payments.has(pay[1]!)) return Promise.resolve(Response.json(fake.payments.get(pay[1]!)));
+    return Promise.resolve(Response.json({ error: { code: "BAD_REQUEST_ERROR", description: "not found" } }, { status: 400 }));
+  }
   if (url.host !== "sandbox.leegality.com") return realFetch(input, init);
   const token = new Headers(init?.headers).get("x-auth-token");
   const body = init?.body ? JSON.parse(String(init.body)) : null;
@@ -45,6 +64,7 @@ function leegalityFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
   if (url.pathname === "/api/v3.1/series/list") return ok({ seriesList: [{ seriesNumber: "03", state: "Telangana", denomination: 100, unused: 28 }] });
   if (url.pathname === "/api/v3.0/sign/request" && method === "POST") {
     if (!["wf-123", "wf-stamp"].includes(body.profileId)) return no("workflow.not.found", "No such workflow");
+    if (String(body.file?.name ?? "").includes("Refuse")) return no("file.invalid", "The file could not be read");
     const id = `LG${fake.docs.size + 1}abc`;
     const emails: string[] = body.invitees.map((i: { email: string }) => i.email);
     fake.docs.set(id, {
@@ -130,6 +150,9 @@ beforeAll(async () => {
   delete process.env.LEEGALITY_WORKFLOW_DSC;
   delete process.env.LEEGALITY_MONTHLY_SIGNER_CAP;
   delete process.env.LEEGALITY_ENV;
+  process.env.RAZORPAY_KEY_ID = "rzp_test_notreal";
+  process.env.RAZORPAY_KEY_SECRET = RZP_SECRET;
+  process.env.RAZORPAY_WEBHOOK_SECRET = RZP_HOOK_SECRET;
   vi.stubGlobal("fetch", leegalityFetch);
   const g = globalThis as unknown as { __db?: unknown };
   delete g.__db;
@@ -147,7 +170,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   vi.unstubAllGlobals();
-  for (const k of ["LEEGALITY_AUTH_TOKEN", "LEEGALITY_PRIVATE_SALT", "LEEGALITY_WORKFLOW_ID", "LEEGALITY_WORKFLOW_ESTAMP", "LEEGALITY_MONTHLY_SIGNER_CAP", "FILE_STORAGE_DIR"]) delete process.env[k];
+  for (const k of ["LEEGALITY_AUTH_TOKEN", "LEEGALITY_PRIVATE_SALT", "LEEGALITY_WORKFLOW_ID", "LEEGALITY_WORKFLOW_ESTAMP", "LEEGALITY_MONTHLY_SIGNER_CAP", "FILE_STORAGE_DIR", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"]) delete process.env[k];
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
@@ -200,12 +223,66 @@ describe("agreements signed through Leegality", () => {
 
   it("offers the simple e-signature plus the Leegality methods that have a workflow, and refuses Leegality without a PDF", async () => {
     const list = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements`), sp)).json()) as { provider: string; providerSandbox: boolean; methods: string[]; usage: { used: number; cap: number } };
-    expect(list).toMatchObject({ provider: "leegality", providerSandbox: true, methods: ["simple", "aadhaar", "aadhaar_estamp"], usage: { used: 0, cap: 10 } });
+    expect(list).toMatchObject({ provider: "leegality", providerSandbox: true, methods: ["simple", "aadhaar", "aadhaar_estamp"], usage: { used: 0, cap: 0 }, wallet: { balancePaise: 0 } });
     const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "SHA", body: "Clause 1. Clause 2.", signers, send: true, method: "aadhaar" }) }), sp);
     const j = (await res.json()) as { id: string; error?: string };
     expect(j.error).toMatch(/PDF/);
     const draft = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${j.id}`), sp)).json()) as { envelope: { status: string } };
     expect(draft.envelope.status).toBe("draft");
+  });
+
+  it("refuses a paid signature while the signing balance is empty, without calling Leegality", async () => {
+    const before = fake.requests.filter((r) => r.url === "/api/v3.0/sign/request").length;
+    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Unpaid", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar" }) }), sp);
+    const j = (await res.json()) as { id: string; error: string };
+    expect(j.error).toMatch(/needs ₹70 from the signing balance/);
+    expect(fake.requests.filter((r) => r.url === "/api/v3.0/sign/request").length).toBe(before);
+    const d = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${j.id}`), sp)).json()) as { envelope: { status: string } };
+    expect(d.envelope.status).toBe("draft");
+    // Re-sending the same draft answers 402 (payment needed).
+    const again = await agPatch(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${j.id}`, { method: "PATCH", headers: json, body: JSON.stringify({ action: "send", method: "aadhaar", pdf: PDF }) }), sp);
+    expect(again.status).toBe(402);
+  });
+
+  it("adds money through a Razorpay order, credits it once and issues a GST invoice", async () => {
+    const start = await balPost(owner(`http://localhost/api/startups/${SLUG}/signing-balance`, { method: "POST", headers: json, body: JSON.stringify({ action: "topup", rupees: 5000 }) }), sp);
+    expect(start.status).toBe(200);
+    const order = (await start.json()) as { orderId: string; creditPaise: number; gstPaise: number; totalPaise: number; keyId: string };
+    expect(order).toMatchObject({ creditPaise: 500000, gstPaise: 90000, totalPaise: 590000, keyId: "rzp_test_notreal" });
+    expect(fake.orders.get(order.orderId)!.amount).toBe(590000);
+    // Too small or fractional amounts are refused.
+    expect((await balPost(owner(`http://localhost/api/startups/${SLUG}/signing-balance`, { method: "POST", headers: json, body: JSON.stringify({ action: "topup", rupees: 50 }) }), sp)).status).toBe(400);
+
+    const paymentId = "pay_TESTtopup0001";
+    fake.payments.set(paymentId, { id: paymentId, amount: 590000, currency: "INR", status: "captured", order_id: order.orderId, notes: fake.orders.get(order.orderId)!.notes, created_at: Math.floor(Date.now() / 1000) });
+    const sig = crypto.createHmac("sha256", RZP_SECRET).update(`${order.orderId}|${paymentId}`).digest("hex");
+    // A forged signature changes nothing.
+    const bad = await balPost(owner(`http://localhost/api/startups/${SLUG}/signing-balance`, { method: "POST", headers: json, body: JSON.stringify({ action: "confirm", orderId: order.orderId, paymentId, signature: "0".repeat(64) }) }), sp);
+    expect(bad.status).toBe(400);
+    const ok = await balPost(owner(`http://localhost/api/startups/${SLUG}/signing-balance`, { method: "POST", headers: json, body: JSON.stringify({ action: "confirm", orderId: order.orderId, paymentId, signature: sig }) }), sp);
+    expect(((await ok.json()) as { balancePaise: number }).balancePaise).toBe(500000);
+    // The browser confirming twice and Razorpay's webhook both leave the balance as it is.
+    await balPost(owner(`http://localhost/api/startups/${SLUG}/signing-balance`, { method: "POST", headers: json, body: JSON.stringify({ action: "confirm", orderId: order.orderId, paymentId, signature: sig }) }), sp);
+    const raw = JSON.stringify({ event: "payment.captured", created_at: Math.floor(Date.now() / 1000), payload: { payment: { entity: fake.payments.get(paymentId) } } });
+    const wh = await rzpHook(
+      new Request("http://localhost/api/billing/webhook", {
+        method: "POST",
+        headers: { ...json, "x-razorpay-signature": crypto.createHmac("sha256", RZP_HOOK_SECRET).update(raw).digest("hex"), "x-razorpay-event-id": "evt_topup_1" },
+        body: raw,
+      }),
+    );
+    expect(wh.status).toBe(200);
+    const bal = (await (await balGet(owner(`http://localhost/api/startups/${SLUG}/signing-balance`), sp)).json()) as {
+      balancePaise: number;
+      ledger: Array<{ kind: string; amountPaise: number; documentId: string | null }>;
+    };
+    expect(bal.balancePaise).toBe(500000);
+    expect(bal.ledger.filter((l) => l.kind === "topup")).toHaveLength(1);
+    const docId = bal.ledger[0]!.documentId!;
+    expect(docId).toMatch(/^bdoc_/);
+    const db = await getDb();
+    const inv = (await db.execute(sql`SELECT "taxable_paise", "total_paise", "subscription_id" FROM "billing_documents" WHERE "id" = ${docId}`)) as unknown as { rows: Array<Record<string, unknown>> };
+    expect(inv.rows[0]).toMatchObject({ taxable_paise: 500000, total_paise: 590000, subscription_id: null });
   });
 
   it("sends the PDF to Leegality with the workflow id and returns Leegality's signing links", async () => {
@@ -401,6 +478,52 @@ describe("agreements signed through Leegality", () => {
     } finally {
       fake.wallet = 500;
     }
+  });
+
+  it("charges per signer and for e-stamp paper plus duty, puts a refused send back, and refunds unsigned signers on withdrawal", async () => {
+    const balance = async () => ((await (await balGet(owner(`http://localhost/api/startups/${SLUG}/signing-balance`), sp)).json()) as { balancePaise: number }).balancePaise;
+    const start = await balance();
+    const stamped = await agPost(
+      owner(`http://localhost/api/startups/${SLUG}/agreements`, {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ type: "share_transfer", title: "SH-4 paid", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar_estamp", stamp: { kind: "group", group: "TS01", value: 500 } }),
+      }),
+      sp,
+    );
+    expect(stamped.status).toBe(201);
+    // 2 × ₹35 + ₹75 paper + ₹500 duty.
+    expect(await balance()).toBe(start - (7000 + 7500 + 50000));
+
+    const refused = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Refuse this", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar" }) }), sp);
+    const rj = (await refused.json()) as { id: string; error: string };
+    expect(rj.error).toMatch(/Nothing was taken/);
+    expect(await balance()).toBe(start - 64500);
+
+    const paid = (await (await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Withdraw me", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar" }) }), sp)).json()) as { id: string };
+    expect(await balance()).toBe(start - 64500 - 7000);
+    const doc = [...fake.docs.keys()].pop()!;
+    fake.docs.get(doc)!.state["asha@investor.example"] = "signed";
+    const v = await agPatch(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${paid.id}`, { method: "PATCH", headers: json, body: JSON.stringify({ action: "void" }) }), sp);
+    expect(((await v.json()) as { refundedPaise: number }).refundedPaise).toBe(3500);
+    expect(await balance()).toBe(start - 64500 - 3500);
+    // Withdrawing twice refunds once.
+    await agPatch(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${paid.id}`, { method: "PATCH", headers: json, body: JSON.stringify({ action: "void" }) }), sp);
+    expect(await balance()).toBe(start - 64500 - 3500);
+    const ledger = ((await (await balGet(owner(`http://localhost/api/startups/${SLUG}/signing-balance`), sp)).json()) as { ledger: Array<{ kind: string }> }).ledger.map((l) => l.kind);
+    expect(ledger.slice(0, 4)).toEqual(["refund", "charge", "reversal", "charge"]);
+  });
+
+  it("another organisation can't see or top up this company's signing balance", async () => {
+    expect((await balGet(outsider(`http://localhost/api/startups/${SLUG}/signing-balance`), sp)).status).toBe(404);
+    const order = [...fake.orders.keys()][0]!;
+    const res = await balPost(
+      outsider(`http://localhost/api/startups/${SLUG}/signing-balance`, { method: "POST", headers: json, body: JSON.stringify({ action: "confirm", orderId: order, paymentId: "pay_TESTtopup0001", signature: "a".repeat(64) }) }),
+      sp,
+    );
+    // Refused before anything is looked up (unverified email or not a member), and nothing is credited.
+    expect([403, 404]).toContain(res.status);
+    expect([403, 404]).toContain((await balPost(outsider(`http://localhost/api/startups/${SLUG}/signing-balance`, { method: "POST", headers: json, body: JSON.stringify({ action: "topup", rupees: 500 }) }), sp)).status);
   });
 
   it("another organisation can't download, sync, remind, let in, re-open, list stamps or send", async () => {

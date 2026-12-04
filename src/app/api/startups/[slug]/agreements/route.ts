@@ -24,7 +24,10 @@ import {
   voidEnvelope,
 } from "@/lib/esign/store";
 import { availableMethods, fetchDocumentPdf, leegalityConfig, LeegalityError, listStampOptions, parseStampChoice } from "@/lib/esign/providers/leegality";
-import { isLeegalityMethod, isSigningMethod, METHOD_LABEL, type SigningMethod } from "@/lib/esign/providers/methods";
+import { isLeegalityMethod, isSigningMethod, METHOD_LABEL, type LeegalityMethod, type SigningMethod } from "@/lib/esign/providers/methods";
+import type { StampChoice } from "@/lib/esign/providers/leegality";
+import { quoteSigning, rupees, SIGNING_PRICES, type SigningQuote } from "@/lib/esign/wallet/prices";
+import { getBalance, refundUnsigned } from "@/lib/esign/wallet/wallet";
 import {
   activateSignerViaLeegality,
   activeAgreementProvider,
@@ -178,6 +181,7 @@ export async function GET(req: Request, { params }: Params) {
         providerSandbox: provider === "leegality" ? !leegalityConfig()!.production : null,
         methods: methodsOffered(),
         usage: provider === "leegality" ? await usageSummary(companyId) : null,
+        wallet: provider === "leegality" ? { balancePaise: await getBalance(companyId), prices: SIGNING_PRICES } : null,
         suggestions: people,
         canWrite: g.ctx.permissions.has("documents:write"),
         emailCodes: isEmailConfigured(),
@@ -251,14 +255,20 @@ async function send(
     const stamp = parseStampChoice(body.stamp);
     if (typeof stamp === "string") return { error: stamp, status: 400 };
     const type: AgreementType = typeIn ?? (isAgreementType(body.type) ? body.type : "other");
+    const priced = await priceFor(method, env.signers.length, method === "aadhaar_estamp" ? stamp : null);
+    if (typeof priced === "string") return { error: priced, status: 400 };
     const sent = await sendViaLeegality(env, ctx.actor, pdf, { ip: clientIpFromRequest(req), userAgent: req.headers.get("user-agent") ?? "" }, {
       method,
       docType: type,
       stamp: method === "aadhaar_estamp" ? stamp : null,
       cc: body.copyMe === false ? [] : [{ name: ctx.name || ctx.email, email: ctx.email }],
       redirectUrl: `${appBaseUrl(req)}/sign/complete`,
+      charge: { orgId: startup.firmId, quote: priced },
     });
-    if (typeof sent === "string") return { error: sent, status: sent.startsWith("Only a draft") || sent.includes("this month") || sent.includes("not set up") || sent.startsWith("Choose") ? 409 : 502 };
+    if (typeof sent === "string") {
+      const status = sent.includes("signing balance") && !sent.startsWith("Leegality") ? 402 : sent.startsWith("Only a draft") || sent.includes("this month") || sent.includes("not set up") || sent.startsWith("Choose") ? 409 : 502;
+      return { error: sent, status };
+    }
     await recordAudit(req, ctx, {
       action: "agreement.sent",
       category: "signature",
@@ -266,7 +276,7 @@ async function send(
       resourceId: id,
       summary: `Sent "${env.title}" to ${env.signers.length} signer(s) for ${METHOD_LABEL[method]} on Leegality`,
       document: { kind: type, title: env.title, format: "pdf", sha256: sent.pdfSha256 },
-      metadata: { provider: "leegality", method },
+      metadata: { provider: "leegality", method, chargedPaise: priced.totalPaise },
     });
     // Leegality emails each signer its own invitation; the links are returned so the sender can also share them.
     return { ok: true, provider: "leegality", delivery: sent.links.map((l) => ({ ...l, emailed: false })) };
@@ -284,6 +294,22 @@ async function send(
     document: { kind: "agreement", title: env.title, sha256: env.bodyHash },
   });
   return { ok: true, provider: "builtin", delivery };
+}
+
+/** The price of a Leegality send, from our price list and (for e-stamp) the duty on the paper chosen. */
+async function priceFor(method: LeegalityMethod, signers: number, stamp: StampChoice | null): Promise<SigningQuote | string> {
+  if (method !== "aadhaar_estamp" || !stamp) return quoteSigning(method, signers, null);
+  if (stamp.kind === "group") return quoteSigning(method, signers, { dutyPaise: stamp.value * 100, papers: 1 });
+  const cfg = leegalityConfig();
+  if (!cfg) return "Leegality is not set up.";
+  try {
+    const opts = await listStampOptions(cfg);
+    const series = opts.series.find((x) => x.number === stamp.series);
+    if (!series || series.denomination <= 0) return "That stamp series is not available. Choose the stamp paper again.";
+    return quoteSigning(method, signers, { dutyPaise: Math.round(series.denomination * 100), papers: stamp.quantity });
+  } catch {
+    return "Could not read the stamp paper's value from Leegality. Try again in a minute.";
+  }
 }
 
 async function downloadFromProvider(req: Request, ctx: AccessContext, id: string, title: string, companyId: string, which: "signed" | "audit") {
@@ -382,12 +408,24 @@ export async function PATCH(req: Request, { params }: Params) {
       return NextResponse.json({ ok: true, changes: r.changes.length, status: r.status, filed: r.archived }, { headers: NO_STORE });
     }
     if (body.action === "void") {
-      const link = env.status === "sent" ? await getProviderLink(id, companyId) : null;
-      if (link) await withdrawOnLeegality(link);
+      let link = env.status === "sent" ? await getProviderLink(id, companyId) : null;
+      if (link) {
+        // Read the latest signatures first, so only people who really have not signed are refunded.
+        await syncFromLeegality(link).catch(() => null);
+        link = (await getProviderLink(id, companyId)) ?? link;
+        await withdrawOnLeegality(link);
+      }
       const ok = await voidEnvelope(id, companyId, g.ctx.actor, typeof body.reason === "string" ? body.reason.slice(0, 300) : "");
       if (!ok) return NextResponse.json({ error: "This agreement is already closed." }, { status: 409, headers: NO_STORE });
-      await recordAudit(req, g.ctx, { action: "agreement.voided", category: "signature", resourceType: "esign_envelope", resourceId: id, summary: `Withdrew "${env.title}"` });
-      return NextResponse.json({ ok: true }, { headers: NO_STORE });
+      const refunded = link ? await refundUnsigned(companyId, id, link.invites.filter((i) => !i.signed).length, g.ctx.actor) : 0;
+      await recordAudit(req, g.ctx, {
+        action: "agreement.voided",
+        category: "signature",
+        resourceType: "esign_envelope",
+        resourceId: id,
+        summary: `Withdrew "${env.title}"${refunded ? `; ${rupees(refunded)} returned to the signing balance` : ""}`,
+      });
+      return NextResponse.json({ ok: true, refundedPaise: refunded }, { headers: NO_STORE });
     }
     return NextResponse.json({ error: "Unknown action." }, { status: 400, headers: NO_STORE });
   } catch (err) {
