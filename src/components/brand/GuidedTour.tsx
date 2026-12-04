@@ -285,14 +285,14 @@ export function GuidedTour({ appName, authenticated = false }: GuidedTourProps) 
       {
         id: "founder",
         icon: Building2,
-        title: "I run a startup",
-        body: "Learn how a company works in India, and run yours yourself.",
+        title: "Founder tour",
+        body: "How a company works in India, and where each job lives here.",
       },
       {
         id: "practice",
         icon: Briefcase,
-        title: "I'm a CA or CS",
-        body: "Manage filings, registers and deadlines for many clients.",
+        title: "CA/CS firm tour",
+        body: "Run filings, registers and deadlines for many clients.",
       },
     ];
     return (
@@ -309,7 +309,7 @@ export function GuidedTour({ appName, authenticated = false }: GuidedTourProps) 
             <div className="min-w-0 flex-1 pt-1">
               <p className="text-xs font-medium text-fg-muted">Welcome to {appName}</p>
               <h2 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-fg">
-                {phase === "preparing" ? "Setting things up" : "Who are you here as?"}
+                {phase === "preparing" ? "Setting things up" : kind === "practice" ? "Your CA/CS firm workspace" : "Your company workspace"}
               </h2>
             </div>
             {phase === "choose" && (
@@ -334,38 +334,19 @@ export function GuidedTour({ appName, authenticated = false }: GuidedTourProps) 
             </div>
           ) : (
             <>
-              <div className="grid gap-2 px-6 pt-3" role="radiogroup" aria-label="Choose your tour">
-                {options.map((o) => {
-                  const selected = kind === o.id;
-                  return (
-                    <button
-                      key={o.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setKind(o.id)}
-                      className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
-                        selected ? "border-[var(--brand)] bg-surface-subtle" : "border-line hover:bg-surface-subtle"
-                      }`}
-                    >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-subtle text-fg">
-                        <o.icon className="h-5 w-5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold text-fg">{o.title}</span>
-                        <span className="block text-[13px] leading-snug text-fg-muted">{o.body}</span>
-                      </span>
-                      <span
-                        className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${
-                          selected ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-line"
-                        }`}
-                        aria-hidden
-                      >
-                        {selected && <Check className="h-3 w-3" />}
-                      </span>
-                    </button>
-                  );
-                })}
+              {/* The role was chosen at sign-up (organisation type), so don't ask again: show the one tour that fits. */}
+              <div className="grid gap-2 px-6 pt-3">
+                {options.filter((o) => o.id === kind).map((o) => (
+                  <div key={o.id} className="flex items-start gap-3 rounded-2xl border border-line bg-surface-subtle p-3.5">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-solid text-fg">
+                      <o.icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold text-fg">{o.title}</span>
+                      <span className="block text-[13px] leading-snug text-fg-muted">{o.body}</span>
+                    </span>
+                  </div>
+                ))}
               </div>
               <p className="px-6 pt-3 text-xs text-fg-muted">
                 {sample && sample.samples.length > 0

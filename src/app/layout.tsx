@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import type { NavContext } from "@/lib/nav-extra";
+import { pickActiveFirmId } from "@/lib/access/accounts";
 import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -95,6 +97,21 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const startups = access ? (await listStartups()).filter((s) => visibleIds.has(s.id)) : [];
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
   const initialAuthenticated = Boolean(access);
+  // Same shape the nav later reads from /api/auth/me, so each portal renders its own menu from the first paint.
+  const initialNavCtx: NavContext | null = access
+    ? (() => {
+        const orgs = access.memberships.orgs;
+        const companies = access.memberships.companies;
+        const roles = companies.map((c) => c.role as string);
+        return {
+          orgKind: orgs.find((o) => o.firmId === pickActiveFirmId(access.user, access.memberships))?.firmKind ?? null,
+          hasCompany: companies.length > 0,
+          companyOnly: orgs.length === 0 && (companies.length > 0 || access.user.role === "investor"),
+          investor: access.user.role === "investor" || roles.includes("investor"),
+          holder: roles.includes("employee"),
+        };
+      })()
+    : null;
 
   return (
     <html
@@ -113,7 +130,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="min-h-screen antialiased" data-rive={AVAILABLE_RIVE || undefined}>
         <ThemeProvider>
           <LangProvider>
-            <TopNav startups={navItems} initialAuthenticated={initialAuthenticated}>
+            <TopNav startups={navItems} initialAuthenticated={initialAuthenticated} initialNavCtx={initialNavCtx}>
               {children}
             </TopNav>
             <GuidedTour appName={SITE.name} authenticated={initialAuthenticated} />

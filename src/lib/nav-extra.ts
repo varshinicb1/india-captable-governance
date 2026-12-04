@@ -23,13 +23,15 @@ export interface ExtraNavPage {
    * Who sees it in the sidebar (pages must still check access themselves):
    * "practice" = active organisation is a CA/CS practice; "client" = user belongs to any company;
    * "member" = company-only user (employee or investor invited to one company, no organisation).
-   * Company-only users see ONLY "member" pages; everyone else never sees them unless listed twice.
+   * "investor" = anyone who holds an investor seat (investor account or investor role in a company).
+   * "holder" = anyone with an employee/option-holder seat in a company.
+   * Company-only users see ONLY "member", "investor" and "holder" pages.
    * Leave out to show it to every organisation user.
    */
   when?: NavAudience;
 }
 
-export type NavAudience = "practice" | "client" | "member";
+export type NavAudience = "practice" | "client" | "member" | "investor" | "holder";
 
 /** What the nav knows about the signed-in user, from /api/auth/me. */
 export interface NavContext {
@@ -37,9 +39,16 @@ export interface NavContext {
   hasCompany: boolean;
   /** Belongs to companies only (employee/investor), with no organisation membership. */
   companyOnly?: boolean;
+  /** Investor account, or an investor seat in any company. */
+  investor?: boolean;
+  /** Employee / option-holder seat in any company. */
+  holder?: boolean;
 }
 
 export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null): boolean {
+  // Personal portals: shown to whoever actually holds that seat, organisation user or not.
+  if (when === "investor") return Boolean(ctx?.investor);
+  if (when === "holder") return Boolean(ctx?.holder);
   if (ctx?.companyOnly) return when === "member";
   if (!when) return true;
   if (!ctx) return false;
@@ -62,12 +71,10 @@ export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
   // G8: UX, mobile and performance
   { section: "today", label: "Approvals", href: "/approve", hint: "Read and sign documents and minutes, from your phone too" },
   // G1 to G7: add one line per screen below this comment.
-  { section: "today", label: "Practice", href: "/practice", hint: "All clients, staff, document requests, UDIN log, bulk actions", when: "practice" },
   { section: "comply", label: "Document requests", href: "/requests", hint: "What your CA/CS has asked your company for", when: "client" },
-  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "member" },
-  { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "member" },
-  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "client" },
-  { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "client" },
+  // Personal portals appear only for people who hold that seat, so founders and firms don't see an empty investor view.
+  { section: "equity", label: "Investments", href: "/investor", hint: "Holdings, certificates, documents and founder updates", when: "investor" },
+  { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "holder" },
   { section: "equity", label: "Employee portal", href: "/portal/{slug}", match: "/portal", hint: "Grant acceptance, requests and investor updates" },
   { section: "equity", label: "Investor access", href: "/portal/{slug}/investors", hint: "Who sees the cap table, share links, MIS reports, view log" },
 ];
@@ -79,6 +86,7 @@ export const EXTRA_COMMANDS: ExtraCommand[] = [
   // G1 to G7: add one line per palette action below this comment.
   { label: "Security & API", hint: "Require 2FA, allowed networks, API keys, webhooks", href: "/settings/security", keywords: ["2fa", "mfa", "ip", "allowlist", "api", "webhook", "keys"] },
   { label: "Add deadlines to my calendar", hint: "Google, Outlook or Apple Calendar link", href: "/account", group: "Do it now", keywords: ["ics", "calendar", "subscribe", "google calendar", "outlook"] },
+  { label: "Clients", hint: "All clients, staff, document requests, UDIN log, bulk actions", href: "/practice", keywords: ["practice", "firm", "clients"], when: "practice" },
   { label: "Request documents from clients", hint: "Ask many clients at once, with reminders", href: "/practice?tab=clients", group: "Do it now", keywords: ["chase", "papers", "kyc"], when: "practice" },
   { label: "Add clients from CINs", hint: "Paste CINs or upload a CSV", href: "/practice?tab=onboard", group: "Do it now", keywords: ["onboard", "import", "cin"], when: "practice" },
   { label: "Share documents with a client", hint: "Private client portals with document storage", href: "/practice?tab=portals", group: "Do it now", keywords: ["portal", "documents", "storage", "share", "individual"], when: "practice" },
@@ -86,8 +94,7 @@ export const EXTRA_COMMANDS: ExtraCommand[] = [
   { label: "Issue a certificate", hint: "Shareholding, directors, loans, turnover, net worth on your letterhead", href: "/practice?tab=certs", group: "Do it now", keywords: ["certificate", "net worth", "turnover", "shareholding", "udin"], when: "practice" },
   { label: "Assign a filing to my CA/CS", hint: "From the compliance calendar", href: "/calendar", group: "Do it now", keywords: ["ca", "cs", "assign", "hire", "accountant", "secretary"] },
   { label: "Log a UDIN", hint: "Certificate register for the firm", href: "/practice?tab=udin", group: "Do it now", keywords: ["udin", "certificate"], when: "practice" },
-  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "member" },
-  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "client" },
+  { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "holder" },
   { label: "Write an investor update", hint: "Employee and investor portal", href: "/portal/{slug}", group: "Do it now", keywords: ["investor", "update", "monthly"] },
   { label: "Share the cap table with investors", hint: "Investor access", href: "/portal/{slug}/investors", group: "Do it now", keywords: ["investor", "shareholder", "debenture", "link", "mis"] },
 ];

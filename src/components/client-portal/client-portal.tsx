@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, Eye, FileText, LogOut, Search, Upload } from "lucide-react";
@@ -56,6 +57,9 @@ export default function ClientPortal({ firm, client }: { firm: string; client: s
             Stakethread
           </Link>
           . Every visit and download is logged for your firm.
+        </p>
+        <p className="mt-4 flex justify-center">
+          <InstallAppButton variant="link" />
         </p>
       </div>
     </div>

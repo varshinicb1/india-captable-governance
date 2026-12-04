@@ -5,12 +5,18 @@ import { isClientPortalPath } from "@/lib/client-portal/rules";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Client portal",
-  description: "Private documents shared by your CA/CS firm.",
-  robots: { index: false, follow: false, nocache: true },
-  referrer: "no-referrer",
-};
+export async function generateMetadata({ params }: { params: Promise<{ firm: string; client: string }> }): Promise<Metadata> {
+  const { firm, client } = await params;
+  const path = `/${firm.toLowerCase()}/${client.toLowerCase()}`;
+  return {
+    title: "Client portal",
+    description: "Private documents shared by your CA/CS firm.",
+    robots: { index: false, follow: false, nocache: true },
+    referrer: "no-referrer",
+    // Installing from here opens this portal, not the firm workspace.
+    manifest: isClientPortalPath(path) ? `/api/client-portal/manifest?p=${encodeURIComponent(path)}` : undefined,
+  };
+}
 
 /**
  * A client's private portal: /<firm>/<client>. The page itself loads nothing; the browser asks

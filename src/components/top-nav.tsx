@@ -14,6 +14,7 @@ import {
   ArrowRight,
   BookOpenCheck,
   Bot,
+  Briefcase,
   CalendarClock,
   ChevronDown,
   CreditCard,
@@ -47,6 +48,7 @@ import { notifyAuthChanged } from "./auth-security-console";
 import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
 import { useLang } from "@/lib/i18n/lang";
 import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 
 export interface NavStartupItem {
   slug: string;
@@ -65,10 +67,12 @@ interface NavUser {
 export function TopNav({
   startups,
   initialAuthenticated = false,
+  initialNavCtx = null,
   children,
 }: {
   startups: NavStartupItem[];
   initialAuthenticated?: boolean;
+  initialNavCtx?: NavContext | null;
   children?: ReactNode;
 }) {
   const pathname = usePathname();
@@ -82,7 +86,8 @@ export function TopNav({
   const [isMobile, setIsMobile] = useState(false);
   const [navUser, setNavUser] = useState<NavUser | null>(null);
   const [isAuthed, setIsAuthed] = useState<boolean>(initialAuthenticated);
-  const [navCtx, setNavCtx] = useState<NavContext | null>(null);
+  const [navCtx, setNavCtx] = useState<NavContext | null>(initialNavCtx);
+  const [orgName, setOrgName] = useState<string | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1023px)");
@@ -101,9 +106,9 @@ export function TopNav({
             ? (r.json() as Promise<{
                 authenticated: boolean;
                 user: NavUser | null;
-                activeOrganisation?: { kind?: string } | null;
+                activeOrganisation?: { kind?: string; name?: string } | null;
                 organisations?: unknown[];
-                companies?: unknown[];
+                companies?: { role?: string }[];
               }>)
             : null,
         )
@@ -111,12 +116,16 @@ export function TopNav({
           if (!active || !j) return;
           setIsAuthed(Boolean(j.authenticated));
           setNavUser(j.authenticated ? j.user : null);
+          setOrgName(j.authenticated ? (j.activeOrganisation?.name ?? null) : null);
+          const roles = (j.companies ?? []).map((c) => c.role);
           setNavCtx(
             j.authenticated
               ? {
                   orgKind: j.activeOrganisation?.kind ?? null,
                   hasCompany: (j.companies?.length ?? 0) > 0,
                   companyOnly: (j.organisations?.length ?? 0) === 0 && ((j.companies?.length ?? 0) > 0 || j.user?.role === "investor"),
+                  investor: j.user?.role === "investor" || roles.includes("investor"),
+                  holder: roles.includes("employee"),
                 }
               : null,
           );
@@ -192,13 +201,29 @@ export function TopNav({
     pages: sec.pages.map((pg) => ({ ...pg, label: t(pg.label) })),
   }));
   const companyOnly = Boolean(navCtx?.companyOnly);
-  const [today, equity, , capital] = sections as [NavSection, NavSection, NavSection, NavSection];
+  const isPractice = navCtx?.orgKind === "practice";
+  // Home of each portal: firms start from their clients, investors and option holders from their own view.
+  const homeHref = sections[0]?.href ?? "/dashboard";
+  const byId = (id: string) => sections.find((sec) => sec.id === id);
+  // Phone tab bar: two sections, Create, one more section, then More.
+  const [tabA, tabB, tabC] = (isPractice ? ["clients", "comply", "equity"] : ["today", "equity", "capital"]).map(byId) as [
+    NavSection | undefined,
+    NavSection | undefined,
+    NavSection | undefined,
+  ];
   const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
     activeSection?.label ?? (pathname === "/account" ? t("Account & security") : pathname === "/settings/team" ? t("Team & roles") : pathname === "/pricing" || pathname.startsWith("/billing") ? t("Plan & billing") : "Stakethread");
 
-  const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = [
+  const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = isPractice
+    ? [
+        { label: t("Add clients"), hint: t("From CINs or a CSV"), href: "/practice?tab=onboard", icon: UserPlus, tone: "bg-pos-soft text-pos" },
+        { label: t("Request documents"), hint: t("Ask many clients at once"), href: "/practice?tab=clients", icon: FileText, tone: "bg-chart-2/10 text-chart-2" },
+        { label: t("Draft a resolution"), hint: t("For a client or any CIN"), href: "/practice?tab=draft", icon: FileSignature, tone: "bg-chart-3/12 text-chart-3" },
+        { label: t("Issue a certificate"), hint: t("On your letterhead"), href: "/practice?tab=certs", icon: BookOpenCheck, tone: "bg-chart-4/15 text-due" },
+      ]
+    : [
     { label: t("Record money in"), hint: t("Against a share issue"), href: `/capital/${activeSlug}`, icon: Landmark, tone: "bg-pos-soft text-pos" },
     { label: t("Add a hire"), hint: t("Offer letter and ESOP together"), href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
     { label: t("Model a round"), hint: t("See dilution live"), href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
@@ -221,7 +246,7 @@ export function TopNav({
         aria-label="Primary"
         className="no-print glass hidden lg:flex fixed top-3 bottom-3 left-3 z-30 w-[232px] flex-col rounded-[26px] p-3"
       >
-        <Link href="/dashboard" aria-label="Stakethread home" className="flex items-center gap-2.5 px-2 pt-1 pb-5">
+        <Link href={homeHref} aria-label="Stakethread home" className="flex items-center gap-2.5 px-2 pt-1 pb-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo.svg" alt="" className="h-9 w-9" />
           <span className="text-[16px] font-semibold tracking-[-0.03em] text-fg">
@@ -258,6 +283,7 @@ export function TopNav({
           })}
         </nav>
         <div className="flex-1" />
+        <InstallAppButton variant="rail" />
         <div className="flex items-center gap-1 px-1 pb-2">
           <button
             type="button"
@@ -297,7 +323,9 @@ export function TopNav({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold text-fg">{navUser?.name ?? t("Your account")}</span>
-              <span className="block truncate text-[12px] text-fg-muted">{activeStartup?.name ?? "Workspace"}</span>
+              <span className="block truncate text-[12px] text-fg-muted">
+                {companyOnly ? (navCtx?.investor ? t("Investor") : t("My equity")) : (isPractice ? orgName : activeStartup?.name) ?? orgName ?? "Workspace"}
+              </span>
             </span>
             <span className="sr-only">, account menu</span>
           </button>
@@ -326,7 +354,7 @@ export function TopNav({
       <div className="flex min-h-screen flex-col lg:pl-[256px]">
         <header className="no-print glass-topbar sticky top-0 z-20">
           <div className="h-16 px-4 sm:px-8 flex items-center gap-3">
-            <Link href="/dashboard" aria-label="Stakethread home" className="lg:hidden shrink-0">
+            <Link href={homeHref} aria-label="Stakethread home" className="lg:hidden shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/logo.svg" alt="" className="h-9 w-9 rounded-xl" />
             </Link>
@@ -363,6 +391,7 @@ export function TopNav({
             </div>
 
             <div className="ml-auto flex items-center gap-2 shrink-0">
+              <InstallAppButton variant="icon" className="lg:hidden" />
               {isAuthed && <NotificationBell />}
               <button
                 type="button"
@@ -463,7 +492,7 @@ export function TopNav({
           ))
         ) : (
           <>
-        {[today, equity].map((sec) => (
+        {[tabA, tabB].filter((sec): sec is NavSection => Boolean(sec)).map((sec) => (
           <MobileTab key={sec.id} href={sec.href} label={sec.label} icon={sec.icon} active={sec === activeSection} tour={undefined} />
         ))}
         <div className="flex-1 flex justify-center">
@@ -476,7 +505,7 @@ export function TopNav({
             <Plus className="h-6 w-6" strokeWidth={2.6} />
           </button>
         </div>
-        <MobileTab href={capital.href} label={capital.label} icon={capital.icon} active={capital === activeSection} />
+        {tabC && <MobileTab href={tabC.href} label={tabC.label} icon={tabC.icon} active={tabC === activeSection} />}
           </>
         )}
         <button
@@ -484,7 +513,7 @@ export function TopNav({
           onClick={() => setMoreOpen(true)}
           className={cn(
             "flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold leading-none tracking-[0.005em] cursor-pointer",
-            !companyOnly && activeSection && ![today, equity, capital].includes(activeSection) ? "text-fg" : "text-rail-muted",
+            !companyOnly && activeSection && ![tabA, tabB, tabC].includes(activeSection) ? "text-fg" : "text-rail-muted",
           )}
         >
           <MoreHorizontal className="h-[22px] w-[22px]" />
@@ -512,6 +541,7 @@ export function TopNav({
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
             <Drawer.Title className="px-2 pb-3 text-[17px] font-semibold tracking-[-0.025em]">{t("Everything")}</Drawer.Title>
             <div className="space-y-4">
+              <InstallAppButton variant="card" />
               {sections.map((sec) => (
                 <div key={sec.id}>
                   <p className="px-2 pb-1.5 flex items-center gap-2 text-xs font-bold text-fg-muted">
@@ -593,11 +623,31 @@ function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
     return baseSections(slug)
       .map((sec) => {
         const pages = extraPagesFor(sec.id as NavSectionId, slug, ctx);
-        return { ...sec, href: pages[0]?.href ?? sec.href, pages };
+        // One page (e.g. an investor's "Investments"): name the tab after it, not after the company section.
+        return { ...sec, label: pages.length === 1 ? pages[0]!.label : sec.label, href: pages[0]?.href ?? sec.href, pages };
       })
       .filter((sec) => sec.pages.length > 0);
   }
-  return baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)] }));
+  const all = baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)] }));
+  if (ctx?.orgKind === "practice") {
+    // CA/CS firms: their own portal starts from Clients, then deadlines and filings across clients.
+    // "Today" is a single company's view, so for a firm it is replaced by the client list.
+    const today = all.find((sec) => sec.id === "today");
+    const clients: NavSection = {
+      id: "clients",
+      label: "Clients",
+      icon: Briefcase,
+      href: "/practice",
+      tour: "nav:/practice",
+      pages: [
+        { label: "Clients", href: "/practice", match: (p) => p === "/practice" || p.startsWith("/practice/") },
+        ...(today?.pages.filter((pg) => pg.href !== "/dashboard") ?? []),
+      ],
+    };
+    const order = ["comply", "equity", "docs", "capital", "people", "autopilot"];
+    return [clients, ...order.map((id) => all.find((sec) => sec.id === id)).filter((sec): sec is NavSection => Boolean(sec))];
+  }
+  return all;
 }
 
 function baseSections(slug: string): NavSection[] {

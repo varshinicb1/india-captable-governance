@@ -12,6 +12,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DISMISS_KEY = "pwa-install-dismissed-at";
+/** Set once the browser reports the app was installed, so install buttons hide in the browser too. */
+export const INSTALLED_KEY = "pwa-installed";
 const SNOOZE_MS = 14 * 86_400_000;
 // Screens where an install card would get in the way.
 const QUIET = ["/", "/auth", "/share", "/disclose", "/pricing", "/terms", "/privacy-policy", "/refund-policy", "/shipping-policy", "/cookie-policy", "/contact"];
@@ -23,6 +25,15 @@ function snoozed(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Install steps for browsers that don't offer a prompt right now. */
+function manualSteps(): string {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return "Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”.";
+  if (/Firefox\//.test(ua)) return "Firefox can't install web apps. Open this page in Chrome, Edge or Safari to install it.";
+  if (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return "In Safari, choose File, then “Add to Dock”.";
+  return "Click the install icon at the right of the address bar, or open the browser menu and choose “Install Stakethread”.";
 }
 
 /** Opens the install prompt from anywhere (e.g. Account → Install the app). */
@@ -37,7 +48,7 @@ export function requestInstall() {
 export function PwaClient({ authenticated }: { authenticated: boolean }) {
   const pathname = usePathname();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [show, setShow] = useState<"none" | "prompt" | "ios">("none");
+  const [show, setShow] = useState<"none" | "prompt" | "ios" | "manual">("none");
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -55,6 +66,11 @@ export function PwaClient({ authenticated }: { authenticated: boolean }) {
     const onInstalled = () => {
       setDeferred(null);
       setShow("none");
+      try {
+        localStorage.setItem(INSTALLED_KEY, "1");
+      } catch {
+        /* private mode */
+      }
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
@@ -85,7 +101,7 @@ export function PwaClient({ authenticated }: { authenticated: boolean }) {
       if (isStandalone()) return void toast("The app is already installed on this device.");
       if (deferred) setShow("prompt");
       else if (ios) setShow("ios");
-      else toast("Use your browser's menu and choose “Install app” (Chrome, Edge) or “Add to Dock” (Safari).");
+      else setShow("manual");
     };
     window.addEventListener("pwa:install", onAsk);
     return () => window.removeEventListener("pwa:install", onAsk);
@@ -125,11 +141,20 @@ export function PwaClient({ authenticated }: { authenticated: boolean }) {
             <p className="text-[12.5px] text-fg-muted mt-0.5 leading-snug">
               Open it from your dock or home screen, and get deadline alerts even when the browser is closed.
             </p>
+          ) : show === "ios" ? (
+            <ol className="mt-1 space-y-1 text-[13px] text-fg-secondary leading-snug list-decimal pl-4">
+              <li>
+                Tap <Share className="inline h-3.5 w-3.5 -mt-0.5" aria-label="Share" /> <span className="font-medium text-fg">Share</span> in the browser bar.
+              </li>
+              <li>
+                Scroll down and tap <span className="font-medium text-fg">Add to Home Screen</span>.
+              </li>
+              <li>
+                Tap <span className="font-medium text-fg">Add</span>. Stakethread opens from your home screen, with alerts.
+              </li>
+            </ol>
           ) : (
-            <p className="text-[12.5px] text-fg-muted mt-0.5 leading-snug">
-              Tap <Share className="inline h-3.5 w-3.5 -mt-0.5" aria-label="Share" /> in Safari, then{" "}
-              <span className="font-medium text-fg">Add to Home Screen</span>. Alerts on iPhone need this step.
-            </p>
+            <p className="text-[13px] text-fg-secondary mt-1 leading-snug">{manualSteps()}</p>
           )}
         </div>
         <button

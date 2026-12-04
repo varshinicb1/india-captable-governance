@@ -29,6 +29,8 @@ const PUBLIC = new Set([
   // E-sign: the random signing token is the key; the route returns only that signer's document.
   "sign/[token]",
   "client-error",
+  // Echoes a well-formed portal path into a manifest; no lookups, no data.
+  "client-portal/manifest",
 ]);
 
 function routeFiles(dir: string, base = dir): string[] {
