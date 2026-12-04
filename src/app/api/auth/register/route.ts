@@ -21,7 +21,8 @@ const registerSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name.").max(120),
   // The real limit (128 characters) is checked by the password policy, which counts emoji and accents as one.
   password: z.string().min(1, "Choose a password.").max(512, PASSWORD_TOO_LONG_MESSAGE),
-  accountType: z.enum(["practice", "company"]).default("practice"),
+  /** "investor": shareholders and debenture holders. No workspace of their own; companies they hold in link them. */
+  accountType: z.enum(["practice", "company", "investor"]).default("practice"),
   organisationName: z.string().trim().max(160).optional(),
   /** Country of the company (or the firm's home country). Decides currency, formats, registers and filings. */
   country: z
@@ -62,7 +63,8 @@ export async function POST(req: Request) {
     if (d.inviteToken && !invite) {
       return NextResponse.json({ error: "This invitation link is invalid or has expired. Ask for a new one." }, { status: 400 });
     }
-    if (!invite && (!d.organisationName || d.organisationName.length < 2)) {
+    const isInvestor = !invite && d.accountType === "investor";
+    if (!invite && !isInvestor && (!d.organisationName || d.organisationName.length < 2)) {
       return NextResponse.json(
         { error: d.accountType === "company" ? "Enter your company's name." : "Enter your firm's name." },
         { status: 400 },
@@ -70,7 +72,7 @@ export async function POST(req: Request) {
     }
 
     const db = await getDb();
-    const accessCode = !invite && d.accessCode ? d.accessCode : null;
+    const accessCode = !invite && !isInvestor && d.accessCode ? d.accessCode : null;
     if (accessCode) {
       // Separate, tighter budget for codes so they can't be guessed through sign-up.
       const codeRl = await consumeRateLimit(`access-code-ip:${clientIpFromRequest(req)}`, 10, 60 * 60_000);
@@ -99,7 +101,7 @@ export async function POST(req: Request) {
       .values({
         email: d.email,
         name: d.name,
-        role: invite ? invite.i.role : d.accountType === "company" ? "founder" : "ca_cs",
+        role: invite ? invite.i.role : d.accountType === "company" ? "founder" : d.accountType === "investor" ? "investor" : "ca_cs",
         firmName: "",
         passwordHash: hashPassword(d.password),
         mfaEnabled: false,
@@ -115,9 +117,11 @@ export async function POST(req: Request) {
         // Account exists but invite was for another address: give them their own workspace instead.
         await createOrganisation({ name: `${d.name.split(/\s+/)[0]}'s workspace`, kind: "practice", ownerId: user.id });
       }
+    } else if (isInvestor) {
+      // Investors use the platform free and need no workspace: companies they hold in link them (see src/lib/investor).
     } else {
       const country = globalPacksEnabled() && d.country ? d.country : "IN";
-      const firm = await createOrganisation({ name: d.organisationName!, kind: d.accountType, country, ownerId: user.id });
+      const firm = await createOrganisation({ name: d.organisationName!, kind: d.accountType as "practice" | "company", country, ownerId: user.id });
       await appendAuditEntry({
         actor: `${user.name} (owner)`,
         action: "org.created",

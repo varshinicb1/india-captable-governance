@@ -45,7 +45,11 @@ export type FeatureKey =
   | "clientPortal"
   | "auditExport"
   | "bulkActions"
-  | "prioritySupport";
+  | "prioritySupport"
+  /** Send investors (or anyone) a read-only cap table link. */
+  | "capTableLink"
+  /** Shareholders added to the cap table see it in their investor view without a link or request. */
+  | "investorAutoAccess";
 
 export type LimitKey = "companies" | "stakeholdersPerCompany" | "roundModels" | "dataRoomLinksPerCompany" | "teamMembers";
 
@@ -85,8 +89,8 @@ export const TRIAL_COMPANIES = 10;
 export const PRACTICE_MAX_COMPANIES = 2_000;
 export const GST_PERCENT = 18;
 
-const MAIN: FeatureKey[] = ["csvExport", "esopAdmin", "statutoryRegisters", "complianceCalendar", "filingPacks", "dataRoom"];
-const GROWTH: FeatureKey[] = [...MAIN, "waterfall", "femaWorkflows", "investorReporting", "auditExport"];
+const MAIN: FeatureKey[] = ["csvExport", "esopAdmin", "statutoryRegisters", "complianceCalendar", "filingPacks", "dataRoom", "capTableLink"];
+const GROWTH: FeatureKey[] = [...MAIN, "waterfall", "femaWorkflows", "investorReporting", "auditExport", "investorAutoAccess"];
 const SCALE: FeatureKey[] = [...GROWTH, "clientPortal", "bulkActions", "prioritySupport"];
 const ALL_FEATURES: FeatureKey[] = SCALE;
 
@@ -144,6 +148,7 @@ export const PLANS: Record<PlanCode, PlanDefinition> = {
       "Compliance calendar with fine alerts",
       "Ready-to-file MCA packs",
       "Board meetings, minutes and templates",
+      "Cap table share link for investors",
       "Up to 100 stakeholders, 3 team members",
     ],
     features: MAIN,
@@ -164,6 +169,7 @@ export const PLANS: Record<PlanCode, PlanDefinition> = {
       "Round modelling and exit waterfall",
       "FEMA filings (FC-GPR, FLA)",
       "Investor updates and data room",
+      "Shareholders see the cap table without a link",
       "Audit-ready exports",
       "Unlimited stakeholders, 10 team members",
     ],
@@ -428,6 +434,8 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   auditExport: "Audit export",
   bulkActions: "Bulk actions",
   prioritySupport: "Priority support",
+  capTableLink: "Cap table share link",
+  investorAutoAccess: "Automatic investor access",
 };
 
 export const LIMIT_LABELS: Record<LimitKey, string> = {

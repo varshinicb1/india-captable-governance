@@ -68,7 +68,7 @@ const AUDIENCE: Record<string, string> = {
   company_admin: "Runs one company's records",
   founder: "Founder or director of one company",
   client_user: "A CA/CS firm's client",
-  investor: "Investor or shareholder",
+  investor: "Shareholder or debenture holder",
   employee: "Employee with ESOPs",
   auditor: "Statutory or internal auditor",
 };

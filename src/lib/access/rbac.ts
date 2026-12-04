@@ -221,7 +221,10 @@ const COMPANY_MATRIX: Record<CompanyRole, ReadonlySet<Permission>> = {
     "filings:read",
     "compliance:read",
   ]),
-  investor: new Set<Permission>(["company:read", "captable:read", "holdings:read_own", "documents:read", "filings:read"]),
+  // Investors (shareholders and debenture holders) never get the company workspace: no full cap table (it holds
+  // PAN and addresses), no vault, no filings. They use the investor view (src/lib/investor), which shows their own
+  // holdings and certificates, a names-and-holdings cap table when the company allows it, and what the company shares.
+  investor: new Set<Permission>(["company:read", "holdings:read_own"]),
   employee: new Set<Permission>(["company:read", "holdings:read_own"]),
   auditor: new Set<Permission>([
     "company:read",
@@ -396,7 +399,7 @@ export const COMPANY_ROLE_LABELS: Record<CompanyRole, { label: string; descripti
     label: "Client (portal)",
     description: "A CA/CS firm's client. Sees their own company's filings, documents and deadlines and can upload papers.",
   },
-  investor: { label: "Investor / shareholder", description: "Read-only cap table, filings and shared documents." },
+  investor: { label: "Investor (shareholder or debenture holder)", description: "Free investor login: own holding and share certificates, your updates and shared reports. Cap table (names and holdings only) as you allow." },
   employee: { label: "Employee / ESOP holder", description: "Sees only their own holdings and grants." },
   auditor: { label: "Auditor", description: "Read-only access to records, filings and the audit trail." },
 };

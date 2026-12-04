@@ -181,9 +181,11 @@ export async function createOrganisation(params: {
  * Every signed-in user needs somewhere to work. Users with no organisation and no company access
  * (e.g. older accounts, or Google sign-ups) get their own empty workspace as owner.
  */
-export async function ensureUserHasWorkspace(user: Pick<UserRow, "id" | "name" | "activeFirmId">): Promise<UserMemberships> {
+export async function ensureUserHasWorkspace(user: Pick<UserRow, "id" | "name" | "activeFirmId"> & { role?: string | null }): Promise<UserMemberships> {
   const memberships = await getUserMemberships(user.id);
   if (memberships.orgs.length > 0 || memberships.companies.length > 0) return memberships;
+  // Investor accounts have no workspace of their own; they only see companies that link them.
+  if (user.role === "investor") return memberships;
   const label = user.name?.trim() ? `${user.name.trim().split(/\s+/)[0]}'s workspace` : "My workspace";
   await createOrganisation({ name: label, kind: "practice", ownerId: user.id });
   return getUserMemberships(user.id);
