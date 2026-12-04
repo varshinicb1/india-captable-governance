@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Building2, Crown, MailPlus, Plus, Trash2, UserMinus } from "lucide-react";
+import { Building2, Crown, KeyRound, MailPlus, Plus, Trash2, UserMinus } from "lucide-react";
+import { MemberAccessEditor, type MemberAccessValue } from "./member-access-editor";
 import { Badge, Button, Card, Field, Input, Modal, Select } from "@/components/ui/primitives";
 import { FormError, PasswordInput, postJson } from "@/components/auth/auth-shell";
 import { notifyAuthChanged } from "@/components/auth-security-console";
@@ -42,6 +43,7 @@ interface Member {
   lastLoginAt?: string | null;
   joinedAt: string;
   isYou: boolean;
+  access?: MemberAccessValue;
 }
 
 interface Invite {
@@ -90,6 +92,8 @@ export function TeamSettings({
   const [invites, setInvites] = useState<Invite[]>([]);
   const [canManage, setCanManage] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
+  const [myPermissions, setMyPermissions] = useState<Set<string>>(new Set());
+  const [accessTarget, setAccessTarget] = useState<Member | null>(null);
   const [loading, setLoading] = useState(Boolean(activeOrg));
 
   const load = useCallback(
@@ -102,6 +106,7 @@ export function TeamSettings({
             setInvites(j.invitations);
             setCanManage(j.canManage);
             setCanInvite(j.canInvite);
+            setMyPermissions(new Set(j.myPermissions ?? []));
           }
           setLoading(false);
         }),
@@ -336,7 +341,9 @@ export function TeamSettings({
         <Card className="p-0 overflow-hidden">
           <div className="px-6 pt-5 pb-3">
             <h2 className="text-[15px] font-semibold text-fg">Members</h2>
-            <p className="text-[13px] text-fg-muted mt-1">Organisation roles apply to every company in this organisation.</p>
+            <p className="text-[13px] text-fg-muted mt-1">
+              A role applies to every company in this organisation. Use Access to add or remove permissions for one person, or limit them to some companies.
+            </p>
           </div>
           {loading ? (
             <p className="px-6 pb-6 text-[13px] text-fg-muted">Loading…</p>
@@ -355,6 +362,14 @@ export function TeamSettings({
                         {m.email}
                         {m.title ? ` · ${m.title}` : ""}
                       </p>
+                      {m.access && (m.access.granted.length > 0 || m.access.revoked.length > 0 || m.access.companyIds !== null) && (
+                        <p className="text-xs text-fg-secondary mt-0.5">
+                          Custom access
+                          {m.access.companyIds !== null ? ` · ${m.access.companyIds.length} of ${companies.filter((c) => c.viaOrg).length} companies` : ""}
+                          {m.access.granted.length ? ` · ${m.access.granted.length} added` : ""}
+                          {m.access.revoked.length ? ` · ${m.access.revoked.length} removed` : ""}
+                        </p>
+                      )}
                     </div>
                     {canManage && (
                       <div className="flex items-center gap-1.5">
@@ -376,6 +391,11 @@ export function TeamSettings({
                         {roleLabel(m.role)}
                       </Badge>
                     )}
+                    {manageable && m.role !== "owner" && (
+                      <Button variant="ghost" size="sm" onClick={() => setAccessTarget(m)} aria-label={`Access for ${m.name}`}>
+                        <KeyRound className="h-3.5 w-3.5" aria-hidden /> Access
+                      </Button>
+                    )}
                     {(manageable || (m.isYou && m.role !== "owner")) && (
                       <Button variant="ghost" size="sm" onClick={() => setRemoveTarget(m)} aria-label={m.isYou ? "Leave organisation" : `Remove ${m.name}`}>
                         <UserMinus className="h-3.5 w-3.5" /> {m.isYou ? "Leave" : "Remove"}
@@ -387,6 +407,18 @@ export function TeamSettings({
             </ul>
           )}
         </Card>
+      )}
+
+      {accessTarget && (
+        <MemberAccessEditor
+          key={accessTarget.userId}
+          open
+          onOpenChange={(o) => !o && setAccessTarget(null)}
+          member={accessTarget}
+          companies={companies.filter((c) => c.viaOrg)}
+          myPermissions={myPermissions}
+          onSaved={(access) => setMembers((prev) => prev.map((x) => (x.userId === accessTarget.userId ? { ...x, access } : x)))}
+        />
       )}
 
       {canManage && invites.length > 0 && (

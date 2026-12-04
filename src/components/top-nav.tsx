@@ -116,7 +116,7 @@ export function TopNav({
               ? {
                   orgKind: j.activeOrganisation?.kind ?? null,
                   hasCompany: (j.companies?.length ?? 0) > 0,
-                  companyOnly: (j.organisations?.length ?? 0) === 0 && (j.companies?.length ?? 0) > 0,
+                  companyOnly: (j.organisations?.length ?? 0) === 0 && ((j.companies?.length ?? 0) > 0 || j.user?.role === "investor"),
                 }
               : null,
           );
@@ -131,12 +131,38 @@ export function TopNav({
     };
   }, [pathname]);
 
+  const quickSignOut = async () => {
+    // A shared computer shouldn't keep getting this account's alerts after sign-out.
+    await disablePushOnThisDevice().catch(() => {});
+    // Sign out locally even if the network call fails, and refresh so no cached page keeps showing data.
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    setNavUser(null);
+    setIsAuthed(false);
+    notifyAuthChanged();
+    toast.success(t("Signed out."));
+    router.replace("/auth?signedOut=1");
+    router.refresh();
+  };
+
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
   if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share") || pathname.startsWith("/disclose/") || pathname.startsWith("/sign/") || isClientPortalPath(pathname)) {
     return (
-      <main id="main" tabIndex={-1} className="min-h-screen outline-none">
-        {children}
-      </main>
+      <>
+        <main id="main" tabIndex={-1} className="min-h-screen outline-none">
+          {children}
+        </main>
+        {isAuthed && pathname !== "/" && !pathname.startsWith("/auth") && (
+          // Signed-in people on a link page (data room, e-sign, disclosure) still need a way out.
+          <button
+            type="button"
+            onClick={() => void quickSignOut()}
+            className="no-print glass fixed bottom-4 right-4 z-40 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-fg-secondary hover:text-fg cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" aria-hidden />
+            {t("Sign out")}
+          </button>
+        )}
+      </>
     );
   }
 
@@ -159,17 +185,6 @@ export function TopNav({
     startups[0];
   const activeSlug = activeStartup?.slug ?? "dhanu-climate";
 
-  const quickSignOut = async () => {
-    // A shared computer shouldn't keep getting this account's alerts after sign-out.
-    await disablePushOnThisDevice().catch(() => {});
-    await fetch("/api/auth/logout", { method: "POST" });
-    setNavUser(null);
-    setIsAuthed(false);
-    notifyAuthChanged();
-    toast.success("Signed out.");
-    router.push("/");
-    router.refresh();
-  };
 
   const sections = buildSections(activeSlug, navCtx).map((sec) => ({
     ...sec,
@@ -291,6 +306,7 @@ export function TopNav({
               <div className="fixed inset-0 z-40" onClick={() => setAccountOpen(false)} aria-hidden />
               <div className="popover-enter glass-solid origin-bottom-left absolute left-0 bottom-14 z-50 w-64 rounded-3xl p-2">
                 <AccountMenu
+                  authed={isAuthed}
                   user={navUser}
                   onNavigate={(href) => {
                     setAccountOpen(false);
@@ -359,6 +375,19 @@ export function TopNav({
                 <span className="sr-only md:not-sr-only md:flex-1 md:text-left">{t("Ask or do anything…")}</span>
                 <kbd aria-hidden className="hidden md:inline-flex h-5 items-center rounded-md border border-line bg-surface-subtle px-1.5 font-sans text-[11px] font-medium leading-none text-fg-muted">⌘K</kbd>
               </button>
+              {isAuthed && (
+                <button
+                  type="button"
+                  onClick={() => void quickSignOut()}
+                  aria-label={t("Sign out")}
+                  title={t("Sign out")}
+                  data-testid="header-sign-out"
+                  className="glass inline-flex h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-fg-muted hover:text-fg cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden />
+                  <span className="hidden xl:inline">{t("Sign out")}</span>
+                </button>
+              )}
               <div className={cn("relative hidden", !companyOnly && "lg:block")}>
                 <button
                   type="button"
@@ -508,6 +537,7 @@ export function TopNav({
               ))}
               <div className="border-t border-line pt-3">
                 <AccountMenu
+                  authed={isAuthed}
                   user={navUser}
                   onNavigate={go}
                   onSignOut={() => {
@@ -721,11 +751,13 @@ function MenuRow({ icon: Icon, label, onClick, danger }: { icon: LucideIcon; lab
 
 function AccountMenu({
   user,
+  authed,
   onNavigate,
   onSignOut,
   extra,
 }: {
   user: NavUser | null;
+  authed: boolean;
   onNavigate: (href: string) => void;
   onSignOut: () => void;
   extra?: ReactNode;
@@ -748,8 +780,8 @@ function AccountMenu({
       {extra}
       {/* Shown in its own script so a Hindi reader finds it even in English mode. */}
       <MenuRow icon={Languages} label={lang === "hi" ? "English" : "हिंदी (Hindi)"} onClick={() => setLang(lang === "hi" ? "en" : "hi")} />
-      {user ? (
-        <MenuRow icon={LogOut} label={t("Sign out")} onClick={onSignOut} danger />
+      {user || authed ? (
+        <MenuRow icon={LogOut} label={t("Sign out")} onClick={onSignOut} />
       ) : (
         <MenuRow icon={LogIn} label={t("Sign in")} onClick={() => onNavigate("/auth")} />
       )}

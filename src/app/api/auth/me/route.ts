@@ -1,9 +1,10 @@
+import { applyMemberAccess, getMemberAccess } from "@/lib/access/member-access";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { ensureUserHasWorkspace, pickActiveFirmId } from "@/lib/access/accounts";
 import { publicUser, serverError } from "@/lib/access/http";
-import { orgPermissions } from "@/lib/access/rbac";
+
 import { isEmailConfigured } from "@/lib/email/mailer";
 import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { isDemoSignInEnabled, isGoogleOAuthConfigured } from "@/lib/security/google-oauth";
@@ -43,7 +44,7 @@ export async function GET(req: Request) {
               name: activeOrg.firmName,
               kind: activeOrg.firmKind,
               role: activeOrg.role,
-              permissions: [...orgPermissions(activeOrg.role)],
+              permissions: [...applyMemberAccess(activeOrg.role, activeOrg.role === "owner" ? null : await getMemberAccess(activeOrg.firmId, user.id))],
             }
           : null,
         organisations: memberships.orgs.map((o) => ({ id: o.firmId, name: o.firmName, kind: o.firmKind, role: o.role })),
