@@ -449,7 +449,7 @@ export async function POST(req: Request) {
               action: { label: "Open the task", url: link },
             }).catch(() => ({ delivered: false }));
             outcome = sent.delivered ? "invited" : "invite_link";
-            await auditCacs(req, { actor: g.ctx.actor, orgId: g.ctx.firmId, userId: g.ctx.userId, action: "cacs.invite_sent", resourceType: "cacs_task", resourceId: task.id, summary: `Invited ${email} to handle "${title}" for ${lh.companyName}` });
+            await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: g.ctx.firmId, userId: g.ctx.userId, action: "cacs.invite_sent", resourceType: "cacs_task", resourceId: task.id, summary: `Invited ${email} to handle "${title}" for ${lh.companyName}` });
             return json({ outcome, task: companyTaskView(task), link: sent.delivered ? null : link }, 201);
           }
           outcome = "invited";
@@ -469,7 +469,7 @@ export async function POST(req: Request) {
       }
       if (task === "duplicate") return json({ error: "This item is already with a CA/CS. Withdraw it first to send it elsewhere." }, 409);
       if (task.assigneeFirmId) await notifyFirm(task.assigneeFirmId, task, `${lh.companyName} assigned you ${title}`);
-      await auditCacs(req, { actor: g.ctx.actor, orgId: g.ctx.firmId, userId: g.ctx.userId, action: `cacs.${outcome}`, resourceType: "cacs_task", resourceId: task.id, summary: `${title} for ${lh.companyName}: ${outcome.replace(/_/g, " ")}` });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: g.ctx.firmId, userId: g.ctx.userId, action: `cacs.${outcome}`, resourceType: "cacs_task", resourceId: task.id, summary: `${title} for ${lh.companyName}: ${outcome.replace(/_/g, " ")}` });
       return json({ outcome, task: companyTaskView(task) }, 201);
     }
 
@@ -480,7 +480,7 @@ export async function POST(req: Request) {
       if (!t || t.opsCompanyId !== g.ctx.companyId) return json({ error: "Not found." }, 404);
       if (!companyCanCancel(t.status)) return json({ error: "This task is already finished." }, 409);
       await cancelTask(t.id, g.ctx.companyId);
-      await auditCacs(req, { actor: g.ctx.actor, orgId: g.ctx.firmId, userId: g.ctx.userId, action: "cacs.withdrawn", resourceType: "cacs_task", resourceId: t.id, summary: `Withdrew "${t.title}"` });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: g.ctx.firmId, userId: g.ctx.userId, action: "cacs.withdrawn", resourceType: "cacs_task", resourceId: t.id, summary: `Withdrew "${t.title}"` });
       return json({ ok: true });
     }
 
@@ -514,7 +514,7 @@ export async function POST(req: Request) {
       });
       if (task === "duplicate") return json({ error: "Already requested." }, 409);
       await notifyFirm(s.firmId, task, `${s.name} requested ${d.title}`);
-      await auditCacs(req, { actor: g.ctx.actor, orgId: s.firmId, userId: g.ctx.userId, action: "cacs.client_request", resourceType: "cacs_task", resourceId: task.id, summary: `${s.name} requested "${d.title}"`, startupId: s.id });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: s.firmId, userId: g.ctx.userId, action: "cacs.client_request", resourceType: "cacs_task", resourceId: task.id, summary: `${s.name} requested "${d.title}"`, startupId: s.id });
       return json({ task: companyTaskView(task) }, 201);
     }
 
@@ -535,7 +535,7 @@ export async function POST(req: Request) {
       if (firmId === t.companyFirmId) return json({ error: "You can't accept work from your own company." }, 409);
       const ok = await acceptInvite(t, firmId!);
       if (!ok) return json({ error: "This invitation was already used." }, 409);
-      await auditCacs(req, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.invite_accepted", resourceType: "cacs_task", resourceId: t.id, summary: `Accepted "${t.title}" for ${t.companyName}` });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.invite_accepted", resourceType: "cacs_task", resourceId: t.id, summary: `Accepted "${t.title}" for ${t.companyName}` });
       if (t.createdById) {
         await insertNotifications(t.createdById, [
           { kind: "cacs", dedupeKey: `cacs-accepted-${t.id}`, title: `${t.inviteName || t.inviteEmail} accepted ${t.title}`, body: `${t.companyName}: your CA/CS is now on Stakethread and has the task.`, url: `/calendar?company=${encodeURIComponent(t.opsCompanyId)}`, severity: "info" },
@@ -562,7 +562,7 @@ export async function POST(req: Request) {
       if (!firmCanMove(t.status, d.to)) return json({ error: "That step doesn't apply to this task now." }, 409);
       const next = await setFirmTaskStatus(t.id, firmId, d.to, d.note ?? null);
       if (d.to === "done" && t.deadlineId) await markDeadlineFiled(t.opsCompanyId, t.deadlineId);
-      await auditCacs(req, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: `cacs.task_${d.to}`, resourceType: "cacs_task", resourceId: t.id, summary: `${t.companyName}: "${t.title}" ${d.to.replace("_", " ")}` });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: `cacs.task_${d.to}`, resourceType: "cacs_task", resourceId: t.id, summary: `${t.companyName}: "${t.title}" ${d.to.replace("_", " ")}` });
       if (t.createdById && (d.to === "done" || d.to === "declined")) {
         await insertNotifications(t.createdById, [
           {
@@ -585,7 +585,7 @@ export async function POST(req: Request) {
       const t = await assignHire(d.taskId, practice.firmId);
       if (!t) return json({ error: "This request was already assigned." }, 409);
       await notifyFirm(practice.firmId, t, `New client from Stakethread: ${t.companyName}`);
-      await auditCacs(req, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.hire_assigned", resourceType: "cacs_task", resourceId: t.id, summary: `Assigned ${t.companyName} "${t.title}" to ${practice.name}` });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.hire_assigned", resourceType: "cacs_task", resourceId: t.id, summary: `Assigned ${t.companyName} "${t.title}" to ${practice.name}` });
       return json({ task: firmTaskView(t), firm: practice.name });
     }
 
@@ -617,7 +617,7 @@ export async function POST(req: Request) {
       if (d.action === "share") {
         const doc = await createOpsDocument({ companyId: opsId, category: "cs", docType: "firm:shared", title: d.title, counterparty: g.ctx.memberships.orgs.find((o) => o.firmId === firmId)?.firmName ?? "", bodyText: d.body, createdBy: g.ctx.actor });
         await notifyClientUsers(d.startupId, { kind: "cacs", dedupeKey: `cacs-share-${doc.id}`, title: `Your CA/CS shared ${d.title}`, body: client.name, url: `/studio?company=${encodeURIComponent(opsId)}`, severity: "info" });
-        await auditCacs(req, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.document_shared", resourceType: "ops_document", resourceId: doc.id, summary: `Shared "${d.title}" with ${client.name}`, startupId: d.startupId });
+        await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.document_shared", resourceType: "ops_document", resourceId: doc.id, summary: `Shared "${d.title}" with ${client.name}`, startupId: d.startupId });
         return json({ ok: true, documentId: doc.id });
       }
 
@@ -644,7 +644,7 @@ export async function POST(req: Request) {
         }).catch(() => ({ delivered: false }));
         delivery.push({ name: l.name, email: l.email, url: r.delivered ? null : signUrl, emailed: r.delivered });
       }
-      await auditCacs(req, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.sent_for_signature", resourceType: "esign_envelope", resourceId: envId, summary: `Sent "${d.title}" for ${client.name} to ${delivery.length} signer(s)`, startupId: d.startupId });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.sent_for_signature", resourceType: "esign_envelope", resourceId: envId, summary: `Sent "${d.title}" for ${client.name} to ${delivery.length} signer(s)`, startupId: d.startupId });
       return json({ envelopeId: envId, delivery, boardroom: `/boardroom?company=${encodeURIComponent(opsId)}` });
     }
 
@@ -661,7 +661,7 @@ export async function POST(req: Request) {
         );
         udinLogged = r !== "duplicate";
       }
-      await auditCacs(req, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.certificate_generated", resourceType: "certificate", resourceId: `${d.kind}:${d.startupId}`, summary: `Generated ${d.kind} certificate${d.udin ? ` (UDIN ${d.udin})` : ""}`, startupId: d.startupId, metadata: { udin: d.udin || null } });
+      await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "cacs.certificate_generated", resourceType: "certificate", resourceId: `${d.kind}:${d.startupId}`, summary: `Generated ${d.kind} certificate${d.udin ? ` (UDIN ${d.udin})` : ""}`, startupId: d.startupId, metadata: { udin: d.udin || null }, document: { kind: `certificate_${d.kind}`, title: `${d.kind} certificate`, asOf: d.issuedOn || undefined } });
       return json({ ok: true, udinLogged });
     }
 

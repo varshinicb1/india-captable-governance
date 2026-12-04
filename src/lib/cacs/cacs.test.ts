@@ -2,11 +2,14 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db";
 import { readCookie, requester, signIn } from "@/test/session";
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import { GET as cacsGet, POST as cacsPost } from "@/app/api/cacs/route";
+import { POST as invitePost } from "@/app/api/org/invitations/route";
+import { GET as meGet } from "@/app/api/auth/me/route";
+import { saveMemberAccess } from "@/lib/access/member-access";
 import { listComplianceDeadlines } from "@/lib/ops/extended-store";
 import { buildPending, firmCanMove, firmHasPremium, urgencyOf } from "./rules";
 import { directorsCertificate, netWorthCertificate, netWorthValue, shareholdingCertificate, turnoverCertificate, type CertSigner } from "./certificates";
@@ -262,5 +265,38 @@ describe("Assign to CA/CS, end to end", () => {
     expect(sent.status).toBe(200);
     const sentBody = await sent.json();
     expect(sentBody.delivery[0].url).toMatch(/\/sign\//);
+  }, 120_000);
+
+  it("limits a staff member to the clients the owner allowed", async () => {
+    const owner = requester(await signIn());
+    const spy = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const inv = await invitePost(owner("http://localhost/api/org/invitations", { method: "POST", headers: json, body: JSON.stringify({ email: "staff@cacs-scope.example", role: "professional" }) }));
+    expect(inv.status).toBe(201);
+    const printed = spy.mock.calls.map((c) => String(c[0])).join("\n");
+    spy.mockRestore();
+    const link = ((await inv.clone().json()) as { shareLink?: string }).shareLink ?? printed.match(/https?:\/\/\S+/g)!.pop()!;
+    const reg = await registerPost(
+      new Request("http://localhost/api/auth/register", {
+        method: "POST",
+        headers: { ...json, "cf-connecting-ip": "192.0.2.240" },
+        body: JSON.stringify({ email: "staff@cacs-scope.example", name: "Staff Member", password: TEST_PASSPHRASE, acceptTerms: true, inviteToken: new URL(link).searchParams.get("token") }),
+      }),
+    );
+    expect(reg.status).toBe(201);
+    const staff = requester(readCookie(reg, "stakethread_session")!);
+    const me = (await (await meGet(staff("http://localhost/api/auth/me"))).json()) as { user: { id: string } };
+    const all = await (await cacsGet(owner("http://localhost/api/cacs?view=firm"))).json();
+    const clients = all.companies.filter((c: { startupId: string | null }) => c.startupId);
+    expect(clients.length).toBeGreaterThan(1);
+    const [allowed, hidden] = clients;
+    await saveMemberAccess({ firmId: all.firm.id, userId: me.user.id, granted: [], revoked: [], companyIds: [allowed.startupId], updatedBy: "test" });
+
+    const mine = await (await cacsGet(staff("http://localhost/api/cacs?view=firm"))).json();
+    expect(mine.companies.map((c: { startupId: string }) => c.startupId)).toEqual([allowed.startupId]);
+    expect(mine.pending.every((r: { companyKey: string }) => r.companyKey === allowed.key)).toBe(true);
+    expect((await cacsGet(staff(`http://localhost/api/cacs?view=position&id=${encodeURIComponent(hidden.key)}`))).status).toBe(404);
+    expect((await cacsGet(staff(`http://localhost/api/cacs?view=cert&startupId=${hidden.startupId}`))).status).toBe(404);
+    expect((await cacsGet(staff(`http://localhost/api/cacs?view=cert&startupId=${allowed.startupId}`))).status).toBe(200);
+    expect((await post(staff, { action: "share", startupId: hidden.startupId, title: "Board resolution", body: "RESOLVED THAT the company do something useful today." })).status).toBe(404);
   }, 120_000);
 });
