@@ -1,0 +1,225 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { requirePermission, type AccessContext } from "@/lib/access/guard";
+import { serverError } from "@/lib/access/http";
+import { recordAudit } from "@/lib/audit/trail";
+import { appBaseUrl, isEmailConfigured, sendEmail } from "@/lib/email/mailer";
+import { clientIpFromRequest } from "@/lib/security/auth";
+import { listDirectorsForCompanies } from "@/lib/registers/g2-store";
+import { getInstruments, toDomain } from "@/lib/queries";
+import { buildCapTable } from "@/lib/domain/captable";
+import { parseEnvelopeInput } from "@/lib/esign/input";
+import { agreementCompanyId, AGREEMENT_LABEL, type AgreementType } from "@/lib/esign/agreements";
+import {
+  createEnvelope,
+  getEnvelope,
+  listEnvelopeEvents,
+  listEnvelopes,
+  listVersions,
+  reissueLinks,
+  sendEnvelope,
+  updateDraft,
+  verifyEnvelopeEvents,
+  voidEnvelope,
+} from "@/lib/esign/store";
+
+/**
+ * Agreements for shareholders, directors and firms to sign on this company (shareholders'
+ * agreements, deal memos). Built on the e-sign engine; every envelope is filed under
+ * `startup:<company id>`, so one company can never read or change another's agreements.
+ *  GET            list, plus suggested signers (shareholders and directors with an email on record)
+ *  GET ?id=       one agreement with its signing events and versions
+ *  POST           create a draft (send: true sends it at once)
+ *  PATCH ?id=     action: edit | send | remind | void
+ */
+
+export const dynamic = "force-dynamic";
+const NO_STORE = { "Cache-Control": "no-store" };
+const TYPES: AgreementType[] = ["shareholders_agreement", "deal_memo", "other"];
+
+type Params = { params: Promise<{ slug: string }> };
+
+function strip<T extends { body: string; signers: Array<{ signatureImage: string | null }> }>(e: T) {
+  return { ...e, body: e.body.slice(0, 280), signers: e.signers.map((s) => ({ ...s, signatureImage: null })) };
+}
+
+async function suggestions(ctx: AccessContext) {
+  const startup = ctx.startup!;
+  const db = await getDb();
+  const [people, directors, instruments] = await Promise.all([
+    db
+      .select({ name: schema.stakeholders.name, email: schema.stakeholders.email, holderType: schema.stakeholders.holderType })
+      .from(schema.stakeholders)
+      .where(eq(schema.stakeholders.startupId, startup.id)),
+    listDirectorsForCompanies([startup.id]),
+    getInstruments(startup.id),
+  ]);
+  const cap = buildCapTable(instruments.map(toDomain));
+  const shares = new Map(cap.holdings.map((h) => [h.holder.trim().toLowerCase(), h.issuedShares]));
+  return {
+    shareholders: people
+      .filter((p) => (shares.get(p.name.trim().toLowerCase()) ?? 0) > 0)
+      .map((p) => ({ name: p.name, email: p.email ?? "", role: p.holderType === "founder" ? "Shareholder (promoter)" : "Shareholder", shares: shares.get(p.name.trim().toLowerCase()) ?? 0 })),
+    directors: directors.filter((d) => d.active).map((d) => ({ name: d.name, email: d.email ?? "", role: "Director", din: d.din })),
+  };
+}
+
+async function deliver(req: Request, companyName: string, title: string, links: Array<{ name: string; email: string; token: string }>, dueAt: string | null, reminder: boolean) {
+  const base = appBaseUrl(req);
+  const emailOn = isEmailConfigured();
+  const out: Array<{ name: string; email: string; url: string | null; emailed: boolean }> = [];
+  for (const l of links) {
+    const url = `${base}/sign/${l.token}`;
+    let emailed = false;
+    if (emailOn) {
+      const r = await sendEmail({
+        kind: "esign_request",
+        to: l.email,
+        mood: reminder ? "point" : undefined,
+        subject: `${reminder ? "Reminder: " : ""}${companyName} asks you to sign: ${title}`,
+        text: `Hello ${l.name},\n\n${companyName} has sent you "${title}" to sign.${dueAt ? `\n\nPlease respond by ${new Date(dueAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}.` : ""}\n\nThe link is private to you. We'll email you a one-time code when you sign.`,
+        action: { label: "Review and sign", url },
+      });
+      emailed = r.delivered;
+    }
+    out.push({ name: l.name, email: l.email, url: emailed ? null : url, emailed });
+  }
+  return out;
+}
+
+export async function GET(req: Request, { params }: Params) {
+  try {
+    const { slug } = await params;
+    const g = await requirePermission(req, "documents:read", { startupSlug: slug }, { skipPlanCheck: true });
+    if (!g.ok) return g.response;
+    const companyId = agreementCompanyId(g.ctx.startup!.id);
+    const id = new URL(req.url).searchParams.get("id");
+    if (id) {
+      const envelope = await getEnvelope(id, companyId);
+      if (!envelope) return NextResponse.json({ error: "Not found." }, { status: 404, headers: NO_STORE });
+      const [events, versions] = await Promise.all([listEnvelopeEvents(id, companyId), listVersions(companyId, "envelope", id)]);
+      await recordAudit(req, g.ctx, {
+        action: "agreement.viewed",
+        category: "view",
+        resourceType: "esign_envelope",
+        resourceId: id,
+        summary: `Opened the signing record of "${envelope.title}"`,
+      });
+      return NextResponse.json({ envelope, events, versions, chain: verifyEnvelopeEvents(events), emailCodes: isEmailConfigured() }, { headers: NO_STORE });
+    }
+    const [envelopes, people] = await Promise.all([listEnvelopes(companyId), suggestions(g.ctx)]);
+    return NextResponse.json(
+      {
+        envelopes: envelopes.map(strip),
+        suggestions: people,
+        canWrite: g.ctx.permissions.has("documents:write"),
+        emailCodes: isEmailConfigured(),
+        company: { name: g.ctx.startup!.name, cin: g.ctx.startup!.cin, city: g.ctx.startup!.city, state: g.ctx.startup!.state },
+      },
+      { headers: NO_STORE },
+    );
+  } catch (err) {
+    return serverError(err, "Load agreements");
+  }
+}
+
+export async function POST(req: Request, { params }: Params) {
+  try {
+    const { slug } = await params;
+    const g = await requirePermission(req, "documents:write", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const parsed = parseEnvelopeInput({ ...body, rule: "all_sign" });
+    if (typeof parsed === "string") return NextResponse.json({ error: parsed }, { status: 400, headers: NO_STORE });
+    const type: AgreementType = TYPES.includes(body.type as AgreementType) ? (body.type as AgreementType) : "other";
+    const startup = g.ctx.startup!;
+    const companyId = agreementCompanyId(startup.id);
+    const id = await createEnvelope({
+      companyId,
+      kind: "document",
+      rule: "all_sign",
+      title: parsed.title,
+      body: parsed.body,
+      signers: parsed.signers,
+      createdBy: g.ctx.actor,
+      dueAt: parsed.dueAt,
+    });
+    await recordAudit(req, g.ctx, {
+      action: "agreement.drafted",
+      category: "signature",
+      resourceType: "esign_envelope",
+      resourceId: id,
+      summary: `Drafted ${AGREEMENT_LABEL[type].toLowerCase()} "${parsed.title}" for ${parsed.signers.length} signer(s)`,
+      document: { kind: type, title: parsed.title, content: `${parsed.title}\n${parsed.body}` },
+      metadata: { type },
+    });
+    if (body.send === true) {
+      const res = await send(req, g.ctx, id);
+      return NextResponse.json({ id, ...res }, { status: 201, headers: NO_STORE });
+    }
+    return NextResponse.json({ id }, { status: 201, headers: NO_STORE });
+  } catch (err) {
+    return serverError(err, "Create agreement");
+  }
+}
+
+async function send(req: Request, ctx: AccessContext, id: string) {
+  const startup = ctx.startup!;
+  const companyId = agreementCompanyId(startup.id);
+  const env = await getEnvelope(id, companyId);
+  if (!env) return { error: "Not found.", status: 404 };
+  const links = await sendEnvelope(id, companyId, ctx.actor, { ip: clientIpFromRequest(req), userAgent: req.headers.get("user-agent") ?? "" });
+  if (!links) return { error: "Only a draft with at least one signer can be sent.", status: 409 };
+  const fresh = await getEnvelope(id, companyId);
+  const delivery = await deliver(req, startup.name, env.title, links, fresh?.dueAt ?? null, false);
+  await recordAudit(req, ctx, {
+    action: "agreement.sent",
+    category: "signature",
+    resourceType: "esign_envelope",
+    resourceId: id,
+    summary: `Sent "${env.title}" to ${links.length} signer(s) for e-signature`,
+    document: { kind: "agreement", title: env.title, sha256: env.bodyHash },
+  });
+  return { ok: true, delivery };
+}
+
+export async function PATCH(req: Request, { params }: Params) {
+  try {
+    const { slug } = await params;
+    const g = await requirePermission(req, "documents:write", { startupSlug: slug });
+    if (!g.ok) return g.response;
+    const id = new URL(req.url).searchParams.get("id") ?? "";
+    const companyId = agreementCompanyId(g.ctx.startup!.id);
+    const env = await getEnvelope(id, companyId);
+    if (!env) return NextResponse.json({ error: "Not found." }, { status: 404, headers: NO_STORE });
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (body.action === "edit") {
+      const parsed = parseEnvelopeInput({ ...body, rule: "all_sign" });
+      if (typeof parsed === "string") return NextResponse.json({ error: parsed }, { status: 400, headers: NO_STORE });
+      const ok = await updateDraft(id, companyId, parsed, g.ctx.actor);
+      if (!ok) return NextResponse.json({ error: "Only drafts can be edited." }, { status: 409, headers: NO_STORE });
+      return NextResponse.json({ ok: true }, { headers: NO_STORE });
+    }
+    if (body.action === "send") {
+      const r = await send(req, g.ctx, id);
+      if ("status" in r) return NextResponse.json({ error: r.error }, { status: r.status, headers: NO_STORE });
+      return NextResponse.json(r, { headers: NO_STORE });
+    }
+    if (body.action === "remind") {
+      if (env.status !== "sent") return NextResponse.json({ error: "Only an agreement out for signature can be chased." }, { status: 409, headers: NO_STORE });
+      const links = await reissueLinks(id, companyId, g.ctx.actor, typeof body.signerId === "string" ? body.signerId : undefined);
+      const delivery = await deliver(req, g.ctx.startup!.name, env.title, links, env.dueAt, true);
+      return NextResponse.json({ ok: true, delivery }, { headers: NO_STORE });
+    }
+    if (body.action === "void") {
+      const ok = await voidEnvelope(id, companyId, g.ctx.actor, typeof body.reason === "string" ? body.reason.slice(0, 300) : "");
+      if (!ok) return NextResponse.json({ error: "This agreement is already closed." }, { status: 409, headers: NO_STORE });
+      await recordAudit(req, g.ctx, { action: "agreement.voided", category: "signature", resourceType: "esign_envelope", resourceId: id, summary: `Withdrew "${env.title}"` });
+      return NextResponse.json({ ok: true }, { headers: NO_STORE });
+    }
+    return NextResponse.json({ error: "Unknown action." }, { status: 400, headers: NO_STORE });
+  } catch (err) {
+    return serverError(err, "Update agreement");
+  }
+}

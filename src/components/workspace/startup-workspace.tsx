@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import { motion } from "motion/react";
-import { BookOpenCheck, Calculator, FileBarChart, FileStack, FileText, FolderLock, Layers, PieChart, ShieldCheck, UserRound, Wrench } from "lucide-react";
+import { BookOpenCheck, Calculator, FileBarChart, FileSignature, FileStack, FileText, FolderLock, Layers, PieChart, ShieldCheck, UserRound, Wrench } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
@@ -29,6 +29,8 @@ const EquityTools = dynamic(() => import("@/components/capital/equity-tools"), {
 });
 // Reports build files in the browser only; loading the tab lazily keeps it out of the server bundle.
 const ReportsTab = dynamic(() => import("./reports-tab").then((m) => m.ReportsTab), { ssr: false });
+// Agreements (e-sign for shareholders, directors and firms) load on demand, like Reports.
+const AgreementsTab = dynamic(() => import("./agreements-tab").then((m) => m.AgreementsTab), { ssr: false });
 
 export interface WorkspaceInitialData {
   startup: StartupRow;
@@ -185,6 +187,7 @@ export function StartupWorkspace({
             { id: "equity", label: "Equity Tools", icon: Wrench },
             { id: "drafts", label: "Secretarial Drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
             { id: "dataroom", label: "Data Room", icon: FolderLock, badge: `${activeLinks} active` },
+            { id: "agreements", label: "Agreements", icon: FileSignature },
             { id: "reports", label: "Reports", icon: FileBarChart },
             { id: "privacy", label: "Privacy & Export", icon: ShieldCheck },
           ].filter((tab) => !hiddenTabs.has(tab.id)).map((tab) => {
@@ -256,6 +259,10 @@ export function StartupWorkspace({
 
         <RadixTabs.Content value="privacy" className="focus:outline-none">
           <PrivacyTab slug={data.startup.slug} companyName={data.startup.name} />
+        </RadixTabs.Content>
+
+        <RadixTabs.Content value="agreements" className="focus:outline-none">
+          {activeTab === "agreements" && <AgreementsTab slug={data.startup.slug} />}
         </RadixTabs.Content>
 
         <RadixTabs.Content value="reports" className="focus:outline-none">
