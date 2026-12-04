@@ -15,7 +15,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildCapTable } from "@/lib/domain/captable";
 import type { Instrument } from "@/lib/domain/types";
 import { statutoryDeadlines } from "@/lib/filings/statutory-calendar";
@@ -31,6 +31,13 @@ import { lookup, parseTemplateFile, renderTemplate } from "@/lib/templates/engin
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { OrgMember } from "@/lib/org/types";
 import pack from "./index";
+
+// Some documents print today's date; pin the clock so the frozen output doesn't change at midnight.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-03T06:00:00Z"));
+});
+afterAll(() => vi.useRealTimers());
 
 /* ---------------- fixtures: one realistic Indian start-up ---------------- */
 
