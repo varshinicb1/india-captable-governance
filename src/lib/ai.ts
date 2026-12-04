@@ -62,7 +62,7 @@ export function chatText(j: ChatJson): string {
 async function callWorkersAi(text: string, signal: AbortSignal): Promise<string> {
   const model = process.env.WORKERS_AI_MODEL ?? DEFAULT_WORKERS_AI_MODEL;
   const input = {
-    messages: [{ role: "user", content: PROMPT(text) }],
+    messages: [{ role: "user", content: text }],
     max_tokens: 4000,
     // Gemma 4 and similar models think by default; polishing doesn't need it and it would eat the token budget.
     chat_template_kwargs: { enable_thinking: false },
@@ -90,7 +90,7 @@ async function callSarvam(text: string, signal: AbortSignal): Promise<string> {
     headers: { "content-type": "application/json", "api-subscription-key": process.env.SARVAM_API_KEY ?? "" },
     body: JSON.stringify({
       model: process.env.SARVAM_MODEL ?? DEFAULT_SARVAM_MODEL,
-      messages: [{ role: "user", content: PROMPT(text) }],
+      messages: [{ role: "user", content: text }],
       // GLM-5.3 always reasons and reasoning counts against max_tokens; "low" keeps it to a few tokens here.
       reasoning_effort: "low",
       max_tokens: 6000,
@@ -111,7 +111,7 @@ async function callProvider(p: Provider, text: string): Promise<string> {
       headers: { "content-type": "application/json", authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
-        messages: [{ role: "user", content: PROMPT(text) }],
+        messages: [{ role: "user", content: text }],
       }),
     });
     if (!r.ok) throw new Error(`OpenAI ${r.status}`);
@@ -130,7 +130,7 @@ async function callProvider(p: Provider, text: string): Promise<string> {
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL ?? "claude-3-5-haiku-latest",
         max_tokens: 3000,
-        messages: [{ role: "user", content: PROMPT(text) }],
+        messages: [{ role: "user", content: text }],
       }),
     });
     if (!r.ok) throw new Error(`Anthropic ${r.status}`);
@@ -142,7 +142,7 @@ async function callProvider(p: Provider, text: string): Promise<string> {
     method: "POST",
     signal: ctl,
     headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-    body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT(text) }] }] }),
+    body: JSON.stringify({ contents: [{ parts: [{ text }] }] }),
   });
   if (!r.ok) throw new Error(`Gemini ${r.status}`);
   const j = (await r.json()) as { candidates: { content: { parts: { text: string }[] } }[] };
@@ -166,7 +166,7 @@ export async function polishDraft(body: string): Promise<{ body: string; generat
 
   return breaker.execute(
     async () => {
-      const out = await callProvider(p, body);
+      const out = await callProvider(p, PROMPT(body));
       if (!out.includes(DISCLAIMER.slice(0, 40))) {
         return { body, generator: "local-template (LLM output rejected: disclaimer missing)" };
       }
@@ -182,6 +182,30 @@ export async function polishDraft(body: string): Promise<{ body: string; generat
         body,
         generator: `local-template (circuit ${breaker.getState().toLowerCase()} fallback)`,
       };
+    },
+  );
+}
+
+const RESOLUTION_PROMPT = (instruction: string, company: string) =>
+  `You are assisting a Company Secretary in India. Write a DRAFT board resolution under the Companies Act, 2013 for the company below, following this request: "${instruction.replace(/"/g, "'")}".\nCompany facts you may use (do not invent others): ${company}\nRules: put every fact you were not given (names, amounts, dates, DINs, section numbers you are unsure of) in [square brackets] as a placeholder; never state that anything was held, passed, allotted or filed; use RESOLVED THAT / RESOLVED FURTHER THAT clauses; plain text only, no Markdown and no commentary.`;
+
+/**
+ * A first draft of a board resolution from a plain-language request. Returns null when no AI provider is
+ * configured or the call fails, so the caller can fall back to templates.
+ */
+export async function aiResolutionDraft(instruction: string, company: string): Promise<{ body: string; generator: string } | null> {
+  const p = activeProvider();
+  if (!p) return null;
+  const breaker = getCircuitBreaker({ name: `ai-${p}`, failureThreshold: 3, cooldownMs: 60_000, halfOpenSuccesses: 1 });
+  return breaker.execute(
+    async () => {
+      const out = (await callProvider(p, RESOLUTION_PROMPT(instruction, company))).trim();
+      if (out.length < 40) return null;
+      return { body: `${DISCLAIMER}\n\n${out}`, generator: p };
+    },
+    (err) => {
+      logger.warn("AI resolution draft failed", { provider: p, error: err instanceof Error ? err.message : String(err) });
+      return null;
     },
   );
 }

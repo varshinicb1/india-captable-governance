@@ -12,16 +12,20 @@ import { OnboardPanel } from "./onboard-panel";
 import { BrandingPanel } from "./branding-panel";
 import { DscPanel } from "./dsc-panel";
 import { PortalsPanelLazy } from "@/components/client-portal/lazy";
+import FirmHome from "@/components/cacs/firm-home";
+import DraftingPanel from "@/components/cacs/drafting-panel";
+import CertificatesPanel from "@/components/cacs/certificates-panel";
 
-type Tab = "clients" | "workload" | "requests" | "portals" | "dsc" | "udin" | "onboard" | "brand";
+type Tab = "home" | "clients" | "workload" | "requests" | "portals" | "dsc" | "udin" | "onboard" | "brand" | "draft" | "certs";
+const TABS: Tab[] = ["home", "clients", "workload", "requests", "portals", "dsc", "udin", "onboard", "brand", "draft", "certs"];
 
 export default function PracticeWorkspace() {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(() => {
-    if (typeof window === "undefined") return "clients";
+    if (typeof window === "undefined") return "home";
     const t = new URLSearchParams(window.location.search).get("tab");
-    return (["clients", "workload", "requests", "portals", "dsc", "udin", "onboard", "brand"].includes(t ?? "") ? t : "clients") as Tab;
+    return (TABS.includes(t as Tab) ? t : "home") as Tab;
   });
 
   const load = useCallback(async () => {
@@ -42,6 +46,10 @@ export default function PracticeWorkspace() {
     try {
       const u = new URL(window.location.href);
       u.searchParams.set("tab", t);
+      if (t !== "home") {
+        u.searchParams.delete("view");
+        u.searchParams.delete("company");
+      }
       window.history.replaceState(null, "", u);
     } catch {
       /* ignore */
@@ -82,22 +90,24 @@ export default function PracticeWorkspace() {
   return (
     <div className="page space-y-6" data-tour="practice">
       <header className="flex flex-col gap-1">
-        <p className="eyebrow">Practice</p>
         <h1 className="page-title text-fg">{firmLabel}</h1>
-        <p className="text-sm text-fg-muted">Every client in one place: who owns it, what you’re waiting for, and what’s due.</p>
+        <p className="text-sm text-fg-muted">Every client in one place: what’s due, what they’ve asked for, and who’s on it.</p>
       </header>
 
+      {tab !== "home" && tab !== "draft" && tab !== "certs" && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat icon={Building2} label="Clients" value={stats.clients} />
         <Stat icon={Users} label="Without a lead" value={stats.unassigned} warn={stats.unassigned > 0} />
         <Stat icon={FileClock} label="Requests overdue" value={stats.overdue} late={stats.overdue > 0} />
         <Stat icon={Briefcase} label="Answers to review" value={stats.toReview} />
       </div>
+      )}
 
       <Segmented<Tab>
         value={tab}
         onChange={changeTab}
         options={[
+          { id: "home", label: "Dashboard" },
           { id: "clients", label: "Clients" },
           { id: "workload", label: "Team workload" },
           { id: "requests", label: `Document requests${stats.toReview ? ` · ${stats.toReview}` : ""}` },
@@ -105,9 +115,15 @@ export default function PracticeWorkspace() {
           ...(data.can.udinRead ? [{ id: "dsc" as const, label: "DSC & KYC" }] : []),
           ...(data.can.udinRead ? [{ id: "udin" as const, label: "UDIN log" }] : []),
           ...(data.can.onboard ? [{ id: "onboard" as const, label: "Add clients" }] : []),
+          { id: "draft", label: "Drafting" },
+          { id: "certs", label: "Certificates" },
           { id: "brand", label: "Branding & referrals" },
         ]}
       />
+
+      {tab === "home" && <FirmHome onOpenTab={(t) => changeTab(TABS.includes(t as Tab) ? (t as Tab) : "home")} />}
+      {tab === "draft" && <DraftingPanel clients={data.clients.map((c) => ({ id: c.id, name: c.name, cin: c.cin }))} />}
+      {tab === "certs" && <CertificatesPanel clients={data.clients.map((c) => ({ id: c.id, name: c.name }))} />}
 
       {tab === "clients" && <ClientsPanel data={data} reload={load} />}
       {tab === "workload" && <Workload data={data} />}
