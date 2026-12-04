@@ -5,6 +5,10 @@ import { serverError } from "@/lib/access/http";
 import { CLOSING_ITEMS } from "@/lib/reports/closing";
 import { createRound, deleteRound, getSchedule, listRounds, setSchedule, updateRound } from "@/lib/reports/store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { readTrail, recordAudit, recordAuditStrict } from "@/lib/audit/trail";
+import { and, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { prepareShareholdingExport } from "@/lib/reports/shareholding-export";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +26,13 @@ const actionSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("setForeign"), roundId: z.string().uuid(), foreignInvestor: z.boolean() }),
   z.object({ action: z.literal("schedule"), enabled: z.boolean() }),
+  /** One-click shareholding pattern: logs the export, returns what the PDF prints. */
+  z.object({ action: z.literal("exportShareholding") }),
+  /** After the browser built the PDF: its SHA-256, so a copy can later be matched to this export. */
+  z.object({ action: z.literal("exportShareholdingHash"), exportRef: z.string().regex(/^SHP-\d{8}-[0-9A-F]{8}$/), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
 ]);
+
+const READ_ACTIONS = new Set(["schedule", "exportShareholding", "exportShareholdingHash"]);
 
 /** Round closing checklists for this company, and whether the signed-in person gets the monthly report. */
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
@@ -46,9 +56,44 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     const body = parsed.data;
 
     // Subscribing yourself only needs read access; checklists change company records.
-    const g = await requirePermission(req, body.action === "schedule" ? "captable:read" : "captable:write", { startupSlug: slug }, { skipPlanCheck: body.action === "schedule" });
+    const readOnly = READ_ACTIONS.has(body.action);
+    const g = await requirePermission(req, readOnly ? "captable:read" : "captable:write", { startupSlug: slug }, { skipPlanCheck: readOnly });
     if (!g.ok) return g.response;
     const startup = g.ctx.startup!;
+
+    if (body.action === "exportShareholding") {
+      const data = await prepareShareholdingExport(startup);
+      // Recorded before the data leaves: if the audit write fails, there is no export.
+      await recordAuditStrict(req, g.ctx, {
+        action: "document.generated",
+        category: "export",
+        resourceType: "shareholding_pattern",
+        resourceId: data.exportRef,
+        summary: `Shareholding pattern as on ${data.asOfLabel} exported on letterhead`,
+        document: { kind: "shareholding_pattern", title: `Shareholding pattern as on ${data.asOfLabel}`, asOf: data.asOf, format: "pdf" },
+        metadata: { holders: data.holders.length, totalIssued: data.pattern.totalIssued, signatories: data.signatories.length },
+      });
+      return NextResponse.json({ export: data }, { headers: { "cache-control": "no-store" } });
+    }
+    if (body.action === "exportShareholdingHash") {
+      // Only for an export of this company that this person made.
+      const db = await getDb();
+      const [made] = await db
+        .select({ id: schema.auditLogs.id, metadata: schema.auditLogs.metadata })
+        .from(schema.auditLogs)
+        .where(and(eq(schema.auditLogs.resourceId, body.exportRef), eq(schema.auditLogs.startupId, startup.id), eq(schema.auditLogs.action, "document.generated")))
+        .limit(1);
+      if (!made || readTrail(made.metadata)?.actor.userId !== g.ctx.userId) return NextResponse.json({ error: "Export not found" }, { status: 404 });
+      await recordAudit(req, g.ctx, {
+        action: "document.hash_recorded",
+        category: "export",
+        resourceType: "shareholding_pattern",
+        resourceId: body.exportRef,
+        summary: `Fingerprint saved for shareholding pattern export ${body.exportRef}`,
+        document: { kind: "shareholding_pattern", title: body.exportRef, format: "pdf", sha256: body.sha256 },
+      });
+      return NextResponse.json({ ok: true });
+    }
 
     if (body.action === "schedule") {
       await setSchedule(startup.id, g.ctx.userId, body.enabled);

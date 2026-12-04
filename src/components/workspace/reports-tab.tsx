@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BookCheck, FileSpreadsheet, FolderArchive, Mail, Plus, Presentation, Trash2, Users } from "lucide-react";
+import { BookCheck, FileDown, FileSpreadsheet, FolderArchive, Mail, Plus, Presentation, Trash2, Users } from "lucide-react";
 import type { InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument } from "@/lib/domain/types";
 import type { LedgerEvent } from "@/lib/registers/registers";
@@ -18,6 +18,7 @@ import { applicableItems, closingProgress, type ClosingPhase, type ClosingState 
 import { buildZip } from "@/lib/onboarding/kit-files";
 import { fmtInrCompact, fmtNum } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Select } from "@/components/ui/primitives";
+import type { ShareholdingExport } from "@/lib/reports/shareholding-export";
 import { useMoney } from "@/jurisdictions/react";
 
 interface Round {
@@ -113,6 +114,34 @@ export function ReportsTab({
       setBusy(null);
     }
   };
+
+  /** One click: the server records the export on the audit trail, then the PDF is drawn here on letterhead. */
+  const exportPattern = () =>
+    run("pattern", async () => {
+      const res = await fetch(`/api/startups/${startup.slug}/reports`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "exportShareholding" }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { export?: ShareholdingExport; error?: string };
+      if (!res.ok || !j.export) throw new Error(j.error ?? "Couldn't export the shareholding pattern.");
+      const { buildShareholdingPatternPdf } = await import("@/lib/reports/shareholding-pdf");
+      const blob = await buildShareholdingPatternPdf(j.export);
+      save(`${startup.slug}-shareholding-pattern-${j.export.asOf}.pdf`, blob, "application/pdf");
+      // Fingerprint of the exact file, so a copy can later be matched to this export.
+      const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+      const sha256 = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      void fetch(`/api/startups/${startup.slug}/reports`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "exportShareholdingHash", exportRef: j.export.exportRef, sha256 }),
+      }).catch(() => undefined);
+      toast.success(
+        j.export.signatoriesFromRegister
+          ? `Exported as on ${j.export.asOfLabel}. Recorded in the audit trail.`
+          : `Exported as on ${j.export.asOfLabel} with blank director lines. Add directors on the Secretarial desk to print their names.`,
+      );
+    });
 
   const workbook = () => buildXlsx(buildCapTableWorkbook({ company, instruments: domainInstruments, profiles: stakeholders, asOf: today() }));
 
@@ -302,13 +331,22 @@ export function ReportsTab({
               <Users className="h-4 w-4 text-accent" />
               Shareholding pattern
             </h4>
-            <p className="text-xs text-fg-muted mt-0.5">Promoters, investors by type and residence, and employee schemes, as banks and the annual return ask for it.</p>
+            <p className="text-xs text-fg-muted mt-0.5">
+              Promoters, investors by type and residence, and employee schemes, as banks and the annual return ask for it. The export is dated today, printed on
+              your letterhead with a signature block for each director, and logged in the audit trail.
+            </p>
           </div>
-          <Badge tone="neutral">{fmtNum(pattern.totalIssued)} issued shares</Badge>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-fg-muted font-num">{fmtNum(pattern.totalIssued)} issued shares</span>
+            <Button size="sm" onClick={exportPattern} disabled={busy === "pattern"}>
+              <FileDown className="h-3.5 w-3.5" aria-hidden />
+              {busy === "pattern" ? "Preparing…" : "Export on letterhead"}
+            </Button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs tabular-nums">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-fg-muted">
+            <thead className="bg-surface-subtle text-xs text-fg-muted">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Category</th>
                 <th className="px-4 py-2.5 font-medium text-right">Holders</th>

@@ -7,6 +7,71 @@ import { requirePermission, requireSession } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { canAssignOrgRole, canManageOrgMember, isOrgRole, ORG_ROLES } from "@/lib/access/rbac";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { deleteMemberAccess, saveMemberAccess, validateAccessChange } from "@/lib/access/member-access";
+import { recordAudit } from "@/lib/audit/trail";
+
+const accessSchema = z.object({
+  granted: z.array(z.string().max(40)).max(60).default([]),
+  revoked: z.array(z.string().max(40)).max(60).default([]),
+  companyIds: z.array(z.string().uuid()).max(500).nullable().default(null),
+});
+
+/**
+ * Sets one member's access on top of their role: permissions added or removed, and which of the
+ * organisation's companies they may work on. Owners and admins manage members below them; nobody
+ * can give a permission they don't hold, and owners can't be restricted.
+ */
+export async function PUT(req: Request, { params }: { params: Promise<{ userId: string }> }) {
+  try {
+    const g = await requirePermission(req, "members:manage", {}, { requireVerifiedEmail: true });
+    if (!g.ok) return g.response;
+    const { userId } = await params;
+    const parsed = await parseJson(req, accessSchema);
+    if (!parsed.ok) return parsed.response;
+    if (userId === g.ctx.userId) return NextResponse.json({ error: "You can't change your own access." }, { status: 400 });
+    const firmId = g.ctx.firmId!;
+    const target = await loadMembership(firmId, userId);
+    if (!target || !isOrgRole(target.m.role)) return NextResponse.json({ error: "Member not found." }, { status: 404 });
+    if (!canManageOrgMember(g.ctx.orgRole, target.m.role)) {
+      return NextResponse.json({ error: "Your role can't change this member's access." }, { status: 403 });
+    }
+    const db = await getDb();
+    const firmCompanies = await db.select({ id: schema.startups.id }).from(schema.startups).where(eq(schema.startups.firmId, firmId));
+    const check = validateAccessChange({
+      granterPerms: g.ctx.permissions,
+      targetRole: target.m.role,
+      granted: parsed.data.granted,
+      revoked: parsed.data.revoked,
+      companyIds: parsed.data.companyIds,
+      firmCompanyIds: new Set(firmCompanies.map((c) => c.id)),
+    });
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+    // An admin limited to some companies can't hand out the others.
+    if (g.ctx.allowedStartupIds && (check.companyIds === null || check.companyIds.some((id) => !g.ctx.allowedStartupIds!.has(id)))) {
+      return NextResponse.json({ error: "You can only give access to companies you can open yourself." }, { status: 403 });
+    }
+    await saveMemberAccess({ firmId, userId, granted: check.granted, revoked: check.revoked, companyIds: check.companyIds, updatedBy: g.ctx.actor });
+    const parts = [
+      check.granted.length ? `added ${check.granted.join(", ")}` : "",
+      check.revoked.length ? `removed ${check.revoked.join(", ")}` : "",
+      check.companyIds === null ? "all companies" : `${check.companyIds.length} compan${check.companyIds.length === 1 ? "y" : "ies"} only`,
+    ].filter(Boolean);
+    await recordAudit(req, g.ctx, {
+      action: "org.member_access_changed",
+      category: "team",
+      resourceType: "org_membership",
+      resourceId: target.m.id,
+      summary: `${target.u.name}'s access changed: ${parts.join("; ")}`,
+      startupId: null,
+      firmId,
+      onBehalfOf: { kind: "member", id: userId, name: target.u.name },
+      metadata: { userId, role: target.m.role, granted: check.granted, revoked: check.revoked, companyIds: check.companyIds },
+    });
+    return NextResponse.json({ ok: true, access: { granted: check.granted, revoked: check.revoked, companyIds: check.companyIds } });
+  } catch (err) {
+    return serverError(err, "Change member access");
+  }
+}
 
 const patchSchema = z.object({ role: z.enum(ORG_ROLES) });
 
@@ -78,6 +143,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ userI
     }
     const db = await getDb();
     await db.delete(schema.orgMemberships).where(eq(schema.orgMemberships.id, target.m.id));
+    await deleteMemberAccess(firmId, userId);
     const firmStartups = await db.select({ id: schema.startups.id }).from(schema.startups).where(eq(schema.startups.firmId, firmId));
     if (firmStartups.length > 0) {
       await db

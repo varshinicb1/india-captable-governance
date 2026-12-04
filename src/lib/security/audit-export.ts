@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/access/guard";
 import { verifyAuditChain } from "./audit-chain";
 import { toCsv } from "./company-export";
 import { consumeRateLimit } from "./throttle";
+import { readTrail } from "@/lib/audit/trail";
 
 /**
  * GET /api/audit?export=csv|json: the audit entries the caller may see, with each entry's previous and own
@@ -19,17 +20,30 @@ export async function auditExport(req: Request): Promise<Response> {
     }
     const format = new URL(req.url).searchParams.get("export") === "json" ? "json" : "csv";
     const [entries, verification] = await Promise.all([listVisibleAuditEntries(g.ctx.user, g.ctx.memberships, 1000), verifyAuditChain()]);
-    const rows = entries.map((e) => ({
-      seq: e.seq,
-      createdAt: e.createdAt.toISOString(),
-      actor: e.actor,
-      action: e.action,
-      resourceType: e.resourceType,
-      resourceId: e.resourceId,
-      summary: e.summary,
-      prevHash: e.prevHash,
-      entryHash: e.entryHash,
-    }));
+    const rows = entries.map((e) => {
+      const t = readTrail(e.metadata);
+      return {
+        seq: e.seq,
+        createdAt: e.createdAt.toISOString(),
+        actor: e.actor,
+        actorEmail: t?.actor.email ?? "",
+        action: e.action,
+        resourceType: e.resourceType,
+        resourceId: e.resourceId,
+        summary: e.summary,
+        companyId: e.startupId ?? "",
+        organisationId: t?.account.firmId ?? "",
+        actorOrganisation: t?.account.actorFirmName ?? "",
+        ip: t?.network.ip ?? "",
+        country: t?.network.country ?? "",
+        network: t?.network.asOrg ? `AS${t.network.asn ?? "?"} ${t.network.asOrg}` : "",
+        vpnSuspected: t ? (t.network.vpnSuspected ? "yes" : "no") : "",
+        vpnReason: t?.network.reasons.join("; ") ?? "",
+        documentSha256: t?.document?.sha256 ?? "",
+        prevHash: e.prevHash,
+        entryHash: e.entryHash,
+      };
+    });
     const stamp = new Date().toISOString();
     const headers = { "cache-control": "no-store" };
     if (format === "json") {

@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { applyMemberAccess, getMemberAccess, listMemberAccessForUser, memberMayOpenCompany } from "./member-access";
 import {
+  companyPermissions,
   effectivePermissions,
   isCompanyRole,
   isOrgRole,
@@ -115,14 +117,18 @@ export async function getStartupAccess(
     .where(where)
     .limit(1);
   if (!row || row.f.deletedAt) return null;
-  const orgRole = await getOrgRole(userId, row.s.firmId);
+  const memberRole = await getOrgRole(userId, row.s.firmId);
+  const access = memberRole && memberRole !== "owner" ? await getMemberAccess(row.s.firmId, userId) : null;
+  // A member limited to some of the organisation's companies has no organisation access to the others.
+  const orgRole = memberMayOpenCompany(memberRole, access, row.s.id) ? memberRole : null;
   const [cm] = await db
     .select()
     .from(schema.companyMemberships)
     .where(and(eq(schema.companyMemberships.userId, userId), eq(schema.companyMemberships.startupId, row.s.id)))
     .limit(1);
   const companyRole = cm && isCompanyRole(cm.role) ? cm.role : null;
-  const permissions = effectivePermissions({ orgRole, companyRole });
+  const permissions = applyMemberAccess(orgRole, access);
+  for (const p of companyPermissions(companyRole)) permissions.add(p);
   if (permissions.size === 0) return null;
   return { startup: row.s, orgRole, companyRole, holderName: cm?.holderName ?? null, permissions };
 }
@@ -130,12 +136,20 @@ export async function getStartupAccess(
 /** All companies the user may see with `perm` (default company:read), across every organisation. */
 export async function listAccessibleStartupIds(userId: string, perm: Permission = "company:read"): Promise<Set<string>> {
   const memberships = await getUserMemberships(userId);
-  const firmIds = memberships.orgs.filter((o) => orgPermissions(o.role).has(perm)).map((o) => o.firmId);
+  const overrides = memberships.orgs.length > 0 ? await listMemberAccessForUser(userId) : new Map();
+  const orgs = memberships.orgs.filter((o) => applyMemberAccess(o.role, overrides.get(o.firmId)).has(perm));
+  const firmIds = orgs.map((o) => o.firmId);
   const ids = new Set<string>();
   if (firmIds.length > 0) {
     const db = await getDb();
-    const rows = await db.select({ id: schema.startups.id }).from(schema.startups).where(inArray(schema.startups.firmId, firmIds));
-    for (const r of rows) ids.add(r.id);
+    const rows = await db
+      .select({ id: schema.startups.id, firmId: schema.startups.firmId })
+      .from(schema.startups)
+      .where(inArray(schema.startups.firmId, firmIds));
+    const roleOf = new Map(orgs.map((o) => [o.firmId, o.role]));
+    for (const r of rows) {
+      if (memberMayOpenCompany(roleOf.get(r.firmId) ?? null, overrides.get(r.firmId), r.id)) ids.add(r.id);
+    }
   }
   for (const c of memberships.companies) {
     if (effectivePermissions({ companyRole: c.role }).has(perm)) ids.add(c.startupId);
@@ -146,7 +160,8 @@ export async function listAccessibleStartupIds(userId: string, perm: Permission 
 /** Firms whose organisation-level role grants `perm`. */
 export async function listFirmIdsWithPermission(userId: string, perm: Permission): Promise<string[]> {
   const memberships = await getUserMemberships(userId);
-  return memberships.orgs.filter((o) => orgPermissions(o.role).has(perm)).map((o) => o.firmId);
+  const overrides = memberships.orgs.length > 0 ? await listMemberAccessForUser(userId) : new Map();
+  return memberships.orgs.filter((o) => applyMemberAccess(o.role, overrides.get(o.firmId)).has(perm)).map((o) => o.firmId);
 }
 
 /** Creates an organisation and makes `ownerId` its owner. */

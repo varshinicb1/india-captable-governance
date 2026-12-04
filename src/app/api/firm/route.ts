@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePermission } from "@/lib/access/guard";
+import { requirePermission, type AccessContext } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import type { Permission } from "@/lib/access/rbac";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
@@ -42,7 +42,10 @@ export async function GET(req: Request) {
     if (!g.ok) return g.response;
     const firmId = g.ctx.firmId!;
     const p = g.ctx.permissions;
-    const [clients, staff, assignments, requests, engagement, udins, branding, referrals] = await Promise.all([
+    // A member the primary user limited to some clients sees only those clients' rows.
+    const allowed = g.ctx.allowedStartupIds;
+    const keep = <T,>(rows: T[], id: (r: T) => string | null | undefined) => (allowed ? rows.filter((r) => { const v = id(r); return !v || allowed.has(v); }) : rows);
+    const [allClients, staff, allAssignments, allRequests, allEngagement, udins, branding, referrals] = await Promise.all([
       listFirmClients(firmId),
       listFirmStaff(firmId),
       listAssignments(firmId),
@@ -52,6 +55,10 @@ export async function GET(req: Request) {
       getBranding(firmId),
       p.has("members:invite") ? listReferrals(firmId) : Promise.resolve([]),
     ]);
+    const clients = keep(allClients, (c) => c.id);
+    const assignments = keep(allAssignments, (a) => a.startupId);
+    const requests = keep(allRequests, (r) => r.startupId);
+    const engagement = keep(allEngagement, (e) => e.startupId);
     // Directors' DSC and KYC dates live in the filings group's director register; only this firm's clients are passed.
     const directors = p.has("filings:read") ? await listDirectorsForCompanies(clients.map((c) => c.id)) : [];
     const firmName = g.ctx.memberships.orgs.find((o) => o.firmId === firmId)?.firmName ?? "";
@@ -88,6 +95,12 @@ export async function GET(req: Request) {
   } catch (err) {
     return serverError(err, "Load firm workspace");
   }
+}
+
+/** Drops companies the member was not given (per-member access set by the primary user). */
+function onlyAllowed(ids: Set<string>, ctx: Pick<AccessContext, "allowedStartupIds">): Set<string> {
+  const allowed = ctx.allowedStartupIds;
+  return allowed ? new Set([...ids].filter((i) => allowed.has(i))) : ids;
 }
 
 const ids = z.array(z.string().uuid()).min(1).max(200);
@@ -154,7 +167,7 @@ export async function POST(req: Request) {
 
     switch (d.action) {
       case "assign": {
-        const mine = await startupsInFirm(firmId, d.startupIds);
+        const mine = onlyAllowed(await startupsInFirm(firmId, d.startupIds), g.ctx);
         if (mine.size !== new Set(d.startupIds).size) return notFound();
         const staff = new Set((await listFirmStaff(firmId)).map((s) => s.userId));
         for (const u of [d.leadUserId, d.reviewerUserId]) {
@@ -173,7 +186,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, updated: mine.size });
       }
       case "request": {
-        const mine = await startupsInFirm(firmId, d.startupIds);
+        const mine = onlyAllowed(await startupsInFirm(firmId, d.startupIds), g.ctx);
         if (mine.size !== new Set(d.startupIds).size) return notFound();
         // Keep each call small for the Workers subrequest limit; the browser sends big batches in chunks.
         if (mine.size > 20) return NextResponse.json({ error: "Send at most 20 clients at a time." }, { status: 400 });
@@ -192,14 +205,14 @@ export async function POST(req: Request) {
       }
       case "engagement": {
         if (!ENGAGEMENT_KEYS.has(d.itemKey)) return NextResponse.json({ error: "Unknown checklist item." }, { status: 400 });
-        if (!(await startupsInFirm(firmId, [d.startupId])).has(d.startupId)) return notFound();
+        if (!onlyAllowed(await startupsInFirm(firmId, [d.startupId]), g.ctx).has(d.startupId)) return notFound();
         await setEngagementItem(firmId, d.startupId, d.itemKey, d.done, actor);
         return NextResponse.json({ ok: true });
       }
       case "udin": {
         const check = checkUdin(d.udin, d.body, d.membershipNo);
         if (!check.ok) return NextResponse.json({ error: check.problem }, { status: 400 });
-        if (d.startupId && !(await startupsInFirm(firmId, [d.startupId])).has(d.startupId)) return notFound();
+        if (d.startupId && !onlyAllowed(await startupsInFirm(firmId, [d.startupId]), g.ctx).has(d.startupId)) return notFound();
         const saved = await addUdin(
           firmId,
           { ...d, udin: check.udin, startupId: d.startupId ?? null, membershipNo: d.membershipNo.replace(/\D/g, "") },
