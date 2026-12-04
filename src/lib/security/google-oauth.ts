@@ -47,9 +47,11 @@ export interface GoogleOAuthStateData {
   codeVerifier: string;
   returnTo: string;
   exp: number;
+  /** Set when this sign-in is for a client portal (/<f>/<c>), not a workspace account. */
+  portal?: { f: string; c: string };
 }
 
-export function createOAuthStateCookieValue(returnTo = "/portal"): {
+export function createOAuthStateCookieValue(returnTo = "/portal", portal?: { f: string; c: string }): {
   cookieValue: string;
   state: string;
   nonce: string;
@@ -66,6 +68,7 @@ export function createOAuthStateCookieValue(returnTo = "/portal"): {
     codeVerifier,
     returnTo: safeReturnTo,
     exp: Math.floor(Date.now() / 1000) + OAUTH_STATE_TTL_SEC,
+    ...(portal ? { portal } : {}),
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto.createHmac("sha256", getOAuthSigningSecret()).update(encoded, "utf8").digest("base64url");

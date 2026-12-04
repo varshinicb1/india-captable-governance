@@ -46,6 +46,24 @@ export async function GET(req: Request) {
       redirectUri: buildGoogleCallbackUrl(req),
     });
     const profile = await fetchGoogleUserInfo(accessToken);
+    if (verified.data.portal) {
+      // Client portal sign-in: no workspace account is made or used. The verified Google email must be one the
+      // firm listed for this client.
+      const { f, c } = verified.data.portal;
+      const back = (q: string) => {
+        const res = NextResponse.redirect(new URL(`/${encodeURIComponent(f)}/${encodeURIComponent(c)}${q}`, origin));
+        res.headers.append("set-cookie", clearOAuthStateCookieHeader());
+        return res;
+      };
+      const { resolvePortalAddress } = await import("@/lib/client-portal/store");
+      const { signInWithVerifiedEmail, portalCookie } = await import("@/lib/client-portal/auth");
+      const address = await resolvePortalAddress(f, c);
+      const token = address && profile.emailVerified ? await signInWithVerifiedEmail(address.client, profile.email, req) : null;
+      if (!token) return back("?denied=google");
+      const res = back("");
+      res.headers.append("set-cookie", portalCookie(token));
+      return res;
+    }
     if (!profile.emailVerified) return failRedirect("Your Google account's email isn't verified.");
 
     const { user, created, securedUnverifiedAccount } = await upsertGoogleUser({

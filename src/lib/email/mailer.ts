@@ -12,7 +12,7 @@ export type { DhaaguMood, EmailItem } from "./layout";
  * unsubscribe link. Optional mail respects the person's email preference and carries a one-click
  * unsubscribe link, so it needs the recipient's user id.
  */
-export const ESSENTIAL_KINDS = ["verify_email", "password_reset", "email_change", "security", "account", "invite", "esign_request", "esign_code"] as const;
+export const ESSENTIAL_KINDS = ["verify_email", "password_reset", "email_change", "security", "account", "invite", "esign_request", "esign_code", "portal_code", "portal_notice"] as const;
 export const OPTIONAL_KINDS = ["reminder", "activity", "report", "investor_update", "document_request"] as const;
 export type EssentialKind = (typeof ESSENTIAL_KINDS)[number];
 export type OptionalKind = (typeof OPTIONAL_KINDS)[number];
@@ -42,6 +42,8 @@ const DEFAULT_REASON: Record<EmailKind, string> = {
   invite: "You got this because someone invited this address to Stakethread. If you don't expect it, ignore it.",
   esign_request: "You got this because a company sent you a document to sign on Stakethread.",
   esign_code: "You got this because a signing code was asked for. If it wasn't you, ignore it and don't share the code.",
+  portal_code: "You got this because a sign-in code was asked for on your CA/CS firm's client portal. If it wasn't you, ignore it and don't share the code.",
+  portal_notice: "You got this because your CA/CS firm shared documents with you on Stakethread.",
   reminder: "You get deadline reminders because email alerts are on for your Stakethread account.",
   activity: "You get team activity alerts because email alerts are on for your Stakethread account.",
   report: "You get this monthly report because you turned it on in Reports.",
