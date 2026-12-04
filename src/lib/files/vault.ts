@@ -312,7 +312,7 @@ export async function recordDownload(params: {
   version: FileVersionRow;
   startupSlug?: string;
   actor: string;
-  via: "workspace" | "signed_link" | "share_link";
+  via: "workspace" | "signed_link" | "share_link" | "investor_view";
   detail?: Record<string, unknown>;
 }) {
   await appendAuditEntry({

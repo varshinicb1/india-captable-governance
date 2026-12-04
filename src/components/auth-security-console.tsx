@@ -3,7 +3,7 @@
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Briefcase } from "lucide-react";
+import { Building2, Briefcase, PieChart } from "lucide-react";
 import { Button, Field, Input, cn } from "@/components/ui/primitives";
 import { AuthShell, FormError, FormSuccess, PasswordChecklist, PasswordInput, PasswordMatchHint, postJson } from "@/components/auth/auth-shell";
 import { passwordPolicyErrors } from "@/lib/security/password-policy";
@@ -74,7 +74,7 @@ export function AuthSecurityConsole({
   const [useRecovery, setUseRecovery] = useState(false);
 
   const [name, setName] = useState("");
-  const [accountType, setAccountType] = useState<"practice" | "company">("company");
+  const [accountType, setAccountType] = useState<"practice" | "company" | "investor">("company");
   const [orgName, setOrgName] = useState("");
   // Guess from the browser's time zone after hydration (the server renders India), until the person picks one.
   const guessed = useSyncExternalStore(noSubscribe, guessCountry, () => "IN");
@@ -148,15 +148,15 @@ export function AuthSecurityConsole({
         email,
         password,
         accountType,
-        organisationName: inviteToken ? undefined : orgName,
-        country: inviteToken || !countries.length ? undefined : country,
+        organisationName: inviteToken || accountType === "investor" ? undefined : orgName,
+        country: inviteToken || accountType === "investor" || !countries.length ? undefined : country,
         inviteToken: inviteToken ?? undefined,
-        accessCode: inviteToken || !accessCode.trim() ? undefined : accessCode.trim(),
+        accessCode: inviteToken || accountType === "investor" || !accessCode.trim() ? undefined : accessCode.trim(),
         acceptTerms,
       });
       if (!r.ok) throw new Error(r.json.error ?? "We couldn't create your account.");
       notifyAuthChanged();
-      router.push(inviteToken ? nextDest : "/onboarding");
+      router.push(inviteToken ? nextDest : accountType === "investor" ? "/investor" : "/onboarding");
       router.refresh();
     });
   };
@@ -312,11 +312,12 @@ export function AuthSecurityConsole({
       {mode === "register" && (
         <form onSubmit={onRegister} className="space-y-3.5">
           {!inviteToken && (
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Account type">
               {(
                 [
                   { v: "company", label: "My company", hint: "Founders and company teams", Icon: Briefcase },
                   { v: "practice", label: "My CA/CS firm", hint: "Manage many client companies", Icon: Building2 },
+                  { v: "investor", label: "I'm an investor", hint: "Shares or debentures, free", Icon: PieChart },
                 ] as const
               ).map(({ v, label, hint, Icon }) => (
                 <button
@@ -332,7 +333,7 @@ export function AuthSecurityConsole({
                 >
                   <Icon className="h-4 w-4 text-fg-secondary mb-1.5" />
                   <span className="block text-[13px] font-medium text-fg">{label}</span>
-                  <span className="block text-xs text-fg-muted">{hint}</span>
+                  <span className="hidden sm:block text-xs text-fg-muted">{hint}</span>
                 </button>
               ))}
             </div>
@@ -343,7 +344,13 @@ export function AuthSecurityConsole({
           <Field label="Work email" hint={inviteEmailHint ? `Use the address your invitation was sent to (${inviteEmailHint}).` : undefined}>
             <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" />
           </Field>
-          {!inviteToken && (
+          {!inviteToken && accountType === "investor" && (
+            <p className="text-[13px] text-fg-secondary">
+              Free for investors. Use the email the company has for you: companies you hold in appear in your investor view once they link
+              you, with your holdings, share certificates and their updates.
+            </p>
+          )}
+          {!inviteToken && accountType !== "investor" && (
             <Field label={accountType === "company" ? "Company name" : "Firm name"}>
               <Input
                 required
@@ -354,7 +361,7 @@ export function AuthSecurityConsole({
               />
             </Field>
           )}
-          {!inviteToken && countries.length > 0 && (
+          {!inviteToken && accountType !== "investor" && countries.length > 0 && (
             <Field
               label={accountType === "company" ? "Country where the company is registered" : "Country your firm works in"}
               hint="Sets the currency, registers, filings and templates. You can set each company's country later."
@@ -368,7 +375,7 @@ export function AuthSecurityConsole({
               </select>
             </Field>
           )}
-          {!inviteToken && (
+          {!inviteToken && accountType !== "investor" && (
             <Field label="Access code (optional)" hint="If we gave you a code, enter it for full access. Leave it empty to start the free trial.">
               <Input
                 autoComplete="off"
