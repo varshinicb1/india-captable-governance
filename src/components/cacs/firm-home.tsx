@@ -340,7 +340,7 @@ function PendingTable({
                       <UrgencyChip u={r.urgency ?? urgencyOf(r.dueDate, today)} />
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-fg-secondary text-xs">{r.taskId ? STATUS_LABEL[r.status] ?? r.status : "On calendar"}</td>
+                  <td className="px-3 py-3 text-fg-secondary text-xs whitespace-nowrap">{r.taskId ? STATUS_LABEL[r.status] ?? r.status : "On calendar"}</td>
                   <td className="px-5 py-3 text-right">{canWork && r.taskId && OPEN.has(r.status) && <TaskActions status={r.status} onMove={(to) => void onMove(r.taskId!, to)} />}</td>
                 </tr>
               ))}

@@ -59,6 +59,37 @@ const indiaToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().sli
 const plusDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Drafting, signing and certificates are paid CA/CS features; assigned client tasks stay free. */
+/**
+ * Per-member client limits (a firm owner can limit a staff member to some clients).
+ * null = all clients. Read loosely so this works before and after the guard carries it.
+ */
+function memberScope(ctx: object): Set<string> | null {
+  const v = (ctx as { allowedStartupIds?: Set<string> | string[] | null }).allowedStartupIds;
+  if (!v) return null;
+  return v instanceof Set ? v : new Set(v);
+}
+
+/** The firm's companies as the dashboard lists them, already cut to the member's scope. */
+async function firmCompanies(firmId: string, firmName: string | undefined, scope: Set<string> | null) {
+  const [clients, opsCompanies, linked] = await Promise.all([listFirmClients(firmId), listFirmOpsCompanies(firmId), listLinkedCompanies(firmId)]);
+  // A client is its cap-table record plus (usually) an operations profile of the same name.
+  const opsByName = new Map(opsCompanies.map((o) => [o.name, o]));
+  const usedOps = new Set<string>();
+  const all = [
+    ...clients.map((s) => {
+      const o = opsByName.get(s.name);
+      if (o) usedOps.add(o.id);
+      return { key: o?.id ?? `s:${s.id}`, name: s.name, cin: s.cin || o?.cin || "", startupId: s.id as string | null, slug: s.slug as string | null, access: "client" as "client" | "assigned" };
+    }),
+    ...opsCompanies
+      .filter((o) => !usedOps.has(o.id) && o.name !== firmName)
+      .map((o) => ({ key: o.id, name: o.name, cin: o.cin, startupId: null, slug: null, access: "client" as const })),
+    ...linked.map((l) => ({ key: l.opsCompanyId, name: l.name, cin: "", startupId: null, slug: null, access: "assigned" as const })),
+  ];
+  const companies = scope ? all.filter((c) => c.startupId !== null && scope.has(c.startupId)) : all;
+  return companies.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 async function premiumBlock(firmId: string): Promise<NextResponse | null> {
   const ent = await getEntitlementsReadOnly(firmId);
   if (firmHasPremium(ent)) return null;
@@ -166,31 +197,18 @@ export async function GET(req: Request) {
 
     if (view === "firm") {
       const today = indiaToday();
-      const [clients, opsCompanies, linked, tasks, ent] = await Promise.all([
-        listFirmClients(firmId),
-        listFirmOpsCompanies(firmId),
-        listLinkedCompanies(firmId),
+      const org = g.ctx.memberships.orgs.find((o) => o.firmId === firmId);
+      const scope = memberScope(g.ctx);
+      const [companies, allTasks, ent] = await Promise.all([
+        firmCompanies(firmId, org?.firmName, scope),
         listFirmTasks(firmId),
         getEntitlementsReadOnly(firmId),
       ]);
+      const keys = new Set(companies.map((c) => c.key));
+      const tasks = scope ? allTasks.filter((t) => keys.has(t.opsCompanyId)) : allTasks;
       const deadlines = await listFirmDeadlines(firmId, plusDays(today, 60));
-      const pending = buildPending({ today, windowDays: 60, clientDeadlines: deadlines, tasks });
+      const pending = buildPending({ today, windowDays: 60, clientDeadlines: deadlines, tasks }).filter((r) => !scope || keys.has(r.companyKey));
       const admin = isPlatformAdmin(g.ctx.user);
-      const org = g.ctx.memberships.orgs.find((o) => o.firmId === firmId);
-      // A client is its cap-table record plus (usually) an operations profile of the same name.
-      const opsByName = new Map(opsCompanies.map((o) => [o.name, o]));
-      const usedOps = new Set<string>();
-      const companies = [
-        ...clients.map((s) => {
-          const o = opsByName.get(s.name);
-          if (o) usedOps.add(o.id);
-          return { key: o?.id ?? `s:${s.id}`, name: s.name, cin: s.cin || o?.cin || "", startupId: s.id, slug: s.slug, access: "client" as const };
-        }),
-        ...opsCompanies
-          .filter((o) => !usedOps.has(o.id) && o.name !== org?.firmName)
-          .map((o) => ({ key: o.id, name: o.name, cin: o.cin, startupId: null, slug: null, access: "client" as const })),
-        ...linked.map((l) => ({ key: l.opsCompanyId, name: l.name, cin: "", startupId: null, slug: null, access: "assigned" as const })),
-      ].sort((a, b) => a.name.localeCompare(b.name));
       return json({
         firm: { id: firmId, name: org?.firmName ?? "", kind: org?.firmKind ?? "practice" },
         premium: firmHasPremium(ent),
@@ -207,6 +225,12 @@ export async function GET(req: Request) {
     if (view === "position") {
       // One company's compliance position, from the firm's side.
       const id = url.searchParams.get("id") ?? "";
+      const scope = memberScope(g.ctx);
+      if (scope) {
+        const org = g.ctx.memberships.orgs.find((o) => o.firmId === firmId);
+        const keys = new Set((await firmCompanies(firmId, org?.firmName, scope)).map((c) => c.key));
+        if (!keys.has(id)) return json({ error: "Company not found." }, 404);
+      }
       if (id.startsWith("s:")) {
         // A cap-table client with no operations profile (calendar) yet.
         const s = (await listFirmClients(firmId)).find((c) => c.id === id.slice(2));
@@ -230,8 +254,9 @@ export async function GET(req: Request) {
       const cin = normaliseCin(url.searchParams.get("cin") ?? "");
       if (cin.length < 8 || cin.length > 25) return json({ error: "Enter a 21-character CIN." }, 400);
       // An existing client: use what the firm already holds, never call MCA.
-      const clients = await listFirmClients(firmId);
-      const ops = await listFirmOpsCompanies(firmId);
+      const cinScope = memberScope(g.ctx);
+      const clients = (await listFirmClients(firmId)).filter((c) => !cinScope || cinScope.has(c.id));
+      const ops = cinScope ? [] : await listFirmOpsCompanies(firmId);
       const match = clients.find((c) => c.cin.toUpperCase() === cin) ?? null;
       const opsMatch = ops.find((o) => o.cin.toUpperCase() === cin || (match && o.name === match.name)) ?? null;
       if (match || opsMatch) {
@@ -283,7 +308,8 @@ export async function GET(req: Request) {
       if (block) return block;
       const startupId = url.searchParams.get("startupId") ?? "";
       const allowed = await startupsInFirm(firmId, [startupId]);
-      if (!allowed.has(startupId)) return json({ error: "Company not found." }, 404);
+      const certScope = memberScope(g.ctx);
+      if (!allowed.has(startupId) || (certScope && !certScope.has(startupId))) return json({ error: "Company not found." }, 404);
       const client = (await listFirmClients(firmId)).find((c) => c.id === startupId)!;
       const opsId = await opsCompanyForStartup(firmId, client.name);
       const lh = opsId ? await getLetterhead(opsId).catch(() => null) : null;
@@ -527,6 +553,12 @@ export async function POST(req: Request) {
       if (!(g.ctx.permissions.has("filings:write") || g.ctx.permissions.has("company:update"))) return json({ error: "Your role can view tasks but not change them." }, 403);
       const t = await getTask(d.taskId);
       if (!t || t.assigneeFirmId !== firmId) return json({ error: "Not found." }, 404);
+      const taskScope = memberScope(g.ctx);
+      if (taskScope) {
+        const org = g.ctx.memberships.orgs.find((o) => o.firmId === firmId);
+        const keys = new Set((await firmCompanies(firmId, org?.firmName, taskScope)).map((c) => c.key));
+        if (!keys.has(t.opsCompanyId)) return json({ error: "Not found." }, 404);
+      }
       if (!firmCanMove(t.status, d.to)) return json({ error: "That step doesn't apply to this task now." }, 409);
       const next = await setFirmTaskStatus(t.id, firmId, d.to, d.note ?? null);
       if (d.to === "done" && t.deadlineId) await markDeadlineFiled(t.opsCompanyId, t.deadlineId);
@@ -576,6 +608,8 @@ export async function POST(req: Request) {
     if (d.action === "send_sign" || d.action === "share") {
       if (!g.ctx.permissions.has("documents:write")) return json({ error: "Your role can't send documents." }, 403);
       const allowed = await startupsInFirm(firmId, [d.startupId]);
+      const sendScope = memberScope(g.ctx);
+      if (sendScope && !sendScope.has(d.startupId)) return json({ error: "Company not found." }, 404);
       if (!allowed.has(d.startupId)) return json({ error: "Add this company as a client first, then send it from here." }, 404);
       const client = (await listFirmClients(firmId)).find((c) => c.id === d.startupId)!;
       const opsId = await ensureOpsForStartup(firmId, client);
@@ -616,7 +650,8 @@ export async function POST(req: Request) {
 
     if (d.action === "certificate") {
       const allowed = await startupsInFirm(firmId, [d.startupId]);
-      if (!allowed.has(d.startupId)) return json({ error: "Company not found." }, 404);
+      const certScope = memberScope(g.ctx);
+      if (!allowed.has(d.startupId) || (certScope && !certScope.has(d.startupId))) return json({ error: "Company not found." }, 404);
       let udinLogged = false;
       if (d.udin && g.ctx.permissions.has("filings:write")) {
         const r = await addUdin(
