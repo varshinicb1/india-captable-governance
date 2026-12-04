@@ -5,7 +5,7 @@ export type ApprovalRule = "all_sign" | "sec175" | "ordinary" | "special" | "con
 export type EnvelopeStatus = "draft" | "sent" | "completed" | "passed" | "failed" | "referred_to_meeting" | "voided";
 export type SignerStatus = "pending" | "viewed" | "responded";
 export type Decision = "sign" | "decline" | "approve" | "dissent" | "abstain" | "request_meeting" | "for" | "against";
-export type Verification = "email_otp" | "account" | "link_only";
+export type Verification = "email_otp" | "account" | "link_only" | "aadhaar_esign" | "dsc" | "provider_esign";
 
 export const RULE_LABEL: Record<ApprovalRule, string> = {
   all_sign: "Everyone signs",
@@ -39,6 +39,9 @@ export const VERIFICATION_LABEL: Record<Verification, string> = {
   email_otp: "One-time code sent to the signer's email",
   account: "Signed in to a verified Stakethread account with this email",
   link_only: "Possession of the private signing link only (no email code; weaker evidence)",
+  aadhaar_esign: "Aadhaar eSign through Leegality (UIDAI one-time code; a reliable signature under the IT Act)",
+  dsc: "Digital signature certificate through Leegality (a reliable signature under the IT Act)",
+  provider_esign: "Electronic signature through Leegality, with Leegality's audit trail",
 };
 
 // ── Plain-language legal position (shown in the app and on certificates) ────

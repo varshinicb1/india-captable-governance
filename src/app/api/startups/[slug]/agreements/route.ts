@@ -23,6 +23,8 @@ import {
   verifyEnvelopeEvents,
   voidEnvelope,
 } from "@/lib/esign/store";
+import { fetchDocumentPdf, leegalityConfig, LeegalityError } from "@/lib/esign/providers/leegality";
+import { activeAgreementProvider, decodePdf, getProviderLink, listProviderLinks, sendViaLeegality, syncFromLeegality } from "@/lib/esign/providers/sync";
 
 /**
  * Agreements for shareholders, directors and firms to sign on this company (shareholders'
@@ -31,7 +33,12 @@ import {
  *  GET            list, plus suggested signers (shareholders and directors with an email on record)
  *  GET ?id=       one agreement with its signing events and versions
  *  POST           create a draft (send: true sends it at once)
- *  PATCH ?id=     action: edit | send | remind | void
+ *  GET ?id=&download=signed|audit   the signed PDF or Leegality's audit trail (Leegality agreements)
+ *  PATCH ?id=     action: edit | send | remind | void | sync
+ *
+ * When Leegality is configured (LEEGALITY_* secrets), sending needs a PDF (built in the browser from the
+ * text, or the final PDF the company attaches) and signers sign on Leegality with Aadhaar eSign or DSC.
+ * Otherwise the built-in simple e-signature is used.
  */
 
 export const dynamic = "force-dynamic";
@@ -98,7 +105,9 @@ export async function GET(req: Request, { params }: Params) {
     if (id) {
       const envelope = await getEnvelope(id, companyId);
       if (!envelope) return NextResponse.json({ error: "Not found." }, { status: 404, headers: NO_STORE });
-      const [events, versions] = await Promise.all([listEnvelopeEvents(id, companyId), listVersions(companyId, "envelope", id)]);
+      const download = new URL(req.url).searchParams.get("download");
+      if (download === "signed" || download === "audit") return downloadFromProvider(req, g.ctx, envelope.id, envelope.title, companyId, download);
+      const [events, versions, provider] = await Promise.all([listEnvelopeEvents(id, companyId), listVersions(companyId, "envelope", id), getProviderLink(id, companyId)]);
       await recordAudit(req, g.ctx, {
         action: "agreement.viewed",
         category: "view",
@@ -106,12 +115,18 @@ export async function GET(req: Request, { params }: Params) {
         resourceId: id,
         summary: `Opened the signing record of "${envelope.title}"`,
       });
-      return NextResponse.json({ envelope, events, versions, chain: verifyEnvelopeEvents(events), emailCodes: isEmailConfigured() }, { headers: NO_STORE });
+      return NextResponse.json(
+        { envelope, events, versions, chain: verifyEnvelopeEvents(events), emailCodes: isEmailConfigured(), provider: provider && { name: provider.provider, documentId: provider.externalId, pdfSha256: provider.pdfSha256, status: provider.status, syncedAt: provider.syncedAt, sandbox: !provider.production } },
+        { headers: NO_STORE },
+      );
     }
-    const [envelopes, people] = await Promise.all([listEnvelopes(companyId), suggestions(g.ctx)]);
+    const [envelopes, people, links] = await Promise.all([listEnvelopes(companyId), suggestions(g.ctx), listProviderLinks(companyId)]);
+    const provider = activeAgreementProvider();
     return NextResponse.json(
       {
-        envelopes: envelopes.map(strip),
+        envelopes: envelopes.map((e) => ({ ...strip(e), provider: links.get(e.id)?.provider ?? null })),
+        provider,
+        providerSandbox: provider === "leegality" ? !leegalityConfig()!.production : null,
         suggestions: people,
         canWrite: g.ctx.permissions.has("documents:write"),
         emailCodes: isEmailConfigured(),
@@ -155,7 +170,8 @@ export async function POST(req: Request, { params }: Params) {
       metadata: { type },
     });
     if (body.send === true) {
-      const res = await send(req, g.ctx, id);
+      const res = await send(req, g.ctx, id, body.pdf);
+      if ("status" in res) return NextResponse.json({ id, error: res.error }, { status: 201, headers: NO_STORE });
       return NextResponse.json({ id, ...res }, { status: 201, headers: NO_STORE });
     }
     return NextResponse.json({ id }, { status: 201, headers: NO_STORE });
@@ -164,11 +180,28 @@ export async function POST(req: Request, { params }: Params) {
   }
 }
 
-async function send(req: Request, ctx: AccessContext, id: string) {
+async function send(req: Request, ctx: AccessContext, id: string, pdfB64?: unknown): Promise<{ error: string; status: number } | { ok: true; provider: string; delivery: Array<{ name: string; email: string; url: string | null; emailed: boolean }> }> {
   const startup = ctx.startup!;
   const companyId = agreementCompanyId(startup.id);
   const env = await getEnvelope(id, companyId);
   if (!env) return { error: "Not found.", status: 404 };
+  if (activeAgreementProvider() === "leegality") {
+    const pdf = decodePdf(pdfB64);
+    if (typeof pdf === "string") return { error: pdf, status: 400 };
+    const sent = await sendViaLeegality(env, ctx.actor, pdf, { ip: clientIpFromRequest(req), userAgent: req.headers.get("user-agent") ?? "" });
+    if (typeof sent === "string") return { error: sent, status: sent.startsWith("Only a draft") ? 409 : 502 };
+    await recordAudit(req, ctx, {
+      action: "agreement.sent",
+      category: "signature",
+      resourceType: "esign_envelope",
+      resourceId: id,
+      summary: `Sent "${env.title}" to ${env.signers.length} signer(s) for Aadhaar eSign on Leegality`,
+      document: { kind: "agreement", title: env.title, format: "pdf", sha256: sent.pdfSha256 },
+      metadata: { provider: "leegality" },
+    });
+    // Leegality emails each signer its own invitation; the links are returned so the sender can also share them.
+    return { ok: true, provider: "leegality", delivery: sent.links.map((l) => ({ ...l, emailed: false })) };
+  }
   const links = await sendEnvelope(id, companyId, ctx.actor, { ip: clientIpFromRequest(req), userAgent: req.headers.get("user-agent") ?? "" });
   if (!links) return { error: "Only a draft with at least one signer can be sent.", status: 409 };
   const fresh = await getEnvelope(id, companyId);
@@ -181,7 +214,29 @@ async function send(req: Request, ctx: AccessContext, id: string) {
     summary: `Sent "${env.title}" to ${links.length} signer(s) for e-signature`,
     document: { kind: "agreement", title: env.title, sha256: env.bodyHash },
   });
-  return { ok: true, delivery };
+  return { ok: true, provider: "builtin", delivery };
+}
+
+async function downloadFromProvider(req: Request, ctx: AccessContext, id: string, title: string, companyId: string, which: "signed" | "audit") {
+  const link = await getProviderLink(id, companyId);
+  const cfg = leegalityConfig();
+  if (!link || !cfg) return NextResponse.json({ error: "This agreement was not signed through Leegality." }, { status: 404, headers: NO_STORE });
+  try {
+    const bytes = await fetchDocumentPdf(cfg, link.externalId, which === "signed" ? "DOCUMENT" : "AUDIT_TRAIL");
+    const name = `${title.replace(/[^A-Za-z0-9 _-]/g, "").trim().slice(0, 80) || "agreement"}${which === "audit" ? " - audit trail" : " - signed"}.pdf`;
+    await recordAudit(req, ctx, {
+      action: "document.downloaded",
+      category: "export",
+      resourceType: "esign_envelope",
+      resourceId: id,
+      summary: `Downloaded the ${which === "signed" ? "signed PDF" : "Leegality audit trail"} of "${title}"`,
+      document: { kind: which === "signed" ? "signed_agreement" : "esign_audit_trail", title, format: "pdf", content: bytes },
+    });
+    return new Response(new Blob([bytes as BlobPart]), { headers: { ...NO_STORE, "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${name}"` } });
+  } catch (e) {
+    const msg = e instanceof LeegalityError ? (e.code === "document.not.completed" ? "The audit trail is ready once everyone has signed." : `Leegality: ${e.message}`) : "Could not reach Leegality.";
+    return NextResponse.json({ error: msg }, { status: 502, headers: NO_STORE });
+  }
 }
 
 export async function PATCH(req: Request, { params }: Params) {
@@ -202,15 +257,35 @@ export async function PATCH(req: Request, { params }: Params) {
       return NextResponse.json({ ok: true }, { headers: NO_STORE });
     }
     if (body.action === "send") {
-      const r = await send(req, g.ctx, id);
+      const r = await send(req, g.ctx, id, body.pdf);
       if ("status" in r) return NextResponse.json({ error: r.error }, { status: r.status, headers: NO_STORE });
       return NextResponse.json(r, { headers: NO_STORE });
     }
     if (body.action === "remind") {
       if (env.status !== "sent") return NextResponse.json({ error: "Only an agreement out for signature can be chased." }, { status: 409, headers: NO_STORE });
+      if (await getProviderLink(id, companyId)) return NextResponse.json({ error: "Leegality sends reminders for this agreement. Send one from the Leegality dashboard." }, { status: 409, headers: NO_STORE });
       const links = await reissueLinks(id, companyId, g.ctx.actor, typeof body.signerId === "string" ? body.signerId : undefined);
       const delivery = await deliver(req, g.ctx.startup!.name, env.title, links, env.dueAt, true);
       return NextResponse.json({ ok: true, delivery }, { headers: NO_STORE });
+    }
+    if (body.action === "sync") {
+      const link = await getProviderLink(id, companyId);
+      if (!link) return NextResponse.json({ error: "This agreement was not sent through Leegality." }, { status: 409, headers: NO_STORE });
+      const r = await syncFromLeegality(link);
+      if (typeof r === "string") return NextResponse.json({ error: r }, { status: 502, headers: NO_STORE });
+      for (const c of r.changes) {
+        await recordAudit(null, { guest: true, label: c.name, email: c.email, via: "leegality" }, {
+          action: c.decision === "sign" ? "esign.signed" : "esign.declined",
+          category: "signature",
+          resourceType: "esign_envelope",
+          resourceId: id,
+          summary: `${c.name} ${c.decision === "sign" ? "signed" : "declined to sign"} "${env.title}" on Leegality (${c.verification.replace(/_/g, " ")})`,
+          startupId: g.ctx.startup!.id,
+          document: { kind: env.kind, title: env.title, sha256: link.pdfSha256 },
+          metadata: { provider: "leegality", providerDocumentId: link.externalId },
+        });
+      }
+      return NextResponse.json({ ok: true, changes: r.changes.length, status: r.status }, { headers: NO_STORE });
     }
     if (body.action === "void") {
       const ok = await voidEnvelope(id, companyId, g.ctx.actor, typeof body.reason === "string" ? body.reason.slice(0, 300) : "");

@@ -55,6 +55,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/disclose/",
   "/api/files/signed",
   "/api/billing/webhook",
+  // Leegality e-sign callbacks: the route checks the HMAC and re-reads the document from Leegality.
+  "/api/esign/leegality/webhook",
   "/api/billing/status",
   "/api/invitations/",
   // Public REST API and calendar feeds: each route checks its own API key or feed token.

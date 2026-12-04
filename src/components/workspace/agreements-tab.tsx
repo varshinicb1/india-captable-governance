@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, FileSignature, Plus, X } from "lucide-react";
+import { Copy, Download, FileSignature, Plus, RefreshCw, X } from "lucide-react";
 import { Button, Card, Field, Input, Select } from "@/components/ui/primitives";
 import { AGREEMENT_LABEL, AGREEMENT_LEGAL_POINTS, agreementTemplate, type AgreementParty, type AgreementType } from "@/lib/esign/agreements";
 import { DECISION_LABEL, VERIFICATION_LABEL, type Decision, type EnvelopeStatus, type Verification } from "@/lib/esign/labels";
@@ -29,6 +29,7 @@ interface Envelope {
   dueAt: string | null;
   bodyHash: string;
   signers: Signer[];
+  provider: "leegality" | null;
 }
 
 interface Suggestion {
@@ -43,6 +44,14 @@ interface Loaded {
   canWrite: boolean;
   emailCodes: boolean;
   company: { name: string; cin: string; city: string; state: string };
+  provider: "builtin" | "leegality";
+  providerSandbox: boolean | null;
+}
+
+/** Builds the PDF Leegality needs from the agreement text (or uses the one the company attached). */
+async function pdfFor(x: { title: string; body: string; companyName: string; signers: Array<{ name: string; role: string }> }, attached?: File | null): Promise<string> {
+  const { buildAgreementPdf, blobToBase64 } = await import("@/lib/esign/agreement-pdf");
+  return blobToBase64(attached ?? (await buildAgreementPdf(x)));
 }
 
 type Delivery = { name: string; email: string; url: string | null; emailed: boolean }[];
@@ -82,18 +91,39 @@ export function AgreementsTab({ slug }: { slug: string }) {
     void load();
   }, [load]);
 
-  const act = async (id: string, action: "remind" | "void" | "send") => {
-    const res = await fetch(`/api/startups/${slug}/agreements?id=${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    const j = (await res.json().catch(() => ({}))) as { error?: string; delivery?: Delivery };
-    if (!res.ok) return toast.error(j.error ?? "Couldn't update the agreement.");
-    if (j.delivery) setDelivery(j.delivery);
-    toast.success(action === "void" ? "Agreement withdrawn." : action === "remind" ? "Reminder sent." : "Sent for signature.");
-    void load();
+  const [busy, setBusy] = useState<string | null>(null);
+  const act = async (id: string, action: "remind" | "void" | "send" | "sync") => {
+    setBusy(`${id}:${action}`);
+    try {
+      const url = `/api/startups/${slug}/agreements?id=${encodeURIComponent(id)}`;
+      let pdf: string | undefined;
+      if (action === "send" && data?.provider === "leegality") {
+        // The list only carries a preview of the text, so read the full agreement first.
+        const d = (await fetch(url, { cache: "no-store" }).then((r) => r.json())) as { envelope?: { title: string; body: string; signers: Signer[] } };
+        if (!d.envelope) return toast.error("Couldn't load the agreement.");
+        pdf = await pdfFor({ title: d.envelope.title, body: d.envelope.body, companyName: data.company.name, signers: d.envelope.signers });
+      }
+      const res = await fetch(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, pdf }) });
+      const j = (await res.json().catch(() => ({}))) as { error?: string; delivery?: Delivery; changes?: number };
+      if (!res.ok) return toast.error(j.error ?? "Couldn't update the agreement.");
+      if (j.delivery) setDelivery(j.delivery);
+      toast.success(
+        action === "void"
+          ? "Agreement withdrawn."
+          : action === "remind"
+            ? "Reminder sent."
+            : action === "sync"
+              ? j.changes
+                ? `${j.changes} new response${j.changes === 1 ? "" : "s"} recorded.`
+                : "Up to date with Leegality."
+              : "Sent for signature.",
+      );
+      void load();
+    } finally {
+      setBusy(null);
+    }
   };
+  const leegality = data?.provider === "leegality";
 
   if (!data) return <p className="text-sm text-fg-muted">Loading agreements…</p>;
 
@@ -103,8 +133,10 @@ export function AgreementsTab({ slug }: { slug: string }) {
         <div className="max-w-2xl">
           <h3 className="section-title text-fg">Agreements</h3>
           <p className="text-sm text-fg-secondary mt-1">
-            Send a shareholders&apos; agreement, deal memo or any agreement to shareholders, directors and your CA/CS firm to sign electronically. Each
-            person gets a private link; who signed, when and from which IP is kept on the audit trail.
+            Send a shareholders&apos; agreement, deal memo or any agreement to shareholders, directors and your CA/CS firm to sign electronically.
+            {leegality
+              ? " Each person signs on Leegality with Aadhaar eSign, and the signed PDF and Leegality's audit trail are kept with the agreement."
+              : " Each person gets a private link; who signed, when and from which IP is kept on the audit trail."}
           </p>
         </div>
         {data.canWrite && !composing && (
@@ -114,7 +146,11 @@ export function AgreementsTab({ slug }: { slug: string }) {
         )}
       </div>
 
-      {!data.emailCodes && (
+      {leegality && data.providerSandbox && (
+        <p className="text-[13px] text-fg-secondary">Leegality is in sandbox mode: signatures are test signatures and are not legally binding.</p>
+      )}
+
+      {!leegality && !data.emailCodes && (
         <p className="text-[13px] text-fg-secondary">
           Email isn&apos;t set up yet, so signers can&apos;t get a one-time code. You&apos;ll get each person&apos;s private link to send yourself, and the
           signing certificate will say the signature rests on the link alone.
@@ -137,8 +173,10 @@ export function AgreementsTab({ slug }: { slug: string }) {
         <Card className="p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h4 className="section-title text-fg">Send these links yourself</h4>
-              <p className="text-[13px] text-fg-muted">Each link is private to one signer. Send it to that person only.</p>
+              <h4 className="section-title text-fg">{leegality ? "Signing links" : "Send these links yourself"}</h4>
+              <p className="text-[13px] text-fg-muted">
+                {leegality ? "Leegality has emailed each signer. You can also send a link yourself; each one is private to one signer." : "Each link is private to one signer. Send it to that person only."}
+              </p>
             </div>
             <button type="button" aria-label="Close" className="text-fg-muted hover:text-fg cursor-pointer" onClick={() => setDelivery(null)}>
               <X className="h-4 w-4" />
@@ -221,11 +259,32 @@ export function AgreementsTab({ slug }: { slug: string }) {
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-xs text-fg-muted break-all">Document fingerprint (SHA-256): {e.bodyHash}</p>
+                      <p className="text-xs text-fg-muted break-all">Text fingerprint (SHA-256): {e.bodyHash}</p>
+                      {e.provider === "leegality" && (
+                        <div className="flex flex-wrap items-center gap-4">
+                          <a className="text-[13px] text-fg-secondary underline underline-offset-2 inline-flex items-center gap-1" href={`/api/startups/${slug}/agreements?id=${encodeURIComponent(e.id)}&download=signed`}>
+                            <Download className="h-3.5 w-3.5" aria-hidden /> {e.status === "completed" ? "Signed PDF" : "PDF so far"}
+                          </a>
+                          {e.status === "completed" && (
+                            <a className="text-[13px] text-fg-secondary underline underline-offset-2 inline-flex items-center gap-1" href={`/api/startups/${slug}/agreements?id=${encodeURIComponent(e.id)}&download=audit`}>
+                              <Download className="h-3.5 w-3.5" aria-hidden /> Leegality audit trail
+                            </a>
+                          )}
+                          {e.status === "sent" && (
+                            <button type="button" className="text-[13px] text-fg-secondary underline underline-offset-2 inline-flex items-center gap-1 cursor-pointer" disabled={busy !== null} onClick={() => void act(e.id, "sync")}>
+                              <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Check for new signatures
+                            </button>
+                          )}
+                        </div>
+                      )}
                       {data.canWrite && (
                         <div className="flex flex-wrap items-center gap-4">
-                          {e.status === "draft" && <Button size="sm" onClick={() => void act(e.id, "send")}>Send for signature</Button>}
-                          {e.status === "sent" && <Button size="sm" variant="secondary" onClick={() => void act(e.id, "remind")}>Remind who hasn&apos;t signed</Button>}
+                          {e.status === "draft" && (
+                            <Button size="sm" disabled={busy !== null} onClick={() => void act(e.id, "send")}>
+                              {busy === `${e.id}:send` ? "Sending…" : "Send for signature"}
+                            </Button>
+                          )}
+                          {e.status === "sent" && e.provider !== "leegality" && <Button size="sm" variant="secondary" onClick={() => void act(e.id, "remind")}>Remind who hasn&apos;t signed</Button>}
                           {(e.status === "sent" || e.status === "draft") && (
                             <button type="button" className="text-[13px] text-fg-secondary underline underline-offset-2 cursor-pointer" onClick={() => void act(e.id, "void")}>
                               Withdraw
@@ -292,6 +351,8 @@ function Composer({ slug, data, onDone }: { slug: string; data: Loaded; onDone: 
   const [edited, setEdited] = useState(false);
   const [dueDays, setDueDays] = useState(14);
   const [saving, setSaving] = useState(false);
+  const [attached, setAttached] = useState<File | null>(null);
+  const leegality = data.provider === "leegality";
 
   const regenerate = (t: AgreementType, rs: Row[]) => {
     if (edited) return;
@@ -311,15 +372,22 @@ function Composer({ slug, data, onDone }: { slug: string; data: Loaded; onDone: 
     const signers = rows.filter((r) => r.picked).map((r) => ({ name: r.name.trim(), email: r.email.trim(), role: r.role.trim() || "Signatory" }));
     const missing = signers.find((s) => !s.email);
     if (missing) return toast.error(`Add an email for ${missing.name || "every signer"}.`);
+    if (attached && attached.size > 15 * 1024 * 1024) return toast.error("The PDF is larger than 15 MB.");
     setSaving(true);
     try {
+      const pdf = send && leegality ? await pdfFor({ title, body, companyName: data.company.name, signers }, attached) : undefined;
       const res = await fetch(`/api/startups/${slug}/agreements`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type, title, body, signers, dueDays, send }),
+        body: JSON.stringify({ type, title, body, signers, dueDays, send, pdf }),
       });
       const j = (await res.json().catch(() => ({}))) as { error?: string; delivery?: Delivery };
       if (!res.ok) return toast.error(j.error ?? "Couldn't save the agreement.");
+      if (j.error) {
+        // Saved as a draft, but sending failed.
+        toast.error(`Saved as a draft. ${j.error}`);
+        return onDone(null);
+      }
       toast.success(send ? "Sent for signature." : "Draft saved.");
       onDone(j.delivery ?? null);
     } finally {
@@ -402,6 +470,20 @@ function Composer({ slug, data, onDone }: { slug: string; data: Loaded; onDone: 
           }}
         />
       </Field>
+      {leegality && (
+        <Field label="Final PDF (optional)">
+          <input
+            type="file"
+            accept="application/pdf"
+            className="text-[13px] text-fg-secondary"
+            onChange={(e) => setAttached(e.target.files?.[0] ?? null)}
+          />
+          <p className="text-xs text-fg-muted mt-1">
+            If your lawyer has a final PDF, attach it and signers sign that file. Otherwise the text above is turned into a PDF. Attach the e-stamp certificate
+            as a page of the PDF.
+          </p>
+        </Field>
+      )}
       <div className="flex flex-wrap items-center justify-end gap-4">
         <button type="button" className="text-[13px] text-fg-secondary underline underline-offset-2 cursor-pointer" disabled={saving} onClick={() => void submit(false)}>
           Save as draft
