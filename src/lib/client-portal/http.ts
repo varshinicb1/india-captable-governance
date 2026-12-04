@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getEntitlementsReadOnly, type Entitlements } from "@/lib/billing/entitlements";
 import { cheapestPlanWith, getPlan, hasFeature } from "@/lib/billing/catalog";
 import { logger } from "@/lib/logger";
-import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { recordAudit, type AuditActor, type AuditCategory, type AuditGuest } from "@/lib/audit/trail";
 import { storageQuotaBytes } from "./rules";
 import { PortalError, type PortalClient } from "./store";
 
@@ -61,23 +61,50 @@ export function planRequired(p: PortalPlan) {
   );
 }
 
-/** Hash-chained audit entry for portal events (linked to the company when the client is one of the firm's companies). */
-export async function auditPortal(client: PortalClient, actor: string, action: string, summary: string, metadata: Record<string, unknown> = {}, req?: Request) {
-  await appendAuditEntry({
-    startupId: client.startupId,
-    actor,
-    action: `client_portal.${action}`,
-    resourceType: "client_portal",
-    resourceId: client.id,
-    summary,
-    metadata: {
+const PORTAL_AUDIT_CATEGORY: Record<string, AuditCategory> = {
+  client_created: "settings",
+  client_updated: "settings",
+  contact_added: "access",
+  contact_removed: "access",
+  file_uploaded: "share",
+  client_upload: "share",
+  file_deleted: "document",
+  file_downloaded: "view",
+};
+
+/**
+ * Portal events in the shared hash-chained audit trail (IP, country, VPN verdict added there).
+ * Staff pass their access context; a client signed in to their portal is a guest.
+ */
+export async function auditPortal(
+  client: PortalClient,
+  who: AuditActor | AuditGuest,
+  action: string,
+  summary: string,
+  metadata: Record<string, unknown> = {},
+  req?: Request,
+  file?: { name: string; sha256?: string | null },
+) {
+  try {
+    await recordAudit(req ?? null, who, {
+      action: `portal.${action}`,
+      category: PORTAL_AUDIT_CATEGORY[action] ?? "document",
+      resourceType: file ? "client_portal_file" : "client_portal",
+      resourceId: typeof metadata.fileId === "string" ? metadata.fileId : client.id,
+      summary,
+      startupId: client.startupId,
       firmId: client.firmId,
-      clientId: client.id,
-      ...(req ? { ip: req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "", country: req.headers.get("cf-ipcountry") ?? "" } : {}),
-      ...metadata,
-    },
-    silentRealtime: true,
-  }).catch((err: unknown) => logger.error("Portal audit entry failed", { error: err instanceof Error ? err.message : String(err) }));
+      ...(file ? { document: { kind: "client_portal_file", title: file.name, ...(file.sha256 ? { sha256: file.sha256 } : {}) } } : {}),
+      metadata: { clientId: client.id, ...metadata },
+    });
+  } catch (err) {
+    logger.error("Portal audit entry failed", { error: err instanceof Error ? err.message : String(err) });
+  }
+}
+
+/** The audit identity of a client signed in to their portal. */
+export function portalGuest(client: PortalClient, label?: string): AuditGuest {
+  return { guest: true, label: label ? `${label} (${client.name})` : client.name, via: "portal_otp" };
 }
 
 /** Reads one uploaded file from a multipart form, refusing oversized bodies before buffering them. */

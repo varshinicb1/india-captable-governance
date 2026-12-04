@@ -3,7 +3,7 @@ import { parseJson } from "@/lib/access/http";
 import { maxUploadBytes } from "@/lib/files/policy";
 import { getPortalSession } from "@/lib/client-portal/auth";
 import { CLIENT_UPLOADS_PER_DAY, getPortalFile, signDownload, uploadPortalFile } from "@/lib/client-portal/files";
-import { auditPortal, json, portalErrorResponse, portalPlan, readUpload } from "@/lib/client-portal/http";
+import { auditPortal, json, portalGuest, portalErrorResponse, portalPlan, readUpload } from "@/lib/client-portal/http";
 import { logAccess, resolvePortalAddress } from "@/lib/client-portal/store";
 import { consumeRateLimit } from "@/lib/security/throttle";
 
@@ -59,7 +59,7 @@ export async function PUT(req: Request, ctx: Ctx) {
       quotaBytes: plan.quotaBytes,
     });
     await logAccess({ firmId: s.client.firmId, clientId: s.client.id, actor: s.actor, actorKind: "client", action: "file.uploaded", fileId: file.id, detail: file.name, req });
-    await auditPortal(s.client, s.actor, "client_upload", `${s.client.name} sent "${file.name}" through their portal`, { fileId: file.id, sizeBytes: file.sizeBytes }, req);
+    await auditPortal(s.client, portalGuest(s.client, s.actor), "client_upload", `${s.client.name} sent "${file.name}" through their portal`, { fileId: file.id, sizeBytes: file.sizeBytes }, req, file);
     return json({ file }, 201);
   } catch (err) {
     return portalErrorResponse(err, "Client portal upload");

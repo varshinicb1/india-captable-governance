@@ -88,7 +88,7 @@ export async function POST(req: Request, ctx: Ctx) {
     if (b.action === "delete_file") {
       const file = await deletePortalFile(client, b.fileId, g.actor);
       await logAccess({ firmId: client.firmId, clientId: client.id, actor: g.actor, actorKind: "staff", action: "file.deleted", fileId: file.id, detail: file.name, req });
-      await auditPortal(client, g.actor, "file_deleted", `Deleted "${file.name}" from ${client.name}'s portal`, { fileId: file.id }, req);
+      await auditPortal(client, g, "file_deleted", `Deleted "${file.name}" from ${client.name}'s portal`, { fileId: file.id }, req, file);
       return json({ ok: true });
     }
 
@@ -99,20 +99,20 @@ export async function POST(req: Request, ctx: Ctx) {
     }
     if (b.action === "update") {
       const updated = await updatePortalClient(client, b);
-      await auditPortal(updated, g.actor, "client_updated", `Updated client "${updated.name}"${b.status ? ` (${b.status})` : ""}`, {}, req);
+      await auditPortal(updated, g, "client_updated", `Updated client "${updated.name}"${b.status ? ` (${b.status})` : ""}`, {}, req);
       return json({ client: updated });
     }
     if (b.action === "add_contact") {
       const c = await addContact(client.id, b.kind, b.value, b.label);
       await logAccess({ firmId: client.firmId, clientId: client.id, actor: g.actor, actorKind: "staff", action: "contact.added", detail: c.masked, req });
-      await auditPortal(client, g.actor, "contact_added", `Allowed ${c.masked} to sign in to ${client.name}'s portal`, { contactId: c.id, kind: c.kind }, req);
+      await auditPortal(client, g, "contact_added", `Allowed ${c.masked} to sign in to ${client.name}'s portal`, { contactId: c.id, kind: c.kind }, req);
       return json({ contact: c }, 201);
     }
     const contacts = await listContacts(client.id);
     const gone = contacts.find((c) => c.id === b.contactId);
     if (!(await removeContact(client.id, b.contactId)) || !gone) return json({ error: "Not found." }, 404);
     await logAccess({ firmId: client.firmId, clientId: client.id, actor: g.actor, actorKind: "staff", action: "contact.removed", detail: gone.masked, req });
-    await auditPortal(client, g.actor, "contact_removed", `Removed ${maskContact(gone.kind, gone.value)} from ${client.name}'s portal; their sessions ended`, { contactId: gone.id }, req);
+    await auditPortal(client, g, "contact_removed", `Removed ${maskContact(gone.kind, gone.value)} from ${client.name}'s portal; their sessions ended`, { contactId: gone.id }, req);
     return json({ ok: true });
   } catch (err) {
     return portalErrorResponse(err, "Client portal update");
@@ -143,7 +143,7 @@ export async function PUT(req: Request, ctx: Ctx) {
       quotaBytes: plan.quotaBytes,
     });
     await logAccess({ firmId: client.firmId, clientId: client.id, actor: g.actor, actorKind: "staff", action: "file.uploaded", fileId: file.id, detail: `${file.name} (${FOLDER_LABELS[folder]})`, req });
-    await auditPortal(client, g.actor, "file_uploaded", `Shared "${file.name}" in ${client.name}'s portal`, { fileId: file.id, sizeBytes: file.sizeBytes }, req);
+    await auditPortal(client, g, "file_uploaded", `Shared "${file.name}" in ${client.name}'s portal`, { fileId: file.id, sizeBytes: file.sizeBytes }, req, file);
     return json({ file }, 201);
   } catch (err) {
     return portalErrorResponse(err, "Client portal upload");

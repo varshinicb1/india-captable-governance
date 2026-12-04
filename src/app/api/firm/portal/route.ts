@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     const problems: string[] = [];
     for (const e of body.emails ?? []) if (e.trim()) await addContact(client.id, "email", e).catch((err: Error) => problems.push(`${e}: ${err.message}`));
     for (const ph of body.phones ?? []) if (ph.trim()) await addContact(client.id, "phone", ph).catch((err: Error) => problems.push(`${ph}: ${err.message}`));
-    await auditPortal(client, g.ctx.actor, "client_created", `Added client "${client.name}" (${client.kind}) with a private portal`, {}, req);
+    await auditPortal(client, g.ctx, "client_created", `Added client "${client.name}" (${client.kind}) with a private portal`, {}, req);
     return json({ client, problems }, 201);
   } catch (err) {
     return portalErrorResponse(err, "Client portal create");
