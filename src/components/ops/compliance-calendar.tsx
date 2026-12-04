@@ -1,11 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, UserRoundCheck } from "lucide-react";
+import type { CompanyTasksPayload } from "@/components/cacs/assign-dialog";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { OpsComplianceItem } from "@/lib/ops/extended-store";
 import { CompanySwitcher } from "./company-switcher";
+
+// The assign dialog only loads when someone opens it (keeps the Worker and first paint lean).
+const AssignDialog = dynamic(() => import("@/components/cacs/assign-dialog"), { ssr: false });
+
+const OPEN_TASK = new Set(["assigned", "invited", "hire_requested", "in_progress"]);
+
+function taskLabel(t: CompanyTasksPayload["tasks"][number]): string {
+  if (t.status === "invited") return `Invite sent to ${t.inviteName || t.inviteEmail}`;
+  if (t.status === "hire_requested") return "Finding you a CA/CS";
+  if (t.status === "in_progress") return `${t.assigneeName} is working on it`;
+  return `With ${t.assigneeName || "your CA/CS"}`;
+}
 
 interface ComplianceCalendarProps {
   activeCompany: CompanyLetterhead;
@@ -17,6 +31,23 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
   const [deadlines, setDeadlines] = useState<OpsComplianceItem[]>(initialDeadlines);
   const [filter, setFilter] = useState<"all" | "due_soon" | "upcoming" | "filed">("all");
   const isUs = activeCompany.jurisdiction === "US";
+  const [cacs, setCacs] = useState<CompanyTasksPayload | null>(null);
+  const [assigning, setAssigning] = useState<{ id: string; title: string; dueDate: string } | null | undefined>(undefined);
+
+  const loadTasks = useCallback(async () => {
+    const res = await fetch(`/api/cacs?view=company&company=${encodeURIComponent(activeCompany.id)}`).catch(() => null);
+    if (res?.ok) setCacs((await res.json()) as CompanyTasksPayload);
+  }, [activeCompany.id]);
+  useEffect(() => {
+    const t = setTimeout(() => void loadTasks(), 0);
+    return () => clearTimeout(t);
+  }, [loadTasks]);
+  const taskFor = useMemo(() => {
+    const m = new Map<string, CompanyTasksPayload["tasks"][number]>();
+    for (const t of cacs?.tasks ?? []) if (t.deadlineId && OPEN_TASK.has(t.status)) m.set(t.deadlineId, t);
+    return m;
+  }, [cacs]);
+  const requests = (cacs?.tasks ?? []).filter((t) => t.source === "request" && OPEN_TASK.has(t.status));
 
   const filtered = useMemo(() => {
     if (filter === "all") return deadlines;
@@ -149,13 +180,28 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                         Filed
                       </span>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleMarkFiled(item.id)}
-                        className="btn btn-secondary btn-sm"
-                      >
-                        Mark filed
-                      </button>
+                      <span className="inline-flex flex-col items-end gap-1.5">
+                        <span className="inline-flex items-center gap-2">
+                          {cacs && !taskFor.has(item.id) && (
+                            <button type="button" onClick={() => setAssigning({ id: item.id, title: item.title, dueDate: item.dueDate })} className="btn btn-ghost btn-sm">
+                              Assign
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleMarkFiled(item.id)}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Mark filed
+                          </button>
+                        </span>
+                        {taskFor.get(item.id) && (
+                          <span className="inline-flex items-center gap-1 text-xs text-fg-muted">
+                            <UserRoundCheck className="h-3.5 w-3.5" aria-hidden />
+                            {taskLabel(taskFor.get(item.id)!)}
+                          </span>
+                        )}
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -164,6 +210,45 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
           </table>
         </div>
       </section>
+
+      {cacs && (
+        <section className="surface-card rounded-2xl p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="section-title text-fg">Your CA/CS</h2>
+              <p className="text-xs text-fg-muted mt-0.5">
+                {cacs.firms.length ? cacs.firms.map((f) => f.name).join(", ") : "Use Assign on any filing above to hand it to your CA/CS."}
+              </p>
+            </div>
+            <button type="button" onClick={() => setAssigning(null)} className="text-sm font-medium text-fg underline underline-offset-4 cursor-pointer">
+              Ask for something not on the calendar
+            </button>
+          </div>
+          {requests.length > 0 && (
+            <ul className="divide-y divide-line text-sm">
+              {requests.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <span className="font-medium text-fg">{t.title}</span>
+                  <span className="text-xs text-fg-muted">{taskLabel(t)}{t.dueDate ? ` · by ${t.dueDate}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {cacs && assigning !== undefined && (
+        <AssignDialog
+          open
+          onOpenChange={(v) => {
+            if (!v) setAssigning(undefined);
+          }}
+          companyId={cacs.companyId}
+          item={assigning}
+          firms={cacs.firms}
+          onDone={() => void loadTasks()}
+        />
+      )}
     </div>
   );
 }

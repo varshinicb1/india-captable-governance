@@ -1,5 +1,6 @@
 import { listAccessibleStartupIds, requirePageOpsAccess } from "@/lib/access/server";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { areaFilter } from "@/lib/access/ops-scope";
 import { getLetterhead, listHrEmployees, listOpsDocuments } from "@/lib/ops/store";
 import { listBoardMeetings, listComplianceDeadlines, listContractors } from "@/lib/ops/extended-store";
@@ -18,6 +19,8 @@ export default async function DashboardPage({
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/dashboard");
   const companyId = access.companyId;
+  // CA/CS firms start from all their clients, not from one company's position.
+  if (!company && access.ctx.memberships.orgs.find((o) => o.firmId === access.ctx.firmId)?.firmKind === "practice") redirect("/practice");
   // Each role sees only its own areas: HR never gets the books, Finance never gets salaries.
   const view = areaFilter(access.ctx.permissions);
   const [
