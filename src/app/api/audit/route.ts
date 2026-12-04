@@ -5,6 +5,7 @@ import { serverError } from "@/lib/access/http";
 import { verifyAuditChain } from "@/lib/security/audit-chain";
 import { auditExport } from "@/lib/security/audit-export";
 import { listStartups } from "@/lib/queries";
+import { auditWhereFields } from "@/lib/audit/view";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export async function GET(req: Request) {
       verification,
       entries: visible.map((e) => ({
         ...e,
+        ...auditWhereFields(e.metadata),
         startupName: e.startupId ? (startupMap.get(e.startupId)?.name ?? null) : null,
         startupSlug: e.startupId ? (startupMap.get(e.startupId)?.slug ?? null) : null,
       })),

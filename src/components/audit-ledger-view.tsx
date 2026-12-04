@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Download, Link2, RefreshCw, Search, ShieldAlert } from "lucide-react";
 import type { AuditChainVerification } from "@/lib/security/audit-chain";
+import type { AuditWhere } from "@/lib/audit/view";
 import { Badge, Button, Card, Input, NoticeBanner } from "@/components/ui/primitives";
 
-export interface AuditEntryItem {
+export interface AuditEntryItem extends Partial<AuditWhere> {
   id: string;
   seq: number;
   startupId: string | null;
@@ -33,6 +34,7 @@ export function AuditLedgerView({
   const [entries, setEntries] = useState(initialEntries);
   const [verifying, setVerifying] = useState(false);
   const [query, setQuery] = useState("");
+  const [show, setShow] = useState<"all" | "documents" | "views" | "vpn">("all");
   const [lastVerifiedAt, setLastVerifiedAt] = useState<string | null>(null);
 
   const reVerify = async () => {
@@ -58,29 +60,37 @@ export function AuditLedgerView({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return entries;
-    return entries.filter(
+    const shown = entries.filter((e) =>
+      show === "all"
+        ? true
+        : show === "vpn"
+          ? Boolean(e.vpnSuspected)
+          : show === "views"
+            ? e.category === "view"
+            : e.category === "document" || e.category === "export",
+    );
+    if (!q) return shown;
+    return shown.filter(
       (e) =>
+        (e.ip ?? "").includes(q) ||
+        (e.actorEmail ?? "").toLowerCase().includes(q) ||
         e.summary.toLowerCase().includes(q) ||
         e.action.toLowerCase().includes(q) ||
         e.actor.toLowerCase().includes(q) ||
         (e.startupName ?? "").toLowerCase().includes(q) ||
         e.entryHash.toLowerCase().includes(q),
     );
-  }, [entries, query]);
+  }, [entries, query, show]);
 
   return (
     <div className="page space-y-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-xs font-medium text-fg-muted">
-            Cryptographic Corporate Audit Trail
-          </p>
           <h1 className="page-title text-fg">
             Audit log
           </h1>
           <p className="text-sm text-fg-secondary max-w-2xl leading-relaxed">
-            Every change, signed and chained so nobody can quietly edit history.
+            Every change, document and sensitive view, with who did it, for which account and from which IP. Each entry is chained to the last so nobody can quietly edit history.
           </p>
         </div>
 
@@ -93,7 +103,7 @@ export function AuditLedgerView({
           </a>
           <Button onClick={reVerify} disabled={verifying}>
             <RefreshCw className={`h-3.5 w-3.5 ${verifying ? "animate-spin" : ""}`} />
-            {verifying ? "Verifying Chain…" : "Re-Verify Chain"}
+            {verifying ? "Checking the chain…" : "Check the chain again"}
           </Button>
         </div>
       </div>
@@ -104,10 +114,10 @@ export function AuditLedgerView({
             <CheckCircle2 className="h-5 w-5 text-accent shrink-0 mt-0.5" />
             <div className="space-y-0.5 min-w-0">
               <p className="text-sm font-semibold text-fg">
-                Chain Integrity Verified — 0 Tampered Entries ({verification.totalEntries} linked records)
+                Chain intact: {verification.totalEntries} linked entries, none changed
               </p>
               <p className="text-xs font-num text-fg-muted break-all">
-                Head Hash (#{verification.latestSeq}): {verification.headHash}
+                Latest hash (#{verification.latestSeq}): {verification.headHash}
               </p>
             </div>
           </div>
@@ -126,14 +136,29 @@ export function AuditLedgerView({
         </NoticeBanner>
       )}
 
-      <div className="relative max-w-md">
+      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="relative max-w-md flex-1">
         <Search className="h-4 w-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter by action, actor, startup, or SHA-256 hash…"
+          placeholder="Filter by action, person, email, IP, company or hash"
           className="pl-10"
         />
+      </div>
+        <label className="flex items-center gap-2 text-sm text-fg-secondary">
+          <span>Show</span>
+          <select
+            value={show}
+            onChange={(e) => setShow(e.target.value as typeof show)}
+            className="field w-auto"
+          >
+            <option value="all">Everything</option>
+            <option value="documents">Documents and exports</option>
+            <option value="views">Sensitive views</option>
+            <option value="vpn">VPN or proxy flagged</option>
+          </select>
+        </label>
       </div>
 
       <Card className="overflow-hidden">
@@ -142,9 +167,10 @@ export function AuditLedgerView({
             <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-5 py-3.5 font-medium">Seq</th>
-                <th className="px-4 py-3.5 font-medium">Action &amp; Actor</th>
+                <th className="px-4 py-3.5 font-medium">Action and person</th>
                 <th className="px-4 py-3.5 font-medium">Summary</th>
-                <th className="px-4 py-3.5 font-medium">Hash Chain (`prev → entry`)</th>
+                <th className="px-4 py-3.5 font-medium">From</th>
+                <th className="px-4 py-3.5 font-medium">Hash chain</th>
                 <th className="px-5 py-3.5 font-medium text-right">Timestamp</th>
               </tr>
             </thead>
@@ -167,6 +193,8 @@ export function AuditLedgerView({
                       {e.action}
                     </Badge>
                     <p className="text-xs text-fg-muted">{e.actor}</p>
+                    {e.actorEmail && <p className="text-xs text-fg-faint break-all">{e.actorEmail}</p>}
+                    {e.actorOrg && <p className="text-xs text-fg-faint">for {e.startupName ?? "this account"}, from {e.actorOrg}</p>}
                   </td>
                   <td className="px-4 py-3.5 max-w-md">
                     <p className="font-medium text-fg">{e.summary}</p>
@@ -177,6 +205,25 @@ export function AuditLedgerView({
                       >
                         {e.startupName}
                       </Link>
+                    )}
+                  </td>
+                  <td className="px-4 py-3.5 text-xs text-fg-muted space-y-0.5 min-w-[160px]">
+                    {e.ip ? (
+                      <>
+                        <p className="font-num text-fg break-all">
+                          {e.ip}
+                          {e.country ? ` · ${e.country}` : ""}
+                        </p>
+                        {e.network && <p className="break-words">{e.network}</p>}
+                        <p
+                          className={e.vpnSuspected ? "font-semibold text-due" : "text-fg-faint"}
+                          title={e.vpnReasons?.join("\n") || undefined}
+                        >
+                          {e.networkLabel}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-fg-faint">Not recorded</p>
                     )}
                   </td>
                   <td className="px-4 py-3.5 font-num text-xs text-fg-muted space-y-0.5">
