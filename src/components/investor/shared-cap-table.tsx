@@ -6,47 +6,41 @@ export function SharedCapTableView({ table }: { table: SharedCapTable }) {
   if (table.rows.length === 0 && table.optionPoolShares === 0) {
     return <p className="text-[14px] text-fg-muted">No holdings are recorded yet.</p>;
   }
+  const rows = [
+    ...table.rows.map((r) => ({
+      name: r.holder,
+      sub: `${r.holding}${r.shares === 0 && r.principalInr ? ", amount to convert" : ""}`,
+      main: r.shares > 0 ? fmtNum(r.shares) : r.principalInr ? fmtInrCompact(r.principalInr) : "—",
+      pct: r.shares > 0 ? `${r.fdPct.toFixed(2)}%` : "",
+    })),
+    ...(table.optionPoolShares > 0
+      ? [{ name: "Employee option pool", sub: "Granted and not yet granted", main: fmtNum(table.optionPoolShares), pct: `${table.optionPoolPct.toFixed(2)}%` }]
+      : []),
+  ];
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[480px] border-collapse text-[14px]">
-        <thead>
-          <tr className="border-b border-line text-left text-[13px] text-fg-muted">
-            <th className="py-2 pr-3 font-medium">Holder</th>
-            <th className="py-2 pr-3 font-medium">Holding</th>
-            <th className="py-2 pr-3 text-right font-medium">Shares (as converted)</th>
-            <th className="py-2 text-right font-medium">Fully diluted</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {table.rows.map((r, i) => (
-            <tr key={`${r.holder}-${r.holding}-${i}`}>
-              <td className="py-2.5 pr-3 text-fg">{r.holder}</td>
-              <td className="py-2.5 pr-3 text-fg-secondary">{r.holding}</td>
-              <td className="py-2.5 pr-3 text-right font-num text-fg">
-                {r.shares > 0 ? fmtNum(r.shares) : r.principalInr ? `${fmtInrCompact(r.principalInr)} to convert` : "—"}
-              </td>
-              <td className="py-2.5 text-right font-num text-fg">{r.shares > 0 ? `${r.fdPct.toFixed(2)}%` : "—"}</td>
-            </tr>
-          ))}
-          {table.optionPoolShares > 0 && (
-            <tr>
-              <td className="py-2.5 pr-3 text-fg">Employee option pool</td>
-              <td className="py-2.5 pr-3 text-fg-secondary">Granted and not yet granted</td>
-              <td className="py-2.5 pr-3 text-right font-num text-fg">{fmtNum(table.optionPoolShares)}</td>
-              <td className="py-2.5 text-right font-num text-fg">{table.optionPoolPct.toFixed(2)}%</td>
-            </tr>
-          )}
-        </tbody>
-        <tfoot>
-          <tr className="border-t border-line-strong">
-            <td className="py-2.5 pr-3 font-medium text-fg" colSpan={2}>
-              Total, fully diluted
-            </td>
-            <td className="py-2.5 pr-3 text-right font-num font-medium text-fg">{fmtNum(table.totalFdShares)}</td>
-            <td className="py-2.5 text-right font-num font-medium text-fg">100%</td>
-          </tr>
-        </tfoot>
-      </table>
+    <div>
+      <p className="mb-2 text-[13px] text-fg-muted">Shares as converted, with the fully diluted percentage. Debentures and iSAFEs show the amount waiting to convert.</p>
+      <ul className="divide-y divide-line">
+        {rows.map((r, i) => (
+          <li key={`${r.name}-${i}`} className="flex items-start justify-between gap-4 py-2.5">
+            <div className="min-w-0">
+              <p className="text-[14px] text-fg">{r.name}</p>
+              <p className="text-[13px] text-fg-muted">{r.sub}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="font-num text-[14px] text-fg">{r.main}</p>
+              {r.pct && <p className="font-num text-[13px] text-fg-muted">{r.pct}</p>}
+            </div>
+          </li>
+        ))}
+        <li className="flex items-start justify-between gap-4 border-t border-line-strong py-2.5">
+          <p className="text-[14px] font-medium text-fg">Total, fully diluted</p>
+          <div className="shrink-0 text-right">
+            <p className="font-num text-[14px] font-medium text-fg">{fmtNum(table.totalFdShares)}</p>
+            <p className="font-num text-[13px] text-fg-muted">100%</p>
+          </div>
+        </li>
+      </ul>
     </div>
   );
 }

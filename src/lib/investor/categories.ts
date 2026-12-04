@@ -138,17 +138,18 @@ type CapInput = {
 
 function holdingLabel(kind: string, series: string): string {
   const s = series.trim();
+  const has = (re: RegExp) => re.test(s);
   switch (kind) {
     case "equity":
       return s && !/^equity$/i.test(s) ? `Equity (${s})` : "Equity";
     case "ccps":
-      return s ? `${s} preference shares` : "Preference shares";
+      return s ? (has(/preference|ccps/i) ? s : `${s} preference shares`) : "Preference shares";
     case "ccd":
-      return s ? `${s} debentures` : "Debentures";
+      return s ? (has(/debenture|ccd/i) ? s : `${s} debentures`) : "Debentures";
     case "isafe":
-      return s ? `${s} iSAFE` : "iSAFE";
+      return s ? (has(/safe/i) ? s : `${s} iSAFE`) : "iSAFE";
     case "warrant":
-      return s ? `${s} warrants` : "Warrants";
+      return s ? (has(/warrant/i) ? s : `${s} warrants`) : "Warrants";
     default:
       return s || kind;
   }
