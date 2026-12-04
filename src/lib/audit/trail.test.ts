@@ -69,7 +69,7 @@ describe("audit trail entries", () => {
       new Request("http://localhost/api/auth/register", {
         method: "POST",
         headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.71" },
-        body: JSON.stringify({ email: "trail-outsider@example.com", name: "Tara Outsider", password: "Trail-Test-Passphrase-1234", acceptTerms: true, organisationName: "Outsider Org" }),
+        body: JSON.stringify({ email: "trail-outsider@example.com", name: "Tara Outsider", password: "Str0ngPassphrase!", acceptTerms: true, organisationName: "Outsider Org" }),
       }),
     );
     expect(reg.status).toBe(201);

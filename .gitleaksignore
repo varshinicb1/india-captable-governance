@@ -39,3 +39,6 @@ a5b9216316297f299b9b725f7029ff187a21f3f0:src/lib/capital/equity-store.test.ts:ge
 83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:6862
 83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:7112
 83a806978965e81d798a4680df94d79284f9eb9b:src/jurisdictions/in/__snapshots__/india-snapshot.test.ts.snap:generic-api-key:7384
+f1ed3a6caed18d61a6d1e35cfbe933d864c15b06:src/lib/esign/agreements.test.ts:generic-api-key:35
+bf54cbf0cf687385ab64118c0c2159c3db34044f:src/lib/reports/shareholding-export.test.ts:generic-api-key:36
+b52b177633f4fc63fd3e394090cdf0a045bbe221:src/lib/billing/billing.test.ts:generic-api-key:205

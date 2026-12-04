@@ -32,7 +32,7 @@ beforeAll(async () => {
     new Request("http://localhost/api/auth/register", {
       method: "POST",
       headers: { ...json, "cf-connecting-ip": "192.0.2.91" },
-      body: JSON.stringify({ email: "ag-outsider@example.com", name: "Ola Outsider", password: "Agree-Test-Passphrase-1234", acceptTerms: true, organisationName: "Elsewhere" }),
+      body: JSON.stringify({ email: "ag-outsider@example.com", name: "Ola Outsider", password: "Str0ngPassphrase!", acceptTerms: true, organisationName: "Elsewhere" }),
     }),
   );
   outsider = requester(readCookie(reg, "stakethread_session")!);
