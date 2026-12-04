@@ -26,3 +26,14 @@ describe("company-only users", () => {
     expect(visibleTo("member", { orgKind: "startup", hasCompany: true })).toBe(false);
   });
 });
+
+describe("personal portals", () => {
+  it("show Investments only to investors and My equity only to holders", () => {
+    const founder = { orgKind: "company", hasCompany: true };
+    expect(visibleTo("investor", founder)).toBe(false);
+    expect(visibleTo("holder", founder)).toBe(false);
+    expect(visibleTo("investor", { orgKind: null, hasCompany: false, companyOnly: true, investor: true })).toBe(true);
+    expect(visibleTo("holder", { orgKind: null, hasCompany: true, companyOnly: true, investor: true })).toBe(false);
+    expect(visibleTo("holder", { ...founder, holder: true })).toBe(true);
+  });
+});

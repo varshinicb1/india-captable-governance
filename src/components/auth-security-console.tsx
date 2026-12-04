@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -201,6 +202,9 @@ export function AuthSecurityConsole({
             <button type="button" onClick={() => go("register")} className="font-semibold text-fg hover:underline cursor-pointer">
               Create an account
             </button>
+            <span className="mt-4 flex justify-center">
+              <InstallAppButton variant="link" />
+            </span>
           </>
         ) : mode === "register" ? (
           <>
@@ -312,12 +316,14 @@ export function AuthSecurityConsole({
       {mode === "register" && (
         <form onSubmit={onRegister} className="space-y-3.5">
           {!inviteToken && (
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Account type">
+            <div className="space-y-1.5">
+            <p id="account-type-label" className="text-[13px] font-medium text-fg">Who is this account for?</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-labelledby="account-type-label">
               {(
                 [
-                  { v: "company", label: "My company", hint: "Founders and company teams", Icon: Briefcase },
-                  { v: "practice", label: "My CA/CS firm", hint: "Manage many client companies", Icon: Building2 },
-                  { v: "investor", label: "I'm an investor", hint: "Shares or debentures, free", Icon: PieChart },
+                  { v: "company", label: "My company", hint: "Founders and company teams. Opens your company workspace.", Icon: Briefcase },
+                  { v: "practice", label: "My CA/CS firm", hint: "Many client companies. Opens your firm workspace.", Icon: Building2 },
+                  { v: "investor", label: "I'm an investor", hint: "Shares or debentures you hold. Free.", Icon: PieChart },
                 ] as const
               ).map(({ v, label, hint, Icon }) => (
                 <button
@@ -327,15 +333,18 @@ export function AuthSecurityConsole({
                   aria-checked={accountType === v}
                   onClick={() => setAccountType(v)}
                   className={cn(
-                    "rounded-lg border p-3 text-left transition cursor-pointer",
+                    "flex items-start gap-3 sm:block rounded-lg border p-3 text-left transition cursor-pointer",
                     accountType === v ? "border-fg/40 bg-surface-subtle ring-3 ring-fg/[0.05]" : "border-line hover:border-line-strong",
                   )}
                 >
-                  <Icon className="h-4 w-4 text-fg-secondary mb-1.5" />
-                  <span className="block text-[13px] font-medium text-fg">{label}</span>
-                  <span className="hidden sm:block text-xs text-fg-muted">{hint}</span>
+                  <Icon className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0 text-fg-secondary sm:mb-1.5" />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-medium text-fg">{label}</span>
+                    <span className="block text-xs text-fg-muted leading-snug">{hint}</span>
+                  </span>
                 </button>
               ))}
+            </div>
             </div>
           )}
           <Field label="Full name">
