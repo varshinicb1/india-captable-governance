@@ -60,6 +60,24 @@ const PACKS: Record<PackCode, PackSummary> = {
     features: { filings: true, foreignInvestment: false, secretarialDesk: false, registers: true, certificates: true, stampDuty: false, payroll: false },
     load: () => import("./us-de").then((m) => m.default),
   },
+  ca: {
+    code: "ca",
+    country: "CA",
+    name: "Canada: federal (CBCA)",
+    tier: "beta",
+    version: "0.2.0",
+    locale: {
+      currency: "CAD",
+      numberLocale: "en-CA",
+      compact: "western",
+      dateOrder: "ymd",
+      timeZone: "America/Toronto",
+      languages: ["en", "fr"],
+      fiscalYearStart: { month: 1, day: 1 },
+    },
+    features: { filings: true, foreignInvestment: false, secretarialDesk: false, registers: true, certificates: true, stampDuty: false, payroll: false },
+    load: () => import("./ca").then((m) => m.default),
+  },
 };
 
 /** Default for every existing company and for anyone who doesn't choose: India, so nothing changes for them. */
