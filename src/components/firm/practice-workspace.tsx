@@ -11,12 +11,13 @@ import { UdinPanel } from "./udin-panel";
 import { OnboardPanel } from "./onboard-panel";
 import { BrandingPanel } from "./branding-panel";
 import { DscPanel } from "./dsc-panel";
+import { PortalsPanelLazy } from "@/components/client-portal/lazy";
 import FirmHome from "@/components/cacs/firm-home";
 import DraftingPanel from "@/components/cacs/drafting-panel";
 import CertificatesPanel from "@/components/cacs/certificates-panel";
 
-type Tab = "home" | "clients" | "workload" | "requests" | "dsc" | "udin" | "onboard" | "brand" | "draft" | "certs";
-const TABS: Tab[] = ["home", "clients", "workload", "requests", "dsc", "udin", "onboard", "brand", "draft", "certs"];
+type Tab = "home" | "clients" | "workload" | "requests" | "portals" | "dsc" | "udin" | "onboard" | "brand" | "draft" | "certs";
+const TABS: Tab[] = ["home", "clients", "workload", "requests", "portals", "dsc", "udin", "onboard", "brand", "draft", "certs"];
 
 export default function PracticeWorkspace() {
   const [data, setData] = useState<Overview | null>(null);
@@ -110,6 +111,7 @@ export default function PracticeWorkspace() {
           { id: "clients", label: "Clients" },
           { id: "workload", label: "Team workload" },
           { id: "requests", label: `Document requests${stats.toReview ? ` · ${stats.toReview}` : ""}` },
+          { id: "portals", label: "Client portals" },
           ...(data.can.udinRead ? [{ id: "dsc" as const, label: "DSC & KYC" }] : []),
           ...(data.can.udinRead ? [{ id: "udin" as const, label: "UDIN log" }] : []),
           ...(data.can.onboard ? [{ id: "onboard" as const, label: "Add clients" }] : []),
@@ -126,6 +128,7 @@ export default function PracticeWorkspace() {
       {tab === "clients" && <ClientsPanel data={data} reload={load} />}
       {tab === "workload" && <Workload data={data} />}
       {tab === "requests" && <RequestsPanel data={data} reload={load} />}
+      {tab === "portals" && <PortalsPanelLazy />}
       {tab === "dsc" && <DscPanel data={data} />}
       {tab === "udin" && <UdinPanel data={data} reload={load} />}
       {tab === "onboard" && <OnboardPanel data={data} reload={load} />}

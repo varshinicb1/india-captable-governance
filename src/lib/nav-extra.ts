@@ -81,6 +81,7 @@ export const EXTRA_COMMANDS: ExtraCommand[] = [
   { label: "Add deadlines to my calendar", hint: "Google, Outlook or Apple Calendar link", href: "/account", group: "Do it now", keywords: ["ics", "calendar", "subscribe", "google calendar", "outlook"] },
   { label: "Request documents from clients", hint: "Ask many clients at once, with reminders", href: "/practice?tab=clients", group: "Do it now", keywords: ["chase", "papers", "kyc"], when: "practice" },
   { label: "Add clients from CINs", hint: "Paste CINs or upload a CSV", href: "/practice?tab=onboard", group: "Do it now", keywords: ["onboard", "import", "cin"], when: "practice" },
+  { label: "Share documents with a client", hint: "Private client portals with document storage", href: "/practice?tab=portals", group: "Do it now", keywords: ["portal", "documents", "storage", "share", "individual"], when: "practice" },
   { label: "Draft a resolution", hint: "From a template or with AI, for a client or any CIN", href: "/practice?tab=draft", group: "Do it now", keywords: ["resolution", "draft", "cin", "board", "sign"], when: "practice" },
   { label: "Issue a certificate", hint: "Shareholding, directors, loans, turnover, net worth on your letterhead", href: "/practice?tab=certs", group: "Do it now", keywords: ["certificate", "net worth", "turnover", "shareholding", "udin"], when: "practice" },
   { label: "Assign a filing to my CA/CS", hint: "From the compliance calendar", href: "/calendar", group: "Do it now", keywords: ["ca", "cs", "assign", "hire", "accountant", "secretary"] },

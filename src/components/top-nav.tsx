@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { COMPANY } from "@/lib/legal/company";
+import { isClientPortalPath } from "@/lib/client-portal/rules";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { usePathname, useRouter } from "next/navigation";
@@ -144,7 +145,7 @@ export function TopNav({
   };
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
-  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share") || pathname.startsWith("/disclose/") || pathname.startsWith("/sign/")) {
+  if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share") || pathname.startsWith("/disclose/") || pathname.startsWith("/sign/") || isClientPortalPath(pathname)) {
     return (
       <>
         <main id="main" tabIndex={-1} className="min-h-screen outline-none">

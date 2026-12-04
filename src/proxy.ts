@@ -61,6 +61,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/v1/",
   // E-sign links for directors and members without an account; the token is checked by the route.
   "/api/sign/",
+  // Client portals (/<firm>/<client>): each route checks its own portal session or signed link.
+  "/api/client-portal/",
   // Daily reminder job: checks its own bearer token (derived from SESSION_SECRET).
   "/api/notifications/cron",
   // One-click unsubscribe from emails: a signed per-user token, and it can only turn email alerts off.
