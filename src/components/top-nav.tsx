@@ -115,7 +115,7 @@ export function TopNav({
               ? {
                   orgKind: j.activeOrganisation?.kind ?? null,
                   hasCompany: (j.companies?.length ?? 0) > 0,
-                  companyOnly: (j.organisations?.length ?? 0) === 0 && (j.companies?.length ?? 0) > 0,
+                  companyOnly: (j.organisations?.length ?? 0) === 0 && ((j.companies?.length ?? 0) > 0 || j.user?.role === "investor"),
                 }
               : null,
           );

@@ -75,7 +75,11 @@ export async function requirePageOpsAccess(
     policyRedirect(g.response);
     // Employees and investors invited to one company have no operations workspace: send them to their equity portal.
     const s = await requireSession(req);
-    if (s.ok && s.ctx.memberships.orgs.length === 0 && s.ctx.memberships.companies.some((c) => c.holderName?.trim())) redirect("/me");
+    if (s.ok && s.ctx.memberships.orgs.length === 0) {
+      // Investors (and investor accounts with no company linked yet) get the investor view; option holders, My equity.
+      if (s.ctx.user.role === "investor" || s.ctx.memberships.companies.some((c) => c.role === "investor")) redirect("/investor");
+      if (s.ctx.memberships.companies.some((c) => c.holderName?.trim())) redirect("/me");
+    }
     notFound();
   }
   return { ctx: g.ctx, companyId: g.ctx.companyId, companies: await listCompaniesForUser(g.ctx) };

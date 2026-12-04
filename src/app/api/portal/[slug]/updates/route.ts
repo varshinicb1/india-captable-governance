@@ -13,8 +13,12 @@ const noStore = { "cache-control": "no-store" };
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const g = await requirePermission(req, "captable:read", { startupSlug: slug });
+    const g = await requirePermission(req, "company:read", { startupSlug: slug });
     if (!g.ok) return g.response;
+    // Investors read updates without the full cap table (they don't hold captable:read); employees don't.
+    if (!g.ctx.permissions.has("captable:read") && g.ctx.companyRole !== "investor") {
+      return NextResponse.json({ error: "Your role doesn't allow this action for this company." }, { status: 403 });
+    }
     return NextResponse.json({ updates: await listUpdates(g.ctx.startup!.id) }, { headers: noStore });
   } catch (err) {
     return serverError(err, "List investor updates");

@@ -69,6 +69,7 @@ export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
   { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "client" },
   { section: "equity", label: "Investor portal", href: "/investor", hint: "Holdings, documents and founder updates", when: "client" },
   { section: "equity", label: "Employee portal", href: "/portal/{slug}", match: "/portal", hint: "Grant acceptance, requests and investor updates" },
+  { section: "equity", label: "Investor access", href: "/portal/{slug}/investors", hint: "Who sees the cap table, share links, MIS reports, view log" },
 ];
 
 export const EXTRA_COMMANDS: ExtraCommand[] = [
@@ -87,6 +88,7 @@ export const EXTRA_COMMANDS: ExtraCommand[] = [
   { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "member" },
   { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "client" },
   { label: "Write an investor update", hint: "Employee and investor portal", href: "/portal/{slug}", group: "Do it now", keywords: ["investor", "update", "monthly"] },
+  { label: "Share the cap table with investors", hint: "Investor access", href: "/portal/{slug}/investors", group: "Do it now", keywords: ["investor", "shareholder", "debenture", "link", "mis"] },
 ];
 
 export function resolveHref(href: string, slug: string): string {

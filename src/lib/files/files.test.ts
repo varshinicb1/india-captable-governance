@@ -211,10 +211,10 @@ describe("file vault API", () => {
     expect((await listRoute(new Request(`http://localhost/api/startups/${slug}/files`, { headers: { cookie: strangerCookie } }), params({ slug }))).status).toBe(404);
     expect((await uploadRoute(await uploadReq(strangerCookie, "x.pdf", PDF), params({ slug }))).status).toBe(404);
 
-    // Investors can read but not upload.
+    // Investors neither upload nor browse the vault: they get only files the company shares with investors (src/lib/investor).
     expect((await uploadRoute(await uploadReq(investorCookie, "x.pdf", PDF), params({ slug }))).status).toBe(403);
     const list = await listRoute(new Request(`http://localhost/api/startups/${slug}/files`, { headers: { cookie: investorCookie } }), params({ slug }));
-    expect(((await list.json()) as { files: unknown[] }).files).toHaveLength(1);
+    expect(list.status).toBe(403);
 
     // Spoofed file is rejected.
     const bad = await uploadRoute(await uploadReq(editorCookie, "evil.pdf", enc("MZ")), params({ slug }));
@@ -232,7 +232,9 @@ describe("file vault API", () => {
     // Knowing a file id is not enough for someone outside the company.
     expect((await downloadRoute(new Request(`http://localhost/api/files/${file.id}/download`, { headers: { cookie: strangerCookie } }), params({ id: file.id }))).status).toBe(404);
     expect((await deleteRoute(new Request(`http://localhost/api/files/${file.id}`, { method: "DELETE", headers: { cookie: strangerCookie } }), params({ id: file.id }))).status).toBe(404);
-    const dl = await downloadRoute(new Request(`http://localhost/api/files/${file.id}/download`, { headers: { cookie: investorCookie } }), params({ id: file.id }));
+    // Investors can't pull arbitrary vault files by id; they download only what is shared with investors.
+    expect((await downloadRoute(new Request(`http://localhost/api/files/${file.id}/download`, { headers: { cookie: investorCookie } }), params({ id: file.id }))).status).toBe(403);
+    const dl = await downloadRoute(new Request(`http://localhost/api/files/${file.id}/download`, { headers: { cookie: editorCookie } }), params({ id: file.id }));
     expect(dl.status).toBe(200);
     expect(dl.headers.get("content-disposition")).toContain("attachment");
     expect(dl.headers.get("x-content-type-options")).toBe("nosniff");
