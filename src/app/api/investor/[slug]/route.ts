@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseJson, serverError } from "@/lib/access/http";
-import { accessState, loadInvestorCompany } from "@/lib/investor/access";
+import { accessState, investorActor, loadInvestorCompany } from "@/lib/investor/access";
 import { noStore, requireInvestor } from "@/lib/investor/guard";
 import { createRequest } from "@/lib/investor/store";
-import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { recordAudit } from "@/lib/audit/trail";
 
 export const dynamic = "force-dynamic";
 
@@ -40,16 +40,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     if (state.capTable.state === "pending") return NextResponse.json({ error: "Your request is with the company." }, { status: 409, headers: noStore });
     if (state.capTable.state === "off") return NextResponse.json({ error: "This company doesn't share its cap table with your group of holders." }, { status: 403, headers: noStore });
     const request = await createRequest({ startupId: link.startup.id, userId: user.id, holder: link.holder, note: parsed.data.note || null });
-    await appendAuditEntry({
-      startupId: link.startup.id,
-      startupSlug: link.startup.slug,
-      actor: `${user.name} (investor)`,
+    await recordAudit(req, investorActor(link.startup, user), {
       action: "investor.access_requested",
+      category: "access",
       resourceType: "cap_table_access",
       resourceId: request.id,
       summary: `${link.holder} asked to see the cap table`,
-      metadata: { holder: link.holder, userId: user.id },
-      silentRealtime: true,
+      metadata: { holder: link.holder },
     });
     const { notifyCompanyMembers } = await import("@/lib/notifications/sweep");
     await notifyCompanyMembers({
