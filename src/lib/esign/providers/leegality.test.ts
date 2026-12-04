@@ -9,7 +9,7 @@ import { POST as registerPost } from "@/app/api/auth/register/route";
 import { GET as agGet, PATCH as agPatch, POST as agPost } from "@/app/api/startups/[slug]/agreements/route";
 import { POST as hook } from "@/app/api/esign/leegality/webhook/route";
 import { readTrail } from "@/lib/audit/trail";
-import { parseLeegalityDate, verifyWebhookMac, webhookDocumentId, webhookMac } from "./leegality";
+import { normaliseSignType, parseLeegalityDate, parseStampChoice, safeSignUrl, verificationFor, verifyWebhookMac, webhookDocumentId, webhookMac } from "./leegality";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-leegality-"));
 const SLUG = "kaveri-agritech";
@@ -19,10 +19,16 @@ const SALT = "test-salt-not-secret";
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF").toString("base64");
 
 /** A fake Leegality: one document, whose invitee states the test changes. */
+type InviteeState = "signed" | "rejected" | "pending" | "expired";
 const fake = {
-  docs: new Map<string, { invitees: { name: string; email: string }[]; state: Record<string, "signed" | "rejected" | "pending"> }>(),
-  requests: [] as { url: string; token: string | null; body: unknown }[],
+  docs: new Map<string, { invitees: { name: string; email: string }[]; state: Record<string, InviteeState>; active: Record<string, boolean>; deleted: Set<string>; stamped: boolean }>(),
+  requests: [] as { url: string; method: string; token: string | null; body: unknown }[],
+  /** When true, new documents use a signing order: only the first invitee is active. */
+  ordered: false,
+  wallet: 500,
 };
+const urlFor = (id: string, email: string) => `https://sandbox.leegality.com/sign/${id}-${email.replace(/[^a-z0-9]/g, "")}`;
+const docFromUrl = (u: string) => [...fake.docs.entries()].find(([id, d]) => d.invitees.some((i) => urlFor(id, i.email) === u));
 
 const realFetch = globalThis.fetch;
 function leegalityFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -30,12 +36,49 @@ function leegalityFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
   if (url.host !== "sandbox.leegality.com") return realFetch(input, init);
   const token = new Headers(init?.headers).get("x-auth-token");
   const body = init?.body ? JSON.parse(String(init.body)) : null;
-  fake.requests.push({ url: url.pathname, token, body });
+  const method = init?.method ?? "GET";
+  fake.requests.push({ url: url.pathname, method, token, body });
   const ok = (data: unknown) => Promise.resolve(Response.json({ status: 1, messages: [], data }));
-  if (url.pathname === "/api/v3.0/sign/request" && init?.method === "POST") {
+  const no = (code: string, message: string) => Promise.resolve(Response.json({ status: 0, messages: [{ code, message }], data: {} }));
+  if (url.pathname === "/api/v3.0/wallet/balance/details") return ok({ unused: fake.wallet, total: fake.wallet });
+  if (url.pathname === "/api/v3.0/series/groups/list") return ok({ seriesGroups: [{ groupName: "TS", groupNumber: "TS01", maximumValuePermitted: "25000", state: "Telangana", series: [] }] });
+  if (url.pathname === "/api/v3.1/series/list") return ok({ seriesList: [{ seriesNumber: "03", state: "Telangana", denomination: 100, unused: 28 }] });
+  if (url.pathname === "/api/v3.0/sign/request" && method === "POST") {
+    if (!["wf-123", "wf-stamp"].includes(body.profileId)) return no("workflow.not.found", "No such workflow");
     const id = `LG${fake.docs.size + 1}abc`;
-    fake.docs.set(id, { invitees: body.invitees, state: Object.fromEntries(body.invitees.map((i: { email: string }) => [i.email, "pending"])) });
-    return ok({ documentId: id, irn: body.irn, invitees: body.invitees.map((i: { name: string; email: string }) => ({ ...i, signUrl: `https://sandbox.leegality.com/sign/${id}-${i.email}`, active: true })) });
+    const emails: string[] = body.invitees.map((i: { email: string }) => i.email);
+    fake.docs.set(id, {
+      invitees: body.invitees,
+      state: Object.fromEntries(emails.map((e) => [e, "pending"])),
+      active: Object.fromEntries(emails.map((e, n) => [e, !fake.ordered || n === 0])),
+      deleted: new Set(),
+      stamped: Boolean(body.seriesGroup || body.stampSeries),
+    });
+    return ok({ documentId: id, irn: body.irn, invitees: body.invitees.map((i: { name: string; email: string }) => ({ ...i, signUrl: urlFor(id, i.email), active: !fake.ordered || i.email === emails[0] })) });
+  }
+  if (url.pathname === "/api/v3.0/sign/request/resend") {
+    return ok({ invitations: (body.signUrls as string[]).map((u) => ({ status: docFromUrl(u) ? 1 : 0, signUrl: u, message: docFromUrl(u) ? "Invitation(s) sent successfully." : "Invalid" })) });
+  }
+  if (url.pathname === "/api/v3.1/invitation/activate") {
+    const u = url.searchParams.get("signUrl") ?? "";
+    const hit = docFromUrl(u);
+    if (!hit) return no("invitation.not.found", "No invitation");
+    const inv = hit[1].invitees.find((i) => urlFor(hit[0], i.email) === u)!;
+    hit[1].active[inv.email] = true;
+    return Promise.resolve(Response.json({ status: 1, data: {}, messages: [{ code: "invitation.activate.success", message: "Activated" }] }));
+  }
+  if (url.pathname === "/api/v3.0/sign/request/invitation" && method === "DELETE") {
+    const u = url.searchParams.get("signUrl") ?? "";
+    const hit = docFromUrl(u);
+    if (!hit) return no("invitation.not.found", "No invitation");
+    hit[1].deleted.add(u);
+    return ok({});
+  }
+  if (url.pathname === "/api/v3.0/sign/request/reactivate") {
+    const d = fake.docs.get(body.documentId);
+    if (!d) return no("no.document.found", "No document");
+    for (const [e, st] of Object.entries(d.state)) if (st === "expired") d.state[e] = "pending";
+    return ok({});
   }
   const documentId = url.searchParams.get("documentId") ?? "";
   const doc = fake.docs.get(documentId);
@@ -43,12 +86,25 @@ function leegalityFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
   if (url.pathname === "/api/v3.3/document/details") {
     const all = Object.values(doc.state).every((s) => s === "signed");
     return ok({
-      document: { status: all ? "COMPLETED" : "SENT" },
+      document: { status: all ? "COMPLETED" : "SENT", requestSigningOrder: url.searchParams.get("document_requestSigningOrder") === "true" ? Object.values(doc.active).some((a) => !a) : undefined },
+      stampDetails: doc.stamped && url.searchParams.get("stampDetails") === "true" ? { state: "Telangana", stampValue: "500", stamps: [{ series: "03", amount: "500.0", serialNumber: "IN-TS12345678" }] } : undefined,
       invitations: doc.invitees.map((i) => ({
         name: i.name,
         email: i.email,
-        signType: "AADHAAR",
-        invitationStatus: { signed: doc.state[i.email] === "signed", rejected: doc.state[i.email] === "rejected", expired: false, signDate: "04-12-2026 15:30:00", signRejectionMessage: doc.state[i.email] === "rejected" ? "Clause 4 is wrong" : null },
+        invitationUrl: urlFor(documentId, i.email),
+        // The Details API spells sign types out ("Aadhaar eSign"), unlike webhooks ("AADHAAR").
+        usedSignatureType: doc.state[i.email] === "signed" ? "Aadhaar eSign" : null,
+        certificateData: doc.state[i.email] === "signed" ? { name: i.name.toUpperCase() } : undefined,
+        invitationStatus: {
+          active: doc.active[i.email],
+          signed: doc.state[i.email] === "signed",
+          rejected: doc.state[i.email] === "rejected",
+          expired: doc.state[i.email] === "expired",
+          signDate: "04-12-2026 15:30:00",
+          expiryDate: "11-12-2026 23:59:59",
+          failureReason: doc.state[i.email] === "expired" ? "Name did not match the Aadhaar certificate" : null,
+          signRejectionMessage: doc.state[i.email] === "rejected" ? "Clause 4 is wrong" : null,
+        },
       })),
     });
   }
@@ -69,6 +125,10 @@ beforeAll(async () => {
   process.env.LEEGALITY_AUTH_TOKEN = "sandbox-token";
   process.env.LEEGALITY_PRIVATE_SALT = SALT;
   process.env.LEEGALITY_WORKFLOW_ID = "wf-123";
+  process.env.LEEGALITY_WORKFLOW_ESTAMP = "wf-stamp";
+  process.env.FILE_STORAGE_DIR = path.join(tmpDir, "files");
+  delete process.env.LEEGALITY_WORKFLOW_DSC;
+  delete process.env.LEEGALITY_MONTHLY_SIGNER_CAP;
   delete process.env.LEEGALITY_ENV;
   vi.stubGlobal("fetch", leegalityFetch);
   const g = globalThis as unknown as { __db?: unknown };
@@ -87,7 +147,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   vi.unstubAllGlobals();
-  for (const k of ["LEEGALITY_AUTH_TOKEN", "LEEGALITY_PRIVATE_SALT", "LEEGALITY_WORKFLOW_ID"]) delete process.env[k];
+  for (const k of ["LEEGALITY_AUTH_TOKEN", "LEEGALITY_PRIVATE_SALT", "LEEGALITY_WORKFLOW_ID", "LEEGALITY_WORKFLOW_ESTAMP", "LEEGALITY_MONTHLY_SIGNER_CAP", "FILE_STORAGE_DIR"]) delete process.env[k];
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
@@ -104,6 +164,28 @@ describe("Leegality helpers", () => {
     expect(webhookDocumentId({ documentId: "../x" })).toBeNull();
     expect(parseLeegalityDate("04-12-2026 15:30:00")).toBe("2026-12-04T10:00:00.000Z");
   });
+
+  it("reads sign types from both webhooks and the Details API", () => {
+    expect(normaliseSignType("Aadhaar eSign")).toBe("AADHAAR");
+    expect(normaliseSignType("DSC Token")).toBe("DSC");
+    expect(normaliseSignType("Cloud DSC")).toBe("DSC");
+    expect(normaliseSignType("DOC_SIGNER")).toBe("DOC_SIGNER");
+    expect(verificationFor("Aadhaar eSign")).toBe("aadhaar_esign");
+    expect(verificationFor("AADHAAR")).toBe("aadhaar_esign");
+    expect(verificationFor("DSC Token")).toBe("dsc");
+    expect(verificationFor("Virtual Sign")).toBe("provider_esign");
+  });
+
+  it("only keeps signing links on Leegality's own hosts, and checks stamp choices", () => {
+    expect(safeSignUrl("https://sandbox.leegality.com/sign/2bdcc3ef-661f-440c-b059-82c0ff6ce4d8")).toMatch(/^https:\/\/sandbox/);
+    expect(safeSignUrl("https://evil.example/sign/2bdcc3ef-661f")).toBeNull();
+    expect(safeSignUrl("javascript:alert(1)")).toBeNull();
+    expect(parseStampChoice({ kind: "group", group: "TS01", value: 500 })).toEqual({ kind: "group", group: "TS01", value: 500 });
+    expect(parseStampChoice({ kind: "group", group: "TS01", value: 0 })).toMatch(/whole rupees/);
+    expect(parseStampChoice({ kind: "group", group: "../x", value: 5 })).toMatch(/state/);
+    expect(parseStampChoice({ kind: "series", series: "03", quantity: 100 })).toMatch(/99/);
+    expect(parseStampChoice(null)).toBeNull();
+  });
 });
 
 describe("agreements signed through Leegality", () => {
@@ -116,10 +198,10 @@ describe("agreements signed through Leegality", () => {
   const webhook = (documentId: string, mac: string) =>
     hook(new Request("http://localhost/api/esign/leegality/webhook", { method: "POST", headers: { ...json, "cf-connecting-ip": "13.0.0.1" }, body: JSON.stringify({ webhookType: "Success", documentId, mac }) }));
 
-  it("says Leegality is the provider and refuses to send without a PDF", async () => {
-    const list = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements`), sp)).json()) as { provider: string; providerSandbox: boolean };
-    expect(list).toMatchObject({ provider: "leegality", providerSandbox: true });
-    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "SHA", body: "Clause 1. Clause 2.", signers, send: true }) }), sp);
+  it("offers the simple e-signature plus the Leegality methods that have a workflow, and refuses Leegality without a PDF", async () => {
+    const list = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements`), sp)).json()) as { provider: string; providerSandbox: boolean; methods: string[]; usage: { used: number; cap: number } };
+    expect(list).toMatchObject({ provider: "leegality", providerSandbox: true, methods: ["simple", "aadhaar", "aadhaar_estamp"], usage: { used: 0, cap: 10 } });
+    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "SHA", body: "Clause 1. Clause 2.", signers, send: true, method: "aadhaar" }) }), sp);
     const j = (await res.json()) as { id: string; error?: string };
     expect(j.error).toMatch(/PDF/);
     const draft = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${j.id}`), sp)).json()) as { envelope: { status: string } };
@@ -128,7 +210,7 @@ describe("agreements signed through Leegality", () => {
 
   it("sends the PDF to Leegality with the workflow id and returns Leegality's signing links", async () => {
     const res = await agPost(
-      owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ type: "shareholders_agreement", title: "SHA - Kaveri", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF }) }),
+      owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ type: "shareholders_agreement", title: "SHA - Kaveri", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar" }) }),
       sp,
     );
     expect(res.status).toBe(201);
@@ -138,7 +220,18 @@ describe("agreements signed through Leegality", () => {
     expect(j.delivery.find((d) => d.email === "asha@investor.example")!.url).toMatch(/^https:\/\/sandbox\.leegality\.com\/sign\//);
     const sent = fake.requests.find((r) => r.url === "/api/v3.0/sign/request")!;
     expect(sent.token).toBe("sandbox-token");
-    expect(sent.body).toMatchObject({ profileId: "wf-123", file: { file: PDF }, invitees: [{ email: "asha@investor.example" }, { email: "ravi@kaveri.example" }] });
+    expect(sent.body).toMatchObject({
+      profileId: "wf-123",
+      file: { file: PDF },
+      invitees: [
+        { email: "asha@investor.example", aadhaarConfig: { verifySmartName: true } },
+        { email: "ravi@kaveri.example", aadhaarConfig: { verifySmartName: true } },
+      ],
+    });
+    expect((sent.body as { stampSeries?: string; seriesGroup?: string }).seriesGroup).toBeUndefined();
+    // The sender gets the signed copy, and signers come back to Stakethread after signing.
+    expect((sent.body as { cc: { email: string }[] }).cc[0]!.email).toMatch(/@/);
+    expect(j.delivery[0]!.url).toContain("redirectUrl=");
     docId = [...fake.docs.keys()].pop()!;
   });
 
@@ -151,6 +244,10 @@ describe("agreements signed through Leegality", () => {
     expect((await webhook(docId, webhookMac(SALT, docId))).status).toBe(200);
     d = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${id}`), sp)).json()) as typeof d & { chain: { valid: boolean }; provider: { documentId: string } };
     expect(d.envelope.signers.find((s) => s.email === "asha@investor.example")).toMatchObject({ decision: "sign", verification: "aadhaar_esign" });
+    const prov = (d as unknown as { provider: { invites: { email: string; turn: string; certificateName: string | null }[] } }).provider;
+    expect(prov.invites.find((i) => i.email === "asha@investor.example")).toMatchObject({ turn: "done", certificateName: "ASHA INVESTOR" });
+    // Signing links never reach the browser.
+    expect(JSON.stringify(d)).not.toContain("sandbox.leegality.com/sign/");
     expect((d as unknown as { chain: { valid: boolean } }).chain.valid).toBe(true);
 
     const db = await getDb();
@@ -171,10 +268,26 @@ describe("agreements signed through Leegality", () => {
     expect(await res.json()).toMatchObject({ ignored: true });
   });
 
-  it("completes when the last signer signs (picked up by 'check for new signatures') and serves the signed PDF", async () => {
+  it("has Leegality resend the invitation to whoever hasn't signed", async () => {
+    const res = await agPatch(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${id}`, { method: "PATCH", headers: json, body: JSON.stringify({ action: "remind" }) }), sp);
+    expect(res.status).toBe(200);
+    const resend = fake.requests.filter((r) => r.url === "/api/v3.0/sign/request/resend").pop()!;
+    expect(resend.body).toEqual({ signUrls: [urlFor(docId, "ravi@kaveri.example")] });
+  });
+
+  it("completes when the last signer signs (picked up by 'check for new signatures'), files the signed PDF and audit trail in Documents, and serves the signed PDF", async () => {
     fake.docs.get(docId)!.state["ravi@kaveri.example"] = "signed";
     const res = await agPatch(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${id}`, { method: "PATCH", headers: json, body: JSON.stringify({ action: "sync" }) }), sp);
-    expect(await res.json()).toMatchObject({ ok: true, changes: 1 });
+    expect(await res.json()).toMatchObject({ ok: true, changes: 1, filed: true });
+    const db = await getDb();
+    const kaveri = (await db.select().from(schema.startups).where(eq(schema.startups.slug, SLUG)))[0]!;
+    const { listFiles } = await import("@/lib/files/vault");
+    const files = (await listFiles(kaveri.id)).filter((f) => f.name.startsWith("SHA - Kaveri"));
+    expect(files.map((f) => f.name).sort()).toEqual(["SHA - Kaveri - Leegality audit trail.pdf", "SHA - Kaveri - signed.pdf"]);
+    expect(files.every((f) => f.category === "agreement")).toBe(true);
+    // A second sync does not file it twice.
+    await agPatch(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${id}`, { method: "PATCH", headers: json, body: JSON.stringify({ action: "sync" }) }), sp);
+    expect((await listFiles(kaveri.id)).filter((f) => f.name.startsWith("SHA - Kaveri"))).toHaveLength(2);
     const d = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${id}`), sp)).json()) as { envelope: { status: string } };
     expect(d.envelope.status).toBe("completed");
     const pdf = await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${id}&download=signed`), sp);
@@ -183,7 +296,7 @@ describe("agreements signed through Leegality", () => {
   });
 
   it("a rejection on Leegality marks the agreement declined", async () => {
-    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Deal memo", body: "Clause 1. Clause 2.", signers: signers.slice(0, 1), send: true, pdf: PDF }) }), sp);
+    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Deal memo", body: "Clause 1. Clause 2.", signers: signers.slice(0, 1), send: true, pdf: PDF, method: "aadhaar" }) }), sp);
     const j = (await res.json()) as { id: string };
     const doc2 = [...fake.docs.keys()].pop()!;
     fake.docs.get(doc2)!.state["asha@investor.example"] = "rejected";
@@ -193,8 +306,108 @@ describe("agreements signed through Leegality", () => {
     expect(d.envelope.signers[0]!.comment).toBe("Clause 4 is wrong");
   });
 
-  it("another organisation can't download, sync or send", async () => {
+  it("without a method, sends with the free simple e-signature (Leegality costs money, so it is opt-in)", async () => {
+    const before = fake.requests.filter((r) => r.url === "/api/v3.0/sign/request").length;
+    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "NDA", body: "Clause 1. Clause 2.", signers: signers.slice(0, 1), send: true }) }), sp);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ provider: "builtin" });
+    expect(fake.requests.filter((r) => r.url === "/api/v3.0/sign/request").length).toBe(before);
+  });
+
+  it("refuses a method whose workflow isn't set up", async () => {
+    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Cert", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "dsc" }) }), sp);
+    expect((await res.json()) as { error: string }).toMatchObject({ error: expect.stringMatching(/not set up/) });
+  });
+
+  it("e-stamps: lists the state stamp groups, needs a stamp choice, sends it to the e-stamp workflow and records the stamp certificate", async () => {
+    const opts = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?stamps=1`), sp)).json()) as { groups: { number: string; state: string; max: number }[] };
+    expect(opts.groups[0]).toMatchObject({ number: "TS01", state: "Telangana", max: 25000 });
+    const noStamp = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ type: "share_transfer", title: "SH-4", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar_estamp" }) }), sp);
+    expect(((await noStamp.json()) as { error: string }).error).toMatch(/stamp/i);
+    const res = await agPost(
+      owner(`http://localhost/api/startups/${SLUG}/agreements`, {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ type: "share_transfer", title: "SH-4 Asha to Ravi", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar_estamp", stamp: { kind: "group", group: "TS01", value: 500 } }),
+      }),
+      sp,
+    );
+    expect(res.status).toBe(201);
+    const j = (await res.json()) as { id: string };
+    const sent = fake.requests.filter((r) => r.url === "/api/v3.0/sign/request").pop()!;
+    expect(sent.body).toMatchObject({ profileId: "wf-stamp", seriesGroup: "TS01", stampValue: "500" });
+    const doc = [...fake.docs.keys()].pop()!;
+    for (const s of signers) fake.docs.get(doc)!.state[s.email] = "signed";
+    expect((await webhook(doc, webhookMac(SALT, doc))).status).toBe(200);
+    const d = (await (await agGet(owner(`http://localhost/api/startups/${SLUG}/agreements?id=${j.id}`), sp)).json()) as {
+      envelope: { status: string };
+      provider: { method: string; stamp: { state: string; papers: { serialNumber: string }[] }; filed: boolean };
+      events: { action: string }[];
+    };
+    expect(d.envelope.status).toBe("completed");
+    expect(d.provider).toMatchObject({ method: "aadhaar_estamp", filed: true, stamp: { state: "Telangana", papers: [{ serialNumber: "IN-TS12345678" }] } });
+    expect(d.events.map((e) => e.action)).toEqual(expect.arrayContaining(["sent", "responded", "stamped", "closed", "filed"]));
+  });
+
+  it("signing order: a later signer waits, can be let in out of turn, and an expired invitation can be re-opened", async () => {
+    fake.ordered = true;
+    const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Board resolution", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar" }) }), sp);
+    fake.ordered = false;
+    const j = (await res.json()) as { id: string };
+    const doc = [...fake.docs.keys()].pop()!;
+    const url = `http://localhost/api/startups/${SLUG}/agreements?id=${j.id}`;
+    await agPatch(owner(url, { method: "PATCH", headers: json, body: JSON.stringify({ action: "sync" }) }), sp);
+    type P = { provider: { signingOrder: boolean; invites: { email: string; turn: string; failureReason: string | null }[] } };
+    let d = (await (await agGet(owner(url), sp)).json()) as P;
+    expect(d.provider.signingOrder).toBe(true);
+    expect(d.provider.invites.map((i) => i.turn)).toEqual(["can_sign", "waiting"]);
+
+    const act = await agPatch(owner(url, { method: "PATCH", headers: json, body: JSON.stringify({ action: "activate", email: "ravi@kaveri.example" }) }), sp);
+    expect(act.status).toBe(200);
+    d = (await (await agGet(owner(url), sp)).json()) as P;
+    expect(d.provider.invites.map((i) => i.turn)).toEqual(["can_sign", "can_sign"]);
+
+    fake.docs.get(doc)!.state["asha@investor.example"] = "expired";
+    await webhook(doc, webhookMac(SALT, doc));
+    d = (await (await agGet(owner(url), sp)).json()) as P;
+    expect(d.provider.invites[0]).toMatchObject({ turn: "expired", failureReason: "Name did not match the Aadhaar certificate" });
+    const reopen = await agPatch(owner(url, { method: "PATCH", headers: json, body: JSON.stringify({ action: "reopen", days: 5 }) }), sp);
+    expect(reopen.status).toBe(200);
+    expect(fake.requests.filter((r) => r.url === "/api/v3.0/sign/request/reactivate").pop()!.body).toEqual({ documentId: doc, expiryDays: 5 });
+    d = (await (await agGet(owner(url), sp)).json()) as P;
+    expect(d.provider.invites[0]!.turn).toBe("can_sign");
+
+    // Withdrawing removes the unsigned invitations on Leegality, so nobody can sign a withdrawn document.
+    const v = await agPatch(owner(url, { method: "PATCH", headers: json, body: JSON.stringify({ action: "void" }) }), sp);
+    expect(v.status).toBe(200);
+    expect(fake.docs.get(doc)!.deleted.size).toBe(2);
+  });
+
+  it("caps Aadhaar eSign and DSC signers per company per month", async () => {
+    process.env.LEEGALITY_MONTHLY_SIGNER_CAP = "1";
+    try {
+      const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "Over cap", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar" }) }), sp);
+      expect(((await res.json()) as { error: string }).error).toMatch(/this month/);
+    } finally {
+      delete process.env.LEEGALITY_MONTHLY_SIGNER_CAP;
+    }
+  });
+
+  it("stops before Leegality when the shared wallet is out of credits", async () => {
+    fake.wallet = 1;
+    try {
+      const res = await agPost(owner(`http://localhost/api/startups/${SLUG}/agreements`, { method: "POST", headers: json, body: JSON.stringify({ title: "No credits", body: "Clause 1. Clause 2.", signers, send: true, pdf: PDF, method: "aadhaar" }) }), sp);
+      expect(((await res.json()) as { error: string }).error).toMatch(/signing credits/);
+    } finally {
+      fake.wallet = 500;
+    }
+  });
+
+  it("another organisation can't download, sync, remind, let in, re-open, list stamps or send", async () => {
     expect((await agGet(outsider(`http://localhost/api/startups/${SLUG}/agreements?id=${id}&download=signed`), sp)).status).toBe(404);
-    expect((await agPatch(outsider(`http://localhost/api/startups/${SLUG}/agreements?id=${id}`, { method: "PATCH", headers: json, body: JSON.stringify({ action: "sync" }) }), sp)).status).toBe(404);
+    for (const body of [{ action: "sync" }, { action: "remind" }, { action: "activate", email: "ravi@kaveri.example" }, { action: "reopen" }, { action: "void" }]) {
+      expect((await agPatch(outsider(`http://localhost/api/startups/${SLUG}/agreements?id=${id}`, { method: "PATCH", headers: json, body: JSON.stringify(body) }), sp)).status).toBe(404);
+    }
+    expect((await agGet(outsider(`http://localhost/api/startups/${SLUG}/agreements?stamps=1`), sp)).status).toBe(404);
   });
 });
