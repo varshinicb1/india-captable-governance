@@ -1,3 +1,4 @@
+import { readTrail } from "@/lib/audit/trail";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { StartupRow } from "@/lib/access/accounts";
@@ -67,13 +68,15 @@ export async function loadAdminState(startup: StartupRow): Promise<InvestorAdmin
       .map((f) => ({ id: f.id, name: f.name, categoryLabel: f.categoryLabel, updatedAt: f.updatedAt, shared: sharedBy.get(f.id) ?? null })),
     views: audit.map((a) => {
       const m = (a.metadata ?? {}) as Record<string, unknown>;
+      // Entries from the shared audit helper carry a trail block; the first live week's entries are flat.
+      const net = readTrail(m)?.network;
       return {
         at: a.createdAt.toISOString(),
         actor: a.actor,
         summary: a.summary,
-        country: typeof m.country === "string" ? m.country : null,
-        vpnOrHosting: typeof m.vpnOrHosting === "boolean" ? m.vpnOrHosting : null,
-        ip: typeof m.ip === "string" ? m.ip : null,
+        country: net ? net.country : typeof m.country === "string" ? m.country : null,
+        vpnOrHosting: net ? net.vpnSuspected : typeof m.vpnOrHosting === "boolean" ? m.vpnOrHosting : null,
+        ip: net ? net.ip : typeof m.ip === "string" ? m.ip : null,
       };
     }),
   };

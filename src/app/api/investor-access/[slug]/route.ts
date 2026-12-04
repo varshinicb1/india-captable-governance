@@ -6,7 +6,7 @@ import { gateFeature } from "@/lib/billing/gates";
 import { appBaseUrl } from "@/lib/email/mailer";
 import { getFile } from "@/lib/files/vault";
 import { UUID_RE } from "@/lib/dataroom/share-access";
-import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { recordAudit } from "@/lib/audit/trail";
 import { ACCESS_MODES, CATEGORY_LABELS, INVESTOR_CATEGORIES, MODE_LABELS } from "@/lib/investor/categories";
 import { loadAdminState } from "@/lib/investor/admin";
 import { createLink, decideRequest, revokeLink, setRule, shareFile, unshareFile } from "@/lib/investor/store";
@@ -45,7 +45,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     const startup = g.ctx.startup!;
     const d = parsed.data;
     const audit = (action: string, resourceType: string, resourceId: string, summary: string, metadata: Record<string, unknown> = {}) =>
-      appendAuditEntry({ startupId: startup.id, startupSlug: startup.slug, actor: g.ctx.actor, action, resourceType, resourceId, summary, metadata, silentRealtime: true });
+      recordAudit(req, g.ctx, { action, category: action.includes("link") || action.includes("file") ? "share" : "access", resourceType, resourceId, summary, metadata });
 
     switch (d.action) {
       case "set_rule": {

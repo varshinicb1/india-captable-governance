@@ -8,8 +8,7 @@ import { buildRegisters } from "@/lib/registers/registers";
 import { loadHolderView, type PortalCompanyView } from "@/lib/portal/store";
 import { listUpdates, type InvestorUpdate } from "@/lib/portal/updates";
 import { listFiles } from "@/lib/files/vault";
-import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { requestMeta, type RequestMeta } from "@/lib/security/request-meta";
+import { readTrail, recordAudit, recordSensitiveView, type AuditActor } from "@/lib/audit/trail";
 import { logger } from "@/lib/logger";
 import {
   buildSharedCapTable,
@@ -121,16 +120,13 @@ export async function claimAutomaticAccess(user: User): Promise<number> {
         .insert(schema.companyMemberships)
         .values({ startupId: startup.id, userId: user.id, role: "investor", holderName: holder })
         .onConflictDoNothing();
-      await appendAuditEntry({
-        startupId: startup.id,
-        startupSlug: startup.slug,
-        actor: `${user.name} (investor)`,
+      await recordAudit(null, investorActor(startup, user), {
         action: "investor.auto_linked",
+        category: "access",
         resourceType: "company_membership",
         resourceId: user.id,
         summary: `${holder} signed in and now sees their investor view (automatic access)`,
-        metadata: { holder, userId: user.id, email },
-        silentRealtime: true,
+        metadata: { holder },
       });
       linked++;
     }
@@ -256,8 +252,30 @@ async function notifyCompany(startup: StartupRow, exceptUserId: string, viewerKe
   });
 }
 
-function auditMeta(meta: RequestMeta) {
-  return { ip: meta.ip, country: meta.country, asn: meta.asn, network: meta.network, vpnOrHosting: meta.vpnOrHosting, userAgent: meta.userAgent };
+/** Request headers as the audit helper takes them: an API route's Request, or a page's `headers()`. */
+export type ViewSource = Request | Headers | Iterable<[string, string]>;
+
+function asRequest(src: ViewSource): Request {
+  if (src instanceof Request) return src;
+  return new Request("https://audit.local/", { headers: new Headers(src as HeadersInit) });
+}
+
+/** The investor as the audit trail records them: their own account, acting on the company they hold in. */
+export function investorActor(startup: Pick<StartupRow, "id" | "slug" | "name" | "firmId">, user: Pick<UserRow, "id" | "name" | "email">): AuditActor {
+  return {
+    userId: user.id,
+    name: user.name,
+    email: user.email,
+    companyRole: "investor",
+    startup: { id: startup.id, slug: startup.slug, name: startup.name, firmId: startup.firmId },
+  };
+}
+
+/** "From India, through a VPN or proxy." for the company's alert, from the entry's trail block. */
+function whereFrom(entry: { metadata?: unknown } | null, prefix: string): string {
+  const net = readTrail((entry?.metadata ?? null) as Record<string, unknown> | null)?.network;
+  if (!net) return `${prefix}.`;
+  return `${prefix}${net.country ? `, in ${net.country}` : ""}${net.vpnSuspected ? ", through a VPN, proxy or hosting network" : ""}.`;
 }
 
 /**
@@ -267,53 +285,43 @@ function auditMeta(meta: RequestMeta) {
 export async function viewCapTableAsInvestor(
   link: InvestorLink,
   user: Pick<UserRow, "id" | "name" | "email">,
-  headers: Parameters<typeof requestMeta>[0],
+  src: ViewSource,
 ): Promise<{ ok: true; table: SharedCapTable; via: "auto" | "approved" } | { ok: false; access: CapTableAccess }> {
   const state = await accessState(link, user.id);
   if (state.capTable.state !== "open") return { ok: false, access: state.capTable };
   const table = buildSharedCapTable(await getInstruments(link.startup.id));
-  const meta = await requestMeta(headers);
-  await appendAuditEntry({
-    startupId: link.startup.id,
-    startupSlug: link.startup.slug,
-    actor: `${user.name} (investor)`,
+  // Repeat views within a minute collapse into one entry (and the alert is hourly anyway).
+  const entry = await recordSensitiveView(asRequest(src), investorActor(link.startup, user), {
     action: "investor.captable_viewed",
     resourceType: "cap_table",
     resourceId: link.startup.id,
     summary: `${link.holder || user.name} viewed the cap table (investor view)`,
-    metadata: { holder: link.holder, via: state.capTable.via, userId: user.id, account: user.email, ...auditMeta(meta) },
-    silentRealtime: true,
+    onBehalfOf: { kind: "investor", id: user.id, name: link.holder || user.name },
+    metadata: { holder: link.holder, via: state.capTable.via },
   });
-  await notifyCompany(
-    link.startup,
-    user.id,
-    `user:${user.id}`,
-    `${link.holder || user.name} viewed your cap table`,
-    `From the investor view${meta.country ? `, in ${meta.country}` : ""}${meta.vpnOrHosting ? ", through a VPN or hosting network" : ""}.`,
-  );
+  if (entry) {
+    await notifyCompany(link.startup, user.id, `user:${user.id}`, `${link.holder || user.name} viewed your cap table`, whereFrom(entry, "From the investor view"));
+  }
   return { ok: true, table, via: state.capTable.via };
 }
 
 /** Logs that an investor opened their own SH-1 certificates (a generated document). */
-export async function auditCertificateView(link: InvestorLink, user: Pick<UserRow, "id" | "name" | "email">, headers: Parameters<typeof requestMeta>[0], count: number) {
-  const meta = await requestMeta(headers);
-  await appendAuditEntry({
-    startupId: link.startup.id,
-    startupSlug: link.startup.slug,
-    actor: `${user.name} (investor)`,
+export async function auditCertificateView(link: InvestorLink, user: Pick<UserRow, "id" | "name" | "email">, src: ViewSource, count: number) {
+  await recordSensitiveView(asRequest(src), investorActor(link.startup, user), {
     action: "investor.certificate_viewed",
     resourceType: "share_certificate",
     resourceId: link.startup.id,
     summary: `${link.holder} opened their share certificates (${count})`,
-    metadata: { holder: link.holder, userId: user.id, account: user.email, ...auditMeta(meta) },
-    silentRealtime: true,
+    onBehalfOf: { kind: "investor", id: user.id, name: link.holder },
+    document: { kind: "share_certificate_sh1", title: `SH-1 share certificates of ${link.holder} (${count})` },
+    metadata: { holder: link.holder, count },
   });
 }
 
 /** Public share link: the company's lower-plan way to show the cap table to anyone with the link. */
 export async function viewCapTableByLink(
   token: string,
-  headers: Parameters<typeof requestMeta>[0],
+  src: ViewSource,
 ): Promise<{ ok: true; link: CapLink; startup: StartupRow; table: SharedCapTable } | { ok: false }> {
   const link = await findActiveLink(token);
   if (!link) return { ok: false };
@@ -329,25 +337,27 @@ export async function viewCapTableByLink(
   const ent = await getEntitlementsReadOnly(row.s.firmId).catch(() => null);
   if (!ent || !hasFeature(ent.plan, "capTableLink")) return { ok: false };
   const table = buildSharedCapTable(await getInstruments(row.s.id));
-  const meta = await requestMeta(headers);
   await countLinkView(link.id);
-  await appendAuditEntry({
+  const req = asRequest(src);
+  // Every open of a link is its own entry: the viewer is anonymous, so there is no one to collapse repeats by.
+  const entry = await recordAudit(req, { guest: true, label: `Share link "${link.label}"`, via: "share_link" }, {
+    action: "investor.captable_viewed_by_link",
+    category: "view",
     startupId: row.s.id,
     startupSlug: row.s.slug,
-    actor: `share-link:${link.label}`,
-    action: "investor.captable_viewed_by_link",
+    firmId: row.s.firmId,
     resourceType: "cap_table",
     resourceId: link.id,
     summary: `Cap table viewed through the share link "${link.label}"`,
-    metadata: { linkId: link.id, label: link.label, ...auditMeta(meta) },
-    silentRealtime: true,
+    metadata: { linkId: link.id, label: link.label },
   });
+  const net = readTrail((entry?.metadata ?? null) as Record<string, unknown> | null)?.network;
   await notifyCompany(
     row.s,
     "00000000-0000-0000-0000-000000000000",
-    `link:${link.id}:${meta.ip}`,
+    `link:${link.id}:${net?.ip ?? "unknown"}`,
     `Your cap table link "${link.label}" was opened`,
-    `${meta.country ? `From ${meta.country}` : "From an unknown location"}${meta.vpnOrHosting ? ", through a VPN or hosting network" : ""}.`,
+    whereFrom(entry, "From the share link"),
   );
   return { ok: true, link, startup: row.s, table };
 }

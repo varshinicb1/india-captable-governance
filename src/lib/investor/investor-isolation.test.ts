@@ -202,8 +202,11 @@ describe("Investor view", () => {
       .from(schema.auditLogs)
       .where(and(eq(schema.auditLogs.startupId, startupId), eq(schema.auditLogs.action, "investor.captable_viewed")));
     expect(logs.length).toBe(1);
-    expect((logs[0]!.metadata as Record<string, unknown>).ip).toBe("203.0.113.7");
-    expect((logs[0]!.metadata as Record<string, unknown>).account).toBe("meera@angel.example");
+    const trail = (logs[0]!.metadata as { trail: { network: { ip: string }; actor: { email: string; role: string }; category: string } }).trail;
+    expect(trail.network.ip).toBe("203.0.113.7");
+    expect(trail.actor.email).toBe("meera@angel.example");
+    expect(trail.actor.role).toBe("investor");
+    expect(trail.category).toBe("view");
     const notes = (await db.execute(sql`SELECT "kind" FROM "user_notifications" WHERE "kind" = 'investor_captable_view'`)) as unknown;
     const rows = Array.isArray(notes) ? notes : (notes as { rows: unknown[] }).rows;
     expect(rows.length).toBeGreaterThan(0);
@@ -250,6 +253,16 @@ describe("Investor view", () => {
     if (view.ok) expect(JSON.stringify(view.table)).not.toContain(PAN);
     expect((await viewCapTableByLink("x".repeat(32), new Headers())).ok).toBe(false);
     const db = await getDb();
+    // The view is on the shared audit trail, filed under this company, with where it came from.
+    const [logged] = await db
+      .select()
+      .from(schema.auditLogs)
+      .where(eq(schema.auditLogs.action, "investor.captable_viewed_by_link"))
+      .limit(1);
+    const trail = (logged?.metadata as { trail?: { network: { ip: string }; account: { startupId: string; via: string } } } | null)?.trail;
+    expect(trail?.network.ip).toBe("198.51.100.4");
+    expect(trail?.account.via).toBe("guest");
+    expect(logged?.startupId).toBeTruthy();
     const stored = (await db.execute(sql`SELECT "token_hash" FROM "inv_links"`)) as unknown;
     const rows = (Array.isArray(stored) ? stored : (stored as { rows: Array<{ token_hash: string }> }).rows) as Array<{ token_hash: string }>;
     expect(rows.every((r) => r.token_hash !== token)).toBe(true); // only the hash is stored
