@@ -21,8 +21,8 @@
     "CANONICAL_HOST": "stakethread.mldynamic.com"
   },
   // Daily deadline reminders at 08:00 IST (02:30 UTC), and the nightly encrypted database backup to
-  // R2 at 02:30 IST (21:00 UTC, see cloudflare/backup.ts). Cron triggers are included in the free plan.
-  "triggers": { "crons": ["30 2 * * *", "0 21 * * *"] },
+  // R2 at 02:30 IST (21:00 UTC, see cloudflare/backup.ts), and the hourly watchdog (cloudflare/watchdog.ts).
+  "triggers": { "crons": ["30 2 * * *", "0 21 * * *", "41 * * * *"] },
   "observability": {
     "enabled": true
   },
