@@ -222,7 +222,7 @@ export function SigningBalance({
                     </p>
                     {l.documentId && (
                       <a className="text-xs text-fg-secondary underline underline-offset-2" href={`/billing/documents/${l.documentId}`}>
-                        GST invoice
+                        {GST_REGISTERED ? "GST invoice" : "Invoice"}
                       </a>
                     )}
                   </div>
