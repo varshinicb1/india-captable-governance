@@ -226,7 +226,7 @@ export function TemplateLibrary({ letterhead, companies, org, profiles = [] }: P
 
       {index && showPopular && (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-muted flex items-center gap-1.5">
+          <h2 className="text-xs font-semibold text-fg-muted flex items-center gap-1.5">
             <Star className="h-3.5 w-3.5" /> Most used
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">

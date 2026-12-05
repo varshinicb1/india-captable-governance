@@ -76,7 +76,7 @@ export function CountrySetting({
               onChange={(e) => (setPick(e.target.value), setSure(false))}
             >
               {countries.map((c) => (
-                <option key={c.code} value={c.code}>
+                <option key={c.code} value={c.code} suppressHydrationWarning>
                   {c.name} ({c.currency})
                 </option>
               ))}

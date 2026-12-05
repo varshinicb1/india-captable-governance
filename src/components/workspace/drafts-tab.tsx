@@ -340,7 +340,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               {/* Carta / Pulley-Style Guided 4-Step Governance Milestone Stepper */}
               <div className="no-print rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle px-4 py-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold uppercase tracking-[0.08em] text-fg-muted">
+                  <span className="font-semibold text-fg-muted">
                     Secretarial Review Workflow
                   </span>
                   <span className="font-num text-accent font-semibold">

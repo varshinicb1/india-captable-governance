@@ -56,12 +56,12 @@ export default function SwitchFromPulleyPage() {
         Pulley has said customer data stays available to download until 31 January 2027. Export it now, then import it into{" "}
         {SITE.name}: built for Indian private limited companies and the CA and CS firms that look after them.
       </p>
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
         <Link href="/auth?mode=register&next=%2Fimport" className="btn btn-primary h-12 px-6 text-[15px]">
           Start free and import
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
-        <Link href="/contact?topic=pulley" className="btn btn-secondary h-12 px-6 text-[15px]">
+        <Link href="/contact?topic=pulley" className="self-start text-[15px] font-medium text-fg underline underline-offset-4 sm:self-auto">
           Ask us to help move it
         </Link>
       </div>

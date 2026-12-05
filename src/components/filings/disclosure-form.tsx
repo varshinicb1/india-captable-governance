@@ -84,7 +84,7 @@ export function DisclosureForm({ token }: { token: string }) {
     <main className="min-h-dvh bg-canvas px-4 py-10">
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="space-y-1">
-          <p className="text-xs uppercase tracking-wide text-fg-muted">Stakethread · director disclosure</p>
+          <p className="text-xs text-fg-muted">Stakethread · director disclosure</p>
           <h1 className="text-2xl font-semibold text-fg">
             {view ? (view.kind === "both" ? "MBP-1 and DIR-8" : view.kind === "mbp1" ? "MBP-1: disclosure of interest" : "DIR-8: not disqualified") : "Director disclosure"}
           </h1>
