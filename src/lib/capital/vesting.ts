@@ -21,10 +21,15 @@ function addMonths(iso: string, months: number): string {
   return new Date(Date.UTC(year, month, Math.min(d, last))).toISOString().slice(0, 10);
 }
 
+/**
+ * Whole months from `from` to `to`, counting a month as complete on the same day of the month, or on the
+ * last day of a shorter month (a 31 January grant completes a month on 28/29 February), matching addMonths.
+ */
 const monthsBetween = (from: string, to: string) => {
   const [fy, fm, fd] = from.split("-").map(Number) as [number, number, number];
   const [ty, tm, td] = to.split("-").map(Number) as [number, number, number];
-  return (ty - fy) * 12 + (tm - fm) - (td < fd ? 1 : 0);
+  const lastOfTo = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+  return (ty - fy) * 12 + (tm - fm) - (td < Math.min(fd, lastOfTo) ? 1 : 0);
 };
 
 export interface VestingStatus {
@@ -45,6 +50,8 @@ export function vestingStatus(granted: number, s: VestingSchedule, today: string
   const fullyVestedOn = addMonths(s.startDate, total);
   const vestedAt = (months: number) => {
     if (months < s.cliffMonths) return 0;
+    // The last tranche vests at the end of the schedule even when the length isn't a multiple of the frequency.
+    if (months >= total) return granted;
     const stepped = Math.min(total, Math.floor(months / freq) * freq);
     return Math.floor((granted * stepped) / total);
   };

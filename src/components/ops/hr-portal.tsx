@@ -336,7 +336,7 @@ export function HrPortal({
                       {fmtMoney(pay.totalDeductions, cur)}
                     </td>
                     <td className="py-3.5 px-3 text-right font-num text-fg">
-                      {emp.esopOptions.toLocaleString("en-US")}
+                      {emp.esopOptions.toLocaleString(cur === "USD" ? "en-US" : "en-IN")}
                     </td>
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                       <Link
