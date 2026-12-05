@@ -43,7 +43,7 @@ import { cn } from "./ui/primitives";
 import { NotificationBell } from "./notifications/notification-bell";
 import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
-import { accountChanged, onAuthChangeElsewhere, signOut } from "@/lib/auth-client/session-switch";
+import { accountChanged, isLeavingAccount, onAuthChangeElsewhere, signOut } from "@/lib/auth-client/session-switch";
 import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
 import { useLang } from "@/lib/i18n/lang";
 import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
@@ -118,6 +118,8 @@ export function TopNav({
         )
         .then((j) => {
           if (!active || !j || mine !== seq) return;
+          // This tab is already on its way to the sign-in page (or the new account): let that navigation win.
+          if (isLeavingAccount()) return;
           // Another tab signed out or signed in as someone else, or the session ended: never keep showing the
           // old account's screens. Reload, and the server renders whoever (if anyone) the cookie now belongs to.
           const now = j.authenticated ? (j.user?.email ?? null) : null;
