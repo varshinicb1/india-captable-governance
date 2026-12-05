@@ -262,7 +262,13 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     const live = await liveGet();
     expect(live.status).toBe(200);
 
-    const ready = await readyGet(new Request("http://localhost/api/health/ready"));
+    // Without the operator token the probe is the light database check (no platform-wide audit chain).
+    const light = await readyGet(new Request("http://localhost/api/health/ready"));
+    expect(light.status).toBe(200);
+    expect(((await light.json()) as { auditChain?: unknown }).auditChain).toBeUndefined();
+    process.env.METRICS_TOKEN = "operator-token-for-tests-123";
+    const ready = await readyGet(new Request("http://localhost/api/health/ready", { headers: { authorization: "Bearer operator-token-for-tests-123" } }));
+    delete process.env.METRICS_TOKEN;
     expect(ready.status).toBe(200);
     const readyJson = (await ready.json()) as { ok: boolean; auditChain: { valid: boolean } };
     expect(readyJson.ok).toBe(true);
@@ -311,6 +317,7 @@ describe("Observability, Audit & Compliance API Endpoints", () => {
     expect(verifyRes.status).toBe(200);
     const verifyJson = (await verifyRes.json()) as { verification: { valid: boolean; totalEntries: number } };
     expect(verifyJson.verification.valid).toBe(true);
-    expect(verifyJson.verification.totalEntries).toBeGreaterThanOrEqual(7);
+    // Only the caller's companies' entries are verified (sign-ins and other tenants are not counted).
+    expect(verifyJson.verification.totalEntries).toBeGreaterThanOrEqual(1);
   });
 });

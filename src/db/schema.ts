@@ -119,7 +119,7 @@ export const shareLinks = pgTable("share_links", {
 export const auditLogs = pgTable("audit_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
   seq: integer("seq").notNull().unique(),
-  // No foreign key on purpose: the id is part of the entry's hash and must outlive a deleted company.
+  // No foreign key: deleting a company must not rewrite (and so break) the hash-chained history.
   startupId: uuid("startup_id"),
   actor: text("actor").notNull(),
   action: text("action").notNull(),

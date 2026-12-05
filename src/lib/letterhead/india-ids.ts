@@ -23,11 +23,11 @@ const GST_STATES: Record<string, string> = {
 
 const CIN_STATES: Record<string, string> = {
   AN: "Andaman & Nicobar", AP: "Andhra Pradesh", AR: "Arunachal Pradesh", AS: "Assam", BR: "Bihar",
-  CH: "Chandigarh", CT: "Chhattisgarh", DL: "Delhi", DN: "Dadra & Nagar Haveli", GA: "Goa",
+  CH: "Chandigarh", CT: "Chhattisgarh", DL: "Delhi", DN: "Dadra & Nagar Haveli", DD: "Daman & Diu", GA: "Goa",
   GJ: "Gujarat", HP: "Himachal Pradesh", HR: "Haryana", JH: "Jharkhand", JK: "Jammu & Kashmir",
-  KA: "Karnataka", KL: "Kerala", LD: "Lakshadweep", MH: "Maharashtra", ML: "Meghalaya",
+  KA: "Karnataka", KL: "Kerala", LA: "Ladakh", LD: "Lakshadweep", MH: "Maharashtra", ML: "Meghalaya",
   MN: "Manipur", MP: "Madhya Pradesh", MZ: "Mizoram", NL: "Nagaland", OR: "Odisha", PB: "Punjab",
-  PY: "Puducherry", RJ: "Rajasthan", SK: "Sikkim", TG: "Telangana", TN: "Tamil Nadu", TR: "Tripura",
+  PY: "Puducherry", RJ: "Rajasthan", SK: "Sikkim", TG: "Telangana", TS: "Telangana", TN: "Tamil Nadu", TR: "Tripura",
   UP: "Uttar Pradesh", UR: "Uttarakhand", WB: "West Bengal",
 };
 
@@ -36,6 +36,7 @@ const CIN_TYPES: Record<string, string> = {
   PLC: "Public company",
   OPC: "One Person Company",
   FTC: "Subsidiary of a foreign company",
+  FLC: "Public subsidiary of a foreign company",
   GOI: "Government of India company",
   SGC: "State Government company",
   NPL: "Section 8 (not-for-profit) company",

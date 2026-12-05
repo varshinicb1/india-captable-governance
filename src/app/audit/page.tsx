@@ -1,4 +1,5 @@
-import { verifyAuditChain } from "@/lib/security/audit-chain";
+import { verifyScopedAuditChain } from "@/lib/security/audit-chain";
+import { getDataScope } from "@/lib/access/accounts";
 import { listVisibleAuditEntries } from "@/lib/access/audit-scope";
 import { requirePageSession } from "@/lib/access/server";
 import { listStartups } from "@/lib/queries";
@@ -9,10 +10,11 @@ export const dynamic = "force-dynamic";
 
 export default async function AuditPage() {
   const ctx = await requirePageSession("/audit");
+  const scope = await getDataScope(ctx.user.id, "audit:read");
   const [verification, entries, startups] = await Promise.all([
-    verifyAuditChain(),
+    verifyScopedAuditChain(scope.startupIds),
     listVisibleAuditEntries(ctx.user, ctx.memberships, 120),
-    listStartups(),
+    listStartups([...scope.startupIds]),
   ]);
   const byId = new Map(startups.map((s) => [s.id, { name: s.name, slug: s.slug }]));
 

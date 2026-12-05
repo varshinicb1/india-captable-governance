@@ -90,7 +90,13 @@ export async function ensureAutoCalendar(companyId: string): Promise<number> {
   const res = await db.execute(sql`
     INSERT INTO "ops_compliance_deadlines" ("id", "company_id", "title", "authority", "frequency", "due_date", "penalty_risk", "status")
     VALUES ${sql.join(values, sql`, `)}
-    ON CONFLICT ("id") DO NOTHING RETURNING "id"`);
+    ON CONFLICT ("id") DO UPDATE SET "title" = EXCLUDED."title", "authority" = EXCLUDED."authority", "penalty_risk" = EXCLUDED."penalty_risk"
+      WHERE "ops_compliance_deadlines"."title" IS DISTINCT FROM EXCLUDED."title"
+         OR "ops_compliance_deadlines"."authority" IS DISTINCT FROM EXCLUDED."authority"
+         OR "ops_compliance_deadlines"."penalty_risk" IS DISTINCT FROM EXCLUDED."penalty_risk"
+    RETURNING "id", (xmax = 0) AS "inserted"`);
   refreshed.set(companyId, today);
-  return rowsOf(res).length;
+  // Existing rows keep their date, status and any extension; only the wording follows the current rules
+  // (for example the Income-tax Act 2025 form names). Count only the deadlines that are new.
+  return rowsOf(res).filter((r) => r.inserted === true || r.inserted === "t").length;
 }

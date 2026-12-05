@@ -40,10 +40,7 @@ export default async function DashboardPage({
     listContractors(companyId).then((r) => view.only("finance", r)),
     listBoardMeetings(companyId).then((r) => view.only("secretarial", r)),
     listComplianceDeadlines(companyId),
-    listStartups().then(async (all) => {
-      const visible = await listAccessibleStartupIds(access.ctx.user.id);
-      return all.filter((st) => visible.has(st.id));
-    }),
+    listAccessibleStartupIds(access.ctx.user.id).then((visible) => listStartups([...visible])),
   ]);
 
   // Money on Today is the capital side (rounds, share capital) from the cap table. Bookkeeping lives in the accounting app.

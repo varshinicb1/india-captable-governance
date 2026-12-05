@@ -5,7 +5,7 @@ import type { Instrument } from "@/lib/domain/types";
 import { buildCapTable } from "@/lib/domain/captable";
 import { linkState, ROLE_META, type DataRoomRole, type LinkState } from "@/lib/dataroom";
 import { decryptOptionalField, getEncryptionPosture, isEncryptedValue } from "@/lib/security/crypto";
-import { verifyAuditChain } from "@/lib/security/audit-chain";
+import { verifyScopedAuditChain } from "@/lib/security/audit-chain";
 import { listCircuitSnapshots } from "@/lib/resilience/circuit-breaker";
 
 export { linkState, ROLE_META, type DataRoomRole, type LinkState };
@@ -60,8 +60,14 @@ export async function getFirm() {
   });
 }
 
-export async function listStartups() {
-  return withReadFailover((db) => db.select().from(schema.startups).orderBy(asc(schema.startups.name)));
+/** Companies, optionally only these ids (pass them whenever the list is for one user). */
+export async function listStartups(ids?: string[]) {
+  if (ids && ids.length === 0) return [];
+  return withReadFailover((db) =>
+    ids
+      ? db.select().from(schema.startups).where(inArray(schema.startups.id, ids)).orderBy(asc(schema.startups.name))
+      : db.select().from(schema.startups).orderBy(asc(schema.startups.name)),
+  );
 }
 
 /**
@@ -75,17 +81,17 @@ export async function getFirmOverview(scope?: { startupIds: Set<string>; firmId?
       : scope
         ? [undefined]
         : await db.select().from(schema.firms).limit(1);
-    // Only ever load the caller's own companies' rows: never another tenant's instruments, drafts or links.
+    // Filtered in SQL: other tenants' rows are never loaded.
     const ids = scope ? [...scope.startupIds] : null;
     if (ids && ids.length === 0) return { firm: firm ?? null, clients: [] };
-    const allStartups = await db
-      .select()
-      .from(schema.startups)
-      .where(ids ? inArray(schema.startups.id, ids) : undefined)
-      .orderBy(asc(schema.startups.name));
-    const allInstruments = await db.select().from(schema.instruments).where(ids ? inArray(schema.instruments.startupId, ids) : undefined);
-    const allDrafts = await db.select().from(schema.drafts).where(ids ? inArray(schema.drafts.startupId, ids) : undefined);
-    const allLinks = await db.select().from(schema.shareLinks).where(ids ? inArray(schema.shareLinks.startupId, ids) : undefined);
+    const allStartups = ids
+      ? await db.select().from(schema.startups).where(inArray(schema.startups.id, ids)).orderBy(asc(schema.startups.name))
+      : await db.select().from(schema.startups).orderBy(asc(schema.startups.name));
+    const [allInstruments, allDrafts, allLinks] = await Promise.all([
+      ids ? db.select().from(schema.instruments).where(inArray(schema.instruments.startupId, ids)) : db.select().from(schema.instruments),
+      ids ? db.select().from(schema.drafts).where(inArray(schema.drafts.startupId, ids)) : db.select().from(schema.drafts),
+      ids ? db.select().from(schema.shareLinks).where(inArray(schema.shareLinks.startupId, ids)) : db.select().from(schema.shareLinks),
+    ]);
     const now = new Date();
 
     const clients = allStartups.map((st) => {
@@ -205,22 +211,30 @@ export interface DataScope {
   userIds?: Set<string>;
 }
 
-export async function getComplianceSnapshot(scope?: DataScope) {
+/**
+ * Compliance centre for one signed-in user: only the companies in `scope` (filtered in SQL, never loaded and
+ * then dropped), only people in the user's organisations, and an audit-chain check over those companies' own
+ * entries. Other tenants' rows, counts and hashes are never read.
+ */
+export async function getComplianceSnapshot(scope: DataScope) {
   return withReadFailover(async (db) => {
-    const [rawStartups, rawInstruments, rawDrafts, rawLinks, rawUsers] = await Promise.all([
-      db.select().from(schema.startups).orderBy(asc(schema.startups.name)),
-      db.select().from(schema.instruments),
-      db.select().from(schema.drafts),
-      db.select().from(schema.shareLinks),
-      db.select().from(schema.workspaceUsers),
+    const ids = [...scope.startupIds];
+    const userIds = [...(scope.userIds ?? [])];
+    const none = Promise.resolve([] as never[]);
+    const [allStartups, allInstruments, allDrafts, allLinks, rawUsers] = await Promise.all([
+      ids.length ? db.select().from(schema.startups).where(inArray(schema.startups.id, ids)).orderBy(asc(schema.startups.name)) : none,
+      ids.length ? db.select().from(schema.instruments).where(inArray(schema.instruments.startupId, ids)) : none,
+      ids.length ? db.select().from(schema.drafts).where(inArray(schema.drafts.startupId, ids)) : none,
+      ids.length ? db.select().from(schema.shareLinks).where(inArray(schema.shareLinks.startupId, ids)) : none,
+      userIds.length
+        ? db
+            .select({ id: schema.workspaceUsers.id, mfaEnabled: schema.workspaceUsers.mfaEnabled, deletedAt: schema.workspaceUsers.deletedAt })
+            .from(schema.workspaceUsers)
+            .where(inArray(schema.workspaceUsers.id, userIds))
+        : none,
     ]);
-    const inScope = (id: string) => !scope || scope.startupIds.has(id);
-    const allStartups = rawStartups.filter((st) => inScope(st.id));
-    const allInstruments = rawInstruments.filter((r) => inScope(r.startupId));
-    const allDrafts = rawDrafts.filter((r) => inScope(r.startupId));
-    const allLinks = rawLinks.filter((r) => inScope(r.startupId));
-    const users = rawUsers.filter((u) => !u.deletedAt && (!scope || scope.userIds?.has(u.id)));
-    const chain = await verifyAuditChain(db);
+    const users = rawUsers.filter((u) => !u.deletedAt);
+    const chain = await verifyScopedAuditChain(ids, db);
     const now = new Date();
     const encryption = getEncryptionPosture();
 
@@ -316,89 +330,6 @@ export async function getComplianceSnapshot(scope?: DataScope) {
   });
 }
 
-export async function getPortalHubData(scope?: DataScope) {
-  return withReadFailover(async (db) => {
-    const [rawStartups, rawInstruments, rawDrafts, rawLinks] = await Promise.all([
-      db.select().from(schema.startups).orderBy(asc(schema.startups.name)),
-      db.select().from(schema.instruments),
-      db.select().from(schema.drafts).orderBy(desc(schema.drafts.createdAt)),
-      db.select().from(schema.shareLinks).orderBy(desc(schema.shareLinks.createdAt)),
-    ]);
-    const inScope = (id: string) => !scope || scope.startupIds.has(id);
-    const allStartups = rawStartups.filter((st) => inScope(st.id));
-    const allInstruments = rawInstruments.filter((r) => inScope(r.startupId));
-    const allDrafts = rawDrafts.filter((r) => inScope(r.startupId));
-    const allLinks = rawLinks.filter((r) => inScope(r.startupId));
-    const audit = await verifyAuditChain(db);
-    const now = new Date();
-    const startupById = new Map(allStartups.map((s) => [s.id, s]));
-
-    const startups = allStartups.map((st) => {
-      const inst = allInstruments.filter((i) => i.startupId === st.id);
-      const cap = buildCapTable(inst.map(toDomain));
-      const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
-      const stLinks = allLinks.filter((l) => l.startupId === st.id);
-      const founderPct = cap.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.fdPct, 0);
-      return {
-        id: st.id,
-        slug: st.slug,
-        name: st.name,
-        cin: st.cin,
-        stage: st.stage,
-        city: st.city,
-        state: st.state,
-        latestValuationInr: st.latestValuationInr,
-        founderPct,
-        pendingDrafts: stDrafts.filter((d) => d.status !== "reviewed_by_human").length,
-        activeLinks: stLinks.filter((l) => linkState(l, now) === "active").length,
-      };
-    });
-
-    const pendingDrafts = allDrafts
-      .filter((d) => d.status !== "reviewed_by_human")
-      .slice(0, 12)
-      .map((d) => {
-        const st = startupById.get(d.startupId);
-        return {
-          id: d.id,
-          title: d.title,
-          type: d.type,
-          status: d.status,
-          reviewer: d.reviewer,
-          startupName: st?.name ?? "Unknown startup",
-          startupSlug: st?.slug ?? "",
-          createdAt: d.createdAt.toISOString(),
-        };
-      });
-
-    const activeLinks = allLinks
-      .filter((l) => linkState(l, now) === "active")
-      .slice(0, 12)
-      .map((l) => {
-        const st = startupById.get(l.startupId);
-        return {
-          id: l.id,
-          token: l.token,
-          recipientLabel: l.recipientLabel,
-          role: l.role,
-          expiresAt: l.expiresAt.toISOString(),
-          startupName: st?.name ?? "Unknown startup",
-          startupSlug: st?.slug ?? "",
-        };
-      });
-
-    return {
-      startups,
-      pendingDrafts,
-      activeLinks,
-      auditSummary: {
-        valid: audit.valid,
-        totalEntries: audit.totalEntries,
-        headHash: audit.headHash,
-      },
-    };
-  });
-}
 
 /**
  * Securities ledger and stakeholder profiles for one company. Reads the primary (not the replica) because it

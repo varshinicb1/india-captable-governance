@@ -293,8 +293,8 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
         </NoticeBanner>
       )}
       {!data.paymentsReady && data.canManage && (
-        <NoticeBanner tone="blue" title="Online payments aren't switched on yet">
-          Plans can&apos;t be bought until the Razorpay keys are added to the server (see docs/BILLING.md).
+        <NoticeBanner tone="blue" title="Online payments open soon">
+          Until they do, your workspace keeps full access. Questions about plans or invoices: billing@mldynamic.com.
         </NoticeBanner>
       )}
 

@@ -22,3 +22,37 @@ export function isLegacyHost(hostname: string, canonical: string): boolean {
   if (!canonical || hostname === canonical) return false;
   return hostname.endsWith(".workers.dev") || LEGACY_HOSTS.has(hostname);
 }
+
+/**
+ * Addresses people type or other sites link to that the app doesn't use. Each moves to the real page
+ * so nobody lands on a 404 (e.g. /login, /signup, /privacy from a search result or an old email).
+ */
+const FRIENDLY_REDIRECTS: Record<string, string> = {
+  "/login": "/auth",
+  "/signin": "/auth",
+  "/sign-in": "/auth",
+  "/log-in": "/auth",
+  "/signup": "/auth?mode=register",
+  "/sign-up": "/auth?mode=register",
+  "/register": "/auth?mode=register",
+  "/forgot-password": "/auth?mode=forgot",
+  "/reset-password": "/auth?mode=forgot",
+  "/privacy": "/privacy-policy",
+  "/refund": "/refund-policy",
+  "/refunds": "/refund-policy",
+  "/cancellation": "/refund-policy",
+  "/cookies": "/cookie-policy",
+  "/shipping": "/shipping-policy",
+  "/tos": "/terms",
+  "/terms-of-service": "/terms",
+  "/grievance": "/contact#grievance",
+  "/grievances": "/contact#grievance",
+  "/support": "/help",
+  "/security.txt": "/.well-known/security.txt",
+};
+
+/** Where a mistyped or legacy address should go, or null to serve it as is. */
+export function friendlyRedirect(pathname: string): string | null {
+  const key = pathname.length > 1 ? pathname.replace(/\/+$/, "").toLowerCase() : pathname;
+  return FRIENDLY_REDIRECTS[key] ?? null;
+}
