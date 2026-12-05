@@ -87,6 +87,17 @@ describe("plan pricing", () => {
     expect(checkWritable(after)).toMatchObject({ code: "plan_required" });
     expect(checkLimit(after, "companies", 0)).toMatchObject({ code: "plan_required" });
   });
+
+  it("keeps an ended trial fully open while payments are not switched on", () => {
+    const created = new Date("2027-01-10T10:00:00Z");
+    const at = new Date("2027-01-14T00:00:00Z");
+    const org = { orgId: "o", legalName: "", billingEmail: "", gstin: null, stateCode: null, address: "", trialUsed: false, compPlan: null, compCompanies: null, compUntil: null, compReason: null };
+    const grace = entitlementsFromState(deriveState(org, [], at, created), false, at, false, false);
+    expect(grace).toMatchObject({ plan: "trial", source: "trial", readOnly: false, trialEndsAt: null });
+    expect(checkWritable(grace)).toBeNull();
+    const paywall = entitlementsFromState(deriveState(org, [], at, created), false, at, false, true);
+    expect(paywall).toMatchObject({ plan: "free", readOnly: true });
+  });
 });
 
 describe("GST", () => {
