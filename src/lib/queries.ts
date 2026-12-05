@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema, withReadFailover } from "@/db";
 import { ensureLedger, loadLedger, loadStakeholders } from "@/lib/registers/ledger";
 import type { Instrument } from "@/lib/domain/types";
@@ -68,26 +68,33 @@ export async function listStartups() {
  * Portfolio overview. Pass `scope` to restrict it to what a signed-in user may see; callers in request
  * handlers and pages must always pass it (see listAccessibleStartupIds).
  */
-export async function getFirmOverview(scope?: { startupIds: Set<string>; firmId?: string | null }) {
+export async function getFirmOverview(scope?: { startupIds: Set<string>; firmId?: string | null; statsFor?: Set<string> }) {
   return withReadFailover(async (db) => {
     const [firm] = scope?.firmId
       ? await db.select().from(schema.firms).where(eq(schema.firms.id, scope.firmId)).limit(1)
       : scope
         ? [undefined]
         : await db.select().from(schema.firms).limit(1);
-    const allStartups = (await db.select().from(schema.startups).orderBy(asc(schema.startups.name))).filter(
-      (st) => !scope || scope.startupIds.has(st.id),
-    );
-    const allInstruments = await db.select().from(schema.instruments);
-    const allDrafts = await db.select().from(schema.drafts);
-    const allLinks = await db.select().from(schema.shareLinks);
+    // Only ever load the caller's own companies' rows: never another tenant's instruments, drafts or links.
+    const ids = scope ? [...scope.startupIds] : null;
+    if (ids && ids.length === 0) return { firm: firm ?? null, clients: [] };
+    const allStartups = await db
+      .select()
+      .from(schema.startups)
+      .where(ids ? inArray(schema.startups.id, ids) : undefined)
+      .orderBy(asc(schema.startups.name));
+    const allInstruments = await db.select().from(schema.instruments).where(ids ? inArray(schema.instruments.startupId, ids) : undefined);
+    const allDrafts = await db.select().from(schema.drafts).where(ids ? inArray(schema.drafts.startupId, ids) : undefined);
+    const allLinks = await db.select().from(schema.shareLinks).where(ids ? inArray(schema.shareLinks.startupId, ids) : undefined);
     const now = new Date();
 
     const clients = allStartups.map((st) => {
-      const inst = allInstruments.filter((i) => i.startupId === st.id);
+      // Holders and investors may open the company but not its whole cap table: no stake split, drafts or links.
+      const full = !scope?.statsFor || scope.statsFor.has(st.id);
+      const inst = full ? allInstruments.filter((i) => i.startupId === st.id) : [];
       const cap = buildCapTable(inst.map(toDomain));
-      const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
-      const stLinks = allLinks.filter((l) => l.startupId === st.id);
+      const stDrafts = full ? allDrafts.filter((d) => d.startupId === st.id) : [];
+      const stLinks = full ? allLinks.filter((l) => l.startupId === st.id) : [];
       const founderPct = cap.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.fdPct, 0);
       const investorPct = cap.holdings.filter((h) => h.holderType === "investor").reduce((a, h) => a + h.fdPct, 0);
       const esopPct = cap.holdings

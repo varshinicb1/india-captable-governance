@@ -71,6 +71,16 @@ export function verifyAuditRows(
 
   let expectedPrev = GENESIS_HASH;
   let expectedSeq = 1;
+  // Before the startup_id foreign key was dropped, deleting a company set startup_id to NULL on its audit rows,
+  // which changed the hashed payload. Recover the original id from the ids the chain itself recorded; the payload
+  // must still hash exactly, so this restores a value and never accepts a changed one.
+  let companyIds: string[] | null = null;
+  const knownCompanyIds = () =>
+    (companyIds ??= [
+      ...new Set(
+        rows.flatMap((r) => [r.startupId, r.resourceType === "startup" ? r.resourceId : null]).filter((v): v is string => Boolean(v)),
+      ),
+    ]);
 
   for (const row of rows) {
     if (row.seq !== expectedSeq) {
@@ -95,18 +105,21 @@ export function verifyAuditRows(
         reason: `Broken prevHash link at seq ${row.seq}: expected ${expectedPrev.slice(0, 12)}…, found ${row.prevHash.slice(0, 12)}…`,
       };
     }
-    const recomputed = computeEntryHash(row.prevHash, {
-      seq: row.seq,
-      startupId: row.startupId,
-      actor: row.actor,
-      action: row.action,
-      resourceType: row.resourceType,
-      resourceId: row.resourceId,
-      summary: row.summary,
-      metadata: row.metadata ?? {},
-      createdAtIso: row.createdAt.toISOString(),
-    });
-    if (recomputed !== row.entryHash) {
+    const hashWith = (startupId: string | null) =>
+      computeEntryHash(row.prevHash, {
+        seq: row.seq,
+        startupId,
+        actor: row.actor,
+        action: row.action,
+        resourceType: row.resourceType,
+        resourceId: row.resourceId,
+        summary: row.summary,
+        metadata: row.metadata ?? {},
+        createdAtIso: row.createdAt.toISOString(),
+      });
+    let matches = hashWith(row.startupId) === row.entryHash;
+    if (!matches && row.startupId === null) matches = knownCompanyIds().some((id) => hashWith(id) === row.entryHash);
+    if (!matches) {
       return {
         valid: false,
         totalEntries: rows.length,
@@ -203,7 +216,20 @@ export async function appendAuditEntry(
     return inserted!;
   };
 
-  const next = appendQueue.then(run, run);
+  // Other server instances append too: two can read the same latest row and race for the same seq. The unique
+  // seq constraint rejects the loser; re-read the head and try again rather than lose the audit entry.
+  const runWithRetry = async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await run();
+      } catch (err) {
+        const code = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
+        if (code !== "23505" || attempt >= 4) throw err;
+        await new Promise((r) => setTimeout(r, 20 + Math.random() * 80));
+      }
+    }
+  };
+  const next = appendQueue.then(runWithRetry, runWithRetry);
   appendQueue = next.catch(() => {});
   return next;
 }

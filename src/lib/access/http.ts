@@ -28,7 +28,17 @@ export async function parseJson<T extends z.ZodTypeAny>(
 }
 
 /** Logs the real error server-side and returns a generic message, so internals never reach the browser. */
+/** Postgres "invalid input syntax" (22P02): a malformed id in the URL, e.g. not a UUID. That record can't exist. */
+function isMalformedIdError(err: unknown): boolean {
+  for (let e: unknown = err, depth = 0; e && depth < 4; e = (e as { cause?: unknown }).cause, depth++) {
+    if ((e as { code?: unknown }).code === "22P02") return true;
+    if (e instanceof Error && /invalid input syntax for type uuid/i.test(e.message)) return true;
+  }
+  return false;
+}
+
 export function serverError(err: unknown, context: string): NextResponse {
+  if (isMalformedIdError(err)) return NextResponse.json({ error: "Not found." }, { status: 404 });
   logger.error(`${context} failed`, { error: err instanceof Error ? err.message : String(err) });
   return NextResponse.json({ error: "Something went wrong on our side. Please try again." }, { status: 500 });
 }
