@@ -44,7 +44,6 @@ import { NotificationBell } from "./notifications/notification-bell";
 import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
 import { accountChanged, onAuthChangeElsewhere, signOut } from "@/lib/auth-client/session-switch";
-import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
 import { useLang } from "@/lib/i18n/lang";
 import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
@@ -197,8 +196,10 @@ export function TopNav({
     );
   }
 
-  // Public visitors viewing Pricing / Legal / Contact get clean public SaaS chrome instead of an internal sidebar
-  if (!isAuthed && PUBLIC_INFO_ROUTES.has(pathname)) {
+  // Public visitors viewing Pricing / Legal / Contact get clean public SaaS chrome instead of an internal sidebar.
+  // Signed-out visitors on any other path here are on a 404 (app pages redirect them to sign-in), so they get
+  // the public chrome too, not an app tab bar they can't use.
+  if (!isAuthed) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas text-fg">
         <a href="#main" className="skip-link">{t("Skip to content")}</a>
