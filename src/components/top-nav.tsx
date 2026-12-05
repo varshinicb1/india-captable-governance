@@ -9,7 +9,6 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { usePathname, useRouter } from "next/navigation";
 import { Drawer } from "vaul";
 import { motion } from "motion/react";
-import { toast } from "sonner";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -44,7 +43,7 @@ import { cn } from "./ui/primitives";
 import { NotificationBell } from "./notifications/notification-bell";
 import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
-import { notifyAuthChanged } from "./auth-security-console";
+import { signOut } from "@/lib/auth-client/session-switch";
 import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
 import { useLang } from "@/lib/i18n/lang";
 import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
@@ -99,7 +98,10 @@ export function TopNav({
 
   useEffect(() => {
     let active = true;
+    let seq = 0;
     const loadUser = () => {
+      // Only the newest answer counts: an older reply (say, from before a sign-out) must never land last.
+      const mine = ++seq;
       fetch("/api/auth/me", { cache: "no-store" })
         .then((r) =>
           r.ok
@@ -113,7 +115,7 @@ export function TopNav({
             : null,
         )
         .then((j) => {
-          if (!active || !j) return;
+          if (!active || !j || mine !== seq) return;
           setIsAuthed(Boolean(j.authenticated));
           setNavUser(j.authenticated ? j.user : null);
           setOrgName(j.authenticated ? (j.activeOrganisation?.name ?? null) : null);
@@ -140,17 +142,16 @@ export function TopNav({
     };
   }, [pathname]);
 
+  const [signingOut, setSigningOut] = useState(false);
   const quickSignOut = async () => {
-    // A shared computer shouldn't keep getting this account's alerts after sign-out.
-    await disablePushOnThisDevice().catch(() => {});
-    // Sign out locally even if the network call fails, and refresh so no cached page keeps showing data.
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (signingOut) return;
+    setSigningOut(true);
+    // Hide this account's menu straight away; the page then reloads onto sign-in, so nothing of it is kept.
     setNavUser(null);
+    setNavCtx(null);
     setIsAuthed(false);
-    notifyAuthChanged();
-    toast.success(t("Signed out."));
-    router.replace("/auth?signedOut=1");
-    router.refresh();
+    // A shared computer shouldn't keep getting this account's alerts after sign-out (signOut caps the wait).
+    await signOut({ disablePush: disablePushOnThisDevice });
   };
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
@@ -165,6 +166,7 @@ export function TopNav({
           <button
             type="button"
             onClick={() => void quickSignOut()}
+            disabled={signingOut}
             className="no-print glass fixed bottom-4 right-4 z-40 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-fg-secondary hover:text-fg cursor-pointer"
           >
             <LogOut className="h-4 w-4" aria-hidden />
@@ -408,6 +410,7 @@ export function TopNav({
                 <button
                   type="button"
                   onClick={() => void quickSignOut()}
+            disabled={signingOut}
                   aria-label={t("Sign out")}
                   title={t("Sign out")}
                   data-testid="header-sign-out"

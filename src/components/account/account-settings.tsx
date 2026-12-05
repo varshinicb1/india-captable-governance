@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Download, KeyRound, LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
@@ -9,6 +8,8 @@ import { Badge, Button, Card, Field, Input, Modal, NoticeBanner } from "@/compon
 import { CalendarFeedCard } from "@/components/security/calendar-feed-card";
 import { FormError, PasswordChecklist, PasswordInput, postJson } from "@/components/auth/auth-shell";
 import { notifyAuthChanged } from "@/components/auth-security-console";
+import { clearAccountLocalData, signOut } from "@/lib/auth-client/session-switch";
+import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { NotificationSettings } from "@/components/notifications/notification-settings";
 
 export interface AccountUser {
@@ -77,7 +78,6 @@ function describeDevice(ua: string | null): string {
 const fmt = (d: string) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
 export function AccountSettings({ initialUser, organisations, welcome, policyBlock = null }: { initialUser: AccountUser; organisations: AccountOrg[]; welcome: boolean; policyBlock?: string | null }) {
-  const router = useRouter();
   const [user, setUser] = useState(initialUser);
   const hasPassword = user.authProvider === "password" || user.authProvider === "google+password" || user.authProvider === "demo-seed";
 
@@ -218,8 +218,9 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
     const res = await fetch(`/api/auth/sessions/${id}`, { method: "DELETE" });
     if (!res.ok) return toast.error("Couldn't sign out that device.");
     if (current) {
-      notifyAuthChanged();
-      router.push("/auth");
+      // This browser's own session was ended: drop its local data and reload onto sign-in.
+      clearAccountLocalData(window.localStorage, window.sessionStorage);
+      window.location.replace("/auth?signedOut=1");
       return;
     }
     toast.success("Device signed out");
@@ -227,10 +228,7 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
   };
 
   const signOutEverywhere = async () => {
-    await fetch("/api/auth/revoke-all", { method: "POST" });
-    notifyAuthChanged();
-    router.push("/auth");
-    router.refresh();
+    await signOut({ everywhere: true, disablePush: disablePushOnThisDevice });
   };
 
   // Delete account
@@ -243,9 +241,8 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
     setDeleteErr(null);
     const r = await postJson("/api/account", { password: hasPassword ? deletePw : undefined, confirm: deleteConfirm }, "DELETE");
     if (!r.ok) return setDeleteErr(r.json.error ?? "Couldn't delete your account.");
-    notifyAuthChanged();
-    router.push("/");
-    router.refresh();
+    clearAccountLocalData(window.localStorage, window.sessionStorage);
+    window.location.replace("/");
   };
 
   return (

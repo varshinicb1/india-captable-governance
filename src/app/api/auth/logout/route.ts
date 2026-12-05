@@ -29,7 +29,8 @@ export async function POST(req: Request) {
     : NextResponse.json({ ok: true });
   res.headers.set("set-cookie", clearSessionCookie());
   res.headers.set("cache-control", "no-store");
-  // Ask the browser to drop cached pages for this site, so Back doesn't show signed-in screens.
-  res.headers.set("clear-site-data", '"cache"');
+  // No Clear-Site-Data here: in Chrome, "cache" holds the response until the whole HTTP cache for the site is
+  // wiped, which took 10-15 seconds and made sign-out look broken. Signed-in pages are already sent no-store,
+  // the service worker never caches pages or API answers, and the client reloads onto the sign-in page.
   return res;
 }
