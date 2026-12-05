@@ -80,6 +80,8 @@ export async function requirePageOpsAccess(
       if (s.ctx.user.role === "investor" || s.ctx.memberships.companies.some((c) => c.role === "investor")) redirect("/investor");
       if (s.ctx.memberships.companies.some((c) => c.holderName?.trim())) redirect("/me");
     }
+    // In the organisation but the role doesn't cover this area (a Viewer opening payroll): say so, not "page not found".
+    if (s.ok && s.ctx.memberships.orgs.length > 0 && area && g.response.status === 403) redirect(`/no-access?area=${area}`);
     notFound();
   }
   return { ctx: g.ctx, companyId: g.ctx.companyId, companies: await listCompaniesForUser(g.ctx) };
