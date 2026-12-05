@@ -129,14 +129,18 @@ describe("department roles", () => {
     expect(canUseArea(cs, "finance")).toBe(false);
   });
 
-  it("lets owners, admins and CA/CS professionals into every area; viewers read only", () => {
+  it("lets owners, admins and CA/CS professionals into every area; viewers read board and legal work only", () => {
     for (const role of ["owner", "admin", "professional"] as const) {
       for (const area of ["hr", "finance", "legal", "secretarial"] as const) {
         expect(canUseArea(orgPermissions(role), area, "write")).toBe(true);
       }
     }
-    expect(canUseArea(orgPermissions("viewer"), "finance", "read")).toBe(true);
-    expect(canUseArea(orgPermissions("viewer"), "finance", "write")).toBe(false);
+    // A read-only seat never sees payroll or the books unless given HR/Finance access per person.
+    expect(canUseArea(orgPermissions("viewer"), "hr", "read")).toBe(false);
+    expect(canUseArea(orgPermissions("viewer"), "finance", "read")).toBe(false);
+    expect(canUseArea(orgPermissions("viewer"), "secretarial", "read")).toBe(true);
+    expect(canUseArea(orgPermissions("viewer"), "legal", "read")).toBe(true);
+    expect(canUseArea(orgPermissions("viewer"), "secretarial", "write")).toBe(false);
   });
 
   it("gives client portal users their own papers and filings, never the books or payroll", () => {
@@ -179,7 +183,7 @@ describe("role guide", async () => {
     expect(byRole.finance!.captable).toBe("view");
     expect(byRole.legal!.legal).toBe("edit");
     expect(byRole.company_secretary!.board).toBe("edit");
-    expect(byRole.viewer!.finance).toBe("view");
+    expect(byRole.viewer!.finance).toBe("none");
     expect(byRole.employee!.captable).toBe("own");
     expect(byRole.auditor!.audit).toBe("view");
     expect(byRole.client_user!.documents).toBe("edit");

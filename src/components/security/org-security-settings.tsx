@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { KeyRound, Plus, Send, ShieldCheck, Trash2, Webhook } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, Button, Field, Input, Modal, Select, Textarea } from "@/components/ui/primitives";
 import { call, fmtDate, Panel, SecretBox } from "./shared";
+
+const noopSubscribe = () => () => {};
 
 export interface SecurityOrg {
   id: string;
@@ -177,7 +179,12 @@ function ApiKeysPanel({ q }: { q: string }) {
     toast.success("Key revoked.");
     void load();
   };
-  const base = typeof window === "undefined" ? "" : window.location.origin;
+  // Same text on the server and the first client render (no hydration mismatch); the full origin after that.
+  const base = useSyncExternalStore(
+    noopSubscribe,
+    () => window.location.origin,
+    () => "",
+  );
 
   return (
     <Panel title="API keys" description="Read-only access to this organisation's companies for your own tools, spreadsheets or BI.">

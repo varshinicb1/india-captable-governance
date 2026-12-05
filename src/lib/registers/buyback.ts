@@ -33,7 +33,8 @@ export async function executeBuyback(
     const instruments = await tx
       .select()
       .from(schema.instruments)
-      .where(and(eq(schema.instruments.startupId, startup.id), inArray(schema.instruments.id, ids)));
+      .where(and(eq(schema.instruments.startupId, startup.id), inArray(schema.instruments.id, ids)))
+      .for("update");
     const byId = new Map(instruments.map((i) => [i.id, i]));
     const total = clean.reduce((s, l) => s + l.quantity, 0);
     if (Math.abs(total - data.shares) > 1e-9) return { ok: false as const, error: `Lines add up to ${total}, but the buyback is for ${data.shares} shares`, status: 400 };

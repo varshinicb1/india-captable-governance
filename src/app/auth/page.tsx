@@ -17,7 +17,7 @@ export default async function AuthPage({
   const session = await validateSessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value).catch(() => null);
   if (session) redirect(next);
 
-  const mode = params.step === "mfa" ? "mfa" : params.mode === "register" ? "register" : params.mode === "forgot" ? "forgot" : "login";
+  const mode = params.step === "mfa" ? "mfa" : params.mode === "register" || params.mode === "signup" || params.mode === "sign-up" ? "register" : params.mode === "forgot" ? "forgot" : "login";
   return (
     <AuthSecurityConsole
       initialMode={mode}

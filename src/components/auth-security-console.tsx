@@ -112,14 +112,15 @@ export function AuthSecurityConsole({
   const onLogin = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      const r = await postJson<{ mfaRequired?: boolean }>("/api/auth/login", { email, password, next: nextDest });
+      const r = await postJson<{ mfaRequired?: boolean; user?: { role?: string } }>("/api/auth/login", { email, password, next: nextDest });
       if (r.json.mfaRequired) {
         setPassword("");
         go("mfa");
         return;
       }
       if (!r.ok) throw new Error(r.json.error ?? "Incorrect email or password.");
-      await finish();
+      // Investor accounts live on /investor: go straight there instead of bouncing through /dashboard.
+      await finish(nextDest === "/dashboard" && r.json.user?.role === "investor" ? "/investor" : undefined);
     });
   };
 

@@ -180,7 +180,9 @@ export async function applyLeaver(startup: StartupRow, a: Extract<EquityAction, 
       .select()
       .from(schema.instruments)
       .where(and(eq(schema.instruments.id, a.instrumentId), eq(schema.instruments.startupId, startup.id)))
-      .limit(1);
+      .limit(1)
+      // Lock the grant: a second lapse sent at the same time waits and then sees the reduced grant.
+      .for("update");
     if (!grant) return { error: "That grant isn't on this cap table", status: 404 };
     if (grant.kind !== "esop_grant") return { error: "Only option grants can be lapsed here", status: 400 };
     if (a.exercised > grant.shares) return { error: "Exercised options cannot exceed the grant", status: 400 };
@@ -206,7 +208,7 @@ export async function applyLeaver(startup: StartupRow, a: Extract<EquityAction, 
     const { pool, created } = await poolFor(tx, startup, grant.series);
     await tx
       .update(schema.instruments)
-      .set({ shares: pool.shares + lapsed })
+      .set({ shares: sql`${schema.instruments.shares} + ${lapsed}` })
       .where(and(eq(schema.instruments.id, pool.id), eq(schema.instruments.startupId, startup.id)));
     const note = `${grant.holder} left on ${a.leavingDate} (${a.type} leaver)`;
     await recordEvents(tx, [
@@ -259,7 +261,7 @@ export async function applyPoolTopUp(
     const { pool, created } = await poolFor(tx, startup, a.series || "ESOP Plan");
     await tx
       .update(schema.instruments)
-      .set({ shares: pool.shares + topUp })
+      .set({ shares: sql`${schema.instruments.shares} + ${topUp}` })
       .where(and(eq(schema.instruments.id, pool.id), eq(schema.instruments.startupId, startup.id)));
     await recordEvents(tx, [
       {
