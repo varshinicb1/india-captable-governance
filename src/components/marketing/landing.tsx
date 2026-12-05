@@ -19,6 +19,7 @@ import { BeforeAfter } from "./before-after";
 import { SITE } from "@/lib/site";
 import { ProductPreview } from "./product-preview";
 import { FAQ } from "./faq-data";
+import { GST_REGISTERED } from "@/lib/legal/company";
 
 const STEPS = [
   {
@@ -92,7 +93,9 @@ const TRUST = [
 const PLAIN_TERMS = [
   {
     title: "Prices in rupees",
-    body: "Every plan is priced in INR, plus 18% GST, with a GST invoice. 3 days free, no card needed.",
+    body: GST_REGISTERED
+      ? "Every plan is priced in INR, plus 18% GST, with a GST invoice. 3 days free, no card needed."
+      : "Every plan is priced in INR, with an invoice for every payment. 3 days free, no card needed.",
     href: "/pricing",
     cta: "See pricing",
   },
@@ -293,7 +296,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                   Firm plans from {firmPriceInr} a month for 5 clients
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
-                <span className="text-[12.5px] text-night-muted">Plus 18% GST. Extra clients from ₹99 each</span>
+                <span className="text-[12.5px] text-night-muted">{GST_REGISTERED ? "Plus 18% GST. " : ""}Extra clients from ₹99 each</span>
               </div>
             </article>
           </div>

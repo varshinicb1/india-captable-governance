@@ -1,4 +1,5 @@
 import type { LeegalityMethod } from "@/lib/esign/providers/methods";
+import { GST_REGISTERED } from "@/lib/legal/company";
 
 /**
  * What a company pays from its signing balance for Leegality signatures, in paise, before 18% GST.
@@ -70,7 +71,9 @@ export function quoteSigning(method: LeegalityMethod, signers: number, stamp: { 
   return { method, lines, totalPaise: lines.reduce((s, l) => s + l.amountPaise, 0), perSignerPaise: per };
 }
 
+/** GST on a top-up; zero while the company is not registered under GST. */
 export function gstOn(paise: number): number {
+  if (!GST_REGISTERED) return 0;
   return Math.round((paise * SIGNING_GST_BPS) / 10_000);
 }
 

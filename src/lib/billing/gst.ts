@@ -91,15 +91,18 @@ export interface TaxBreakdown {
 }
 
 /** GST on top of a pre-tax amount. Intra-state supplies split equally into CGST and SGST. */
-export function taxOnTop(taxablePaise: number, supplierState: string, placeOfSupply: string): TaxBreakdown {
+export function taxOnTop(taxablePaise: number, supplierState: string, placeOfSupply: string, gstRegistered = true): TaxBreakdown {
   const intraState = supplierState === placeOfSupply;
+  if (!gstRegistered) return splitTax(taxablePaise, 0, intraState);
   const tax = Math.round((taxablePaise * GST_RATE_BPS) / 10_000);
   return splitTax(taxablePaise, tax, intraState);
 }
 
 /** Splits a GST-inclusive amount (what the customer was charged) back into taxable value and tax. */
-export function taxFromInclusive(totalPaise: number, supplierState: string, placeOfSupply: string): TaxBreakdown {
+export function taxFromInclusive(totalPaise: number, supplierState: string, placeOfSupply: string, gstRegistered = true): TaxBreakdown {
   const intraState = supplierState === placeOfSupply;
+  // A seller that is not registered under GST must not collect it (CGST Act s.32): all of it is the price.
+  if (!gstRegistered) return splitTax(totalPaise, 0, intraState);
   const taxable = Math.round((totalPaise * 10_000) / (10_000 + GST_RATE_BPS));
   return splitTax(taxable, totalPaise - taxable, intraState);
 }

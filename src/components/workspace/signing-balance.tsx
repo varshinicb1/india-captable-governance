@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button, Field, Input } from "@/components/ui/primitives";
+import { GST_REGISTERED } from "@/lib/legal/company";
 import { gstOn, rupees, type QuoteLine, type SigningQuote } from "@/lib/esign/wallet/prices";
 
 interface LedgerEntry {
@@ -180,8 +181,17 @@ export function SigningBalance({
           </Field>
           {valid && (
             <p className="text-[13px] text-fg-secondary">
-              {rupees(credit)} + {rupees(gstOn(credit))} GST = <span className="font-semibold text-fg">{rupees(credit + gstOn(credit))}</span>. A GST invoice is issued to your
-              organisation and linked in the history below.
+              {GST_REGISTERED ? (
+                <>
+                  {rupees(credit)} + {rupees(gstOn(credit))} GST = <span className="font-semibold text-fg">{rupees(credit + gstOn(credit))}</span>. A GST invoice is issued to your
+                  organisation and linked in the history below.
+                </>
+              ) : (
+                <>
+                  You pay <span className="font-semibold text-fg">{rupees(credit)}</span>. No GST is charged because we are not registered under GST yet. An invoice is
+                  issued to your organisation and linked in the history below.
+                </>
+              )}
             </p>
           )}
           <div className="flex flex-wrap items-center justify-end gap-4">

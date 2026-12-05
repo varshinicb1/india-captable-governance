@@ -100,7 +100,9 @@ function fromUnix(v: number | null | undefined): Date | null {
   return v ? new Date(v * 1000) : null;
 }
 
+/** What the customer pays for a pre-tax price: plus 18% GST only while we are registered under GST. */
 function withGst(paise: number) {
+  if (!getSupplier().registered) return paise;
   return paise + Math.round((paise * GST_RATE_BPS) / 10_000);
 }
 
@@ -317,7 +319,7 @@ async function ensureGatewayPlan(conn: Executor, planCode: PlanCode, companies: 
     amountPaise: amount,
     key,
     name: plan.perCompany ? `${SITE.name} ${plan.name}, ${companies} clients` : `${SITE.name} ${plan.name}`,
-    description: `${plan.name} plan${plan.perCompany ? ` for ${companies} client companies` : ""}, billed ${plan.period}, 18% GST included`,
+    description: `${plan.name} plan${plan.perCompany ? ` for ${companies} client companies` : ""}, billed ${plan.period}${getSupplier().registered ? ", 18% GST included" : ""}`,
   });
   return saveGatewayPlan(conn, key, created.id);
 }
@@ -484,7 +486,7 @@ async function recordInvoice(tx: Executor, row: SubRow, entity: RzpSubscription,
   const org = (await getOrg(tx, row.orgId)) ?? (await ensureOrg(tx, row.orgId));
   const supplier = getSupplier();
   const placeOfSupply = org.stateCode ?? supplier.stateCode!;
-  const tax = taxFromInclusive(payment.amount, supplier.stateCode!, placeOfSupply);
+  const tax = taxFromInclusive(payment.amount, supplier.stateCode!, placeOfSupply, supplier.registered);
   const issuedAt = new Date(payment.created_at * 1000);
   const fy = financialYear(issuedAt);
   const seq = await nextSequence(tx, `invoice:${fy}`);
@@ -569,7 +571,8 @@ async function refundUnused(conn: Db, old: SubRow, next: SubRow) {
   const supplier = getSupplier();
   const org = (await getOrg(conn, old.orgId))!;
   const placeOfSupply = original?.placeOfSupply ?? org.stateCode ?? supplier.stateCode!;
-  const tax = taxFromInclusive(credit, supplier.stateCode!, placeOfSupply);
+  // A credit note follows the tax treatment of the invoice it reverses.
+  const tax = taxFromInclusive(credit, supplier.stateCode!, placeOfSupply, original ? original.supplier.registered : supplier.registered);
   const docId = newId("bdoc");
   const now = new Date();
   let created = false;
