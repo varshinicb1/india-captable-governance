@@ -87,7 +87,7 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
             className="btn btn-secondary btn-sm"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Return to workspace
+            Go back home
           </Link>
           <Link
             href="/contact"

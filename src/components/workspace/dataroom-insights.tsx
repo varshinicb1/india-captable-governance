@@ -227,7 +227,7 @@ export function DdIndexCard({ index }: { index: DdIndex }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 px-6 py-5">
         {sections.map((section) => (
           <div key={section} className="space-y-2 min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">{section}</p>
+            <p className="text-xs font-semibold text-fg-muted">{section}</p>
             <ul className="space-y-1.5">
               {index.lines
                 .filter((l) => l.section === section)

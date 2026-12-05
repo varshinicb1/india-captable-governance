@@ -383,9 +383,9 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
 
           <Link
             href={`/templates?company=${encodeURIComponent(letterhead.id)}`}
-            className="btn btn-primary btn-sm"
+            className="btn btn-secondary btn-sm"
           >
-            <FileSignature className="h-3.5 w-3.5" />
+            <FileSignature className="h-3.5 w-3.5" aria-hidden />
             <span>All templates</span>
           </Link>
 
@@ -439,7 +439,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
             className="btn btn-primary btn-sm disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>{saving ? "Saving…" : "Save to Vault"}</span>
+            <span>{saving ? "Saving…" : "Save to vault"}</span>
           </button>
         </div>
       </div>
@@ -766,7 +766,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
 
             {documents.length === 0 ? (
               <EmptyState kind="documents" title={`Nothing in the ${letterhead.domain || letterhead.companyName} vault yet`}>
-                Draft a document and press <strong>Save to Vault</strong> to keep a signed copy here.
+                Draft a document and press <strong>Save to vault</strong> to keep a signed copy here.
               </EmptyState>
             ) : (
               <div className="overflow-x-auto">
