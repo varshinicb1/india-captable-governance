@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { COMPANY } from "@/lib/legal/company";
 import { isClientPortalPath } from "@/lib/client-portal/rules";
@@ -43,7 +43,7 @@ import { cn } from "./ui/primitives";
 import { NotificationBell } from "./notifications/notification-bell";
 import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
-import { signOut } from "@/lib/auth-client/session-switch";
+import { accountChanged, onAuthChangeElsewhere, signOut } from "@/lib/auth-client/session-switch";
 import { PUBLIC_INFO_ROUTES } from "@/lib/brand/public-routes";
 import { useLang } from "@/lib/i18n/lang";
 import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
@@ -96,6 +96,8 @@ export function TopNav({
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  // Which account this tab is showing (undefined until known, null when signed out).
+  const shownAccount = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     let active = true;
     let seq = 0;
@@ -116,6 +118,15 @@ export function TopNav({
         )
         .then((j) => {
           if (!active || !j || mine !== seq) return;
+          // Another tab signed out or signed in as someone else, or the session ended: never keep showing the
+          // old account's screens. Reload, and the server renders whoever (if anyone) the cookie now belongs to.
+          const now = j.authenticated ? (j.user?.email ?? null) : null;
+          if (accountChanged(shownAccount.current, now)) {
+            shownAccount.current = now;
+            window.location.reload();
+            return;
+          }
+          shownAccount.current = now;
           setIsAuthed(Boolean(j.authenticated));
           setNavUser(j.authenticated ? j.user : null);
           setOrgName(j.authenticated ? (j.activeOrganisation?.name ?? null) : null);
@@ -135,10 +146,19 @@ export function TopNav({
         .catch(() => {});
     };
     loadUser();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadUser();
+    };
     window.addEventListener("stakethread-auth-changed", loadUser);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", loadUser);
+    const stopListening = onAuthChangeElsewhere(loadUser);
     return () => {
       active = false;
       window.removeEventListener("stakethread-auth-changed", loadUser);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", loadUser);
+      stopListening();
     };
   }, [pathname]);
 
@@ -410,7 +430,7 @@ export function TopNav({
                 <button
                   type="button"
                   onClick={() => void quickSignOut()}
-            disabled={signingOut}
+                  disabled={signingOut}
                   aria-label={t("Sign out")}
                   title={t("Sign out")}
                   data-testid="header-sign-out"

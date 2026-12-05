@@ -9,6 +9,8 @@
 
 /** Device preferences that are not about any account. Everything else in local storage is cleared on sign-out. */
 const KEEP_LOCAL_KEYS = new Set(["stakethread-theme", "stakethread-lang", "pwa-install-dismissed-at", "pwa-installed"]);
+/** Tour and setup progress hold no account data; keeping them stops the welcome tour reappearing after every sign-in. */
+const KEEP_LOCAL_PREFIXES = ["onboarding:"];
 
 /** Logout must never hang the button: give up waiting after this long and leave anyway. */
 export const LOGOUT_TIMEOUT_MS = 6000;
@@ -16,6 +18,34 @@ export const LOGOUT_TIMEOUT_MS = 6000;
 export const PUSH_TIMEOUT_MS = 1500;
 
 let inFlight: Promise<void> | null = null;
+
+const CHANNEL = "stakethread-auth";
+
+/** Tell this site's other open tabs that the signed-in account changed (sign-in, sign-out, switch). */
+export function announceAuthChange() {
+  try {
+    if (typeof BroadcastChannel === "undefined") return;
+    const ch = new BroadcastChannel(CHANNEL);
+    ch.postMessage({ at: Date.now() });
+    ch.close();
+  } catch {}
+}
+
+/** Runs `cb` when another tab of this site signs in or out. Returns the unsubscribe. */
+export function onAuthChangeElsewhere(cb: () => void): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => {};
+  const ch = new BroadcastChannel(CHANNEL);
+  ch.onmessage = () => cb();
+  return () => ch.close();
+}
+
+/**
+ * Whether a tab must reload because the account on the cookie is not the one it is showing.
+ * `shown` is undefined until the tab knows who it is showing; null means signed out.
+ */
+export function accountChanged(shown: string | null | undefined, now: string | null): boolean {
+  return shown !== undefined && shown !== now;
+}
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | undefined> {
   return Promise.race([p, new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms))]);
@@ -31,7 +61,7 @@ export function clearAccountLocalData(storage: Pick<Storage, "length" | "key" | 
     const keys: string[] = [];
     for (let i = 0; i < storage.length; i++) {
       const k = storage.key(i);
-      if (k && !KEEP_LOCAL_KEYS.has(k)) keys.push(k);
+      if (k && !KEEP_LOCAL_KEYS.has(k) && !KEEP_LOCAL_PREFIXES.some((p) => k.startsWith(p))) keys.push(k);
     }
     keys.forEach((k) => storage.removeItem(k));
   } catch {}
@@ -46,6 +76,8 @@ export interface SignOutDeps {
   /** Ask the server to end every session of this user, not only this browser's. */
   everywhere?: boolean;
   to?: string;
+  /** Fallback when the server didn't confirm: a native form post to logout (navigates the page). */
+  formPost?: (url: string) => void;
 }
 
 /**
@@ -58,7 +90,17 @@ export function signOut(deps: SignOutDeps = {}): Promise<void> {
   const navigate = deps.navigate ?? ((url: string) => window.location.replace(url));
   const storage = deps.storage !== undefined ? deps.storage : typeof window !== "undefined" ? window.localStorage : null;
   const session = deps.session !== undefined ? deps.session : typeof window !== "undefined" ? window.sessionStorage : null;
+  const formPost =
+    deps.formPost ??
+    ((url: string) => {
+      const f = document.createElement("form");
+      f.method = "POST";
+      f.action = url;
+      document.body.appendChild(f);
+      f.submit();
+    });
   inFlight = (async () => {
+    let confirmed = false;
     try {
       const push = deps.disablePush ? withTimeout(deps.disablePush().catch(() => {}), PUSH_TIMEOUT_MS) : Promise.resolve();
       const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -71,10 +113,16 @@ export function signOut(deps: SignOutDeps = {}): Promise<void> {
       })
         .catch(() => null)
         .finally(() => clearTimeout(timer));
-      await Promise.all([push, logout]);
+      const [, res] = await Promise.all([push, logout]);
+      confirmed = Boolean(res?.ok);
     } finally {
       clearAccountLocalData(storage, session);
-      navigate(deps.to ?? "/auth?signedOut=1");
+      announceAuthChange();
+      // The server didn't confirm (network blip, error): sign out with a plain form post instead, which the
+      // browser sends as a page navigation; the server ends the session and redirects to the sign-in page.
+      // Never leave someone looking at a sign-in page while their session is still alive.
+      if (confirmed || deps.everywhere) navigate(deps.to ?? "/auth?signedOut=1");
+      else formPost("/api/auth/logout");
     }
   })();
   // A navigation that the browser cancels (rare) must not leave the button dead forever.
@@ -90,5 +138,6 @@ export function safeDestination(dest: string | null | undefined, fallback = "/da
 
 /** After a successful sign-in or sign-up: load the destination fresh, so nothing from the last account carries over. */
 export function finishSignIn(dest: string | null | undefined, navigate: (url: string) => void = (u) => window.location.assign(u)) {
+  announceAuthChange();
   navigate(safeDestination(dest));
 }

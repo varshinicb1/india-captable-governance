@@ -71,6 +71,17 @@ const PUBLIC_API_PREFIXES = [
   "/api/notifications/unsubscribe",
 ];
 
+/**
+ * Auth endpoints that take a password, code or token: these share the strict per-IP bucket against guessing.
+ * Session reads (/api/auth/me, /api/auth/sessions) run on every page change and use the normal API bucket,
+ * so browsing quickly can never starve sign-in or sign-out.
+ */
+const SESSION_READ_PATHS = ["/api/auth/me", "/api/auth/sessions", "/api/auth/logout"];
+export function isCredentialAuthPath(pathname: string): boolean {
+  if (!pathname.startsWith("/api/auth/")) return false;
+  return !SESSION_READ_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export function isPublicApi(pathname: string): boolean {
   return PUBLIC_API_PREFIXES.some((p) =>
     p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`),
@@ -149,10 +160,13 @@ export function proxy(req: NextRequest) {
       );
     }
 
-    const isProbe = pathname.startsWith("/api/health") || pathname === "/api/metrics" || pathname === "/api/stream";
+    // Signing out only ever lowers access, so it is never rate limited: a 429 here left people signed in
+    // while the screen said they were out, and they had to click again after the window reset.
+    const isProbe =
+      pathname.startsWith("/api/health") || pathname === "/api/metrics" || pathname === "/api/stream" || pathname === "/api/auth/logout";
     if (!isProbe) {
       const ip = getClientIp(req);
-      const isAuth = pathname.startsWith("/api/auth/");
+      const isAuth = isCredentialAuthPath(pathname);
       const limitCfg = isAuth
         ? { limit: Number(process.env.RATE_LIMIT_AUTH_PER_MIN ?? 30), windowMs: 60_000 }
         : { limit: Number(process.env.RATE_LIMIT_API_PER_MIN ?? 240), windowMs: 60_000 };
