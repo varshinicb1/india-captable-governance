@@ -9,7 +9,7 @@ import type { CapEvent, CapitalEntryKind, CapitalOverview, CheckTone } from "@/l
 import type { GrantVesting } from "@/lib/capital/vesting";
 import { capTableAsOf, capTableVersions } from "@/lib/capital/history";
 import { STAMP_DUTY_ISSUE_RATE, STAMP_DUTY_TRANSFER_RATE } from "@/lib/capital/capital";
-import { fmtInr, fmtInr2, fmtInrCompact, fmtNum, KIND_LABEL } from "@/lib/format";
+import { fmtInr, fmtInr2, fmtInrCompact, fmtNum, KIND_LABEL, fmtDay } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, Select, cn } from "@/components/ui/primitives";
 import { AccountingUpsell } from "./accounting-upsell";
 import { useMoney } from "@/jurisdictions/react";
@@ -157,7 +157,7 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
           <Table head={["Round", "Instrument", "Investors", "Raised", "Received", "Still to come"]}>
             {rounds.map((r) => (
               <tr key={r.series}>
-                <Td strong>{r.series}{r.firstDate && <span className="block text-xs font-normal text-fg-muted">{r.firstDate}</span>}</Td>
+                <Td strong>{r.series}{r.firstDate && <span className="block text-xs font-normal text-fg-muted">{fmtDay(r.firstDate)}</span>}</Td>
                 <Td>{r.kinds.map((k) => KIND_LABEL[k] ?? k).join(", ")}</Td>
                 <Td>{r.investors.length}</Td>
                 <Td num>{fmtInr(r.raisedInr)}</Td>
@@ -189,15 +189,15 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
           <Table head={["Date", "Allottee", "Security", "Shares", "Price", "Consideration", "Stamp duty", "Checks", ""]}>
             {issues.map((iss) => (
               <tr key={iss.eventId}>
-                <Td num>{iss.date}</Td>
+                <Td num>{fmtDay(iss.date)}</Td>
                 <Td strong>
                   {iss.holder}
                   {iss.nonResident && <span className="block text-xs font-normal text-fg-muted">Non-resident</span>}
                 </Td>
                 <Td>{iss.series}</Td>
                 <Td num>{fmtNum(iss.quantity)}</Td>
-                <Td num>{fmtInr2(iss.pricePerUnit)}</Td>
-                <Td num>{fmtInr(iss.considerationInr)}</Td>
+                <Td num>{iss.considerationInr > 0 ? fmtInr2(iss.pricePerUnit) : <span className="text-fg-muted">Not recorded</span>}</Td>
+                <Td num>{iss.considerationInr > 0 ? fmtInr(iss.considerationInr) : <span className="text-fg-muted">—</span>}</Td>
                 <Td num>{fmtInr(iss.stampDutyInr)}</Td>
                 <Td>
                   <div className="flex flex-wrap gap-1">
@@ -229,7 +229,7 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
       >
         {valuation.latest ? (
           <div className="grid gap-3 sm:grid-cols-3 mb-4">
-            <Mini label="Latest FMV per share" value={fmtInr2(valuation.latest.data.fmvPerShareInr)} sub={`${valuation.latest.entryDate} · ${valuation.latest.data.valuer}`} />
+            <Mini label="Latest FMV per share" value={fmtInr2(valuation.latest.data.fmvPerShareInr)} sub={`${fmtDay(valuation.latest.entryDate)} · ${valuation.latest.data.valuer}`} />
             <Mini
               label="Good for foreign issues until"
               value={valuation.validForIssueUntil ?? "—"}
@@ -266,7 +266,7 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
           <Table head={["Date", "Employee", "Options", "Strike", "FMV", "Paid", "Perquisite", "PAS-3 by", ""]}>
             {exercises.map((x) => (
               <tr key={x.id}>
-                <Td num>{x.date}</Td>
+                <Td num>{fmtDay(x.date)}</Td>
                 <Td strong>{x.holder}<span className="block text-xs font-normal text-fg-muted">{x.series}</span></Td>
                 <Td num>{fmtNum(x.options)}</Td>
                 <Td num>{fmtInr2(x.strikeInr)}</Td>
@@ -276,7 +276,7 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
                   {x.paidInr + 1 < x.exercisePriceTotalInr && <span className="block text-xs text-due">{fmtInr(x.exercisePriceTotalInr - x.paidInr)} short</span>}
                 </Td>
                 <Td num>{fmtInr(x.perquisiteInr)}</Td>
-                <Td num>{x.pas3Due}</Td>
+                <Td num>{fmtDay(x.pas3Due)}</Td>
                 <Td>{canWrite && <RemoveButton onClick={() => archive(x.id)} />}</Td>
               </tr>
             ))}
@@ -303,8 +303,8 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
                     <span className="block text-xs text-due">Cap table shows {fmtNum(g.recordedVested)}</span>
                   )}
                 </Td>
-                <Td num>{g.nextVestDate ? <>{g.nextVestDate}<span className="block text-xs text-fg-muted">+{fmtNum(g.nextVestUnits)}</span></> : <span className="text-pos">Done</span>}</Td>
-                <Td num>{g.fullyVestedOn}</Td>
+                <Td num>{g.nextVestDate ? <>{fmtDay(g.nextVestDate)}<span className="block text-xs text-fg-muted">+{fmtNum(g.nextVestUnits)}</span></> : <span className="text-pos">Done</span>}</Td>
+                <Td num>{fmtDay(g.fullyVestedOn)}</Td>
                 <Td>
                   {scheduleLabel(g)}
                   {!g.custom && <span className="block text-xs text-fg-muted">Standard</span>}
@@ -346,7 +346,7 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
           <Table head={["Date", "From", "To", "Security", "Shares", "Price", "Consideration", "Stamp duty"]}>
             {transfers.map((t, i) => (
               <tr key={i}>
-                <Td num>{t.date}</Td>
+                <Td num>{fmtDay(t.date)}</Td>
                 <Td>{t.from}</Td>
                 <Td strong>{t.to}</Td>
                 <Td>{t.series}</Td>
@@ -372,13 +372,13 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
           <Table head={["Declared", "Type", "Class", "Per share", "Total", "Pay by", "Status", ""]}>
             {dividends.map((d) => (
               <tr key={d.id}>
-                <Td num>{d.declaredOn}</Td>
+                <Td num>{fmtDay(d.declaredOn)}</Td>
                 <Td>{d.kind === "interim" ? "Interim" : "Final"}</Td>
                 <Td>{d.series}</Td>
                 <Td num>{fmtInr2(d.perShareInr)}</Td>
                 <Td num>{fmtInr(d.totalInr)}</Td>
                 <Td num>{d.payBy}</Td>
-                <Td><Badge tone={TONE_BADGE[d.tone]}>{d.paidOn ? `Paid ${d.paidOn}` : d.tone === "late" ? "Overdue" : "To pay"}</Badge></Td>
+                <Td><Badge tone={TONE_BADGE[d.tone]}>{d.paidOn ? `Paid ${fmtDay(d.paidOn)}` : d.tone === "late" ? "Overdue" : "To pay"}</Badge></Td>
                 <Td>{canWrite && <RemoveButton onClick={() => archive(d.id)} />}</Td>
               </tr>
             ))}

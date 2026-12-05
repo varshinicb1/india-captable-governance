@@ -8,6 +8,7 @@ import type { CompanyTasksPayload } from "@/components/cacs/assign-dialog";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { OpsComplianceItem } from "@/lib/ops/extended-store";
 import { CompanySwitcher } from "./company-switcher";
+import { fmtDay } from "@/lib/format";
 
 // The assign dialog only loads when someone opens it (keeps the Worker and first paint lean).
 const AssignDialog = dynamic(() => import("@/components/cacs/assign-dialog"), { ssr: false });
@@ -161,7 +162,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                     {item.title}
                     {/* Phones: the hidden columns' key facts sit under the title. */}
                     <span className="mt-1 block font-normal text-fg-muted sm:hidden">
-                      <span className="font-num text-fg">Due {item.dueDate}</span> · {item.authority}
+                      <span className="font-num text-fg">Due {fmtDay(item.dueDate)}</span> · {item.authority}
                     </span>
                   </td>
                   <td className="hidden md:table-cell py-3.5 px-3">
@@ -169,7 +170,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                     <p className="text-xs text-fg-muted">{item.frequency}</p>
                   </td>
                   <td className="hidden sm:table-cell py-3.5 px-3 font-num font-medium whitespace-nowrap text-fg">
-                    {item.dueDate}
+                    {fmtDay(item.dueDate)}
                   </td>
                   <td className="hidden lg:table-cell py-3.5 px-3 text-fg-muted max-w-xs">
                     <span className="inline-flex items-start gap-1">
@@ -233,7 +234,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
               {requests.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <span className="font-medium text-fg">{t.title}</span>
-                  <span className="text-xs text-fg-muted">{taskLabel(t)}{t.dueDate ? ` · by ${t.dueDate}` : ""}</span>
+                  <span className="text-xs text-fg-muted">{taskLabel(t)}{t.dueDate ? ` · by ${fmtDay(t.dueDate)}` : ""}</span>
                 </li>
               ))}
             </ul>
