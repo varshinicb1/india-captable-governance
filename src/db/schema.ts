@@ -119,7 +119,8 @@ export const shareLinks = pgTable("share_links", {
 export const auditLogs = pgTable("audit_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
   seq: integer("seq").notNull().unique(),
-  startupId: uuid("startup_id").references(() => startups.id, { onDelete: "set null" }),
+  // No foreign key: deleting a company must not rewrite (and so break) the hash-chained history.
+  startupId: uuid("startup_id"),
   actor: text("actor").notNull(),
   action: text("action").notNull(),
   resourceType: text("resource_type").notNull(),

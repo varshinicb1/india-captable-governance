@@ -3,7 +3,7 @@ import { and, eq, like, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { renderDraft, type DraftInputs } from "@/lib/drafts";
 import { encryptOptionalField } from "@/lib/security/crypto";
-import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { appendAuditEntry, dropAuditStartupForeignKey } from "@/lib/security/audit-chain";
 import { creationEvent, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
 import { ensureOpsTenancy } from "@/lib/access/ops-guard";
 import { getCompanyFilings } from "@/lib/filings/queue";
@@ -545,6 +545,8 @@ export async function deleteSampleCompanies(firmId: string): Promise<number> {
     await db.execute(sql`DELETE FROM ${sql.identifier(table)} WHERE "company_id" IN (${idList})`);
   }
   await db.execute(sql`DELETE FROM "company_letterheads" WHERE "id" IN (${idList}) AND "firm_id" = ${firmId}::uuid`);
+  // The audit trail keeps the deleted company's id; an old foreign key would null it and break the hash chain.
+  await dropAuditStartupForeignKey(db);
   await db
     .delete(schema.startups)
     .where(and(eq(schema.startups.firmId, firmId), like(schema.startups.slug, `${SAMPLE_SLUG_PREFIX}%`)));

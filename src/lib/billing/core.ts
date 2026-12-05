@@ -2,6 +2,8 @@
  * Shared request guard and headers used by the ops API routes. Subscription billing
  * itself lives in ./service.ts (Razorpay) and ./catalog.ts (plans).
  */
+import { clientIpFromRequest } from "@/lib/security/auth";
+
 export const BILLING_NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
   Pragma: "no-cache",
@@ -33,13 +35,14 @@ export function enforceBillingMutationGuard(req: Request): { ok: true } | { ok: 
     }
   }
 
-  // 2. Per-IP sliding-window rate limit (20 billing mutations / 60s)
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    "local";
+  // 2. Per-IP sliding-window rate limit (20 billing mutations / 60s). CF-Connecting-IP first: on Cloudflare the
+  // caller can prepend their own X-Forwarded-For entries, so keying on that let anyone dodge the limit.
+  const ip = clientIpFromRequest(req);
   const now = Date.now();
   const windowMs = 60_000;
+  if (rateBuckets.size > 5_000) {
+    for (const [k, v] of rateBuckets) if (!v.some((t) => now - t < windowMs)) rateBuckets.delete(k);
+  }
   const hits = (rateBuckets.get(ip) ?? []).filter((t) => now - t < windowMs);
   if (hits.length >= 20) {
     return { ok: false, status: 429, error: "Too many requests. Please wait a minute and retry." };

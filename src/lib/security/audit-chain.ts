@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { asc, desc } from "drizzle-orm";
+import { asc, desc, inArray, sql } from "drizzle-orm";
 import { getDb, schema, type Db } from "@/db";
 import { metrics } from "@/lib/resilience/metrics";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
@@ -26,6 +26,8 @@ export interface AuditChainVerification {
   brokenAtSeq: number | null;
   brokenEntryId: string | null;
   reason: string | null;
+  /** Entries whose company was deleted before the foreign key stopped clearing startup_id; verified against the original id. */
+  detachedEntries?: number;
 }
 
 function canonicalize(value: unknown): string {
@@ -71,6 +73,20 @@ export function verifyAuditRows(
 
   let expectedPrev = GENESIS_HASH;
   let expectedSeq = 1;
+  let detached = 0;
+  // Until Dec 2026 deleting a company set audit_logs.startup_id to NULL, which changes the hashed payload. Such
+  // an entry still verifies if hashing it with one of the platform's company ids (from "startup" entries)
+  // reproduces its hash, so a deleted company never reads as tampering, and real tampering still does.
+  let candidates: string[] | null = null;
+  const companyIds = () =>
+    (candidates ??= [
+      ...new Set(
+        rows.flatMap((r) => [
+          ...(r.resourceType === "startup" ? [r.resourceId] : []),
+          ...(typeof r.metadata?.startupId === "string" ? [r.metadata.startupId as string] : []),
+        ]),
+      ),
+    ]);
 
   for (const row of rows) {
     if (row.seq !== expectedSeq) {
@@ -95,18 +111,24 @@ export function verifyAuditRows(
         reason: `Broken prevHash link at seq ${row.seq}: expected ${expectedPrev.slice(0, 12)}…, found ${row.prevHash.slice(0, 12)}…`,
       };
     }
-    const recomputed = computeEntryHash(row.prevHash, {
-      seq: row.seq,
-      startupId: row.startupId,
-      actor: row.actor,
-      action: row.action,
-      resourceType: row.resourceType,
-      resourceId: row.resourceId,
-      summary: row.summary,
-      metadata: row.metadata ?? {},
-      createdAtIso: row.createdAt.toISOString(),
-    });
-    if (recomputed !== row.entryHash) {
+    const hashWith = (startupId: string | null) =>
+      computeEntryHash(row.prevHash, {
+        seq: row.seq,
+        startupId,
+        actor: row.actor,
+        action: row.action,
+        resourceType: row.resourceType,
+        resourceId: row.resourceId,
+        summary: row.summary,
+        metadata: row.metadata ?? {},
+        createdAtIso: row.createdAt.toISOString(),
+      });
+    let ok = hashWith(row.startupId) === row.entryHash;
+    if (!ok && row.startupId === null && companyIds().some((id) => hashWith(id) === row.entryHash)) {
+      ok = true;
+      detached++;
+    }
+    if (!ok) {
       return {
         valid: false,
         totalEntries: rows.length,
@@ -130,6 +152,7 @@ export function verifyAuditRows(
     brokenAtSeq: null,
     brokenEntryId: null,
     reason: null,
+    detachedEntries: detached,
   };
 }
 
@@ -152,6 +175,7 @@ export async function appendAuditEntry(
 ) {
   const run = async () => {
     const db = providedDb ?? (await getDb());
+    await dropAuditStartupForeignKey(db).catch(() => undefined);
     const [latest] = await db.select().from(schema.auditLogs).orderBy(desc(schema.auditLogs.seq)).limit(1);
     const seq = latest ? latest.seq + 1 : 1;
     const prevHash = latest ? latest.entryHash : GENESIS_HASH;
@@ -208,6 +232,71 @@ export async function appendAuditEntry(
   return next;
 }
 
+/**
+ * Older databases have a foreign key that set audit_logs.startup_id to NULL when a company was deleted, which
+ * rewrote history and broke the chain. Dropped once per process; a no-op once gone.
+ */
+let fkDropped: Promise<void> | null = null;
+export function dropAuditStartupForeignKey(db: Db): Promise<void> {
+  fkDropped ??= (async () => {
+    // Look first: ALTER TABLE locks the table even when there is nothing to drop.
+    const res = (await db.execute(sql`SELECT 1 FROM pg_constraint WHERE conname = 'audit_logs_startup_id_startups_id_fk'`)) as unknown;
+    const found = Array.isArray(res) ? res.length : ((res as { rows?: unknown[] })?.rows?.length ?? 0);
+    if (found > 0) await db.execute(sql`ALTER TABLE "audit_logs" DROP CONSTRAINT IF EXISTS "audit_logs_startup_id_startups_id_fk"`);
+  })().catch((e) => {
+    fkDropped = null;
+    throw e;
+  });
+  return fkDropped;
+}
+
+/**
+ * Verifies only the entries of the given companies: each entry's own hash, and that it links to the hash of the
+ * entry before it in the platform chain (only that neighbour's hash is read, never its contents). Customers see
+ * their own trail's integrity; other tenants' entries, counts and head hash are never loaded or shown.
+ */
+export async function verifyScopedAuditChain(startupIds: Iterable<string>, providedDb?: Db): Promise<AuditChainVerification> {
+  const ids = [...new Set(startupIds)];
+  const empty: AuditChainVerification = { valid: true, totalEntries: 0, latestSeq: 0, headHash: GENESIS_HASH, brokenAtSeq: null, brokenEntryId: null, reason: null };
+  if (ids.length === 0) return empty;
+  const db = providedDb ?? (await getDb());
+  const rows = await db.select().from(schema.auditLogs).where(inArray(schema.auditLogs.startupId, ids)).orderBy(asc(schema.auditLogs.seq));
+  if (rows.length === 0) return empty;
+  const prevSeqs = [...new Set(rows.map((r) => r.seq - 1).filter((n) => n > 0))];
+  const prevHash = new Map<number, string>();
+  for (let i = 0; i < prevSeqs.length; i += 500) {
+    const part = await db
+      .select({ seq: schema.auditLogs.seq, entryHash: schema.auditLogs.entryHash })
+      .from(schema.auditLogs)
+      .where(inArray(schema.auditLogs.seq, prevSeqs.slice(i, i + 500)));
+    for (const p of part) prevHash.set(p.seq, p.entryHash);
+  }
+  const last = rows[rows.length - 1]!;
+  const base = { totalEntries: rows.length, latestSeq: last.seq, headHash: last.entryHash };
+  for (const row of rows) {
+    const expectedPrev = row.seq === 1 ? GENESIS_HASH : prevHash.get(row.seq - 1);
+    if (expectedPrev === undefined || row.prevHash !== expectedPrev) {
+      return { ...base, valid: false, brokenAtSeq: row.seq, brokenEntryId: row.id, reason: `Broken link before entry ${row.seq}: an entry was removed or changed` };
+    }
+    const recomputed = computeEntryHash(row.prevHash, {
+      seq: row.seq,
+      startupId: row.startupId,
+      actor: row.actor,
+      action: row.action,
+      resourceType: row.resourceType,
+      resourceId: row.resourceId,
+      summary: row.summary,
+      metadata: row.metadata ?? {},
+      createdAtIso: row.createdAt.toISOString(),
+    });
+    if (recomputed !== row.entryHash) {
+      return { ...base, valid: false, brokenAtSeq: row.seq, brokenEntryId: row.id, reason: `Entry ${row.seq} was changed after it was written` };
+    }
+  }
+  return { ...base, valid: true, brokenAtSeq: null, brokenEntryId: null, reason: null };
+}
+
+/** Whole platform chain (every tenant). Operators only: readiness probe with the metrics token, scripts. */
 export async function verifyAuditChain(providedDb?: Db): Promise<AuditChainVerification> {
   const db = providedDb ?? (await getDb());
   const rows = await db.select().from(schema.auditLogs).orderBy(asc(schema.auditLogs.seq));

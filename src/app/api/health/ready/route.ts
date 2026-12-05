@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { checkDbHealth } from "@/db";
@@ -8,10 +9,20 @@ import { listCircuitSnapshots } from "@/lib/resilience/circuit-breaker";
 
 export const dynamic = "force-dynamic";
 
+function hasOperatorToken(req: Request): boolean {
+  const expected = process.env.METRICS_TOKEN?.trim();
+  if (!expected || expected.length < 16) return false;
+  const a = Buffer.from(req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "");
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function GET(req: Request) {
   try {
-    // ?light=1 (status page, uptime monitor): database only, skipping the audit-chain walk.
-    if (new URL(req.url).searchParams.get("light") === "1") {
+    // The full check walks the whole platform audit chain (every tenant's entries), so it is for operators only:
+    // it needs "Authorization: Bearer $METRICS_TOKEN". Everyone else (status page, uptime monitor) gets the light
+    // database check, as with ?light=1, and never sees platform-wide audit counts or hashes.
+    if (new URL(req.url).searchParams.get("light") === "1" || !hasOperatorToken(req)) {
       const db = await checkDbHealth();
       return NextResponse.json(
         { ok: db.primary.ok, status: db.primary.ok ? "ready" : "degraded", ts: new Date().toISOString() },

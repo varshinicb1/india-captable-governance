@@ -11,8 +11,7 @@ async function loadProfiles(userId: string): Promise<CompanyProfile[]> {
   try {
     const ids = await listAccessibleStartupIds(userId);
     if (!ids.size) return [];
-    return (await listStartups())
-      .filter((s) => ids.has(s.id))
+    return (await listStartups([...ids]))
       .map((s) => ({ id: s.id, name: s.name, cin: s.cin, city: s.city, state: s.state, founderName: s.founderName }));
   } catch {
     return [];

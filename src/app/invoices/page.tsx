@@ -17,12 +17,11 @@ export const metadata: Metadata = {
 export default async function InvoicesArchivePage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/invoices", "finance");
-  const [invoices, visible, startups] = await Promise.all([
+  const [invoices, visible] = await Promise.all([
     listInvoices(access.companyId),
     listAccessibleStartupIds(access.ctx.user.id),
-    listStartups(),
   ]);
-  const slug = startups.find((s) => visible.has(s.id))?.slug;
+  const slug = (await listStartups([...visible]))[0]?.slug;
   return (
     <RetiredBooks
       title="Earlier invoices"
