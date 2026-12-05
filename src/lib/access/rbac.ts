@@ -167,7 +167,10 @@ const ORG_MATRIX: Record<OrgRole, ReadonlySet<Permission>> = {
     "documents:read",
     "filings:read",
     "compliance:read",
-    "ops:read",
+    // Board work and contracts, but not salaries, PAN/bank details of staff or the books: a read-only seat
+    // (an advisor, a junior) should not see payroll by default. Give HR or Finance access per person instead.
+    "secretarial:read",
+    "legal:read",
   ]),
 };
 

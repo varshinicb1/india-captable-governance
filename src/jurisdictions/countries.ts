@@ -1,6 +1,6 @@
 /**
- * Every country a company can pick at sign-up, with its default currency. Names come from Intl so they follow
- * the browser's language; the table only stores ISO 3166-1 alpha-2 -> ISO 4217.
+ * Every country a company can pick at sign-up, with its default currency (ISO 3166-1 alpha-2 -> ISO 4217) and
+ * its English name.
  *
  * Countries with their own pack (India today; US, UK and Canada in progress) are listed in registry.ts. Every
  * other country gets the basic pack (basic/index.ts): its currency and date format, generic cap table and
@@ -57,20 +57,56 @@ export function localeFor(country: string): string {
   }
 }
 
-let names: Intl.DisplayNames | null = null;
-/** Country name in English ("United Kingdom"). */
+/**
+ * English names, fixed here rather than taken from Intl: Node and each browser ship different ICU data (Node says
+ * "Hong Kong SAR China", Chrome "Hong Kong"), so Intl names made the server-rendered sign-up form differ from the
+ * browser's and React had to throw the page away and render it again.
+ */
+const NAME_TABLE =
+  "AD=Andorra|AE=United Arab Emirates|AF=Afghanistan|AG=Antigua & Barbuda|AI=Anguilla|AL=Albania|AM=Armenia|" +
+  "AO=Angola|AR=Argentina|AS=American Samoa|AT=Austria|AU=Australia|AW=Aruba|AX=\u00c5land Islands|AZ=Azerbaijan|" +
+  "BA=Bosnia & Herzegovina|BB=Barbados|BD=Bangladesh|BE=Belgium|BF=Burkina Faso|BG=Bulgaria|BH=Bahrain|" +
+  "BI=Burundi|BJ=Benin|BL=St. Barth\u00e9lemy|BM=Bermuda|BN=Brunei|BO=Bolivia|BQ=Caribbean Netherlands|BR=Brazil|" +
+  "BS=Bahamas|BT=Bhutan|BW=Botswana|BY=Belarus|BZ=Belize|CA=Canada|CD=Congo - Kinshasa|" +
+  "CF=Central African Republic|CG=Congo - Brazzaville|CH=Switzerland|CI=C\u00f4te d\u2019Ivoire|CK=Cook Islands|CL=Chile|" +
+  "CM=Cameroon|CN=China|CO=Colombia|CR=Costa Rica|CU=Cuba|CV=Cape Verde|CW=Cura\u00e7ao|CY=Cyprus|CZ=Czechia|" +
+  "DE=Germany|DJ=Djibouti|DK=Denmark|DM=Dominica|DO=Dominican Republic|DZ=Algeria|EC=Ecuador|EE=Estonia|EG=Egypt|" +
+  "ER=Eritrea|ES=Spain|ET=Ethiopia|FI=Finland|FJ=Fiji|FK=Falkland Islands|FM=Micronesia|FO=Faroe Islands|" +
+  "FR=France|GA=Gabon|GB=United Kingdom|GD=Grenada|GE=Georgia|GF=French Guiana|GG=Guernsey|GH=Ghana|GI=Gibraltar|" +
+  "GL=Greenland|GM=Gambia|GN=Guinea|GP=Guadeloupe|GQ=Equatorial Guinea|GR=Greece|GT=Guatemala|GU=Guam|" +
+  "GW=Guinea-Bissau|GY=Guyana|HK=Hong Kong|HN=Honduras|HR=Croatia|HT=Haiti|HU=Hungary|ID=Indonesia|IE=Ireland|" +
+  "IL=Israel|IM=Isle of Man|IN=India|IQ=Iraq|IR=Iran|IS=Iceland|IT=Italy|JE=Jersey|JM=Jamaica|JO=Jordan|JP=Japan|" +
+  "KE=Kenya|KG=Kyrgyzstan|KH=Cambodia|KI=Kiribati|KM=Comoros|KN=St. Kitts & Nevis|KP=North Korea|KR=South Korea|" +
+  "KW=Kuwait|KY=Cayman Islands|KZ=Kazakhstan|LA=Laos|LB=Lebanon|LC=St. Lucia|LI=Liechtenstein|LK=Sri Lanka|" +
+  "LR=Liberia|LS=Lesotho|LT=Lithuania|LU=Luxembourg|LV=Latvia|LY=Libya|MA=Morocco|MC=Monaco|MD=Moldova|" +
+  "ME=Montenegro|MF=St. Martin|MG=Madagascar|MH=Marshall Islands|MK=North Macedonia|ML=Mali|MM=Myanmar (Burma)|" +
+  "MN=Mongolia|MO=Macao|MP=Northern Mariana Islands|MQ=Martinique|MR=Mauritania|MS=Montserrat|MT=Malta|" +
+  "MU=Mauritius|MV=Maldives|MW=Malawi|MX=Mexico|MY=Malaysia|MZ=Mozambique|NA=Namibia|NC=New Caledonia|NE=Niger|" +
+  "NG=Nigeria|NI=Nicaragua|NL=Netherlands|NO=Norway|NP=Nepal|NR=Nauru|NZ=New Zealand|OM=Oman|PA=Panama|PE=Peru|" +
+  "PF=French Polynesia|PG=Papua New Guinea|PH=Philippines|PK=Pakistan|PL=Poland|PM=St. Pierre & Miquelon|" +
+  "PR=Puerto Rico|PS=Palestine|PT=Portugal|PW=Palau|PY=Paraguay|QA=Qatar|RE=R\u00e9union|RO=Romania|RS=Serbia|" +
+  "RU=Russia|RW=Rwanda|SA=Saudi Arabia|SB=Solomon Islands|SC=Seychelles|SD=Sudan|SE=Sweden|SG=Singapore|" +
+  "SH=St. Helena|SI=Slovenia|SK=Slovakia|SL=Sierra Leone|SM=San Marino|SN=Senegal|SO=Somalia|SR=Suriname|" +
+  "SS=South Sudan|ST=S\u00e3o Tom\u00e9 & Pr\u00edncipe|SV=El Salvador|SX=Sint Maarten|SY=Syria|SZ=Eswatini|" +
+  "TC=Turks & Caicos Islands|TD=Chad|TG=Togo|TH=Thailand|TJ=Tajikistan|TL=Timor-Leste|TM=Turkmenistan|TN=Tunisia|" +
+  "TO=Tonga|TR=T\u00fcrkiye|TT=Trinidad & Tobago|TV=Tuvalu|TW=Taiwan|TZ=Tanzania|UA=Ukraine|UG=Uganda|" +
+  "US=United States|UY=Uruguay|UZ=Uzbekistan|VA=Vatican City|VC=St. Vincent & Grenadines|VE=Venezuela|" +
+  "VG=British Virgin Islands|VI=U.S. Virgin Islands|VN=Vietnam|VU=Vanuatu|WF=Wallis & Futuna|WS=Samoa|XK=Kosovo|" +
+  "YE=Yemen|YT=Mayotte|ZA=South Africa|ZM=Zambia|ZW=Zimbabwe|";
+const NAMES: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(
+    NAME_TABLE.split("|")
+      .filter(Boolean)
+      .map((p) => p.split("=") as [string, string]),
+  ),
+);
+
 export function countryName(country: string): string {
-  try {
-    names ??= new Intl.DisplayNames(["en"], { type: "region" });
-    return names.of(country.toUpperCase()) ?? country;
-  } catch {
-    return country;
-  }
+  return NAMES[country.toUpperCase()] ?? country;
 }
 
-/** All countries, sorted by English name, for the picker. */
 export function countryList(): { code: string; name: string; currency: string }[] {
   return Object.keys(COUNTRY_CURRENCY)
     .map((code) => ({ code, name: countryName(code), currency: COUNTRY_CURRENCY[code]! }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
