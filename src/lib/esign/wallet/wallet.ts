@@ -364,7 +364,7 @@ async function issueTopupInvoice(tx: Executor, p: { orgId: string; companyId: st
   const hasProfile = Boolean(org.legalName && org.stateCode);
   const stateCode = hasProfile ? org.stateCode! : (stateCodeFor(String(company?.state ?? "")) ?? supplier.stateCode!);
   const placeOfSupply = isStateCode(stateCode) ? stateCode : supplier.stateCode!;
-  const tax = taxOnTop(p.credit, supplier.stateCode!, placeOfSupply);
+  const tax = taxOnTop(p.credit, supplier.stateCode!, placeOfSupply, supplier.registered);
   if (tax.totalPaise !== p.payment.amount) {
     // GST was worked out the same way at checkout; a mismatch means the rate changed in between.
     logger.warn("Top-up GST differs from the amount paid", { paymentId: p.payment.id });

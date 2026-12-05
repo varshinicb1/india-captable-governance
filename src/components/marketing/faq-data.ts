@@ -1,3 +1,5 @@
+import { GST_REGISTERED } from "@/lib/legal/company";
+
 /** Shared by the FAQ section and its FAQPage JSON-LD, so the two never drift. */
 export const FAQ: Array<{ q: string; a: string }> = [
   {
@@ -18,7 +20,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "How much does it cost?",
-    a: "Every workspace gets 3 days free with every feature, no card needed. After that, one company starts at ₹399 a month, groups of companies at ₹999 a month, and CA and CS firms at ₹1,499 a month for 5 client companies. Prices are in rupees plus 18% GST, with a GST invoice for every payment. See the pricing page for details.",
+    a: `Every workspace gets 3 days free with every feature, no card needed. After that, one company starts at ₹399 a month, groups of companies at ₹999 a month, and CA and CS firms at ₹1,499 a month for 5 client companies. ${GST_REGISTERED ? "Prices are in rupees plus 18% GST, with a GST invoice for every payment." : "Prices are in rupees, with an invoice for every payment."} See the pricing page for details.`,
   },
   {
     q: "How is our data protected?",

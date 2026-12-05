@@ -15,6 +15,7 @@ import {
   type PlanFamily,
 } from "@/lib/billing/catalog";
 import { cn } from "@/components/ui/primitives";
+import { GST_REGISTERED } from "@/lib/legal/company";
 
 export type Family = Exclude<PlanFamily, "none">;
 
@@ -259,6 +260,8 @@ export function PricingStyles() {
 }
 
 export function GstSwitch({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  // Nothing to switch while no GST is charged.
+  if (!GST_REGISTERED) return null;
   return (
     <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-[13px] text-fg-secondary">
       <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)} className="pricing-switch" aria-label="Show prices with GST" />
