@@ -415,7 +415,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
           <RadixTabs.Root defaultValue="profile" className="space-y-6">
             <RadixTabs.List className="flex items-center gap-1 overflow-x-auto border-b border-line">
               {[
-                { id: "profile", label: "Profile & Organization", icon: UserCog },
+                { id: "profile", label: "Profile & organization", icon: UserCog },
                 { id: "security", label: "Security, Password & 2FA", icon: ShieldCheck },
                 { id: "governance", label: `Data-Room Links & Reviews (${links.length})`, icon: FolderLock },
               ].map((t) => {
@@ -450,19 +450,19 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                   </div>
 
                   <form onSubmit={handleSaveProfile} className="space-y-4">
-                    <Field label="Verified Work Email">
+                    <Field label="Verified work email">
                       <Input value={user.email} disabled className="opacity-70" />
                     </Field>
-                    <Field label="Full Legal Name">
+                    <Field label="Full legal name">
                       <Input required value={name} onChange={(e) => setName(e.target.value)} />
                     </Field>
-                    <Field label="Workspace Role">
+                    <Field label="Workspace role">
                       <Select value={role} onChange={(e) => setRole(e.target.value as "ca_cs" | "founder")}>
-                        <option value="founder">Founder / Managing Director</option>
+                        <option value="founder">Founder / managing director</option>
                         <option value="ca_cs">CA / CS / Legal Counsel</option>
                       </Select>
                     </Field>
-                    <Field label="Primary Organization / Holding Entity">
+                    <Field label="Primary organization / holding entity">
                       <Input required value={firmName} onChange={(e) => setFirmName(e.target.value)} />
                     </Field>
                     <Button type="submit" disabled={savingProfile}>
@@ -497,13 +497,13 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                       href="/letterhead"
                       className="flex-1 text-center rounded-xl border border-line px-3 py-2 text-xs font-medium hover:bg-surface-subtle transition"
                     >
-                      Configure Letterheads
+                      Configure letterheads
                     </Link>
                     <Link
                       href="/dashboard"
                       className="flex-1 text-center rounded-xl bg-accent text-white dark:bg-white dark:text-canvas px-3 py-2 text-xs font-medium hover:opacity-90 transition"
                     >
-                      Open Overview
+                      Open overview
                     </Link>
                   </div>
                 </Card>
@@ -608,7 +608,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
                   <form onSubmit={handleSavePassword} className="space-y-3.5">
                     {!isOAuthUser && (
-                      <Field label="Current Password">
+                      <Field label="Current password">
                         <Input
                           type="password"
                           required
@@ -617,7 +617,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         />
                       </Field>
                     )}
-                    <Field label="New Password" hint="Minimum 10 characters with uppercase, lowercase, and digit">
+                    <Field label="New password" hint="Minimum 10 characters with uppercase, lowercase, and digit">
                       <div className="relative">
                         <Input
                           type={showNewPassword ? "text" : "password"}
@@ -645,7 +645,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
               <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <h3 className="text-sm font-semibold tracking-tight">Global Session Revocation</h3>
+                  <h3 className="text-sm font-semibold tracking-tight">Global session revocation</h3>
                   <p className="text-xs text-fg-muted">
                     Signed <code className="font-mono">HttpOnly SameSite=Lax</code> session cookie (version{" "}
                     <code className="font-mono">v{user.sessionVersion}</code>). Incrementing session version signs out every browser immediately.
@@ -768,7 +768,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
                         <FileCheck2 className="h-4 w-4" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold">Statutory &amp; Privacy Compliance Center</p>
+                        <p className="text-sm font-semibold">Statutory &amp; privacy compliance center</p>
                         <p className="text-xs text-fg-muted">Companies Act 2013, FEMA, DPDP 2023 &amp; Delaware DGCL</p>
                       </div>
                     </div>

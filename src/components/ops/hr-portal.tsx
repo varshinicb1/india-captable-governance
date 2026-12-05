@@ -21,10 +21,10 @@ import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
 import { CompanySwitcher } from "./company-switcher";
 
 const ROLES: Array<{ role: HrPortalRole; badge: string; scope: string }> = [
-  { role: "Founder / Admin", badge: "Full Access", scope: "All salaries, ESOPs, onboarding & payroll" },
-  { role: "HR Manager", badge: "People & Payroll", scope: "Add employees, issue offers & monthly slips" },
-  { role: "CA / CS", badge: "Statutory Audit", scope: "Read-only payroll TDS/PF & ESOP register" },
-  { role: "Employee", badge: "Self-Service", scope: "Own payslip & ESOP only (peer salaries masked)" },
+  { role: "Founder / Admin", badge: "Full access", scope: "All salaries, ESOPs, onboarding & payroll" },
+  { role: "HR Manager", badge: "People and payroll", scope: "Add employees, issue offers & monthly slips" },
+  { role: "CA / CS", badge: "Statutory audit", scope: "Read-only payroll TDS/PF & ESOP register" },
+  { role: "Employee", badge: "Self-service", scope: "Own payslip & ESOP only (peer salaries masked)" },
 ];
 
 export function HrPortal({
@@ -387,7 +387,7 @@ export function HrPortal({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-semibold text-fg">
-                  Onboard New Employee
+                  Onboard new employee
                 </h3>
                 <p className="text-xs text-fg-muted">
                   Assigns an employee code so you can issue offer letters and payslips on your letterhead.
@@ -405,7 +405,7 @@ export function HrPortal({
             <form onSubmit={handleAddEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Full Name
+                  Full name
                 </label>
                 <input
                   required
@@ -417,7 +417,7 @@ export function HrPortal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Work Email
+                  Work email
                 </label>
                 <input
                   required
@@ -430,7 +430,7 @@ export function HrPortal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Portal Access Role
+                  Portal access role
                 </label>
                 <select
                   value={portalRole}
@@ -440,7 +440,7 @@ export function HrPortal({
                   <option value="Employee">Employee</option>
                   <option value="HR Manager">HR Manager</option>
                   <option value="CA / CS">CA / CS</option>
-                  <option value="Founder / Admin">Founder / Admin</option>
+                  <option value="Founder / Admin">Founder / admin</option>
                 </select>
               </div>
               <div>
@@ -493,7 +493,7 @@ export function HrPortal({
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Joining Date
+                  Joining date
                 </label>
                 <input
                   type="date"
@@ -516,7 +516,7 @@ export function HrPortal({
                   disabled={submitting}
                   className="btn btn-primary btn-sm"
                 >
-                  {submitting ? "Adding…" : "Add to Roster"}
+                  {submitting ? "Adding…" : "Add to roster"}
                 </button>
               </div>
             </form>

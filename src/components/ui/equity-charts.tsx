@@ -312,9 +312,10 @@ export function ExitWaterfallAreaChart({
             strokeWidth={2}
             label={{
               value: `Selected ${CUR}${selectedExitCr} ${U.short}`,
-              position: "insideTopRight",
+              // Keep the label inside the plot: right of the line for small exits, left of it for big ones.
+              position: selectedExitCr < 750 ? "insideTopLeft" : "insideTopRight",
               fill: "var(--chart-1)",
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
             }}
           />

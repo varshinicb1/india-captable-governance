@@ -103,7 +103,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-end">
           <div className="md:col-span-2 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-fg-secondary">Net Exit Equity Proceeds</span>
+              <span className="font-medium text-fg-secondary">Net exit equity proceeds</span>
               <span className="font-num text-lg font-semibold text-accent">
                 <KineticInrCompact value={exitCr * U.factor} />
               </span>
@@ -141,7 +141,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-fg">
-                Continuous Exit Payout Curve ({CUR}10 {U.short} → {CUR}1,500 {U.short})
+                Exit payout curve ({CUR}10 {U.short} → {CUR}1,500 {U.short})
               </p>
               <p className="text-xs text-fg-muted">
                 Hover for exact {CUR} {U.short} proceeds &amp; Investor MOIC · Click any valuation on the curve to jump the slider
@@ -177,7 +177,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
       {/* Kinetic Financial Odometers */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Founders Payout</p>
+          <p className="text-xs font-medium text-fg-muted">Founders get</p>
           <p className="mt-2 font-num text-2xl font-semibold text-accent">
             <KineticInrCompact value={groupTotals.founder} />
           </p>
@@ -186,7 +186,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">CCPS Investors Payout</p>
+          <p className="text-xs font-medium text-fg-muted">CCPS investors get</p>
           <p className="mt-2 font-num text-2xl font-semibold text-fg">
             <KineticInrCompact value={groupTotals.investor} />
           </p>
@@ -201,7 +201,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Implied Common Share</p>
+          <p className="text-xs font-medium text-fg-muted">Implied common share</p>
           <p className="mt-2 font-num text-2xl font-semibold text-fg">
             <KineticPrice value={result.pricePerCommonShareInr} decimals={4} />
           </p>
@@ -210,7 +210,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Total Distributed</p>
+          <p className="text-xs font-medium text-fg-muted">Total paid out</p>
           <p className="mt-2 font-num text-2xl font-semibold text-fg">
             <KineticInrCompact value={result.distributedInr} />
           </p>
@@ -223,7 +223,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
       {result.warnings.length > 0 && (
         <div className="rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle p-4 space-y-1">
           <p className="text-xs font-semibold flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 text-accent" /> Waterfall Notes
+            <AlertCircle className="h-3.5 w-3.5 text-accent" /> How this was worked out
           </p>
           <ul className="list-disc pl-5 text-xs text-fg-secondary space-y-0.5">
             {result.warnings.map((w) => (
@@ -235,7 +235,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
 
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
-          <h4 className="text-sm font-semibold tracking-tight">Payout Breakdown at {fmtInrCompact(result.exitEquityValueInr)}</h4>
+          <h4 className="text-sm font-semibold tracking-tight">Who gets what at {fmtInrCompact(result.exitEquityValueInr)}</h4>
           <span className="text-xs text-fg-muted">Rounded to INR paise</span>
         </div>
         <div className="overflow-x-auto">
@@ -243,8 +243,8 @@ export function WaterfallTab({ startup, instruments }: Props) {
             <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3.5 font-medium">Stakeholder</th>
-                <th className="px-3 py-3.5 font-medium">Series / Class</th>
-                <th className="px-3 py-3.5 font-medium">Optimal Election / Treatment</th>
+                <th className="px-3 py-3.5 font-medium">Series / class</th>
+                <th className="px-3 py-3.5 font-medium">Optimal election / treatment</th>
                 <th className="px-3 py-3.5 font-medium text-right">Payout (INR)</th>
                 <th className="px-6 py-3.5 font-medium text-right">% of Exit</th>
               </tr>
@@ -286,7 +286,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
 
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line">
-          <h4 className="text-sm font-semibold tracking-tight">Exit Scenarios Comparison Matrix</h4>
+          <h4 className="text-sm font-semibold tracking-tight">Exit scenarios comparison matrix</h4>
           <p className="text-xs text-fg-muted">Select a row to see its breakdown above.</p>
         </div>
         <div className="overflow-x-auto">
@@ -294,7 +294,7 @@ export function WaterfallTab({ startup, instruments }: Props) {
             <thead className="bg-surface-subtle font-medium text-xs text-fg-muted">
               <tr>
                 <th className="px-6 py-3 font-medium">Exit Value</th>
-                <th className="px-3 py-3 font-medium text-right">Common / Sh</th>
+                <th className="px-3 py-3 font-medium text-right">Common per share</th>
                 <th className="px-3 py-3 font-medium text-right">Founders</th>
                 <th className="px-3 py-3 font-medium text-right">Investors</th>
                 <th className="px-3 py-3 font-medium text-right">Employees</th>
