@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 export default async function CapitalIndex() {
   const session = await requirePageSession("/capital");
   const visible = await listAccessibleStartupIds(session.user.id);
-  const first = (await listStartups()).find((s) => visible.has(s.id));
+  const first = (await listStartups([...visible]))[0];
   redirect(first ? `/capital/${first.slug}` : "/onboarding");
 }

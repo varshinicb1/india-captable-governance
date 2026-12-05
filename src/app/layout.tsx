@@ -94,7 +94,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Navigation only lists companies the signed-in user can open; signed-out visitors see none.
   const access = await getPageSession().catch(() => null);
   const visibleIds = access ? await listAccessibleStartupIds(access.user.id) : new Set<string>();
-  const startups = access ? (await listStartups()).filter((s) => visibleIds.has(s.id)) : [];
+  const startups = access ? await listStartups([...visibleIds]) : [];
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
   const initialAuthenticated = Boolean(access);
   // Same shape the nav later reads from /api/auth/me, so each portal renders its own menu from the first paint.

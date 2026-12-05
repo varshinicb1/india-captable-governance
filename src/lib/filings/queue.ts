@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { ensureLedger, loadLedger, loadStakeholders, type StartupRow } from "@/lib/registers/ledger";
 import { buildFilingPacks, type FilingCompany, type FilingPack } from "./packs";
@@ -41,9 +41,10 @@ export async function getCompanyFilings(startup: StartupRow, today?: string): Pr
 /** The firm-wide queue: every client's packs, most urgent first. */
 export async function getFirmFilingQueue(today?: string, startupIds?: Set<string>): Promise<CompanyFilings[]> {
   const db = await getDb();
-  const startups = (await db.select().from(schema.startups).orderBy(asc(schema.startups.name))).filter(
-    (s) => !startupIds || startupIds.has(s.id),
-  );
+  if (startupIds && startupIds.size === 0) return [];
+  const startups = startupIds
+    ? await db.select().from(schema.startups).where(inArray(schema.startups.id, [...startupIds])).orderBy(asc(schema.startups.name))
+    : await db.select().from(schema.startups).orderBy(asc(schema.startups.name));
   const out: CompanyFilings[] = [];
   for (const s of startups) out.push(await getCompanyFilings(s, today));
   return out;
