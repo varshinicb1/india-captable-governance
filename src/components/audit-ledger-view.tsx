@@ -181,12 +181,13 @@ export function AuditLedgerView({
                   <td className="px-4 py-3.5 space-y-1">
                     <Badge
                       tone={
+                        // Red is only for money being lost (DESIGN.md): removals get amber, sign-ins stay neutral.
                         e.action.includes("deleted") || e.action.includes("revoked")
-                          ? "rose"
+                          ? "amber"
                           : e.action.includes("reviewed") || e.action.includes("mfa")
                             ? "emerald"
                             : e.action.includes("auth")
-                              ? "violet"
+                              ? "neutral"
                               : "blue"
                       }
                     >

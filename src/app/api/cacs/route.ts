@@ -207,7 +207,10 @@ export async function GET(req: Request) {
       const keys = new Set(companies.map((c) => c.key));
       const tasks = scope ? allTasks.filter((t) => keys.has(t.opsCompanyId)) : allTasks;
       const deadlines = await listFirmDeadlines(firmId, plusDays(today, 60));
-      const pending = buildPending({ today, windowDays: 60, clientDeadlines: deadlines, tasks }).filter((r) => !scope || keys.has(r.companyKey));
+      // The firm's own workspace (its own TDS and ROC dates) is not a client: keep it off the client queue,
+      // the same way firmCompanies() leaves it out of the client list.
+      const clientDeadlines = deadlines.filter((d) => !org?.firmName || d.companyName !== org.firmName || keys.has(d.companyId));
+      const pending = buildPending({ today, windowDays: 60, clientDeadlines, tasks }).filter((r) => !scope || keys.has(r.companyKey));
       const admin = isPlatformAdmin(g.ctx.user);
       return json({
         firm: { id: firmId, name: org?.firmName ?? "", kind: org?.firmKind ?? "practice" },

@@ -117,7 +117,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
           <p className="text-xs font-medium text-fg-muted">
-            Founder View · {startup.founderName}
+            Founder view · {startup.founderName}
           </p>
           <h1 className="page-title text-fg">
             {startup.name}
@@ -155,7 +155,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">ESOP Pool Health</p>
+          <p className="text-xs font-medium text-fg-muted">ESOP pool</p>
           <div className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticPct value={cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0} decimals={1} />
           </div>
@@ -164,7 +164,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           </p>
         </Card>
         <Card className="p-6">
-          <p className="text-xs font-medium text-fg-muted">Implied Founder Value</p>
+          <p className="text-xs font-medium text-fg-muted">Implied founder value</p>
           <div className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticInrCompact value={(startup.latestValuationInr * founderTotalPct) / 100} />
           </div>
@@ -178,7 +178,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       <Card className="p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Company Ownership Overview</h2>
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Company ownership overview</h2>
             <p className="text-xs text-fg-muted mt-0.5">Hover a slice or card to see exact share counts</p>
           </div>
           <span className="text-xs font-num text-fg-muted">{fmtNum(cap.totalFd)} fully diluted shares</span>
@@ -188,7 +188,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           segments={[
             { label: "Founders", pct: founderTotalPct, shares: founderTotalShares, color: "var(--chart-1)" },
             { label: "Investors", pct: investorTotalPct, shares: investorTotalShares, color: "var(--chart-2)" },
-            { label: "Employee Grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "var(--chart-3)" },
+            { label: "Employee grants", pct: esopGrantedPct, shares: esopGrantedShares, color: "var(--chart-3)" },
             { label: "Unallocated ESOP", pct: esopPoolPct, shares: esopPoolShares, color: "var(--chart-5)" },
           ]}
         />
@@ -259,7 +259,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-fg-muted">New Capital Raised</span>
+                <span className="text-fg-muted">New capital raised</span>
                 <span className="font-num font-semibold">
                   <KineticInrCompact value={quickRaiseCr * U.factor} />
                 </span>
@@ -315,21 +315,21 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               className="btn btn-primary btn-sm"
             >
               <Calculator className="h-3.5 w-3.5" />
-              Full Round Modeler
+              Full round modeler
             </Link>
             <Link
               href={`/startups/${startup.slug}?tab=waterfall`}
               className="btn btn-secondary btn-sm"
             >
               <Layers className="h-3.5 w-3.5" />
-              Exit Payouts
+              Exit payouts
             </Link>
             <Link
               href={`/startups/${startup.slug}?tab=captable`}
               className="btn btn-secondary btn-sm"
             >
               <PieChart className="h-3.5 w-3.5" />
-              Edit Cap Table
+              Edit cap table
             </Link>
           </div>
         </Card>
@@ -337,7 +337,7 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
         {/* Founders & ESOP Vesting */}
         <Card className="lg:col-span-5 p-6 space-y-5">
           <div>
-            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Founders &amp; ESOP Vesting</h2>
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Founders and ESOP vesting</h2>
             <p className="text-xs text-fg-muted mt-0.5">Current fully diluted breakdown</p>
           </div>
 

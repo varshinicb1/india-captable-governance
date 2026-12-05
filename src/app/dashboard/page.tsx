@@ -44,7 +44,12 @@ export default async function DashboardPage({
   ]);
 
   // Money on Today is the capital side (rounds, share capital) from the cap table. Bookkeeping lives in the accounting app.
-  const primary = startups[0];
+  // The cap table that belongs to the company picked in the switcher (they share a name, as on the firm
+  // dashboard). Without this, Today showed the sample company's money under the founder's own company.
+  const norm = (n: string) => n.trim().toLowerCase();
+  const primary =
+    startups.find((st) => norm(st.name) === norm(activeCompany.companyName)) ??
+    (companies.length <= 1 ? startups[0] : undefined);
   const instruments = primary && access.ctx.permissions.has("captable:read") ? await getInstruments(primary.id) : [];
   const cap = primary ? shareCapital(primary, instruments) : null;
 
@@ -91,7 +96,7 @@ export default async function DashboardPage({
         headcount={employees.length}
         contractorCount={contractors.length}
         readiness={readiness}
-        capTableHref={startups[0] ? `/startups/${startups[0].slug}` : "/onboarding"}
+        capTableHref={primary ? `/startups/${primary.slug}` : "/onboarding"}
         areas={areas}
       />
     </Suspense>

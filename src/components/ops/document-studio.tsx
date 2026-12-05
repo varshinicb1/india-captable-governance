@@ -44,14 +44,14 @@ interface DocumentStudioProps {
 
 const AGENT_TABS: Array<{ id: OpsDocCategory; label: string }> = [
   { id: "hr", label: "HR & People" },
-  { id: "cs", label: "Company Secretary" },
-  { id: "legal", label: "Legal Agreements" },
+  { id: "cs", label: "Company secretary" },
+  { id: "legal", label: "Legal agreements" },
 ];
 
 const STATUS_BADGE: Record<OpsDocStatus, { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "bg-due/12 text-due dark:text-due border-due/20" },
   review: { label: "CA / CS Review", cls: "bg-chart-2/12 text-chart-2 dark:text-chart-2 border-chart-2/20" },
-  signed: { label: "Signed & Sealed", cls: "bg-pos/12 text-pos dark:text-pos border-pos/20" },
+  signed: { label: "Signed & sealed", cls: "bg-pos/12 text-pos dark:text-pos border-pos/20" },
 };
 
 export function DocumentStudio({ letterhead, companies, initialDocuments, employees }: DocumentStudioProps) {
@@ -654,7 +654,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                 <div className="space-y-1.5 pt-2 border-t border-line">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-medium text-fg-muted">
-                      Direct Clause Editor
+                      Direct clause editor
                     </label>
                     {customBody !== null && (
                       <button
@@ -805,7 +805,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
                             >
                               <option value="draft">Draft</option>
                               <option value="review">CA / CS Review</option>
-                              <option value="signed">Signed &amp; Sealed</option>
+                              <option value="signed">Signed &amp; sealed</option>
                             </select>
                           </td>
                           <td className="py-3 pl-2 text-right whitespace-nowrap">
@@ -850,7 +850,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
             <section className="xl:col-span-7 space-y-2">
               <div className="no-print flex items-center justify-between px-1">
                 <span className="text-xs font-medium text-fg-muted">
-                  Vault Preview
+                  Vault preview
                 </span>
                 <button
                   type="button"

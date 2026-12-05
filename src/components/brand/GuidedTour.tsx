@@ -122,7 +122,7 @@ export function GuidedTour({ appName, authenticated = false }: GuidedTourProps) 
 
   const openChooser = React.useCallback(async () => {
     // Employees and investors invited to one company have no organisation, so the startup / CA
-    // tours and sample companies are not for them: never show the chooser.
+    // tours and sample companies are not for them (nor for investors with no company yet): never show the chooser.
     const me = (await fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)) as { organisations?: unknown[]; companies?: unknown[] } | null;

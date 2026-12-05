@@ -138,8 +138,9 @@ export function PricingView({ initialFamily = "company" }: { initialFamily?: Fam
           <br className="hidden sm:block" /> Pay for what you run.
         </h1>
         <p className="mx-auto max-w-xl text-[15px] sm:text-[16px] leading-relaxed text-fg-secondary text-pretty">
-          One company, a group of companies, or a whole practice of client companies. {TRIAL_DAYS} days free with every
-          feature and no card, then monthly, cancel any time, with {GST_REGISTERED ? "a GST invoice" : "an invoice"} for every payment.
+          A flat price per company, not per stakeholder or per grant.
+          {" "}{TRIAL_DAYS} days free with every feature and no card, then monthly, cancel any time, with{" "}
+          {GST_REGISTERED ? "a GST invoice" : "an invoice"} for every payment.
         </p>
       </header>
 
