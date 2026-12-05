@@ -6,6 +6,14 @@ export const fmtInr = (n: number) => `₹${inr.format(Math.round(n))}`;
 export const fmtInr2 = (n: number) => `₹${inr2.format(n)}`;
 export const fmtPct = (n: number, dp = 2) => `${n.toFixed(dp)}%`;
 
+/** A calendar date as Indians read it: "27 Nov 2026". Leaves anything that isn't an ISO date as it is. */
+export function fmtDay(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  return new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 /** Compact Indian units: ₹1.25 Cr, ₹40 L */
 export function fmtInrCompact(n: number): string {
   const a = Math.abs(n);

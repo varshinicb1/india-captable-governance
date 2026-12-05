@@ -114,7 +114,8 @@ export function vestingTimeline(granted: number, s: VestingSchedule): VestPoint[
   for (let m = 1; m <= total; m += 1) {
     if (m < s.cliffMonths) continue;
     const stepped = Math.min(total, Math.floor(m / s.frequencyMonths) * s.frequencyMonths);
-    const v = Math.floor((granted * stepped) / total);
+    // The last tranche vests at the end of the schedule even when the length isn't a multiple of the frequency.
+    const v = m >= total ? granted : Math.floor((granted * stepped) / total);
     if (v > last) {
       out.push({ date: addMonths(s.startDate, m), cumulative: v });
       last = v;

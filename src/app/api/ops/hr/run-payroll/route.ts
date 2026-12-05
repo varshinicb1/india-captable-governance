@@ -8,7 +8,7 @@ import {
   getLetterhead,
   listHrEmployees,
 } from "@/lib/ops/store";
-import { computeIndianMonthlyPayroll } from "@/lib/ops/templates";
+import { computeIndianMonthlyPayroll, fmtMoney } from "@/lib/ops/templates";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
 
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       txType: "pay_out",
       category: "Payroll",
       partyName: `Monthly Team Payroll (${payMonth})`,
-      description: `${active.length} employees · Net ${letterhead.currency} ${totalNet.toLocaleString("en-US")} + Statutory ${totalDeductions.toLocaleString("en-US")}`,
+      description: `${active.length} employees · Net ${fmtMoney(totalNet, letterhead.currency)} + Statutory ${fmtMoney(totalDeductions, letterhead.currency)}`,
       amountInr: totalGross,
       txDate: new Date().toISOString().slice(0, 10),
       referenceNo: `PAY-${new Date().toISOString().slice(0, 7)}`,

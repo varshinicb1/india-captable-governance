@@ -8,6 +8,7 @@ import type { CompanyTasksPayload } from "@/components/cacs/assign-dialog";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { OpsComplianceItem } from "@/lib/ops/extended-store";
 import { CompanySwitcher } from "./company-switcher";
+import { fmtDay } from "@/lib/format";
 
 // The assign dialog only loads when someone opens it (keeps the Worker and first paint lean).
 const AssignDialog = dynamic(() => import("@/components/cacs/assign-dialog"), { ssr: false });
@@ -165,7 +166,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                     <p className="text-xs text-fg-muted">{item.frequency}</p>
                   </td>
                   <td className="py-3.5 px-3 font-num font-medium whitespace-nowrap text-fg">
-                    {item.dueDate}
+                    {fmtDay(item.dueDate)}
                   </td>
                   <td className="py-3.5 px-3 text-fg-muted max-w-xs">
                     <span className="inline-flex items-start gap-1">
@@ -229,7 +230,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
               {requests.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <span className="font-medium text-fg">{t.title}</span>
-                  <span className="text-xs text-fg-muted">{taskLabel(t)}{t.dueDate ? ` · by ${t.dueDate}` : ""}</span>
+                  <span className="text-xs text-fg-muted">{taskLabel(t)}{t.dueDate ? ` · by ${fmtDay(t.dueDate)}` : ""}</span>
                 </li>
               ))}
             </ul>

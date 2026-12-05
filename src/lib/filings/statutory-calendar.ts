@@ -72,13 +72,17 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
     const period = `${MONTHS[prev - 1]} ${prevY}`;
 
     // TDS deposit: 7th of the next month; March's tax is due 30 April.
+    // Tax deducted from 1 April 2026 falls under the Income-tax Act 2025 (new section numbers, new forms).
+    const newActPeriod = prevY > 2026 || (prevY === 2026 && prev >= 4);
     out.push({
       key: `tds-pay-${prevY}-${prev}`,
       title: `Deposit TDS deducted in ${period}`,
       authority: "Income Tax (TDS)",
       frequency: "Monthly (7th) · standard due date",
       dueDate: prev === 3 ? iso(y, 4, 30) : iso(y, m, 7),
-      penaltyRisk: "Interest 1.5% a month from deduction date (s.201(1A))",
+      penaltyRisk: newActPeriod
+        ? "Interest 1.5% a month from the deduction date (Income-tax Act 2025)"
+        : "Interest 1.5% a month from deduction date (s.201(1A))",
     });
 
     if (opts.gst) {
@@ -97,6 +101,19 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         frequency: "Monthly (20th) · standard due date",
         dueDate: iso(y, m, 20),
         penaltyRisk: "₹50/day late fee + 18% a year interest on tax due",
+      });
+    }
+
+    if (opts.gst && m === 12) {
+      // Annual return for the FY that ended the previous 31 March. Turnover up to ₹2 crore is exempt
+      // (CGST notification, from FY 2024-25); GSTR-9C self-certified reconciliation only above ₹5 crore.
+      out.push({
+        key: `gstr9-${y}`,
+        title: `GSTR-9 annual return (${financialYear(y - 1, 4)}; only if turnover is above ₹2 crore, plus GSTR-9C above ₹5 crore)`,
+        authority: "GSTN",
+        frequency: "Annual (31 Dec) · standard due date",
+        dueDate: iso(y, 12, 31),
+        penaltyRisk: "₹200/day late fee (₹50 or ₹100/day up to ₹20 crore turnover), capped at a share of turnover",
       });
     }
 
@@ -120,13 +137,19 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
     };
     if (tdsReturn[m]) {
       const { q, fyStart } = tdsReturn[m]!;
+      // Tax year 2026-27 onwards: Form 138 (salary, was 24Q), Form 140 (residents, was 26Q), Form 144 (non-residents, was 27Q).
+      const newForms = fyStart >= 2026;
       out.push({
         key: `tds-return-${fyStart}-${m}`,
-        title: `TDS returns 24Q / 26Q for ${q} ${financialYear(fyStart, 4)}`,
+        title: newForms
+          ? `TDS statements Form 138 / 140 / 144 for ${q} ${financialYear(fyStart, 4)} (were 24Q / 26Q / 27Q)`
+          : `TDS returns 24Q / 26Q for ${q} ${financialYear(fyStart, 4)}`,
         authority: "Income Tax (TDS)",
         frequency: "Quarterly · standard due date",
         dueDate: iso(y, m, 31),
-        penaltyRisk: "₹200/day late fee up to the TDS amount (s.234E)",
+        penaltyRisk: newForms
+          ? "₹200/day late fee up to the TDS amount (s.427, Income-tax Act 2025; was s.234E)"
+          : "₹200/day late fee up to the TDS amount (s.234E)",
       });
     }
 
@@ -139,7 +162,9 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         authority: "Income Tax",
         frequency: "Quarterly (15th) · standard due date",
         dueDate: iso(y, m, 15),
-        penaltyRisk: "Interest 1% a month on the shortfall (s.234B, s.234C)",
+        penaltyRisk: y > 2026 || (y === 2026 && m >= 6)
+          ? "Interest 1% a month on the shortfall (Income-tax Act 2025)"
+          : "Interest 1% a month on the shortfall (s.234B, s.234C)",
       });
     }
 
