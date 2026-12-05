@@ -139,7 +139,7 @@ export function PricingView({ initialFamily = "company" }: { initialFamily?: Fam
         </h1>
         <p className="mx-auto max-w-xl text-[15px] sm:text-[16px] leading-relaxed text-fg-secondary text-pretty">
           One company, a group of companies, or a whole practice of client companies. {TRIAL_DAYS} days free with every
-          feature and no card, then monthly, cancel any time, with a GST invoice for every payment.
+          feature and no card, then monthly, cancel any time, with {GST_REGISTERED ? "a GST invoice" : "an invoice"} for every payment.
         </p>
       </header>
 

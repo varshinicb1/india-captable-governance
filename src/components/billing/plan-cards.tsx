@@ -19,7 +19,7 @@ import { GST_REGISTERED } from "@/lib/legal/company";
 
 export type Family = Exclude<PlanFamily, "none">;
 
-/** Price shown on a card, before and after 18% GST. */
+/** Price shown on a card, before and after 18% GST (no GST while unregistered). */
 export function priceFor(code: PlanCode, clients: number) {
   const ex = periodPricePaise(code, clients);
   const gst = gstPaise(ex);
@@ -173,7 +173,11 @@ export function PlanCards({
                 <span className="text-[13px] text-fg-muted">/ month</span>
               </div>
               <p className="mt-2 text-[12.5px] text-fg-muted font-num tabular-nums leading-5">
-                {showGst ? `${rupees(price.ex)} + ${rupees(price.gst)} GST` : `+ ${rupees(price.gst)} GST (18%) = ${rupees(price.total)}`}
+                {!GST_REGISTERED
+                  ? "No GST charged"
+                  : showGst
+                    ? `${rupees(price.ex)} + ${rupees(price.gst)} GST`
+                    : `+ ${rupees(price.gst)} GST (18%) = ${rupees(price.total)}`}
               </p>
               {plan.perCompany && (
                 <p className="mt-1 text-[12.5px] text-fg-secondary leading-5">
