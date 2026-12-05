@@ -74,7 +74,7 @@ export async function listStartups(ids?: string[]) {
  * Portfolio overview. Pass `scope` to restrict it to what a signed-in user may see; callers in request
  * handlers and pages must always pass it (see listAccessibleStartupIds).
  */
-export async function getFirmOverview(scope?: { startupIds: Set<string>; firmId?: string | null }) {
+export async function getFirmOverview(scope?: { startupIds: Set<string>; firmId?: string | null; statsFor?: Set<string> }) {
   return withReadFailover(async (db) => {
     const [firm] = scope?.firmId
       ? await db.select().from(schema.firms).where(eq(schema.firms.id, scope.firmId)).limit(1)
@@ -95,10 +95,12 @@ export async function getFirmOverview(scope?: { startupIds: Set<string>; firmId?
     const now = new Date();
 
     const clients = allStartups.map((st) => {
-      const inst = allInstruments.filter((i) => i.startupId === st.id);
+      // Holders and investors may open the company but not its whole cap table: no stake split, drafts or links.
+      const full = !scope?.statsFor || scope.statsFor.has(st.id);
+      const inst = full ? allInstruments.filter((i) => i.startupId === st.id) : [];
       const cap = buildCapTable(inst.map(toDomain));
-      const stDrafts = allDrafts.filter((d) => d.startupId === st.id);
-      const stLinks = allLinks.filter((l) => l.startupId === st.id);
+      const stDrafts = full ? allDrafts.filter((d) => d.startupId === st.id) : [];
+      const stLinks = full ? allLinks.filter((l) => l.startupId === st.id) : [];
       const founderPct = cap.holdings.filter((h) => h.holderType === "founder").reduce((a, h) => a + h.fdPct, 0);
       const investorPct = cap.holdings.filter((h) => h.holderType === "investor").reduce((a, h) => a + h.fdPct, 0);
       const esopPct = cap.holdings

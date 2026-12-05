@@ -9,6 +9,9 @@ import type { Db } from "./index";
 export async function ensureAccessTables(db: Db): Promise<void> {
   const stmts = [
     sql`ALTER TABLE "firms" ADD COLUMN IF NOT EXISTS "kind" text NOT NULL DEFAULT 'practice'`,
+    // The audit chain hashes startup_id. ON DELETE SET NULL rewrote it whenever a company (or a sample) was
+    // deleted, so the whole platform's chain then read as "tampered". Audit rows keep the id they were written with.
+    sql`ALTER TABLE "audit_logs" DROP CONSTRAINT IF EXISTS "audit_logs_startup_id_startups_id_fk"`,
     // Shared counters for sign-in lockouts and rate limits. Keys are SHA-256 hashes, never raw emails or IPs.
     sql`CREATE TABLE IF NOT EXISTS "auth_throttle" (
       "key" text PRIMARY KEY,

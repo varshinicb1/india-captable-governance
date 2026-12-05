@@ -345,6 +345,7 @@ export function CapTableImport({ companies, initialCompany }: { companies: Impor
               <input
                 ref={inputRef}
                 type="file"
+                aria-label="Cap table file"
                 className="hidden"
                 accept=".xlsx,.xlsm,.csv,.tsv,.txt,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                 onChange={(e) => {

@@ -12,7 +12,7 @@ export const RESERVED_FIRM_SLUGS = new Set([
   "account", "admin", "api", "app", "approve", "assets", "audit", "auth", "automations", "billing", "blog", "boardroom",
   "brand", "calendar", "capital", "captable", "client", "clients", "compliance", "contact", "contractors", "cookie-policy", "dashboard",
   "disclose", "doc-templates", "docs", "email", "filings", "finance", "founder", "help", "hr", "icons", "import", "investor",
-  "invoices", "legal", "letterhead", "login", "logout", "lottie", "mascot", "me", "media", "offline", "og", "onboarding", "org",
+  "invoices", "legal", "letterhead", "login", "logout", "lottie", "mascot", "me", "media", "no-access", "offline", "og", "onboarding", "org",
   "portal", "practice", "pricing", "privacy-policy", "refund-policy", "requests", "rive", "robots.txt", "scenes", "security",
   "settings", "share", "shipping-policy", "sign", "signin", "signup", "sitemap.xml", "startups", "static", "status", "studio",
   "support", "switch-from-pulley", "templates", "terms", "www", "_next", "favicon.ico", "manifest.webmanifest", "sw.js", ".well-known",

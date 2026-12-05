@@ -15,8 +15,14 @@ export async function GET(req: Request) {
   try {
     const g = await requireSession(req);
     if (!g.ok) return g.response;
-    const startupIds = await listAccessibleStartupIds(g.ctx.user.id);
-    const data = await getFirmOverview({ startupIds, firmId: pickActiveFirmId(g.ctx.user, g.ctx.memberships) });
+    const [startupIds, statsFor] = await Promise.all([
+      listAccessibleStartupIds(g.ctx.user.id),
+      listAccessibleStartupIds(g.ctx.user.id, "captable:read"),
+    ]);
+    // Only an organisation the caller belongs to: a holder or investor never gets the company's organisation record.
+    const active = pickActiveFirmId(g.ctx.user, g.ctx.memberships);
+    const firmId = g.ctx.memberships.orgs.some((o) => o.firmId === active) ? active : (g.ctx.memberships.orgs[0]?.firmId ?? null);
+    const data = await getFirmOverview({ startupIds, firmId, statsFor });
     return NextResponse.json(data);
   } catch (err) {
     return serverError(err, "Load companies");

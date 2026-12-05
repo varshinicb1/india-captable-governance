@@ -140,34 +140,34 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6 [&>*]:min-w-0">
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Founders (fully diluted)</p>
-          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-accent">
+          <div className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-accent">
             <KineticPct value={founderTotalPct} />
-          </p>
+          </div>
           <p className="mt-1.5 text-xs text-fg-muted">{founderHoldings.length} founding holders</p>
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Investors (fully diluted)</p>
-          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
+          <div className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticPct value={investorTotalPct} />
-          </p>
+          </div>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
             {cap.unconvertedNotes.length > 0 ? `+ ${fmtInrCompact(cap.unconvertedNotesInr)} open notes` : "No unconverted notes"}
           </p>
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">ESOP pool</p>
-          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
+          <div className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticPct value={cap.totalFd > 0 ? (cap.totalEsopPool / cap.totalFd) * 100 : 0} decimals={1} />
-          </p>
+          </div>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
             {fmtNum(cap.vestedOptions)} vested · {fmtNum(cap.unallocatedPool)} unalloc.
           </p>
         </Card>
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">Implied founder value</p>
-          <p className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
+          <div className="mt-2 font-num text-2xl sm:text-3xl font-semibold text-fg">
             <KineticInrCompact value={(startup.latestValuationInr * founderTotalPct) / 100} />
-          </p>
+          </div>
           <p className="mt-1.5 text-xs text-fg-muted font-num">
             At {fmtInrCompact(startup.latestValuationInr)} valuation
           </p>
@@ -281,30 +281,30 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             <div className="grid grid-cols-3 gap-2 sm:gap-4 rounded-xl bg-surface-subtle border border-line p-3 sm:p-4 font-num [&>div]:min-w-0 [overflow-wrap:anywhere]">
               <div>
                 <p className="text-xs font-medium text-fg-muted">Founders Post</p>
-                <p className="text-xl font-semibold mt-1 text-accent">
+                <div className="text-xl font-semibold mt-1 text-accent">
                   <KineticPct value={founderPostPct} />
-                </p>
-                <p className="text-xs text-late dark:text-late">
+                </div>
+                <div className="text-xs text-late dark:text-late">
                   <KineticPct value={founderPostPct - founderTotalPct} sign />
-                </p>
+                </div>
               </div>
               <div>
                 <p className="text-xs font-medium text-fg-muted">New Investor</p>
-                <p className="text-xl font-semibold mt-1">
+                <div className="text-xl font-semibold mt-1">
                   <KineticPct value={quickModel.investorPct} />
-                </p>
-                <p className="text-xs text-fg-muted">
+                </div>
+                <div className="text-xs text-fg-muted">
                   <KineticPrice value={quickModel.pricePerShareInr} /> / sh
-                </p>
+                </div>
               </div>
               <div>
                 <p className="text-xs font-medium text-fg-muted">Post-Money</p>
-                <p className="text-xl font-semibold mt-1">
+                <div className="text-xl font-semibold mt-1">
                   <KineticInrCompact value={quickModel.postMoneyInr} />
-                </p>
-                <p className="text-[11px] sm:text-xs text-fg-muted">
+                </div>
+                <div className="text-[11px] sm:text-xs text-fg-muted">
                   +<KineticInt value={quickModel.poolTopUpShares} /> ESOP
-                </p>
+                </div>
               </div>
             </div>
           )}

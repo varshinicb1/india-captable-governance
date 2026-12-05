@@ -135,13 +135,37 @@ describe("other tabs", () => {
     expect(accountChanged(null, null)).toBe(false);
   });
 
-  it("sign-out and sign-in tell the other tabs", async () => {
+  it("sign-out and sign-in tell the other tabs, not this one", async () => {
     const { signOut, finishSignIn, onAuthChangeElsewhere } = await load();
     const heard = vi.fn();
-    const stop = onAuthChangeElsewhere(heard);
+    const mine = vi.fn();
+    // Another tab: its own channel object, outside this tab's announcements filter.
+    const other = new BroadcastChannel("stakethread-auth");
+    other.onmessage = () => heard();
+    const stopMine = onAuthChangeElsewhere(mine);
+    const stop = () => {
+      other.close();
+      stopMine();
+    };
     await signOut({ fetchImpl: (async () => new Response("{}")) as unknown as typeof fetch, navigate: vi.fn(), storage: null, session: null });
     finishSignIn("/dashboard", vi.fn());
     await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(2));
+    expect(mine).not.toHaveBeenCalled();
     stop();
+  });
+});
+
+describe("leaving flag (no reload racing the sign-out navigation)", () => {
+  it("is set while signing out and when finishing sign-in", async () => {
+    const { isLeavingAccount, resetLeavingForTests, signOut: so, finishSignIn: fin } = await import("./session-switch");
+    resetLeavingForTests();
+    expect(isLeavingAccount()).toBe(false);
+    const p = so({ fetchImpl: (async () => new Response("{}", { status: 200 })) as typeof fetch, navigate: () => {}, storage: null, session: null });
+    expect(isLeavingAccount()).toBe(true);
+    await p;
+    resetLeavingForTests();
+    fin("/dashboard", () => {});
+    expect(isLeavingAccount()).toBe(true);
+    resetLeavingForTests();
   });
 });

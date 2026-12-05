@@ -82,6 +82,7 @@ export function verifyAuditRows(
     (candidates ??= [
       ...new Set(
         rows.flatMap((r) => [
+          ...(r.startupId ? [r.startupId] : []),
           ...(r.resourceType === "startup" ? [r.resourceId] : []),
           ...(typeof r.metadata?.startupId === "string" ? [r.metadata.startupId as string] : []),
         ]),
@@ -227,7 +228,20 @@ export async function appendAuditEntry(
     return inserted!;
   };
 
-  const next = appendQueue.then(run, run);
+  // Other server instances append too: two can read the same latest row and race for the same seq. The unique
+  // seq constraint rejects the loser; re-read the head and try again rather than lose the audit entry.
+  const runWithRetry = async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await run();
+      } catch (err) {
+        const code = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
+        if (code !== "23505" || attempt >= 4) throw err;
+        await new Promise((r) => setTimeout(r, 20 + Math.random() * 80));
+      }
+    }
+  };
+  const next = appendQueue.then(runWithRetry, runWithRetry);
   appendQueue = next.catch(() => {});
   return next;
 }
