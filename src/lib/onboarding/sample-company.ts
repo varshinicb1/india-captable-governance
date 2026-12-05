@@ -42,9 +42,11 @@ function shuffle<T>(xs: readonly T[]): T[] {
   return a;
 }
 
+// "Kaveri" is left out: the seeded demo company is Kaveri Agritech, and the cross-tenant sweep test
+// (tenant-sweep-deep) flags any response that mentions it, so a random sample name made it flaky.
 const NAME_STEMS = [
   "Neelgiri", "Tarang", "Saptami", "Kesar", "Vayu", "Ambar", "Indus", "Prakriti", "Megh", "Sindhu", "Arka",
-  "Chakra", "Kaveri", "Tulsi", "Akash", "Nakshatra", "Varuna", "Mitti", "Shakti", "Prism", "Lotus", "Banyan",
+  "Chakra", "Godavari", "Tulsi", "Akash", "Nakshatra", "Varuna", "Mitti", "Shakti", "Prism", "Lotus", "Banyan",
 ] as const;
 
 const SECTORS = [

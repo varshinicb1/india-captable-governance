@@ -283,7 +283,7 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                   "One portfolio view across all the companies you look after",
                   "Filing packs that come to you when an allotment happens, not after",
                   "Partner and article seats with roles, and an audit trail per client",
-                  GST_REGISTERED ? "A GST invoice so your firm claims the input tax credit" : "Prices in rupees per client, with an invoice for every payment",
+                  GST_REGISTERED ? "A GST invoice so your firm claims the input tax credit" : "An invoice in your firm's name for every payment",
                 ].map((t) => (
                   <li key={t} className="flex gap-3">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-night-accent" />
