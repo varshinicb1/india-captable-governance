@@ -132,6 +132,8 @@ export const KIND_SCHEMAS = {
     sectoralCapPct: optMoney,
     governmentRoute: bool,
     focc: bool,
+    /** s.2(85) proviso: a holding or subsidiary company, a s.8 company or a company under a special Act is never "small". */
+    notSmallByType: bool,
     isin: optText(12),
     rta: optText(),
     lastPasSixFiledOn: optDate,
@@ -335,6 +337,7 @@ export const PROFILE_FIELDS: FieldSpec[] = [
   { key: "sectoralCapPct", label: "FDI sectoral cap (%)", type: "number", hint: "100 for most sectors under the automatic route" },
   { key: "governmentRoute", label: "Sector needs government approval for FDI", type: "bool" },
   { key: "focc", label: "Foreign-owned or controlled (FOCC)", type: "bool" },
+  { key: "notSmallByType", label: "Holding or subsidiary of another company, or a section 8 company", type: "bool", hint: "Such a company is never a small company, whatever its size (s.2(85))" },
   { key: "isin", label: "ISIN", type: "text" },
   { key: "rta", label: "Registrar and transfer agent", type: "text" },
   { key: "lastPasSixFiledOn", label: "Last PAS-6 filed on", type: "date" },

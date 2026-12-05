@@ -68,6 +68,26 @@ describe("secretarial desk", () => {
     expect(isSmallCompany({ entity: "private", paidUpInr: null, turnoverInr: 1e8 } as never)).toBeNull();
   });
 
+  it("never treats a holding, subsidiary or section 8 company as small (s.2(85) proviso)", () => {
+    expect(isSmallCompany({ entity: "private", paidUpInr: 1e5, turnoverInr: 1e6, notSmallByType: true } as never)).toBe(false);
+    expect(isSmallCompany({ entity: "private", paidUpInr: null, turnoverInr: null, notSmallByType: true } as never)).toBe(false);
+  });
+
+  it("flags physical share transfers after the Rule 9B deadline", () => {
+    const registers = { ...emptyRegisters, transfers: [
+      { date: "2025-05-01", transferor: "Old", transferee: "Older", kind: "equity", series: "Equity", quantity: 10, pricePerUnit: 10, amountInr: 100, distinctive: "", crossBorder: false },
+      { date: "2026-08-01", transferor: "Asha", transferee: "Ravi", kind: "equity", series: "Equity", quantity: 10, pricePerUnit: 10, amountInr: 100, distinctive: "", crossBorder: false },
+    ] };
+    const desk = (profile: Record<string, unknown>) =>
+      buildDesk({ today: "2026-12-05", company, registers, valuations: [], packs: [], records: [rec("profile", { entity: "private", ...profile })] });
+    const big = desk({ paidUpInr: 2e8, turnoverInr: 1e9 }).checks.find((c) => c.key === "demat-transfers");
+    expect(big?.level).toBe("error");
+    expect(big?.title).toContain("1 share transfer");
+    expect(desk({ paidUpInr: 1e5, turnoverInr: 1e6 }).checks.some((c) => c.key === "demat-transfers")).toBe(false);
+    expect(desk({ paidUpInr: 1e5, turnoverInr: 1e6, notSmallByType: true }).checks.some((c) => c.key === "demat-transfers")).toBe(true);
+    expect(desk({ paidUpInr: 2e8, turnoverInr: 1e9, isin: "INE000A01010" }).checks.some((c) => c.key === "demat-transfers")).toBe(false);
+  });
+
   it("scores 100 with nothing open", () => {
     expect(healthScore([], []).score).toBe(100);
   });
@@ -96,7 +116,7 @@ describe("statutory calendar entity types and extensions", () => {
   });
 
   it("knows the standard date of an extendable key", () => {
-    expect(standardDueDate("aoc4-2027")).toBe("2027-10-30");
+    expect(standardDueDate("aoc4-2027")).toBe("2027-10-29"); // safe under both readings of "within thirty days of"
     expect(standardDueDate("mgt7-2027")).toBe("2027-11-29");
     expect(standardDueDate("nope-2027")).toBeNull();
     expect(extendableDeadlines("2027-01-01", "2027-12-31").some((i) => i.key === "llp11-2027")).toBe(true);

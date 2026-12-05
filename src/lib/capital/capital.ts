@@ -11,7 +11,11 @@ import { fmtDay } from "@/lib/format";
 
 /** Stamp duty under the Indian Stamp Act, 1899 (as amended from 1 July 2020): on the issue of shares. */
 export const STAMP_DUTY_ISSUE_RATE = 0.00005; // 0.005%
-/** Stamp duty on a transfer of shares (otherwise than through a stock exchange / depository delivery). */
+/**
+ * Stamp duty on a transfer of shares on delivery basis: Schedule I Article 56A(b), collected under s.9B when the transfer
+ * isn't through an exchange or depository (physical SH-4 included; old Article 62 was omitted). The rate is central law
+ * (Constitution, Union List entry 91); States only run collection (e-stamp, franking, share transfer stamps).
+ */
 export const STAMP_DUTY_TRANSFER_RATE = 0.00015; // 0.015%
 
 /** Companies Act s.42(6): allot within 60 days of receiving application money, else refund within 15 days. */

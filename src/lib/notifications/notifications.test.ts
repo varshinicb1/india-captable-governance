@@ -23,7 +23,7 @@ describe("statutory calendar", () => {
   });
 
   it("includes the ROC annual cycle and quarterly TDS returns", () => {
-    expect(due("aoc4-")).toEqual(["2026-10-30"]);
+    expect(due("aoc4-")).toEqual(["2026-10-29"]); // safe under both readings of s.137(1)
     expect(due("mgt7-")).toEqual(["2026-11-29"]);
     expect(due("dpt3-")).toEqual(["2026-06-30"]);
     expect(due("tds-return-")).toEqual(["2026-05-31", "2026-07-31", "2026-10-31", "2027-01-31"]);

@@ -65,6 +65,8 @@ const fyStartYear = (date: string) => {
   return Number(date.slice(5, 7)) >= 4 ? y : y - 1;
 };
 const CRORE = 10_000_000;
+/** Rule 9B compliance date for companies that weren't small at 31 March 2023 (extended by MCA on 12 Feb 2025). */
+const DEMAT_DEADLINE = "2025-06-30";
 const LAKH = 100_000;
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const crore = (n: number) => (n >= CRORE ? `₹${(n / CRORE).toLocaleString("en-IN", { maximumFractionDigits: 2 })} crore` : rupees(n));
@@ -97,6 +99,8 @@ function status(due: string, filedOn: string | null, today: string): TaskStatus 
 /** Small company test (s.2(85) with Rule 2(1)(t), limits from 1 Dec 2025): paid-up ≤ ₹10 crore and turnover ≤ ₹100 crore. */
 export function isSmallCompany(p: G2Data<"profile"> | null): boolean | null {
   if (!p || p.entity === "llp") return null;
+  // s.2(85) proviso: holding and subsidiary companies, s.8 companies and companies under a special Act are never small.
+  if (p.notSmallByType) return false;
   if (p.paidUpInr == null || p.turnoverInr == null) return null;
   return p.paidUpInr <= 10 * CRORE && p.turnoverInr <= 100 * CRORE;
 }
@@ -380,6 +384,20 @@ export function buildDesk(input: DeskInput) {
     if (small === false) {
       if (!profile.isin) {
         checks.push({ key: "demat", area: "demat", level: "error", title: "Shares must be in demat form", detail: "Private companies that are not small companies must issue securities only in demat form, get an ISIN for every class and have holders dematerialise before any transfer or new allotment.", rule: "s.29(1A), Rule 9B Prospectus and Allotment Rules (G.S.R. 802(E), 27 Oct 2023)" });
+        // Rule 9B(5)(a): a holder must dematerialise before transferring, from the compliance date (30 June 2025 after the
+        // MCA's 12 Feb 2025 extension). Recording the transfer is allowed (the register must show what happened), so warn.
+        const physical = registers.transfers.filter((t) => t.date > DEMAT_DEADLINE);
+        if (physical.length > 0) {
+          const first = physical[0]!;
+          checks.push({
+            key: "demat-transfers",
+            area: "demat",
+            level: "error",
+            title: `${physical.length} share ${physical.length === 1 ? "transfer" : "transfers"} recorded in physical form after 30 June 2025`,
+            detail: `For example ${first.transferor} to ${first.transferee} on ${first.date}. Holders in a company that isn't small must dematerialise shares before transferring them. Check with your company secretary.`,
+            rule: "Rule 9B(5)(a), Prospectus and Allotment Rules; deadline extended to 30 June 2025",
+          });
+        }
       } else {
         const lastHalfEnd = Number(today.slice(5, 7)) >= 10 ? iso(Number(today.slice(0, 4)), 9, 30) : Number(today.slice(5, 7)) >= 4 ? iso(Number(today.slice(0, 4)), 3, 31) : iso(Number(today.slice(0, 4)) - 1, 9, 30);
         task({ key: `pas6-${lastHalfEnd}`, form: "PAS-6", title: `PAS-6 reconciliation of share capital audit for the half-year to ${lastHalfEnd}`, dueDate: addDays(lastHalfEnd, 60), rule: "Rule 9B(8): within 60 days of the end of each half-year", filedOn: profile.lastPasSixFiledOn && profile.lastPasSixFiledOn > lastHalfEnd ? profile.lastPasSixFiledOn : null });
