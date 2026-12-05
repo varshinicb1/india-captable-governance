@@ -1338,3 +1338,12 @@ html {
 .skip-link:focus {
   top: 12px;
 }
+
+/* Toast icons: sonner's icon box is a fixed 16px, but its own icons and our success mark are taller,
+   which spilled out of the box (caught by check:overflow on /boardroom). Let the box fit its icon. */
+[data-sonner-toaster] [data-sonner-toast] [data-icon] {
+  width: auto;
+  height: auto;
+  min-width: 16px;
+  min-height: 16px;
+}
