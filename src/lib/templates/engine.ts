@@ -179,8 +179,10 @@ export function numberToIndianWords(value: number): string {
 }
 
 export function rupeesInWords(value: number): string {
-  const rupees = Math.floor(Math.abs(value));
-  const paise = Math.round((Math.abs(value) - rupees) * 100);
+  // Round to whole paise first, so 10.999 reads "Eleven" and never "Ten and One Hundred Paise".
+  const totalPaise = Math.round(Math.abs(value) * 100);
+  const rupees = Math.floor(totalPaise / 100);
+  const paise = totalPaise % 100;
   const head = `Rupees ${numberToIndianWords(rupees)}`;
   return paise ? `${head} and ${twoDigits(paise)} Paise only` : `${head} only`;
 }
@@ -201,6 +203,13 @@ export function parseAmount(raw: string): number | null {
 
 export function formatIndianNumber(n: number): string {
   return n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+/** Rupee amounts: whole rupees stay whole (₹1,00,000); anything with paise shows two decimals (₹1,234.50). */
+export function formatIndianMoney(n: number): string {
+  const paise = Math.round(n * 100);
+  const whole = paise % 100 === 0;
+  return (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
 }
 
 const MONTHS = [
@@ -238,7 +247,7 @@ function applyFilter(value: string, filter: string): string {
   switch (name!.trim()) {
     case "money": {
       const n = parseAmount(value);
-      return n === null ? value : `₹${formatIndianNumber(n)}`;
+      return n === null ? value : `₹${formatIndianMoney(n)}`;
     }
     case "num": {
       const n = parseAmount(value);

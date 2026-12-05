@@ -7,6 +7,8 @@
  * Due dates are working drafts for CS review, not legal advice.
  */
 
+import { fmtDay } from "@/lib/format";
+
 /** Stamp duty under the Indian Stamp Act, 1899 (as amended from 1 July 2020): on the issue of shares. */
 export const STAMP_DUTY_ISSUE_RATE = 0.00005; // 0.005%
 /** Stamp duty on a transfer of shares (otherwise than through a stock exchange / depository delivery). */
@@ -275,12 +277,16 @@ export function issuances(events: CapEvent[], entries: CapitalEntry[], residency
         checks.push({ label: `₹${Math.round(considerationInr - receivedInr).toLocaleString("en-IN")} not yet received`, tone: "due" });
       }
     }
+    if (!opening && considerationInr <= 0) {
+      // Shares can't be issued at a discount (s.53), so an allotment with no price means the price wasn't recorded.
+      checks.push({ label: "Add the issue price (at least face value, s.53)", tone: "info" });
+    }
     if (!opening) {
       const pasLeft = daysBetween(today, pas3Due);
-      if (pasLeft >= 0 && pasLeft <= PAS3_PRIVATE_PLACEMENT_WITHIN_DAYS) checks.push({ label: `PAS-3 due ${pas3Due}`, tone: "due" });
+      if (pasLeft >= 0 && pasLeft <= PAS3_PRIVATE_PLACEMENT_WITHIN_DAYS) checks.push({ label: `PAS-3 due ${fmtDay(pas3Due)}`, tone: "due" });
       if (fcgprDue) {
         const left = daysBetween(today, fcgprDue);
-        if (left >= 0 && left <= FCGPR_WITHIN_DAYS) checks.push({ label: `FC-GPR due ${fcgprDue}`, tone: "due" });
+        if (left >= 0 && left <= FCGPR_WITHIN_DAYS) checks.push({ label: `FC-GPR due ${fmtDay(fcgprDue)}`, tone: "due" });
       }
     }
     out.push({
@@ -476,12 +482,12 @@ export function buildCapitalOverview(input: {
 
   const attention: CapitalOverview["attention"] = [];
   for (const iss of issues) for (const c of iss.checks) if (c.tone === "late" || c.tone === "due") attention.push({ label: `${iss.holder} · ${c.label}`, tone: c.tone });
-  for (const b of valuation.issueBelowFmv) attention.push({ label: `${b.holder} was issued ${b.series} below FMV on ${b.date} (FEMA pricing floor)`, tone: "late" });
+  for (const b of valuation.issueBelowFmv) attention.push({ label: `${b.holder} was issued ${b.series} below FMV on ${fmtDay(b.date)} (FEMA pricing floor)`, tone: "late" });
   if (!valuation.latest) attention.push({ label: "No valuation report on file. Add one before the next issue or ESOP exercise.", tone: "info" });
   else if (valuation.ageDays !== null && valuation.ageDays > VALUATION_ISSUE_WINDOW_DAYS)
     attention.push({ label: `Valuation is ${valuation.ageDays} days old: a foreign issue needs a report under 90 days old`, tone: "info" });
   if (capital.headroomPct < 10 && startup.authorisedShares > 0)
     attention.push({ label: `Only ${capital.headroomPct}% authorised capital left: increase it (SH-7) before the next round`, tone: "due" });
-  for (const d of dv) if (!d.paidOn) attention.push({ label: `Pay the ${d.kind} dividend by ${d.payBy}`, tone: d.tone });
+  for (const d of dv) if (!d.paidOn) attention.push({ label: `Pay the ${d.kind} dividend by ${fmtDay(d.payBy)}`, tone: d.tone });
   return { capital, rounds, issues, transfers: tr, valuation, exercises: ex, dividends: dv, stampDutyTotalInr, attention };
 }
