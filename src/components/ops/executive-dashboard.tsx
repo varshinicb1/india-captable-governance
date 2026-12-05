@@ -215,6 +215,22 @@ export function ExecutiveDashboard({
         </dl>
       </section>
 
+      {/* New company with no cap table yet: the product starts here, so say so before anything else. */}
+      {capTableHref === "/onboarding" && (
+        <section className="surface-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="section-title text-fg">Set up your cap table</h2>
+            <p className="text-sm text-fg-muted mt-1">
+              Add your CIN and founders, or import the Excel you already have. Registers, filings and your company kit follow from it.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <Link href="/onboarding" className="btn btn-primary">Set up company</Link>
+            <Link href="/import" className="text-sm font-medium text-fg underline underline-offset-4">Import Excel</Link>
+          </div>
+        </section>
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-stretch">
         {/* 2. Do next: one button per row, sorted by what waiting costs */}
         <section className="surface-card overflow-hidden min-w-0">
