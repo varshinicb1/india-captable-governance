@@ -3,7 +3,7 @@
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { finishSignIn } from "@/lib/auth-client/session-switch";
 import { Building2, Briefcase, PieChart } from "lucide-react";
 import { Button, Field, Input, cn } from "@/components/ui/primitives";
 import { AuthShell, FormError, FormSuccess, PasswordChecklist, PasswordInput, PasswordMatchHint, postJson } from "@/components/auth/auth-shell";
@@ -62,7 +62,6 @@ export function AuthSecurityConsole({
   inviteToken = null,
   inviteEmailHint = null,
 }: AuthProps) {
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
@@ -94,9 +93,8 @@ export function AuthSecurityConsole({
 
   const finish = async (dest?: string) => {
     if (inviteToken) await postJson("/api/invitations/accept", { token: inviteToken });
-    notifyAuthChanged();
-    router.push(dest || nextDest);
-    router.refresh();
+    // Full page load: the new account's menu and portal come fresh from the server, nothing kept from before.
+    finishSignIn(dest || nextDest);
   };
 
   const run = async (fn: () => Promise<void>) => {
@@ -156,9 +154,7 @@ export function AuthSecurityConsole({
         acceptTerms,
       });
       if (!r.ok) throw new Error(r.json.error ?? "We couldn't create your account.");
-      notifyAuthChanged();
-      router.push(inviteToken ? nextDest : accountType === "investor" ? "/investor" : "/onboarding");
-      router.refresh();
+      finishSignIn(inviteToken ? nextDest : accountType === "investor" ? "/investor" : "/onboarding");
     });
   };
 

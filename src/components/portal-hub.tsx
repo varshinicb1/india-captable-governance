@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import { toast } from "sonner";
 import {
@@ -29,6 +28,8 @@ import { DRAFT_STATUS_META, type DraftStatus } from "@/lib/drafts";
 import { ROLE_META, type DataRoomRole } from "@/lib/dataroom";
 import { Badge, Button, Card, Field, Input, Select } from "@/components/ui/primitives";
 import { GoogleLogo, notifyAuthChanged } from "./auth-security-console";
+import { clearAccountLocalData, signOut } from "@/lib/auth-client/session-switch";
+import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 
 interface PortalUser {
   id: string;
@@ -91,7 +92,6 @@ function cleanOrgName(raw?: string | null): string {
 }
 
 export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<PortalUser | null>(null);
   const [googleConfigured, setGoogleConfigured] = useState(false);
@@ -272,9 +272,9 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
       const json = (await res.json()) as { sessionVersion?: number; error?: string };
       if (!res.ok) throw new Error(json.error ?? "Failed to revoke sessions");
       setUser(null);
-      notifyAuthChanged();
       toast.success(`All active sessions revoked (v${json.sessionVersion}).`);
-      router.push("/auth");
+      clearAccountLocalData(window.localStorage, window.sessionStorage);
+      window.location.replace("/auth?signedOut=1");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Revocation failed");
     } finally {
@@ -284,13 +284,8 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
 
   const handleSignOut = async () => {
     setBusy(true);
-    await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
-    notifyAuthChanged();
-    toast.success("Signed out.");
-    router.push("/");
-    router.refresh();
-    setBusy(false);
+    await signOut({ disablePush: disablePushOnThisDevice });
   };
 
   const revokeDataRoomLink = async (id: string) => {

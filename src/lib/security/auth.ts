@@ -222,6 +222,10 @@ export async function createUserSession(params: {
   req?: Request;
 }): Promise<{ token: string; sessionId: string }> {
   const db = await getDb();
+  // Signing in on a browser that still holds another session (same or different account): end that one,
+  // so two accounts never overlap on one browser and the old cookie can't be replayed.
+  const previous = params.req ? verifySessionToken(parseCookieHeader(params.req.headers.get("cookie"), SESSION_COOKIE_NAME)) : null;
+  if (previous?.sid) await revokeSession(previous.sid, previous.userId).catch(() => false);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SEC * 1000);
   const [row] = await db
     .insert(schema.userSessions)

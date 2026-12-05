@@ -18,7 +18,8 @@ export async function GET(req: Request) {
       demoSignInEnabled: isDemoSignInEnabled(),
       emailConfigured: isEmailConfigured(),
     };
-    const noStore = { headers: { "cache-control": "no-store" } };
+    // Per-user answer: never stored by the browser or any shared cache, and keyed on the cookie if anything tries.
+    const noStore = { headers: { "cache-control": "private, no-store", vary: "cookie" } };
     const session = await getActiveSessionFromRequest(req);
     if (!session) return NextResponse.json({ authenticated: false, user: null, ...flags }, noStore);
 
