@@ -2,6 +2,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// These tests cover the GST-registered flow (prices +18%, tax invoices). COMPANY reads the GSTIN at import,
+// so it is set before any module loads. The unregistered flow has its own tests in gst-unregistered.test.ts.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_COMPANY_GSTIN = "29AAGCM1234A1ZY"; // sample Karnataka GSTIN (valid check digit)
+});
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { readCookie, requester, signIn } from "@/test/session";

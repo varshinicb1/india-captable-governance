@@ -4,6 +4,14 @@ Organisations (a CA/CS firm, a group, or a startup's own workspace) are billed m
 Razorpay Subscriptions. All prices are in rupees per month, **before 18% GST**. GST is added at
 checkout and shown on every tax invoice (CGST + SGST inside the seller's state, IGST outside).
 
+> **Not GST-registered yet (5 Dec 2026).** M L Dynamic Solutions has no GSTIN (DPIIT-recognised startup,
+> below the registration threshold). While `NEXT_PUBLIC_COMPANY_GSTIN` is unset, no GST is added anywhere:
+> the list price is what Razorpay charges, invoices are plain "Invoice" with no tax lines and a note that the
+> supplier is not GST-registered (an unregistered person may not collect GST, CGST Act s.32). Setting the
+> GSTIN (a build-time variable, then redeploy) switches prices, checkout, top-ups and invoices to +18% GST;
+> new Razorpay plans are created automatically because the amount is part of the plan key. Existing
+> subscriptions keep their old amount, so tell customers 30 days ahead and move them to the new plan.
+
 **Free trial:** every new workspace gets 3 days of every feature (up to 10 companies, 10 team
 members), with no card. Workspaces created before launch (4 Dec 2026) count their 3 days from launch.
 When the trial ends without a plan, the workspace is **read-only**: everything stays visible and
@@ -36,7 +44,8 @@ Razorpay plan is created automatically for each price point on its first checkou
    `subscription.pending`, `subscription.halted`, `subscription.cancelled`,
    `subscription.completed`, `subscription.updated`, `refund.processed`, `refund.failed`, and for
    signing balance top-ups `payment.captured` and `order.paid`.
-4. Set the seller details printed on invoices: `BILLING_SUPPLIER_NAME`, `BILLING_SUPPLIER_GSTIN`,
+4. Set the seller details printed on invoices: `BILLING_SUPPLIER_NAME`, `NEXT_PUBLIC_COMPANY_GSTIN` (set this one, not
+   only `BILLING_SUPPLIER_GSTIN`, so the prices shown match what is charged),
    `BILLING_SUPPLIER_ADDRESS`. Confirm the SAC code (`BILLING_SAC_CODE`, default 997331) with your CA.
 5. For live payments, complete Razorpay KYC, enable Subscriptions on the live account, and swap in
    the `rzp_live_` keys and a live webhook. Nothing else changes.

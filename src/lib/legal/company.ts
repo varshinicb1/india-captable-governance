@@ -8,10 +8,13 @@
  *  - CIN: public MCA master-data listing for "M L DYNAMIC SOLUTIONS PRIVATE LIMITED"
  *    (U62099TS2025PTC197309, Telangana ROC). Confirm against the certificate of incorporation.
  *
- * Not public, so set by environment variable and left out until set (never invented):
- *  - NEXT_PUBLIC_COMPANY_GSTIN       GST registration number
+ * Set by environment variable:
+ *  - NEXT_PUBLIC_COMPANY_GSTIN       GST registration number. Not registered as of 5 Dec 2026 (owner: below the
+ *                                    threshold, DPIIT-recognised startup). Until it is set, no GST is charged or
+ *                                    shown anywhere (an unregistered seller may not collect GST, CGST Act s.32).
+ *                                    Setting it switches prices, checkout and invoices to +18% GST.
  *  - NEXT_PUBLIC_GRIEVANCE_OFFICER   Name of the Grievance Officer (IT Rules 2021 r.3(2),
- *                                    Consumer Protection (E-Commerce) Rules 2020 r.4(4))
+ *                                    Consumer Protection (E-Commerce) Rules 2020 r.4(4)); defaults to the owner's choice
  *  - NEXT_PUBLIC_DPDP_CONTACT_NAME   Person who answers DPDP questions, if different
  */
 
@@ -39,12 +42,16 @@ export const COMPANY = {
     security: process.env.NEXT_PUBLIC_SECURITY_EMAIL?.trim() || "legal@mldynamic.com",
   },
   gstin: process.env.NEXT_PUBLIC_COMPANY_GSTIN?.trim() || null,
-  grievanceOfficer: process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER?.trim() || null,
+  // Named by the owner on 5 Dec 2026. Public by law (IT Rules 2021 r.3(2)).
+  grievanceOfficer: process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER?.trim() || "Varshini CB",
   dpdpContact: process.env.NEXT_PUBLIC_DPDP_CONTACT_NAME?.trim() || null,
   dpiitRecognised: true,
   supportHours: "Monday to Friday, 9:00 am to 6:00 pm IST, except public holidays",
   jurisdiction: "Hyderabad, Telangana",
 } as const;
+
+/** True once the company has a GSTIN. Decides whether 18% GST is added to prices, checkout and invoices. */
+export const GST_REGISTERED = Boolean(COMPANY.gstin);
 
 export const REGISTERED_OFFICE_ONE_LINE = COMPANY.registeredOffice.lines.join(", ");
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, CreditCard, FileText, Loader2, Lock, Receipt } from "lucide-react";
 import { toast } from "sonner";
+import { GST_REGISTERED } from "@/lib/legal/company";
 import { FAMILIES, gstPaise, LIMIT_LABELS, periodPricePaise, PLANS, rupees, TRIAL_DAYS, type LimitKey, type PaidPlanCode, type PlanCode } from "@/lib/billing/catalog";
 import { SITE } from "@/lib/site";
 import { formatInr, formatInrExact, GST_STATES } from "@/lib/billing/gst";
@@ -248,7 +249,7 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
         <div className="space-y-1.5">
           <h1 className="page-title text-fg">Plan and billing</h1>
           <p className="text-[14px] text-fg-secondary max-w-2xl leading-relaxed">
-            Your plan, payments and GST invoices. Payments run through Razorpay; we never see your card.
+            Your plan, payments and invoices. Payments run through Razorpay; we never see your card.
           </p>
         </div>
         {data.testMode && (
@@ -320,7 +321,7 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
               <span className="text-fg-secondary">
                 {data.scheduled.planName}
                 {PLANS[data.scheduled.planCode].perCompany ? ` for ${data.scheduled.companies} clients` : ""} starts on {date(data.scheduled.startAt)} at{" "}
-                {formatInr(data.scheduled.recurringPaise)} a month with GST.
+                {formatInr(data.scheduled.recurringPaise)} a month{GST_REGISTERED ? " with GST" : ""}.
               </span>
               {data.canManage && (
                 <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => cancel("scheduled")}>
@@ -429,16 +430,16 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
               <Row k="Invoices sent to" v={data.profile.billingEmail} />
             </dl>
           ) : (
-            <p className="text-[13px] text-fg-muted leading-relaxed">Add the legal name, state and GSTIN to print on your GST invoices. You need these before paying.</p>
+            <p className="text-[13px] text-fg-muted leading-relaxed">Add the legal name and state (and GSTIN, if you have one) to print on your invoices. You need these before paying.</p>
           )}
         </div>
 
         <div className="surface-card rounded-[22px] p-6 space-y-4 lg:col-span-3">
           <h2 className="text-[15px] font-semibold text-fg flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-fg-muted" /> GST invoices
+            <Receipt className="h-4 w-4 text-fg-muted" /> Invoices
           </h2>
           {data.documents.length === 0 ? (
-            <p className="text-[13px] text-fg-muted">Your GST tax invoices appear here after your first payment.</p>
+            <p className="text-[13px] text-fg-muted">Your invoices appear here after your first payment.</p>
           ) : (
             <div className="overflow-x-auto -mx-1">
               <table className="w-full text-left text-[13px]">
@@ -641,10 +642,10 @@ function CurrentPlanLine({ data }: { data: Overview }) {
   if (cur && ent.source === "subscription") {
     if (cur.cancelAtPeriodEnd) return <>Cancelled. You keep this plan until {date(cur.currentEnd)}, then the workspace becomes read-only.</>;
     const ex = periodPricePaise(cur.planCode, cur.companies);
-    if (cur.status === "authenticated") return <>Payment method authorised. Billing starts shortly at {formatInr(cur.recurringPaise)} a month with GST.</>;
+    if (cur.status === "authenticated") return <>Payment method authorised. Billing starts shortly at {formatInr(cur.recurringPaise)} a month{GST_REGISTERED ? " with GST" : ""}.</>;
     return (
       <>
-        Next charge <span className="font-num tabular-nums text-fg font-medium">{formatInr(cur.recurringPaise)}</span> on {date(cur.currentEnd)} ({rupees(ex)} + {rupees(gstPaise(ex))} GST). Renews
+        Next charge <span className="font-num tabular-nums text-fg font-medium">{formatInr(cur.recurringPaise)}</span> on {date(cur.currentEnd)}{GST_REGISTERED ? ` (${rupees(ex)} + ${rupees(gstPaise(ex))} GST)` : ""}. Renews
         monthly until you cancel.
       </>
     );
@@ -727,10 +728,17 @@ function ChangeModal({
               <dt className="text-fg-secondary">{plan!.name}, monthly</dt>
               <dd className="font-num tabular-nums text-fg">{formatInrExact(ex)}</dd>
             </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-fg-secondary">GST at 18%</dt>
-              <dd className="font-num tabular-nums text-fg">{formatInrExact(p.recurringPaise - ex)}</dd>
-            </div>
+            {GST_REGISTERED ? (
+              <div className="flex justify-between gap-4">
+                <dt className="text-fg-secondary">GST at 18%</dt>
+                <dd className="font-num tabular-nums text-fg">{formatInrExact(p.recurringPaise - ex)}</dd>
+              </div>
+            ) : (
+              <div className="flex justify-between gap-4">
+                <dt className="text-fg-secondary">GST</dt>
+                <dd className="text-fg-muted">Not charged (we are not GST-registered yet)</dd>
+              </div>
+            )}
             <div className="flex justify-between gap-4 pt-2.5 border-t border-line">
               <dt className="text-fg font-medium">Each month</dt>
               <dd className="font-num tabular-nums text-fg font-semibold">{formatInrExact(p.recurringPaise)}</dd>
@@ -755,14 +763,14 @@ function ChangeModal({
             )}
           </dl>
           <p className="text-fg-muted leading-relaxed text-[12.5px]">
-            {p.kind === "upgrade" && "The new plan starts now. We cancel your current plan and refund its unused days to your original payment method within 5 to 7 working days, with a GST credit note."}
+            {p.kind === "upgrade" && "The new plan starts now. We cancel your current plan and refund its unused days to your original payment method within 5 to 7 working days, with a credit note."}
             {p.kind === "downgrade" && `The new plan starts on ${date(p.startsAt)}, when the month you've paid for ends. You authorise the payment method now and aren't charged until then.`}
             {p.kind === "renewal" && `This plan starts on ${date(p.startsAt)}, when your current one ends.`}
             {p.kind === "new" &&
               (p.startsAt
                 ? `Your free trial carries on. You authorise UPI AutoPay or a card now, and the first charge is on ${date(p.startsAt)}.`
                 : "You're charged now, then automatically every month until you cancel.")}{" "}
-            Razorpay may place a small refundable authorisation. A GST tax invoice is emailed after each payment.
+            Razorpay may place a small refundable authorisation. An invoice is emailed after each payment.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
@@ -812,12 +820,12 @@ function ProfileModal({
   };
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Billing details" description="Printed on your GST invoices.">
+    <Modal open={open} onOpenChange={onOpenChange} title="Billing details" description="Printed on your invoices.">
       <form onSubmit={save} className="space-y-4">
         <Field label="Legal name">
           <Input required maxLength={200} value={form.legalName} onChange={set("legalName")} autoComplete="organization" />
         </Field>
-        <Field label="GSTIN (optional)" hint="Add it to claim input tax credit. The state is taken from the GSTIN.">
+        <Field label="GSTIN (optional)" hint={GST_REGISTERED ? "Add it to claim input tax credit. The state is taken from the GSTIN." : "Printed on your invoice. The state is taken from the GSTIN."}>
           <Input maxLength={15} value={form.gstin} onChange={set("gstin")} placeholder="27AAPFU0939F1ZV" className="font-mono uppercase" />
         </Field>
         {!form.gstin.trim() && (
