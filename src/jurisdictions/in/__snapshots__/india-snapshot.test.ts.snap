@@ -3604,11 +3604,11 @@ exports[`India outputs are unchanged (code) > share capital and issuance checks 
         "tone": "info",
       },
       {
-        "label": "PAS-3 due 2026-12-03",
+        "label": "PAS-3 due 3 Dec 2026",
         "tone": "due",
       },
       {
-        "label": "FC-GPR due 2026-12-18",
+        "label": "FC-GPR due 18 Dec 2026",
         "tone": "due",
       },
     ],
@@ -3634,7 +3634,7 @@ exports[`India outputs are unchanged (code) > share capital and issuance checks 
         "tone": "info",
       },
       {
-        "label": "PAS-3 due 2026-12-03",
+        "label": "PAS-3 due 3 Dec 2026",
         "tone": "due",
       },
     ],
