@@ -39,6 +39,7 @@ import { LetterheadSheet } from "@/components/ops/letterhead-sheet";
 import { renderDocBody } from "@/components/templates/doc-body";
 import { svgMarkup, downloadBlob } from "@/lib/letterhead/exporters";
 import { cn } from "@/components/ui/primitives";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 type Kind = "founder" | "practice";
 
@@ -451,6 +452,7 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
     try {
       const { buildKitZip } = await import("@/lib/onboarding/kit-export");
       const blob = await buildKitZip(lh, docs, { sealSvg: sealSvg(), calendar, orgChartText, signatureBlockText }, (d, t) => setZipBusy(`${d} of ${t}…`));
+      await logGeneratedDocument({ kind: "company_kit", title: `${lh.companyName} company kit`, format: "zip", content: blob });
       downloadBlob(blob, `${lh.companyName.replace(/[^\w]+/g, "-")}-company-kit.zip`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't build the download.");
@@ -462,7 +464,9 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
     setZipBusy("Making PDF…");
     try {
       const { buildKitPdf } = await import("@/lib/onboarding/kit-export");
-      downloadBlob(await buildKitPdf(lh, docs), `${lh.companyName.replace(/[^\w]+/g, "-")}-company-kit.pdf`);
+      const pdf = await buildKitPdf(lh, docs);
+      await logGeneratedDocument({ kind: "company_kit", title: `${lh.companyName} company kit`, format: "pdf", content: pdf });
+      downloadBlob(pdf, `${lh.companyName.replace(/[^\w]+/g, "-")}-company-kit.pdf`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't build the PDF.");
     } finally {
@@ -470,8 +474,14 @@ export function SetupWizard({ kind, letterhead: initialLh, org: initialOrg, user
     }
   };
   const downloadOne = async (d: KitDocument) => {
-    const { buildKitDocx } = await import("@/lib/onboarding/kit-export");
-    downloadBlob(await buildKitDocx(lh, d), `${d.title.replace(/[^\w]+/g, "-")}.docx`);
+    try {
+      const { buildKitDocx } = await import("@/lib/onboarding/kit-export");
+      const file = await buildKitDocx(lh, d);
+      await logGeneratedDocument({ kind: "company_kit", title: `${d.title} (${lh.companyName})`, format: "docx", content: file });
+      downloadBlob(file, `${d.title.replace(/[^\w]+/g, "-")}.docx`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't build the Word file.");
+    }
   };
 
   /* ---------------------------------------------------------------- view */

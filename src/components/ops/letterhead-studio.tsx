@@ -89,6 +89,7 @@ import {
   section12Checklist,
   type IdCheck,
 } from "@/lib/letterhead/india-ids";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 /* ------------------------------------------------------------------ */
 /* Sample documents for the live preview                               */
@@ -729,6 +730,7 @@ export function LetterheadStudio({
     if (!node) return;
     setExporting("pdf");
     try {
+      await logGeneratedDocument({ kind: "letterhead", title: `${form.companyName} ${sample === "blank" ? "letterhead" : sample}`, format: "pdf" });
       await exportPdf(node, d.paper, safeFileName(`${form.companyName} ${sample === "blank" ? "letterhead" : sample}`, "pdf"), {
         runningHead: `${form.companyName} · ${sampleDoc.title || "Letter"} (continued)`,
       });
@@ -745,6 +747,7 @@ export function LetterheadStudio({
       const svg = d.showSeal ? sealSvg() : null;
       const mSvg = mark ? markSvg() : null;
       const doc = sampleBody(sample, form);
+      await logGeneratedDocument({ kind: "letterhead", title: `${form.companyName} ${sample === "blank" ? "letterhead template" : sample}`, format: "docx" });
       await exportDocx(
         form,
         {

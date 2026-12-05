@@ -38,6 +38,7 @@ import { Badge, Button, Card, Field, Input, Modal, Select, Textarea } from "@/co
 import { EquityDonutChart } from "@/components/ui/equity-charts-lazy";
 import { KineticInrCompact, KineticInt, KineticPct } from "@/components/ui/kinetic-number";
 import { useMoney } from "@/jurisdictions/react";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 interface Props {
   startup: StartupRow;
@@ -303,7 +304,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
     }
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     const header = ["Stakeholder", "Role", "Instrument", "Series", "Shares/Units", "Vested", "Invested (INR)", "Issue Date", "Notes"];
     const rows = instruments.map((i) => [
       `"${i.holder.replaceAll('"', '""')}"`,
@@ -322,6 +323,12 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       ...rows.map((r) => r.join(",")),
     ].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    try {
+      await logGeneratedDocument({ kind: "cap_table_csv", title: `Cap table of ${startup.name}`, format: "csv", startupSlug: startup.slug, content: blob });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Export stopped.");
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${startup.slug}-cap-table.csv`;

@@ -150,6 +150,13 @@ export async function appendAuditEntry(
   },
   providedDb?: Db,
 ) {
+  // Entries written without the full trail (src/lib/audit/trail.ts) still record where the action came from.
+  let baseMetadata = input.metadata ?? {};
+  if (!baseMetadata.trail && !baseMetadata.network) {
+    const { currentRequestNetwork } = await import("@/lib/audit/request-network");
+    const network = await currentRequestNetwork().catch(() => null);
+    if (network && network.ip !== "unknown") baseMetadata = { ...baseMetadata, network };
+  }
   const run = async () => {
     const db = providedDb ?? (await getDb());
     const [latest] = await db.select().from(schema.auditLogs).orderBy(desc(schema.auditLogs.seq)).limit(1);
@@ -157,7 +164,7 @@ export async function appendAuditEntry(
     const prevHash = latest ? latest.entryHash : GENESIS_HASH;
     // Truncate to millisecond precision for identical ISO round-trip across PG/PGlite
     const createdAt = new Date(Math.floor(Date.now() / 1) * 1);
-    const metadata = input.metadata ?? {};
+    const metadata = baseMetadata;
     const entryHash = computeEntryHash(prevHash, {
       seq,
       startupId: input.startupId ?? null,

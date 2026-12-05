@@ -7,6 +7,7 @@ import { CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Circle, Download,
 import { fmtDate, packTableCsv, renderPackText, type FilingCompany, type FilingPack, type PackStatus, type Urgency } from "@/lib/filings/packs";
 import { Badge, Button, Card, Input, cn } from "@/components/ui/primitives";
 import { EmptyState } from "@/components/brand/RiveAsset";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 export interface PackItem {
   company: FilingCompany & { slug: string };
@@ -23,7 +24,14 @@ const URGENCY: Record<Urgency, { label: (p: FilingPack) => string; tone: "rose" 
 
 const STATUS_LABEL: Record<PackStatus, string> = { to_prepare: "To prepare", prepared: "Prepared", filed: "Filed" };
 
-function download(name: string, text: string, type = "text/markdown") {
+/** Records the filing pack on the audit trail, then saves it. */
+async function download(startupSlug: string, title: string, name: string, text: string, type = "text/markdown") {
+  try {
+    await logGeneratedDocument({ kind: "filing_pack", title, format: type === "text/csv" ? "csv" : "md", startupSlug, content: text });
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "Download stopped.");
+    return;
+  }
   const blob = new Blob([text], { type: `${type};charset=utf-8` });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -157,12 +165,12 @@ function PackDetail({
               Open company
             </Link>
           )}
-          <Button variant="secondary" size="sm" onClick={() => download(`${fileBase}.md`, renderPackText(pack, company))}>
+          <Button variant="secondary" size="sm" onClick={() => void download(company.slug, `${pack.form} filing pack`, `${fileBase}.md`, renderPackText(pack, company))}>
             <FileDown className="h-3.5 w-3.5" />
             Download pack
           </Button>
           {csv && (
-            <Button variant="secondary" size="sm" onClick={() => download(`${fileBase}-${pack.table!.title.toLowerCase().replace(/\s+/g, "-")}.csv`, csv, "text/csv")}>
+            <Button variant="secondary" size="sm" onClick={() => void download(company.slug, `${pack.form} ${pack.table!.title}`, `${fileBase}-${pack.table!.title.toLowerCase().replace(/\s+/g, "-")}.csv`, csv, "text/csv")}>
               <Download className="h-3.5 w-3.5" />
               {pack.table!.title} CSV
             </Button>

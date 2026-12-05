@@ -15,6 +15,7 @@ import {
   type TemplateIndexEntry,
 } from "@/lib/templates/engine";
 import { api } from "@/components/firm/shared";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 interface LookupCompany {
   cin: string;
@@ -191,8 +192,14 @@ export default function DraftingPanel({ clients }: { clients: Array<{ id: string
     }
   };
 
-  const download = () => {
+  const download = async () => {
     const blob = new Blob([body], { type: "text/plain;charset=utf-8" });
+    try {
+      await logGeneratedDocument({ kind: "resolution_draft", title: title || "Resolution", format: "txt", content: blob });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Download stopped.");
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${(title || "resolution").replace(/[^\w.-]+/g, "-").slice(0, 60)}.txt`;

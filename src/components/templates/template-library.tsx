@@ -39,6 +39,7 @@ import { LetterheadSheet } from "@/components/ops/letterhead-sheet";
 import { sealFor } from "@/lib/templates/seal";
 import { CompanySwitcher } from "@/components/ops/company-switcher";
 import { countBlanks, docToPlainText, docToWordHtml, renderDocBody } from "./doc-body";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 /** Cap-table company the signed-in user can see; used when the letterhead has no company details yet. */
 export interface CompanyProfile {
@@ -492,7 +493,7 @@ function Composer({
     }
   };
 
-  const downloadWord = () => {
+  const downloadWord = async () => {
     const html = docToWordHtml({
       title,
       text,
@@ -503,6 +504,12 @@ function Composer({
       accent: letterhead.design?.palette?.primary ?? letterhead.accentColor ?? "#1b2733",
     });
     const blob = new Blob(["﻿", html], { type: "application/msword" });
+    try {
+      await logGeneratedDocument({ kind: "template_document", title: title || "Document", format: "doc", content: blob });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Download stopped.");
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

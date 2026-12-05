@@ -34,6 +34,7 @@ import { resolveMark } from "@/lib/letterhead/design";
 import { exportDocx, exportPdf, measureSignLayout, safeFileName, svgDataUrl } from "@/lib/letterhead/exporters";
 import { CompanySwitcher } from "./company-switcher";
 import { renderDocBody } from "@/components/templates/doc-body";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 interface DocumentStudioProps {
   letterhead: CompanyLetterhead;
@@ -296,6 +297,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
       const svg = (docSeal ?? letterhead.design.showSeal) ? sealRef.current?.querySelector("svg") : null;
       const mark = resolveMark(letterhead.design);
       const mSvg = mark ? markRef.current?.querySelector("svg") : null;
+      await logGeneratedDocument({ kind: "studio_document", title: `${activePreviewTitle} (${letterhead.companyName})`, format: "docx" });
       await exportDocx(
         letterhead,
         {
@@ -321,6 +323,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
     if (!node) return;
     setPdfBusy(true);
     try {
+      await logGeneratedDocument({ kind: "studio_document", title: `${activePreviewTitle} (${letterhead.companyName})`, format: "pdf" });
       await exportPdf(node, letterhead.design.paper, safeFileName(activePreviewTitle, "pdf"), {
         runningHead: `${letterhead.companyName} · ${activePreviewTitle} (continued)`,
       });
