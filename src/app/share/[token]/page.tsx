@@ -162,7 +162,7 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                 <h2 className="text-sm font-semibold tracking-tight">Cap table (read only)</h2>
                 <div className="overflow-x-auto rounded-2xl border border-line/70 dark:border-line/70">
                   <table className="w-full text-left text-xs tabular-nums">
-                    <thead className="bg-surface-subtle text-xs uppercase tracking-wider text-fg-muted">
+                    <thead className="bg-surface-subtle text-xs text-fg-muted">
                       <tr>
                         <th className="px-4 py-2.5 font-medium">Stakeholder</th>
                         <th className="px-4 py-2.5 font-medium text-right">Fully diluted shares</th>

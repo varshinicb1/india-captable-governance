@@ -373,7 +373,7 @@ export function AuthSecurityConsole({
             >
               <select className="field w-full" value={country} onChange={(e) => setCountry(e.target.value)} autoComplete="country">
                 {countries.map((c) => (
-                  <option key={c.code} value={c.code}>
+                  <option key={c.code} value={c.code} suppressHydrationWarning>
                     {c.name}
                   </option>
                 ))}

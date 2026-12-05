@@ -29,6 +29,7 @@ interface SubView {
 
 interface Overview {
   canManage: boolean;
+  verifyEmailToManage?: boolean;
   paymentsReady: boolean;
   testMode: boolean;
   supplier: { name: string; registered: boolean };
@@ -368,7 +369,15 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
           showGst={showGst}
           currentPlan={ent.source === "subscription" ? ent.plan : null}
           renderAction={(code, companies) => {
-            if (!data.canManage) return <p className="text-[12.5px] text-fg-muted text-center">Ask an owner or billing admin to change the plan.</p>;
+            if (!data.canManage)
+              return data.verifyEmailToManage ? (
+                <p className="text-[13px] text-fg-muted text-center">
+                  Confirm your email to choose a plan.{" "}
+                  <Link href="/account" className="font-medium text-fg underline underline-offset-2">Resend the link</Link>
+                </p>
+              ) : (
+                <p className="text-[13px] text-fg-muted text-center">Ask an owner or billing admin to change the plan.</p>
+              );
             const live = cur && cur.status !== "trialing";
             const same = live && cur.planCode === code && (!PLANS[code].perCompany || cur.companies === companies) && !cur.cancelAtPeriodEnd;
             const label = same
@@ -611,7 +620,7 @@ function PlanStatusBadge({ data }: { data: Overview }) {
   if (ent.halted) return <Badge tone="rose">Paused</Badge>;
   if (ent.pastDue) return <Badge tone="rose">Payment failed</Badge>;
   if (ent.readOnly) return <Badge tone="rose">Read-only</Badge>;
-  if (ent.source === "trial") return <Badge tone="violet">Free trial</Badge>;
+  if (ent.source === "trial") return <Badge tone="amber">Free trial</Badge>;
   if (ent.source === "comp") return <Badge tone="blue">Complimentary</Badge>;
   if (ent.source === "demo") return <Badge tone="neutral">Demo workspace</Badge>;
   if (data.current?.cancelAtPeriodEnd) return <Badge tone="amber">Ends {date(data.current.currentEnd)}</Badge>;

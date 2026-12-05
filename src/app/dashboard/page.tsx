@@ -94,7 +94,7 @@ export default async function DashboardPage({
         headcount={employees.length}
         contractorCount={contractors.length}
         readiness={readiness}
-        capTableHref={`/startups/${startups[0]?.slug ?? "dhanu-climate"}`}
+        capTableHref={startups[0] ? `/startups/${startups[0].slug}` : "/onboarding"}
         areas={areas}
       />
     </Suspense>

@@ -205,11 +205,11 @@ export function ExecutiveDashboard({
         </div>
         <dl className="flex gap-8 sm:text-right">
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">Fines so far</dt>
+            <dt className="text-[12px] font-semibold text-fg-muted">Fines so far</dt>
             <dd className={cn("mt-1 text-[20px] font-semibold font-num", fines > 0 ? "text-late" : "text-fg")}>{fmtMoney(fines, cur)}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">Next 30 days</dt>
+            <dt className="text-[12px] font-semibold text-fg-muted">Next 30 days</dt>
             <dd className="mt-1 text-[20px] font-semibold font-num text-fg">{next30} due</dd>
           </div>
         </dl>
@@ -337,14 +337,20 @@ export function ExecutiveDashboard({
           {capital.rounds} round{capital.rounds === 1 ? "" : "s"} on the cap table
         </Stat>
         <Stat label="Paid-up share capital" value={fmtInrCompact(capital.paidUpInr)} href={capital.href}>
-          <span className="block h-1.5 rounded-full bg-surface-subtle overflow-hidden mt-3" aria-hidden>
-            <span className="block h-full bg-fg rounded-full" style={{ width: `${Math.min(100, Math.max(2, 100 - capital.headroomPct))}%` }} />
-          </span>
-          <span className={capital.headroomPct < 10 ? "mt-2 block font-semibold text-due" : "mt-2 block"}>
-            {capital.headroomPct}% of {fmtInrCompact(capital.authorisedInr)} authorised left
-          </span>
+          {capital.authorisedInr > 0 ? (
+            <>
+              <span className="block h-1.5 rounded-full bg-surface-subtle overflow-hidden mt-3" aria-hidden>
+                <span className="block h-full bg-fg rounded-full" style={{ width: `${Math.min(100, Math.max(2, 100 - capital.headroomPct))}%` }} />
+              </span>
+              <span className={capital.headroomPct < 10 ? "mt-2 block font-semibold text-due" : "mt-2 block"}>
+                {capital.headroomPct}% of {fmtInrCompact(capital.authorisedInr)} authorised left
+              </span>
+            </>
+          ) : (
+            <span className="mt-2 block">Add your authorised capital to see headroom</span>
+          )}
         </Stat>
-        <Stat label="Team" value={`${headcount} people`} href={`/hr${q}`}>
+        <Stat label="Team" value={`${headcount} ${headcount === 1 ? "person" : "people"}`} href={`/hr${q}`}>
           {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
         </Stat>
         <Stat label="Investor-ready" value={`${readiness.length - gaps.length} / ${readiness.length}`} href={gaps[0]?.href ?? capTableHref}>
@@ -359,9 +365,11 @@ export function ExecutiveDashboard({
       </div>
 
       <p className="flex items-center gap-1.5 text-[12px] text-fg-muted">
-        <ShieldCheck className="h-3.5 w-3.5" />
-        Every action you take here is logged in the{" "}
-        <Link href={`/audit${q}`} className="underline underline-offset-2 hover:text-fg">audit trail</Link>.
+        <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+        <span>
+          Every action you take here is logged in the{" "}
+          <Link href={`/audit${q}`} className="underline underline-offset-2 hover:text-fg">audit trail</Link>.
+        </span>
       </p>
     </div>
   );
@@ -370,7 +378,7 @@ export function ExecutiveDashboard({
 function Stat({ label, value, href, children }: { label: string; value: string; href: string; children: ReactNode }) {
   return (
     <Link href={href} className="surface-card block p-4 sm:p-5 transition-transform duration-150 hover:-translate-y-0.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">{label}</p>
+      <p className="text-[12px] font-semibold text-fg-muted">{label}</p>
       <p className="mt-1.5 text-[19px] sm:text-[24px] font-semibold tracking-[-0.03em] text-fg font-num">{value}</p>
       <div className="mt-1 text-[12.5px] text-fg-secondary">{children}</div>
     </Link>

@@ -42,11 +42,11 @@ export default async function AutomationsPage({
   const hasLetterhead = Boolean(activeCompany.companyName && activeCompany.cin);
 
   const checks = [
-    { label: "Official Letterhead & Tax IDs", passed: hasLetterhead, detail: activeCompany.cin },
-    { label: "Signed Vault Artifacts", passed: hasSignedDocs, detail: `${documents.length} docs` },
-    { label: "Signed Board Minutes", passed: hasSignedMinutes, detail: `${meetings.length} entries` },
-    { label: "100% Contractor PIIA / IP", passed: allIpSigned, detail: `${contractors.length} contractors` },
-    { label: "Statutory Deadlines Clear", passed: hasNoDueSoon, detail: `${deadlines.length} tracked` },
+    { label: "Letterhead and company IDs", passed: hasLetterhead, detail: activeCompany.cin },
+    { label: "Signed documents in the vault", passed: hasSignedDocs, detail: `${documents.length} docs` },
+    { label: "Signed board minutes", passed: hasSignedMinutes, detail: `${meetings.length} entries` },
+    { label: "IP agreements from every contractor", passed: allIpSigned, detail: `${contractors.length} contractors` },
+    { label: "No filings due this week", passed: hasNoDueSoon, detail: `${deadlines.length} tracked` },
   ];
   const readinessScore = Math.round((checks.filter((c) => c.passed).length / checks.length) * 100);
 

@@ -54,7 +54,7 @@ export const HI: Record<string, string> = {
   "Model a round": "राउंड का मॉडल बनाएँ",
   "See dilution live": "डाइल्यूशन तुरंत देखें",
   "Draft a document": "दस्तावेज़ का मसौदा बनाएँ",
-  "68 ready-to-sign templates": "68 तैयार टेम्पलेट",
+  "Ready-to-sign templates": "तैयार टेम्पलेट",
   // Footer
   Terms: "शर्तें",
   Privacy: "गोपनीयता",

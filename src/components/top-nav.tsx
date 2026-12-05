@@ -214,13 +214,14 @@ export function TopNav({
   const activeStartup =
     startups.find((s) => pathname.includes(`/startups/${s.slug}`) || pathname.includes(`/founder/${s.slug}`)) ??
     startups[0];
-  const activeSlug = activeStartup?.slug ?? "dhanu-climate";
-
-
+  // No cap table yet (a new founder who skipped the tour): company-specific pages would 404, so they open
+  // setup instead, which creates the company's cap table.
+  const activeSlug = activeStartup?.slug ?? NO_STARTUP;
   const sections = buildSections(activeSlug, navCtx).map((sec) => ({
     ...sec,
     label: t(sec.label),
-    pages: sec.pages.map((pg) => ({ ...pg, label: t(pg.label) })),
+    href: setupIfNoStartup(sec.href),
+    pages: sec.pages.map((pg) => ({ ...pg, href: setupIfNoStartup(pg.href), label: t(pg.label) })),
   }));
   const companyOnly = Boolean(navCtx?.companyOnly);
   const isPractice = navCtx?.orgKind === "practice";
@@ -246,10 +247,10 @@ export function TopNav({
         { label: t("Issue a certificate"), hint: t("On your letterhead"), href: "/practice?tab=certs", icon: BookOpenCheck, tone: "bg-chart-4/15 text-due" },
       ]
     : [
-    { label: t("Record money in"), hint: t("Against a share issue"), href: `/capital/${activeSlug}`, icon: Landmark, tone: "bg-pos-soft text-pos" },
+    { label: t("Record money in"), hint: t("Against a share issue"), href: setupIfNoStartup(`/capital/${activeSlug}`), icon: Landmark, tone: "bg-pos-soft text-pos" },
     { label: t("Add a hire"), hint: t("Offer letter and ESOP together"), href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
-    { label: t("Model a round"), hint: t("See dilution live"), href: `/startups/${activeSlug}?tab=round`, icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
-    { label: t("Draft a document"), hint: t("68 ready-to-sign templates"), href: "/templates", icon: FileText, tone: "bg-chart-4/15 text-due" },
+    { label: t("Model a round"), hint: t("See dilution live"), href: setupIfNoStartup(`/startups/${activeSlug}?tab=round`), icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
+    { label: t("Draft a document"), hint: t("Ready-to-sign templates"), href: "/templates", icon: FileText, tone: "bg-chart-4/15 text-due" },
   ];
 
   const go = (href: string) => {
@@ -638,6 +639,12 @@ interface NavSection {
 }
 
 const exact = (path: string) => (p: string) => p === path;
+
+/** Placeholder slug used while the person has no cap table; links that carry it go to setup. */
+const NO_STARTUP = "__no-company__";
+function setupIfNoStartup(href: string): string {
+  return href.includes(NO_STARTUP) ? "/onboarding" : href;
+}
 
 function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
   // Other feature groups add pages through src/lib/nav-extra.ts instead of editing this file.
