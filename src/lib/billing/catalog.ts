@@ -1,3 +1,5 @@
+import { GST_REGISTERED } from "@/lib/legal/company";
+
 /**
  * Plan catalogue. Pure data and pure functions only, so it can be imported from
  * client components, server routes and tests alike.
@@ -385,7 +387,9 @@ export function periodPricePaise(code: PlanCode, companies?: number): number {
   return plan.basePricePaise + Math.max(0, n - plan.includedCompanies) * plan.extraCompanyPaise;
 }
 
+/** GST on a pre-tax price; zero while the company is not registered under GST. */
 export function gstPaise(paise: number): number {
+  if (!GST_REGISTERED) return 0;
   return Math.round((paise * GST_PERCENT) / 100);
 }
 

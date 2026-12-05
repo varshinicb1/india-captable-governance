@@ -251,7 +251,8 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
                 items={[
                   "Each new workspace gets a 3-day free trial. No payment details are needed and the trial is never charged.",
                   "When the trial ends without a plan, the workspace becomes read-only. Nothing is deleted, and you can still view and export everything.",
-                  "Prices are shown in Indian rupees on the Pricing page, per month, before GST. GST at the applicable rate (currently 18%) is added where we are required to charge it, and shown before you pay.",
+                  "Prices are shown in Indian rupees on the Pricing page, per month, before GST. GST at the applicable rate (currently 18%) is added where we are required to charge it, and shown before you pay." +
+                    (COMPANY.gstin ? "" : " We are not registered under GST at present, so no GST is charged; we will tell you before that changes."),
                   "We may change prices for future billing periods. We will tell you at least 30 days before a change affects you, and you can cancel before it applies.",
                 ]}
               />
@@ -562,7 +563,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
                   </>,
                   <>
                     <strong>Upgrades:</strong> the new plan starts at once and we automatically refund the unused part
-                    of your current month, with a GST credit note.
+                    of your current month, with a credit note.
                   </>,
                   <>
                     <strong>Downgrades and cancellations</strong> take effect at the end of the paid month, so there is
@@ -579,7 +580,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
               <p>
                 Email <Mailto to={COMPANY.email.billing} /> with your invoice number. We reply within 2 business days.
                 Approved refunds are sent through Razorpay to the original payment method (card, UPI or bank account)
-                and usually reach you in 5 to 7 business days, depending on your bank. GST is refunded with a credit
+                and usually reach you in 5 to 7 business days, depending on your bank. Any GST charged is refunded with a credit
                 note.
               </p>
             </Section>
@@ -675,7 +676,7 @@ export function LegalDocument({ kind, productName }: LegalDocumentProps) {
                   <Mail className="h-4 w-4" />
                   <span>Support and billing</span>
                 </div>
-                <p className="text-xs">Help with your account, plans, GST invoices and refunds. We reply within 1 business day.</p>
+                <p className="text-xs">Help with your account, plans, invoices and refunds. We reply within 1 business day.</p>
                 <p className="text-xs">
                   Support: <Mailto to={COMPANY.email.support} />
                   <br />

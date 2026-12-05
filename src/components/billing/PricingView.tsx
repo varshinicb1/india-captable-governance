@@ -16,11 +16,14 @@ import {
   type PaidPlanCode,
 } from "@/lib/billing/catalog";
 import { ClientCountInput, FamilyTabs, GstSwitch, PlanCards, PricingStyles, type Family } from "./plan-cards";
+import { GST_REGISTERED } from "@/lib/legal/company";
 
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: "Are prices with or without GST?",
-    a: "Prices are per month, before GST. We add 18% GST and send a GST tax invoice for every payment, with CGST and SGST or IGST depending on your state. Add your GSTIN to claim input tax credit. Use the switch above to see prices with GST.",
+    a: GST_REGISTERED
+      ? "Prices are per month, before GST. We add 18% GST and send a GST tax invoice for every payment, with CGST and SGST or IGST depending on your state. Add your GSTIN to claim input tax credit. Use the switch above to see prices with GST."
+      : "The price you see is the price you pay. M L Dynamic Solutions is not registered under GST yet, so no GST is added and none can be claimed as input tax credit. You get an invoice for every payment. If we register later, we will tell you before any price changes.",
   },
   {
     q: "How does the free trial work?",
@@ -283,7 +286,7 @@ export function PricingView({ initialFamily = "company" }: { initialFamily?: Fam
       </section>
 
       <p className="text-xs text-fg-muted">
-        All prices in Indian rupees per month, before 18% GST. Read the{" "}
+        All prices in Indian rupees per month{GST_REGISTERED ? ", before 18% GST" : ", no GST charged"}. Read the{" "}
         <Link href="/terms" className="underline">
           terms
         </Link>{" "}

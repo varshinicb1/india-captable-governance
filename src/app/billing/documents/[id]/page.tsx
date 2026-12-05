@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Invoice", robots: { index: false } }
 
 const d = (x: Date | null) => (x ? x.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
 
-/** Printable GST tax invoice or credit note. Only members of the organisation that owns it can open it. */
+/** Printable invoice (GST tax invoice once registered) or credit note. Only members of the organisation that owns it can open it. */
 export default async function BillingDocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^bdoc_[a-f0-9]{20}$/.test(id)) notFound();
@@ -28,9 +28,13 @@ export default async function BillingDocumentPage({ params }: { params: Promise<
   const isCredit = doc.kind === "credit_note";
   const title = !doc.supplier.registered ? (isCredit ? "Credit note" : "Invoice") : isCredit ? "Credit note" : "Tax invoice";
   const plan = getPlan(doc.planCode);
-  const rows: Array<[string, number]> = doc.cgstPaise || doc.sgstPaise
-    ? [["CGST @ 9%", doc.cgstPaise], ["SGST @ 9%", doc.sgstPaise]]
-    : [["IGST @ 18%", doc.igstPaise]];
+  const gst = doc.supplier.registered;
+  // An unregistered seller charges no GST and prints no tax lines (CGST Act s.32).
+  const rows: Array<[string, number]> = !gst
+    ? []
+    : doc.cgstPaise || doc.sgstPaise
+      ? [["CGST @ 9%", doc.cgstPaise], ["SGST @ 9%", doc.sgstPaise]]
+      : [["IGST @ 18%", doc.igstPaise]];
 
   return (
     <div className="page max-w-3xl space-y-4 print:p-0">
@@ -68,7 +72,7 @@ export default async function BillingDocumentPage({ params }: { params: Promise<
               <p className="text-fg-muted">Service period: {d(doc.periodStart)} to {d(doc.periodEnd)}</p>
             )}
             {isCredit && doc.relatedDocumentId && <p className="text-fg-muted">Against the original invoice for this subscription</p>}
-            <p className="text-fg-muted">Reverse charge: No</p>
+            {gst && <p className="text-fg-muted">Reverse charge: No</p>}
           </div>
         </section>
 
@@ -77,7 +81,7 @@ export default async function BillingDocumentPage({ params }: { params: Promise<
             <tr className="border-b border-line text-xs text-fg-muted">
               <th className="py-2 font-medium">Description</th>
               <th className="py-2 font-medium">SAC</th>
-              <th className="py-2 font-medium text-right">Taxable value</th>
+              <th className="py-2 font-medium text-right">{gst ? "Taxable value" : "Amount"}</th>
             </tr>
           </thead>
           <tbody>
@@ -112,6 +116,7 @@ export default async function BillingDocumentPage({ params }: { params: Promise<
                 : "Refund in progress to the original payment method."
               : `Paid through Razorpay${doc.rzpPaymentId ? ` (payment ${doc.rzpPaymentId})` : ""}.`}
           </p>
+          {!gst && <p>The supplier is not registered under GST, so no GST has been charged on this {isCredit ? "credit note" : "invoice"}.</p>}
           <p>This is a computer-generated document and needs no signature.</p>
         </footer>
       </article>

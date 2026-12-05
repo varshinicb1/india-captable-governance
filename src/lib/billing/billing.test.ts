@@ -3,6 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+// These tests cover the GST-registered flow (prices +18%, tax invoices). COMPANY reads the GSTIN at import,
+// so it is set before any module loads. The unregistered flow has its own tests in gst-unregistered.test.ts.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_COMPANY_GSTIN = "29AAGCM1234A1ZY"; // sample Karnataka GSTIN (valid check digit)
+});
 import { getDb, schema } from "@/db";
 import {
   annualValuePaise,
@@ -259,7 +265,7 @@ beforeAll(async () => {
   process.env.RAZORPAY_KEY_SECRET = "key_secret";
   process.env.RAZORPAY_WEBHOOK_SECRET = WEBHOOK_SECRET;
   process.env.BILLING_DEMO_COMP = "off";
-  process.env.BILLING_SUPPLIER_GSTIN = "29AAGCM1234A1Z0"; // invalid check digit → treated as unregistered
+  delete process.env.BILLING_SUPPLIER_GSTIN; // the registered GSTIN set above applies
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
   const db = await getDb();
   const [firm] = await db.insert(schema.firms).values({ name: "Billing Test Practice", city: "Pune" }).returning();
@@ -339,7 +345,7 @@ describe("subscription lifecycle", () => {
     // Supplier in Karnataka (default), buyer in Maharashtra → IGST.
     expect(inv).toMatchObject({ kind: "invoice", totalPaise: 7_639_32, taxablePaise: 6_474_00, igstPaise: 1_165_32, cgstPaise: 0, placeOfSupply: "27" });
     expect(inv.customer).toMatchObject({ name: "Acme Advisors LLP", gstin: "27AAPFU0939F1ZV" });
-    expect(inv.supplier.registered).toBe(false);
+    expect(inv.supplier.registered).toBe(true);
   });
 
   it("ignores replayed webhooks and rejects bad signatures", async () => {
