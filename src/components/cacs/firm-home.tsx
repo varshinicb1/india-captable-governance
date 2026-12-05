@@ -166,6 +166,19 @@ export default function FirmHome({ onOpenTab }: { onOpenTab: (tab: string) => vo
         <CompanyList companies={data.companies} pending={data.pending} onBack={() => go("home")} onOpen={(k) => go("company", k)} />
       ) : (
         <>
+          {data.companies.length === 0 && (
+            <div className="surface-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="section-title text-fg">Add your first clients</h2>
+                <p className="text-sm text-fg-muted mt-1">
+                  Paste their CINs or upload a CSV. Each client gets its registers, deadlines and filing packs straight away.
+                </p>
+              </div>
+              <button type="button" onClick={() => onOpenTab("onboard")} className="btn btn-primary shrink-0 self-start sm:self-auto">
+                Add clients
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => go("companies")}

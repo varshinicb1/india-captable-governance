@@ -447,7 +447,7 @@ export function ReportsTab({
               const items = applicableItems(round.state.foreignInvestor).filter((i) => i.phase === phase);
               return (
                 <div key={phase} className="px-6 py-4 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">{phase}</p>
+                  <p className="text-xs font-semibold text-fg-muted">{phase}</p>
                   <ul className="space-y-2">
                     {items.map((item) => {
                       const st = round.state.items[item.id];

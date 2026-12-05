@@ -57,12 +57,25 @@ export function localeFor(country: string): string {
   }
 }
 
+/**
+ * Names that differ between ICU builds (Node and Workers say "Hong Kong SAR China", Chrome says "Hong Kong").
+ * Pinned so the server-rendered picker matches the browser and React does not throw a hydration error.
+ */
+const NAME_OVERRIDES: Readonly<Record<string, string>> = {
+  FK: "Falkland Islands",
+  HK: "Hong Kong",
+  MO: "Macao",
+  PS: "Palestine",
+};
+
 let names: Intl.DisplayNames | null = null;
 /** Country name in English ("United Kingdom"). */
 export function countryName(country: string): string {
+  const code = country.toUpperCase();
+  if (NAME_OVERRIDES[code]) return NAME_OVERRIDES[code];
   try {
     names ??= new Intl.DisplayNames(["en"], { type: "region" });
-    return names.of(country.toUpperCase()) ?? country;
+    return names.of(code) ?? country;
   } catch {
     return country;
   }

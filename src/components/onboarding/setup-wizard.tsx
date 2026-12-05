@@ -986,7 +986,7 @@ function KitReady(props: {
         </h2>
         {groups.map((g) => (
           <div key={g} className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wider text-fg-muted">{g}</p>
+            <p className="text-xs font-medium text-fg-muted">{g}</p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
               {docs
                 .filter((d) => d.group === g)

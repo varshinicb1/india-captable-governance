@@ -52,8 +52,8 @@ export function FilingQueue({ companies }: { companies: CompanyFilings[] }) {
           </Link>
         )}
         <Link href="/import" className="btn btn-secondary btn-sm shrink-0">
-          <FileUp className="h-3.5 w-3.5" />
-          Import a client&apos;s cap table
+          <FileUp className="h-3.5 w-3.5" aria-hidden />
+          Import a cap table
         </Link>
         </div>
       </div>
@@ -73,8 +73,8 @@ export function FilingQueue({ companies }: { companies: CompanyFilings[] }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-56">
-          <Select aria-label="Client" value={company} onChange={(e) => setCompany(e.target.value)} className="h-8 text-xs">
-            <option value="all">All clients ({companies.length})</option>
+          <Select aria-label="Company" value={company} onChange={(e) => setCompany(e.target.value)} className="h-8 text-xs">
+            <option value="all">All companies ({companies.length})</option>
             {companies.map((c) => (
               <option key={c.company.slug} value={c.company.slug}>
                 {c.company.name}

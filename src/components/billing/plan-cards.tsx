@@ -160,7 +160,7 @@ export function PlanCards({
               {currentPlan === code ? (
                 <span className="pricing-chip">Your plan</span>
               ) : featured ? (
-                <span className="pricing-chip pricing-chip-strong">{family === "practice" ? `Best for ${clients} clients` : "Most chosen"}</span>
+                <span className="pricing-chip pricing-chip-strong">{family === "practice" ? `Best for ${clients} clients` : "Recommended"}</span>
               ) : null}
             </header>
 
