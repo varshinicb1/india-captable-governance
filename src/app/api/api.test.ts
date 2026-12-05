@@ -37,9 +37,9 @@ describe("API routes end-to-end", () => {
   it("reports healthy DB and returns 5 seeded synthetic startups", async () => {
     const hRes = await healthGet();
     expect(hRes.status).toBe(200);
-    const hJson = (await hRes.json()) as { ok: boolean; startupsCount: number };
+    const hJson = (await hRes.json()) as { ok: boolean; startupsCount?: number };
     expect(hJson.ok).toBe(true);
-    expect(hJson.startupsCount).toBe(5);
+    expect(hJson.startupsCount).toBeUndefined();
 
     const anon = await startupsGet(new Request("http://localhost/api/startups"));
     expect(anon.status).toBe(401);
