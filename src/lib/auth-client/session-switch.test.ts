@@ -60,10 +60,23 @@ describe("signOut", () => {
     );
     const disablePush = vi.fn(() => new Promise<void>(() => {}));
     const navigate = vi.fn();
-    const done = signOut({ fetchImpl: fetchImpl as unknown as typeof fetch, disablePush, navigate, storage: null, session: null });
+    const formPost = vi.fn();
+    const done = signOut({ fetchImpl: fetchImpl as unknown as typeof fetch, disablePush, navigate, formPost, storage: null, session: null });
     await vi.advanceTimersByTimeAsync(LOGOUT_TIMEOUT_MS + 10);
     await done;
-    expect(navigate).toHaveBeenCalledWith("/auth?signedOut=1");
+    // Unconfirmed: falls back to a form post that signs out as a page navigation.
+    expect(formPost).toHaveBeenCalledWith("/api/auth/logout");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("a refused logout (429, 500) is not treated as signed out", async () => {
+    const { signOut } = await load();
+    const navigate = vi.fn();
+    const formPost = vi.fn();
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => new Response("{}", { status: 429 }));
+    await signOut({ fetchImpl: fetchImpl as unknown as typeof fetch, navigate, formPost, storage: null, session: null });
+    expect(formPost).toHaveBeenCalledWith("/api/auth/logout");
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("a slow push unsubscribe does not hold the logout request back", async () => {
@@ -86,7 +99,7 @@ describe("signOut", () => {
     const session = new MemStorage();
     session.setItem("dr:abc", "x");
     await signOut({ fetchImpl: (async () => new Response("{}")) as unknown as typeof fetch, navigate: vi.fn(), storage, session });
-    expect(storage.keys()).toEqual(["pwa-installed", "stakethread-lang", "stakethread-theme"]);
+    expect(storage.keys()).toEqual(["onboarding:setup-done", "pwa-installed", "stakethread-lang", "stakethread-theme"]);
     expect(session.length).toBe(0);
   });
 
@@ -108,5 +121,27 @@ describe("finishSignIn", () => {
     finishSignIn("/\\evil.example", nav);
     finishSignIn(undefined, nav);
     expect(nav.mock.calls.map((c) => c[0])).toEqual(["/dashboard", "/dashboard", "/dashboard", "/dashboard", "/dashboard"]);
+  });
+});
+
+describe("other tabs", () => {
+  it("a tab reloads only when the account behind the cookie differs from the one it shows", async () => {
+    const { accountChanged } = await load();
+    expect(accountChanged(undefined, "a@x.com")).toBe(false); // first look: nothing shown yet
+    expect(accountChanged("a@x.com", "a@x.com")).toBe(false);
+    expect(accountChanged("ivy@x.com", "cora@x.com")).toBe(true); // other tab switched account
+    expect(accountChanged("ivy@x.com", null)).toBe(true); // other tab signed out, or session ended
+    expect(accountChanged(null, "cora@x.com")).toBe(true); // other tab signed in
+    expect(accountChanged(null, null)).toBe(false);
+  });
+
+  it("sign-out and sign-in tell the other tabs", async () => {
+    const { signOut, finishSignIn, onAuthChangeElsewhere } = await load();
+    const heard = vi.fn();
+    const stop = onAuthChangeElsewhere(heard);
+    await signOut({ fetchImpl: (async () => new Response("{}")) as unknown as typeof fetch, navigate: vi.fn(), storage: null, session: null });
+    finishSignIn("/dashboard", vi.fn());
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(2));
+    stop();
   });
 });
