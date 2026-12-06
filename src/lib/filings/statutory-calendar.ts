@@ -81,7 +81,7 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
       frequency: "Monthly (7th) · standard due date",
       dueDate: prev === 3 ? iso(y, 4, 30) : iso(y, m, 7),
       penaltyRisk: newActPeriod
-        ? "Interest 1.5% a month from the deduction date (Income-tax Act 2025)"
+        ? "Interest 1.5% a month from the deduction date (s.398(3), Income-tax Act 2025; was s.201(1A))"
         : "Interest 1.5% a month from deduction date (s.201(1A))",
     });
 
@@ -106,14 +106,15 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
 
     if (opts.gst && m === 12) {
       // Annual return for the FY that ended the previous 31 March. Turnover up to ₹2 crore is exempt
-      // (CGST notification, from FY 2024-25); GSTR-9C self-certified reconciliation only above ₹5 crore.
+      // (Notification 15/2025-Central Tax, from FY 2024-25); GSTR-9C self-certified reconciliation only above ₹5 crore.
+      // Late fee: Notification 07/2023-Central Tax.
       out.push({
         key: `gstr9-${y}`,
         title: `GSTR-9 annual return (${financialYear(y - 1, 4)}; only if turnover is above ₹2 crore, plus GSTR-9C above ₹5 crore)`,
         authority: "GSTN",
         frequency: "Annual (31 Dec) · standard due date",
         dueDate: iso(y, 12, 31),
-        penaltyRisk: "₹200/day late fee (₹50 or ₹100/day up to ₹20 crore turnover), capped at a share of turnover",
+        penaltyRisk: "Late fee ₹50/day up to ₹5 crore turnover, ₹100/day up to ₹20 crore, ₹200/day above; capped at 0.04% (0.5% above ₹20 crore) of turnover",
       });
     }
 
@@ -163,7 +164,7 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         frequency: "Quarterly (15th) · standard due date",
         dueDate: iso(y, m, 15),
         penaltyRisk: y > 2026 || (y === 2026 && m >= 6)
-          ? "Interest 1% a month on the shortfall (Income-tax Act 2025)"
+          ? "Interest 1% a month on the shortfall (s.424, s.425, Income-tax Act 2025; were s.234B, s.234C)"
           : "Interest 1% a month on the shortfall (s.234B, s.234C)",
       });
     }
@@ -231,6 +232,21 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         penaltyRisk: "₹5,000 fee to reactivate a deactivated DIN",
       });
     }
+    if (m === 9) {
+      // Return due 31 Oct, so the audit report is due a month earlier. 2025 Act: Form 26 under s.63 (Rule 47),
+      // replacing Forms 3CA/3CB/3CD, for tax years from 2026-27 (filed in 2027).
+      const newAct = y >= 2027;
+      out.push({
+        key: `taxaudit-${y}`,
+        title: newAct
+          ? `Tax audit report Form 26 (${fyPrev}; only if your accounts must be audited under s.63)`
+          : `Tax audit report Form 3CA/3CB and 3CD (${fyPrev}; only if your accounts must be audited under s.44AB)`,
+        authority: "Income Tax",
+        frequency: "Annual (30 Sept) · standard due date",
+        dueDate: iso(y, 9, 30),
+        penaltyRisk: newAct ? "Penalty for not furnishing the audit report (Income-tax Act 2025; was s.271B, up to ₹1.5 lakh)" : "Penalty 0.5% of turnover, up to ₹1.5 lakh (s.271B)",
+      });
+    }
     if (m === 9 && entity === "opc") {
       out.push({
         key: `aoc4-${y}`,
@@ -264,8 +280,10 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         key: `aoc4-${y}`,
         title: `AOC-4 financial statements (${fyPrev})`,
         authority: "MCA / ROC",
-        frequency: "30 days after AGM · standard due date",
-        dueDate: iso(y, 10, 30),
+        // s.137(1) says "within thirty days of" the AGM: 30 Oct if the AGM day is excluded, 29 Oct if it counts.
+        // We show 29 Oct, which is on time under both readings (MGT-7 says "from", so 29 Nov is settled).
+        frequency: "30 days of AGM (29 Oct is safe; 30 Oct if the AGM day isn't counted) · standard due date",
+        dueDate: iso(y, 10, 29),
         penaltyRisk: "₹100/day per form (no upper cap)",
       });
       out.push({
@@ -276,13 +294,30 @@ export function statutoryDeadlines(from: string, to: string, opts: CalendarOptio
         dueDate: iso(y, 10, 31),
         penaltyRisk: "Penalty up to ₹20,000 + ₹1,000/day (s.405)",
       });
+      // Tax year 2026-27 onwards (filed from 2027): s.263(1)(c) of the Income-tax Act 2025; the company ITR form
+      // for that year wasn't notified as of Nov 2026, so we don't name it.
+      const newAct = y >= 2027;
       out.push({
         key: `itr6-${y}`,
-        title: `Income tax return ITR-6 (${fyPrev}, audited company)`,
+        title: newAct
+          ? `Income tax return (tax year ${fyPrev}, company; 30 Nov if a transfer pricing report is due)`
+          : `Income tax return ITR-6 (${fyPrev}, audited company; 30 Nov if a transfer pricing report is due)`,
         authority: "Income Tax",
         frequency: "Annual (31 Oct) · standard due date",
         dueDate: iso(y, 10, 31),
-        penaltyRisk: "₹5,000 late fee + 1% a month interest (s.234F, s.234A)",
+        penaltyRisk: newAct
+          ? "₹5,000 late fee + 1% a month interest (s.428, s.423, Income-tax Act 2025; were s.234F, s.234A)"
+          : "₹5,000 late fee + 1% a month interest (s.234F, s.234A)",
+      });
+      out.push({
+        key: `tp-report-${y}`,
+        title: newAct
+          ? `Transfer pricing accountant's report under s.172 (tax year ${fyPrev}; only if you have international or specified domestic transactions)`
+          : `Transfer pricing report Form 3CEB (${fyPrev}; only if you have international or specified domestic transactions)`,
+        authority: "Income Tax",
+        frequency: "Annual (31 Oct) · standard due date",
+        dueDate: iso(y, 10, 31),
+        penaltyRisk: newAct ? "Penalty for not furnishing the report (Income-tax Act 2025; was s.271BA, ₹1 lakh)" : "Penalty ₹1 lakh (s.271BA)",
       });
     }
     if (m === 11) {
