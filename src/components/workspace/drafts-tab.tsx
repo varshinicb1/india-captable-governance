@@ -9,6 +9,7 @@ import { Check, Copy, Download, Expand, FileText, Printer, ShieldCheck, Sparkles
 import { DRAFT_STATUS_META, DRAFT_TYPES, type DraftStatus, type DraftType } from "@/lib/drafts";
 import type { DraftRow, StartupRow } from "@/lib/queries";
 import { Badge, Button, Card, Field, Input, NoticeBanner, Select, Textarea } from "@/components/ui/primitives";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 interface Props {
   startup: StartupRow;
@@ -152,9 +153,15 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!activeDraft) return;
     const blob = new Blob([activeDraft.body], { type: "text/plain;charset=utf-8" });
+    try {
+      await logGeneratedDocument({ kind: "company_draft", title: `${activeDraft.type} draft`, format: "txt", startupSlug: startup.slug, content: blob });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Download stopped.");
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${startup.slug}-${activeDraft.type}-DRAFT.txt`;

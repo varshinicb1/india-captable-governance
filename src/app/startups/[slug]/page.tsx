@@ -5,6 +5,7 @@ import { getDocuments, getDrafts, getInstruments, getLedgerData, getLinks, linkS
 import { activeProvider } from "@/lib/ai";
 import { StartupWorkspace } from "@/components/workspace/startup-workspace";
 import { getCompanyFilings } from "@/lib/filings/queue";
+import { auditRequestFromHeaders, recordSensitiveView } from "@/lib/audit/trail";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,15 @@ export default async function StartupPage({
     can("documents:read") ? getDocuments(startup.id) : Promise.resolve([]),
     can("links:manage") ? getLinks(startup.id) : Promise.resolve([]),
   ]);
+
+  // The workspace shows the full cap table and registers (PAN, addresses): a sensitive view. Repeat
+  // opens by the same person within 15 minutes count once, so moving between tabs doesn't flood the trail.
+  await recordSensitiveView(
+    await auditRequestFromHeaders(),
+    ctx,
+    { action: "captable.viewed", resourceType: "cap_table", resourceId: startup.id, summary: "Opened the full cap table and registers" },
+    15 * 60_000,
+  );
 
   const now = new Date();
   const defaultTab = tab && VALID_TABS.has(tab) ? tab : "captable";

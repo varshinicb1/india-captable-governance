@@ -12,6 +12,7 @@ import { aoc4Checklist, fieldSheets, fyLabel, g2RegisterCsv, type FieldSheet } f
 import { lateFee } from "@/lib/filings/late-fees";
 import { KIND_SPECS, PROFILE_FIELDS, type FieldSpec, type G2Kind, type G2Record } from "@/lib/registers/g2-schema";
 import { Badge, Button, Card, Field, Input, Modal, Select, cn } from "@/components/ui/primitives";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 export interface DisclosureRow {
   id: string;
@@ -46,7 +47,14 @@ const todayIndia = () => new Date(Date.now() + 330 * 60_000).toISOString().slice
 /** Red is kept for costly items only (UI direction): ₹10,000+ of fees, or a fee we can't compute. */
 const COSTLY = 10_000;
 
-function download(name: string, text: string) {
+/** Records the register export on the audit trail, then saves it. */
+async function download(startupSlug: string, name: string, text: string) {
+  try {
+    await logGeneratedDocument({ kind: "secretarial_register", title: name, format: "csv", startupSlug, content: text });
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "Download stopped.");
+    return;
+  }
   const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -429,7 +437,8 @@ function RecordsView({
               size="sm"
               disabled={rows.length === 0}
               onClick={() =>
-                download(
+                void download(
+                  slug,
                   `${kind}-register.csv`,
                   g2RegisterCsv(kind, records, spec.fields.map((f) => ({ key: f.key, label: f.label })), `${spec.register}: ${companyName}`),
                 )

@@ -6,6 +6,7 @@ import { Download, Plus } from "lucide-react";
 import { Button, Card, Field, Input, Modal, Select } from "@/components/ui/primitives";
 import { CERTIFICATE_TYPES, checkUdin, type UdinBody } from "@/lib/firm/udin";
 import { api, fmtDate, todayIso, type Overview } from "./shared";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 export function UdinPanel({ data, reload }: { data: Overview; reload: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
@@ -16,11 +17,17 @@ export function UdinPanel({ data, reload }: { data: Overview; reload: () => Prom
     return !t || `${u.udin} ${u.certType} ${u.memberName} ${nameOf.get(u.startupId ?? "") ?? ""}`.toLowerCase().includes(t);
   });
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     const head = ["UDIN", "Body", "Certificate", "Issued on", "Signed by", "Membership no", "Client", "Description", "Status"];
     const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
     const lines = [head, ...data.udins.map((u) => [u.udin, u.body.toUpperCase(), u.certType, u.issuedOn, u.memberName, u.membershipNo, nameOf.get(u.startupId ?? "") ?? "", u.description, u.status])];
     const blob = new Blob([lines.map((l) => l.map((v) => cell(String(v))).join(",")).join("\n")], { type: "text/csv" });
+    try {
+      await logGeneratedDocument({ kind: "udin_log", title: `UDIN log ${todayIso()}`, format: "csv", content: blob });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Export stopped.");
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `udin-log-${todayIso()}.csv`;

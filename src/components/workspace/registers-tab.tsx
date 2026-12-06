@@ -19,6 +19,7 @@ import { fmtInr, fmtInrCompact, fmtNum, HOLDER_TYPE_LABEL, KIND_LABEL } from "@/
 import { Badge, Button, Card, Field, Input, Modal, Select, Textarea, cn } from "@/components/ui/primitives";
 import { EmptyState } from "@/components/brand/RiveAsset";
 import { useMoney } from "@/jurisdictions/react";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 export interface StakeholderRecord extends StakeholderProfile {
   id: string;
@@ -80,7 +81,7 @@ export function RegistersTab({
   const members = onlyGaps ? registers.members.filter((m) => !m.ceasedOn && m.missing.length > 0) : registers.members;
   const currentMembers = registers.members.filter((m) => !m.ceasedOn);
 
-  const exportCurrent = () => {
+  const exportCurrent = async () => {
     const slug = startup.slug;
     const map: Record<RegisterView, [string, string]> = {
       members: [`${slug}-register-of-members-MGT-1.csv`, membersCsv(registers)],
@@ -90,6 +91,12 @@ export function RegistersTab({
       other: [`${slug}-register-of-other-security-holders-MGT-2.csv`, otherSecuritiesCsv(registers)],
     };
     const [name, csv] = map[view];
+    try {
+      await logGeneratedDocument({ kind: "register_csv", title: name, format: "csv", startupSlug: slug, content: csv });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Export stopped.");
+      return;
+    }
     download(name, csv);
     toast.success("Register exported.");
   };

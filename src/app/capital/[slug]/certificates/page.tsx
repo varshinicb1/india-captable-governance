@@ -6,6 +6,7 @@ import { getInstruments, getLedgerData } from "@/lib/queries";
 import { buildRegisters } from "@/lib/registers/registers";
 import { PrintCertificatesButton } from "@/components/capital/print-certificates";
 import { ShareCertificate } from "@/components/capital/share-certificate";
+import { auditRequestFromHeaders, recordSensitiveView } from "@/lib/audit/trail";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,13 @@ export default async function CertificatesPage({
   const all = registers.allotments.map((a, i) => ({ ...a, certNo: i + 1 }));
   const certs = holder ? all.filter((a) => a.allottee.trim().toLowerCase() === holder.trim().toLowerCase()) : all;
   const holders = [...new Set(all.map((a) => a.allottee))].sort();
+  // Certificates carry holders' names, folios and distinctive numbers: a sensitive view.
+  await recordSensitiveView(await auditRequestFromHeaders(), ctx, {
+    action: "certificates.viewed",
+    resourceType: "share_certificates",
+    resourceId: holder ? `${startup.id}:${holder.trim().toLowerCase()}` : startup.id,
+    summary: holder ? `Viewed share certificates (SH-1) of ${holder}` : "Viewed all share certificates (SH-1)",
+  });
 
   return (
     <div className="page space-y-6">
@@ -54,7 +62,7 @@ export default async function CertificatesPage({
             stamp duty under your state&apos;s stamp law.
           </p>
         </div>
-        <PrintCertificatesButton />
+        <PrintCertificatesButton startupSlug={slug} holder={holder ?? null} count={certs.length} />
       </header>
 
       <nav className="no-print flex flex-wrap gap-2" aria-label="Filter by holder">

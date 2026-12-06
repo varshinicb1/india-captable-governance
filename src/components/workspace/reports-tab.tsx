@@ -20,6 +20,7 @@ import { fmtInrCompact, fmtNum } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Select } from "@/components/ui/primitives";
 import type { ShareholdingExport } from "@/lib/reports/shareholding-export";
 import { useMoney } from "@/jurisdictions/react";
+import { logGeneratedDocument } from "@/lib/audit/client";
 
 interface Round {
   id: string;
@@ -147,7 +148,9 @@ export function ReportsTab({
 
   const downloadXlsx = () =>
     run("xlsx", async () => {
-      save(fileName("xlsx", "cap-table"), workbook(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      const book = workbook();
+      await logGeneratedDocument({ kind: "cap_table_xlsx", title: `Cap table as on ${today()}`, format: "xlsx", startupSlug: startup.slug, asOf: today(), content: new Blob([book as BlobPart]) });
+      save(fileName("xlsx", "cap-table"), book, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       toast.success("Excel cap table downloaded. Totals and percentages are live formulas.");
     });
 
@@ -177,6 +180,7 @@ export function ReportsTab({
         ],
         dataRoom: { activeLinks: shareLinks.filter((l) => l.state === "active").length, openQuestions: openQ },
       });
+      await logGeneratedDocument({ kind: "board_pack", title: `${meetingLabel.trim() || "Board meeting"} pack`, format: "pdf", startupSlug: startup.slug, asOf: today(), content: blob });
       save(fileName("pdf", "board-pack"), blob, "application/pdf");
       toast.success("Board pack downloaded.");
     });
@@ -186,6 +190,7 @@ export function ReportsTab({
       const { buildRegistersBookPdf } = await import("@/lib/reports/pdf");
       const registers = buildRegisters({ company, events, instruments, stakeholders });
       const blob = await buildRegistersBookPdf({ company, asOf: today(), registers, certify });
+      await logGeneratedDocument({ kind: "registers_book", title: `Statutory registers as on ${today()}`, format: "pdf", startupSlug: startup.slug, asOf: today(), content: blob });
       save(fileName("pdf", "statutory-registers"), blob, "application/pdf");
       toast.success("Registers book downloaded.");
     });

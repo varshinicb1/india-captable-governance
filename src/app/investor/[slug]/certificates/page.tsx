@@ -29,7 +29,7 @@ export default async function InvestorCertificatesPage({ params }: { params: Pro
             original is the one the company issues; this copy is for your records.
           </p>
         </div>
-        {certs.length > 0 && <PrintCertificatesButton />}
+        {certs.length > 0 && <PrintCertificatesButton startupSlug={slug} holder={link.holder} count={certs.length} own />}
       </header>
       {certs.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line px-4 py-5 text-[14px] text-fg-muted">No certificates on the register for your name yet.</p>
