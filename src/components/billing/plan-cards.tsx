@@ -15,10 +15,11 @@ import {
   type PlanFamily,
 } from "@/lib/billing/catalog";
 import { cn } from "@/components/ui/primitives";
+import { GST_REGISTERED } from "@/lib/legal/company";
 
 export type Family = Exclude<PlanFamily, "none">;
 
-/** Price shown on a card, before and after 18% GST. */
+/** Price shown on a card, before and after 18% GST (no GST while unregistered). */
 export function priceFor(code: PlanCode, clients: number) {
   const ex = periodPricePaise(code, clients);
   const gst = gstPaise(ex);
@@ -160,7 +161,7 @@ export function PlanCards({
               {currentPlan === code ? (
                 <span className="pricing-chip">Your plan</span>
               ) : featured ? (
-                <span className="pricing-chip pricing-chip-strong">{family === "practice" ? `Best for ${clients} clients` : "Most chosen"}</span>
+                <span className="pricing-chip pricing-chip-strong">{family === "practice" ? `Best for ${clients} clients` : "Recommended"}</span>
               ) : null}
             </header>
 
@@ -172,7 +173,11 @@ export function PlanCards({
                 <span className="text-[13px] text-fg-muted">/ month</span>
               </div>
               <p className="mt-2 text-[12.5px] text-fg-muted font-num tabular-nums leading-5">
-                {showGst ? `${rupees(price.ex)} + ${rupees(price.gst)} GST` : `+ ${rupees(price.gst)} GST (18%) = ${rupees(price.total)}`}
+                {!GST_REGISTERED
+                  ? "No GST charged"
+                  : showGst
+                    ? `${rupees(price.ex)} + ${rupees(price.gst)} GST`
+                    : `+ ${rupees(price.gst)} GST (18%) = ${rupees(price.total)}`}
               </p>
               {plan.perCompany && (
                 <p className="mt-1 text-[12.5px] text-fg-secondary leading-5">
@@ -259,6 +264,8 @@ export function PricingStyles() {
 }
 
 export function GstSwitch({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  // Nothing to switch while no GST is charged.
+  if (!GST_REGISTERED) return null;
   return (
     <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-[13px] text-fg-secondary">
       <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)} className="pricing-switch" aria-label="Show prices with GST" />

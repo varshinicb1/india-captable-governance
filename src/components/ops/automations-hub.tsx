@@ -182,7 +182,7 @@ export function AutomationsHub({
           </div>
           <div>
             <p className="text-sm font-semibold text-fg">
-              Investor diligence readiness: {activeCompany.companyName}
+              Ready for investor diligence? {activeCompany.companyName}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5">
               {diligenceChecks.map((chk) => (
@@ -207,7 +207,7 @@ export function AutomationsHub({
           className="btn btn-primary shrink-0"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
-          <span>{runningId === "diligence_autofix" ? "Remediating…" : "Auto-Fix Compliance Gaps"}</span>
+          <span>{runningId === "diligence_autofix" ? "Remediating…" : "Fix the gaps"}</span>
         </button>
       </section>
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { getRazorpayCredentials } from "./razorpay";
 import {
   annualValuePaise,
   cheapestPlanWith,
@@ -56,7 +57,7 @@ export interface Entitlements {
 }
 
 /** Pure: entitlements from billing state. */
-export function entitlementsFromState(state: BillingState, demo: boolean, now = new Date(), allowlisted = false): Entitlements {
+export function entitlementsFromState(state: BillingState, demo: boolean, now = new Date(), allowlisted = false, paymentsOpen = true): Entitlements {
   const org = state.org;
   const base = { orgId: org.orgId, pastDue: false, readOnly: false, halted: Boolean(state.halted), trialEndsAt: null, periodEnd: null };
   const make = (plan: PlanCode, companies: number, source: PlanSource, extra: Partial<Entitlements> = {}): Entitlements => ({
@@ -93,11 +94,21 @@ export function entitlementsFromState(state: BillingState, demo: boolean, now = 
     if (state.trialEndsAt && state.trialEndsAt > now && !state.halted && !everPaid) {
       return make("trial", TRIAL_COMPANIES, "trial", { trialEndsAt: state.trialEndsAt.toISOString() });
     }
+    // Nobody can pay while the Razorpay keys are missing, so an ended trial keeps full access until
+    // payments are switched on (owner's choice, 2026-12-05). Adding the keys turns the paywall on.
+    if (!paymentsOpen && !state.halted && !everPaid) {
+      return make("trial", TRIAL_COMPANIES, "trial", { trialEndsAt: null });
+    }
     return make("free", 0, "free", { readOnly: true, trialEndsAt: state.trialEndsAt?.toISOString() ?? null });
   }
   // When several apply (e.g. a design-partner comp and a paid plan), the richer one wins.
   const rank = (e: Entitlements) => annualValuePaise(e.plan, e.companies) + getPlan(e.plan).level;
   return candidates.sort((a, b) => rank(b) - rank(a))[0]!;
+}
+
+/** True once Razorpay keys are set, i.e. customers can actually buy a plan. */
+function paymentsOpen(): boolean {
+  return Boolean(getRazorpayCredentials());
 }
 
 /**
@@ -119,7 +130,7 @@ export async function getEntitlements(orgId: string, state?: BillingState): Prom
   const db = await getDb();
   await ensureBillingSchema(db);
   const s = state ?? (await loadState(orgId, db));
-  return entitlementsFromState(s, await isDemoOrg(orgId), new Date(), await isCompAllowlistedOrg(orgId));
+  return entitlementsFromState(s, await isDemoOrg(orgId), new Date(), await isCompAllowlistedOrg(orgId), paymentsOpen());
 }
 
 /** Cheap read used on hot paths: no row is created for orgs that never touched billing. */
@@ -127,7 +138,7 @@ export async function getEntitlementsReadOnly(orgId: string): Promise<Entitlemen
   const db = await getDb();
   await ensureBillingSchema(db);
   const org = await getOrg(db, orgId);
-  if (!org) return entitlementsFromState(deriveState(emptyOrg(orgId), [], new Date(), await orgCreatedAt(orgId)), await isDemoOrg(orgId), new Date(), await isCompAllowlistedOrg(orgId));
+  if (!org) return entitlementsFromState(deriveState(emptyOrg(orgId), [], new Date(), await orgCreatedAt(orgId)), await isDemoOrg(orgId), new Date(), await isCompAllowlistedOrg(orgId), paymentsOpen());
   return getEntitlements(orgId);
 }
 

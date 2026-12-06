@@ -84,7 +84,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           position="bottom-right"
           closeButton
           theme={theme}
-          icons={{ success: <SuccessMark size={18} /> }}
+          icons={{ success: <SuccessMark size={16} /> }}
           toastOptions={{
             className: "font-sans !text-[13px] !rounded-xl !border-line !bg-surface !text-fg",
           }}

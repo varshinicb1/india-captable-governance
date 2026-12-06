@@ -6,6 +6,7 @@ import { errorResponse, json } from "@/lib/billing/http";
 import { getRazorpayCredentials, isRazorpayTestMode } from "@/lib/billing/razorpay";
 import { listOrgDocuments, loadState, toDocumentView, toSubView } from "@/lib/billing/service";
 import { getSupplier } from "@/lib/billing/supplier";
+import { requirePermission } from "@/lib/access/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,11 @@ export async function GET(req: Request) {
     ]);
     const supplier = getSupplier();
     const canManage = (await resolveBillingContext(req, "billing:manage")).ok;
+    // An owner whose email is not confirmed yet can't pay; tell them that instead of "ask an owner".
+    const verifyEmailToManage = !canManage && (await requirePermission(req, "billing:manage")).ok;
     return json({
       canManage,
+      verifyEmailToManage,
       paymentsReady: Boolean(getRazorpayCredentials()),
       testMode: isRazorpayTestMode(),
       supplier: { name: supplier.name, registered: supplier.registered },

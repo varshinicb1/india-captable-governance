@@ -7,12 +7,12 @@ import { activeProvider } from "@/lib/ai";
 export async function GET() {
   try {
     const db = await getDb();
-    const [{ n }] = (await db.select({ n: count() }).from(schema.startups)) as [{ n: number }];
+    // A cheap query proves the database answers; the row count is not published.
+    await db.select({ n: count() }).from(schema.startups);
     return NextResponse.json({
       ok: true,
       dbMode: process.env.DATABASE_URL ? "postgresql" : "pglite-embedded",
       aiMode: activeProvider() ?? "local-template",
-      startupsCount: Number(n),
     });
   } catch (err) {
     return NextResponse.json(

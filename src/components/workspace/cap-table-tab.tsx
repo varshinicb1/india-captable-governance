@@ -340,7 +340,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
   const columns = useMemo<ColumnDef<typeof capTableFeatures, EnrichedInstrumentRow, unknown>[]>(
     () => [
       columnHelper.accessor("holder", {
-        header: "Stakeholder & Series",
+        header: "Stakeholder and series",
         cell: (info) => {
           const r = info.row.original;
           return (
@@ -424,7 +424,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">
-            Fully Diluted Shares
+            Fully diluted shares
           </p>
           <p className="mt-2 font-num text-2xl font-semibold text-fg">
             <KineticInt value={cap.totalFd} />
@@ -437,7 +437,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         <Card className="p-6">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-fg-muted">
-              Authorised Capital
+              Authorised capital
             </p>
             <span className="text-xs font-num font-medium text-fg-secondary">
               <KineticPct value={headroomPct} decimals={1} />
@@ -468,7 +468,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
         <Card className="p-6">
           <p className="text-xs font-medium text-fg-muted">
-            Notes &amp; Obligations
+            Notes and obligations
           </p>
           <p className="mt-2 font-num text-2xl font-semibold text-accent">
             <KineticInrCompact value={cap.unconvertedNotesInr} />
@@ -483,7 +483,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       <Card className="p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Fully Diluted Ownership Split</h2>
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Fully diluted ownership split</h2>
             <p className="text-xs text-fg-muted mt-0.5">
               Hover any slice or stakeholder class card to inspect exact share counts. Unconverted CCD/iSAFE notes and cash-settled phantom units are tracked separately.
             </p>
@@ -499,7 +499,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
             </Link>
             <Button size="sm" onClick={openCreate}>
               <Plus className="h-3.5 w-3.5" />
-              Add Instrument
+              Add instrument
             </Button>
           </div>
         </div>
@@ -509,8 +509,8 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
           segments={[
             { label: "Founders", pct: byGroup.founder.pct, shares: byGroup.founder.shares, color: "var(--chart-1)" },
             { label: "Investors (CCPS)", pct: byGroup.investor.pct, shares: byGroup.investor.shares, color: "var(--chart-2)" },
-            { label: "Employees & Grants", pct: byGroup.employee.pct, shares: byGroup.employee.shares, color: "var(--chart-3)" },
-            { label: "Unallocated ESOP Pool", pct: byGroup.pool.pct, shares: byGroup.pool.shares, color: "var(--chart-5)" },
+            { label: "Employees & grants", pct: byGroup.employee.pct, shares: byGroup.employee.shares, color: "var(--chart-3)" },
+            { label: "Unallocated ESOP pool", pct: byGroup.pool.pct, shares: byGroup.pool.shares, color: "var(--chart-5)" },
             ...(byGroup.advisor.pct > 0
               ? [{ label: "Advisors", pct: byGroup.advisor.pct, shares: byGroup.advisor.shares, color: "var(--chart-4)" }]
               : []),
@@ -521,7 +521,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       {/* Stakeholder Ownership Register */}
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
-          <h3 className="text-sm font-semibold tracking-tight">Stakeholder Ownership Register</h3>
+          <h3 className="text-sm font-semibold tracking-tight">Stakeholder ownership register</h3>
           <div className="flex flex-wrap items-center gap-3">
             <div role="group" aria-label="Ownership basis" className="inline-flex rounded-lg bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-line">
               {(Object.keys(BASIS_LABEL) as OwnershipBasis[]).map((b) => (
@@ -584,7 +584,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         <div className="px-6 py-5 border-b border-line space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold tracking-tight">Securities &amp; Instruments Ledger</h3>
+              <h3 className="text-sm font-semibold tracking-tight">Securities &amp; instruments ledger</h3>
               <p className="text-xs text-fg-muted mt-0.5">
                 Click any column header to sort, or click any row to open the Slide-Over Instrument Inspector Drawer.
               </p>
@@ -756,7 +756,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="rounded-xl bg-surface-subtle border border-line p-3.5">
-                      <p className="text-xs font-medium text-fg-muted">Shares / Units</p>
+                      <p className="text-xs font-medium text-fg-muted">Shares / units</p>
                       <p className="mt-1 font-num text-lg font-semibold text-fg">
                         {inspectedRow.shares > 0 ? fmtNum(inspectedRow.shares) : "—"}
                       </p>
@@ -768,7 +768,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                       </p>
                     </div>
                     <div className="rounded-xl bg-surface-subtle border border-line p-3.5">
-                      <p className="text-xs font-medium text-fg-muted">Invested / Principal</p>
+                      <p className="text-xs font-medium text-fg-muted">Invested / principal</p>
                       <p className="mt-1 font-num text-lg font-semibold text-fg">
                         {inspectedRow.investedInr > 0 ? fmtInrCompact(inspectedRow.investedInr) : "—"}
                       </p>
@@ -868,7 +868,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                           <span className="font-medium">{inspectedRow.liqMultiple}x</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="font-sans text-fg-muted">Repaid to Date</span>
+                          <span className="font-sans text-fg-muted">Repaid to date</span>
                           <span className="font-medium">{fmtInrCompact(inspectedRow.paidToDateInr)}</span>
                         </div>
                         <div className="flex justify-between">
@@ -896,7 +896,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                   <div className="rounded-xl bg-surface-subtle border border-line p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-fg-muted">
-                        Confidential Register Notes
+                        Confidential register notes
                       </span>
                       <Badge tone="emerald">
                         <Lock className="h-2.5 w-2.5" />
@@ -921,7 +921,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                   </Button>
                   <Button size="sm" onClick={() => openEdit(inspectedRow)}>
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit Instrument
+                    Edit instrument
                   </Button>
                 </div>
               </>
@@ -934,12 +934,12 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       <Modal
         open={modalOpen}
         onOpenChange={setModalOpen}
-        title={editingId ? "Edit Security / Instrument" : "Add Security / Instrument"}
+        title={editingId ? "Edit security or instrument" : "Add security or instrument"}
         description="Persists to DB, updates the SHA-256 audit chain, and immediately recomputes dilution and exit waterfalls."
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Field label="Stakeholder Name">
+            <Field label="Stakeholder name">
               <Input
                 required
                 value={form.holder}
@@ -947,7 +947,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 placeholder="e.g. Sahyadri Seed Fund"
               />
             </Field>
-            <Field label="Stakeholder Type">
+            <Field label="Stakeholder type">
               <Select
                 value={form.holderType}
                 onChange={(e) => setForm({ ...form, holderType: e.target.value as Instrument["holderType"] })}
@@ -959,7 +959,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <option value="pool">ESOP Pool</option>
               </Select>
             </Field>
-            <Field label="Instrument Kind">
+            <Field label="Instrument kind">
               <Select
                 value={form.kind}
                 onChange={(e) => setForm({ ...form, kind: e.target.value as InstrumentKind })}
@@ -976,7 +976,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <option value="sar">SARs (Cash-settled)</option>
               </Select>
             </Field>
-            <Field label="Series / Class Label">
+            <Field label="Series / class label">
               <Input
                 required
                 value={form.series}
@@ -988,22 +988,22 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {form.kind !== "ccd" && form.kind !== "isafe" && form.kind !== "rev_share" && (
-              <Field label={form.kind === "phantom" || form.kind === "sar" ? "Units" : form.kind === "warrant" ? "Shares under the warrant" : "Number of Shares / Options"}>
+              <Field label={form.kind === "phantom" || form.kind === "sar" ? "Units" : form.kind === "warrant" ? "Shares under the warrant" : "Number of shares or options"}>
                 <Input type="number" min={0} step="1" value={form.shares} onChange={(e) => setForm({ ...form, shares: e.target.value })} />
               </Field>
             )}
             {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar") && (
-              <Field label="Vested Options / Units" hint="Must not exceed total granted shares">
+              <Field label="Vested options / units" hint="Must not exceed total granted shares">
                 <Input type="number" min={0} step="1" value={form.vestedShares} onChange={(e) => setForm({ ...form, vestedShares: e.target.value })} />
               </Field>
             )}
             {(form.kind === "ccps" || form.kind === "ccd" || form.kind === "isafe" || form.kind === "rev_share" || form.kind === "equity" || form.kind === "warrant") && (
-              <Field label={form.kind === "warrant" ? "Paid upfront for the warrant (INR)" : "Invested / Principal Amount (INR)"}>
+              <Field label={form.kind === "warrant" ? "Paid upfront for the warrant (INR)" : "Invested or principal amount (INR)"}>
                 <Input type="number" min={0} step="1000" value={form.investedInr} onChange={(e) => setForm({ ...form, investedInr: e.target.value })} />
               </Field>
             )}
             {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar" || form.kind === "warrant") && (
-              <Field label={form.kind === "warrant" ? "Exercise price per share (INR)" : "Strike / Base Price (INR)"}>
+              <Field label={form.kind === "warrant" ? "Exercise price per share (INR)" : "Strike or base price (INR)"}>
                 <Input type="number" min={0} step="0.5" value={form.strikeInr} onChange={(e) => setForm({ ...form, strikeInr: e.target.value })} />
               </Field>
             )}
@@ -1019,7 +1019,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <Field label="Liq. Multiple (x)">
                   <Input type="number" min={0} step="0.25" value={form.liqMultiple} onChange={(e) => setForm({ ...form, liqMultiple: e.target.value })} />
                 </Field>
-                <Field label="Seniority Rank" hint="1 = most senior">
+                <Field label="Seniority rank" hint="1 = most senior">
                   <Input type="number" min={1} max={10} step="1" value={form.seniority} onChange={(e) => setForm({ ...form, seniority: e.target.value })} />
                 </Field>
                 <Field label="Part. Cap (x)" hint="0 = uncapped">
@@ -1048,10 +1048,10 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
               </Field>
               {form.kind === "ccd" && (
                 <>
-                  <Field label="Annual Simple Interest (%)">
+                  <Field label="Annual simple interest (%)">
                     <Input type="number" min={0} max={50} step="0.5" value={form.interestPct} onChange={(e) => setForm({ ...form, interestPct: e.target.value })} />
                   </Field>
-                  <Field label="Accrued Years">
+                  <Field label="Accrued years">
                     <Input type="number" min={0} max={20} step="0.25" value={form.accruedYears} onChange={(e) => setForm({ ...form, accruedYears: e.target.value })} />
                   </Field>
                 </>
@@ -1061,17 +1061,17 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
           {form.kind === "rev_share" && (
             <div className="rounded-xl bg-surface-subtle border border-line p-4 grid grid-cols-2 gap-4">
-              <Field label="Repayment Cap Multiple (x)">
+              <Field label="Repayment cap multiple (x)">
                 <Input type="number" min={1} step="0.1" value={form.liqMultiple} onChange={(e) => setForm({ ...form, liqMultiple: e.target.value })} />
               </Field>
-              <Field label="Repaid To Date (INR)">
+              <Field label="Repaid to date (INR)">
                 <Input type="number" min={0} step="100000" value={form.paidToDateInr} onChange={(e) => setForm({ ...form, paidToDateInr: e.target.value })} />
               </Field>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Field label="Issue Date">
+            <Field label="Issue date">
               <Input type="date" value={form.issueDate} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} />
             </Field>
             <Field label="Confidential Notes (AES-256-GCM encrypted)">

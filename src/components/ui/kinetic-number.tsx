@@ -1,7 +1,33 @@
 "use client";
 
-import NumberFlow from "@number-flow/react";
+import { useSyncExternalStore, type ComponentProps } from "react";
+import NumberFlowBase from "@number-flow/react";
 import { useMoney } from "@/jurisdictions/react";
+
+const noop = () => () => {};
+/** true in the browser after hydration, false on the server and during hydration. */
+function useHydrated() {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+
+/**
+ * NumberFlow's custom element and its shadow-root template don't hydrate cleanly (React error #418 on the
+ * founder view and the exit waterfall), and the default locale differs between server and browser. So the
+ * server and the hydration pass render the same plain formatted text; the odometer takes over after that.
+ */
+function NumberFlow(props: ComponentProps<typeof NumberFlowBase>) {
+  const hydrated = useHydrated();
+  if (hydrated) return <NumberFlowBase {...props} />;
+  const { value, prefix = "", suffix = "", locales = "en-IN", format, className } = props;
+  const text = new Intl.NumberFormat(locales, format).format(Number(value) || 0);
+  return (
+    <span className={className}>
+      {prefix}
+      {text}
+      {suffix}
+    </span>
+  );
+}
 
 /** Kinetic money odometer: crore/lakh for India (the company's currency and million/thousand elsewhere). */
 export function KineticInrCompact({
@@ -77,6 +103,7 @@ export function KineticPct({
     <NumberFlow
       value={Number.isFinite(value) ? value : 0}
       suffix="%"
+      locales="en-IN"
       format={{
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
@@ -140,6 +167,7 @@ export function KineticMultiple({
     <NumberFlow
       value={Number.isFinite(value) ? value : 0}
       suffix="x"
+      locales="en-IN"
       format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
       className={className}
     />

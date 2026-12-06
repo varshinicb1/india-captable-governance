@@ -109,7 +109,8 @@ export function CommandPalette({
     const go = (href: string) => {
       onOpenChange(false);
       setQuery("");
-      router.push(href);
+      // No cap table yet: company pages would 404, so open setup.
+      router.push(href.includes("__no-company__") ? "/onboarding" : href);
     };
 
     const list: CommandItem[] = [
@@ -203,7 +204,8 @@ export function CommandPalette({
     const go = (href: string) => {
       onOpenChange(false);
       setQuery("");
-      router.push(href);
+      // No cap table yet: company pages would 404, so open setup.
+      router.push(href.includes("__no-company__") ? "/onboarding" : href);
     };
     // "What is CCPS?" style questions: up to 3 glossary answers after the screens and actions.
     const terms: CommandItem[] =

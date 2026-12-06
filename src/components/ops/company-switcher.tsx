@@ -146,7 +146,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
           <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-md rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-fg">
-                Add Legal Entity
+                Add legal entity
               </h3>
               <button
                 type="button"
@@ -190,7 +190,7 @@ export function CompanySwitcher({ companies, activeCompany }: CompanySwitcherPro
 
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Registered Legal Name
+                  Registered legal name
                 </label>
                 <input
                   required

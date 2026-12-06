@@ -2,11 +2,12 @@
 // to the OpenNext build of the Next.js app (`npm run cf:build` writes .open-next/worker.js).
 // @ts-expect-error: generated at build time
 import handler from "../.open-next/worker.js";
-import { isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
+import { friendlyRedirect, isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
 import { cronToken } from "../src/lib/notifications/cron-token";
 import { handleBackupRequest, runBackup, type BackupEnv } from "./backup";
+import { runWatchdog, WATCHDOG_CRON, type WatchdogEnv } from "./watchdog";
 
-interface Env extends BackupEnv {
+interface Env extends BackupEnv, WatchdogEnv {
   CANONICAL_HOST?: string;
   SESSION_SECRET?: string;
   APP_BASE_URL?: string;
@@ -58,6 +59,10 @@ export default {
         headers: { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" },
       });
     }
+    if (request.method === "GET" || request.method === "HEAD") {
+      const target = friendlyRedirect(url.pathname);
+      if (target) return Response.redirect(new URL(target, url.origin).toString(), 301);
+    }
     if (url.pathname.startsWith("/__internal/")) {
       const internal = await handleBackupRequest(request, env);
       if (internal) return internal;
@@ -65,7 +70,11 @@ export default {
     return handler.fetch(request, env, ctx);
   },
   async scheduled(event: { cron?: string }, env: Env, ctx: Ctx) {
-    // "0 21 * * *" (02:30 IST) is the nightly backup; the other cron is the 08:00 IST reminders.
+    // "0 21 * * *" (02:30 IST) is the nightly backup, "41 * * * *" the hourly watchdog; the other cron is the 08:00 IST reminders.
+    if (event?.cron === WATCHDOG_CRON) {
+      ctx.waitUntil(runWatchdog(env).then((r) => r.problems.length && console.warn("watchdog", JSON.stringify(r))));
+      return;
+    }
     if (event?.cron === BACKUP_CRON) {
       ctx.waitUntil(runBackup(env).then((r) => console.log("backup", JSON.stringify(r))));
       return;

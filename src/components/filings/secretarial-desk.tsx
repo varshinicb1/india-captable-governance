@@ -209,7 +209,7 @@ export function SecretarialDesk(props: {
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone: "pos" | "due" | "late" }) {
   return (
     <Card className="px-4 py-3 min-w-0">
-      <div className="text-[11px] uppercase tracking-wide text-fg-muted leading-tight">{label}</div>
+      <div className="text-[12px] text-fg-muted leading-tight">{label}</div>
       <div className={cn("text-xl font-semibold tabular-nums truncate", tone === "pos" ? "text-pos" : tone === "due" ? "text-due" : "text-late")}>{value}</div>
       <div className="text-[11px] text-fg-muted truncate">{sub}</div>
     </Card>

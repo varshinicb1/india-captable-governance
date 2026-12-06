@@ -20,13 +20,30 @@ export const PUSH_TIMEOUT_MS = 1500;
 let inFlight: Promise<void> | null = null;
 
 const CHANNEL = "stakethread-auth";
+/** Identifies this tab, so it ignores its own announcements (a BroadcastChannel delivers to other channel objects in the same tab too). */
+const TAB_ID = Math.random().toString(36).slice(2);
+
+/**
+ * True once this tab has started leaving for another account (sign-out or sign-in in progress). Account checks
+ * must not reload the page then: a reload raced the navigation to the sign-in page, reopened the old page
+ * (/investor), bounced to /auth?next=/investor and so sent the next person who signed in to the investor view.
+ */
+let leaving = false;
+export function isLeavingAccount(): boolean {
+  return leaving;
+}
+/** Test hook. */
+export function resetLeavingForTests() {
+  leaving = false;
+  inFlight = null;
+}
 
 /** Tell this site's other open tabs that the signed-in account changed (sign-in, sign-out, switch). */
 export function announceAuthChange() {
   try {
     if (typeof BroadcastChannel === "undefined") return;
     const ch = new BroadcastChannel(CHANNEL);
-    ch.postMessage({ at: Date.now() });
+    ch.postMessage({ at: Date.now(), tab: TAB_ID });
     ch.close();
   } catch {}
 }
@@ -35,7 +52,10 @@ export function announceAuthChange() {
 export function onAuthChangeElsewhere(cb: () => void): () => void {
   if (typeof BroadcastChannel === "undefined") return () => {};
   const ch = new BroadcastChannel(CHANNEL);
-  ch.onmessage = () => cb();
+  ch.onmessage = (e: MessageEvent) => {
+    if ((e.data as { tab?: string } | null)?.tab === TAB_ID) return;
+    cb();
+  };
   return () => ch.close();
 }
 
@@ -86,6 +106,7 @@ export interface SignOutDeps {
  */
 export function signOut(deps: SignOutDeps = {}): Promise<void> {
   if (inFlight) return inFlight;
+  leaving = true;
   const doFetch = deps.fetchImpl ?? fetch;
   const navigate = deps.navigate ?? ((url: string) => window.location.replace(url));
   const storage = deps.storage !== undefined ? deps.storage : typeof window !== "undefined" ? window.localStorage : null;
@@ -126,7 +147,12 @@ export function signOut(deps: SignOutDeps = {}): Promise<void> {
     }
   })();
   // A navigation that the browser cancels (rare) must not leave the button dead forever.
-  inFlight.finally(() => setTimeout(() => (inFlight = null), 3000));
+  inFlight.finally(() =>
+    setTimeout(() => {
+      inFlight = null;
+      leaving = false;
+    }, 3000),
+  );
   return inFlight;
 }
 
@@ -138,6 +164,7 @@ export function safeDestination(dest: string | null | undefined, fallback = "/da
 
 /** After a successful sign-in or sign-up: load the destination fresh, so nothing from the last account carries over. */
 export function finishSignIn(dest: string | null | undefined, navigate: (url: string) => void = (u) => window.location.assign(u)) {
+  leaving = true;
   announceAuthChange();
   navigate(safeDestination(dest));
 }

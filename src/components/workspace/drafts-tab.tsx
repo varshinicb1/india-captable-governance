@@ -19,8 +19,8 @@ interface Props {
 }
 
 const MILESTONE_STEPS = [
-  { id: 1, label: "Structured Inputs", short: "Inputs" },
-  { id: 2, label: "Draft Generated", short: "Draft" },
+  { id: 1, label: "Structured inputs", short: "Inputs" },
+  { id: 2, label: "Draft generated", short: "Draft" },
   { id: 3, label: "Mandatory CA/CS Review", short: "CA/CS Review" },
   { id: 4, label: "Approved for MCA Filing", short: "Approved Draft" },
 ] as const;
@@ -184,7 +184,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
               <FileText className="h-4 w-4 text-accent" />
-              Draft Generator
+              Draft generator
             </h2>
             <p className="text-xs text-fg-muted mt-0.5">
               Turn structured inputs into a Companies Act, 2013 &amp; SS-1 draft pack.
@@ -192,7 +192,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
           </div>
 
           <form onSubmit={handleGenerate} className="space-y-3.5">
-            <Field label="Draft Document Type">
+            <Field label="Draft document type">
               <Select value={draftType} onChange={(e) => setDraftType(e.target.value as DraftType)}>
                 {DRAFT_TYPES.map((dt) => (
                   <option key={dt.value} value={dt.value}>
@@ -203,7 +203,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Meeting Date">
+              <Field label="Meeting date">
                 <Input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
               </Field>
               <Field label="Time (IST)">
@@ -211,21 +211,21 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               </Field>
             </div>
 
-            <Field label="Venue / Video-Conference">
+            <Field label="Venue or video conference">
               <Input value={venue} onChange={(e) => setVenue(e.target.value)} />
             </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Proposed Chairperson">
+              <Field label="Proposed chairperson">
                 <Input value={chair} onChange={(e) => setChair(e.target.value)} />
               </Field>
-              <Field label="Authorised Signatory">
+              <Field label="Authorised signatory">
                 <Input value={signatory} onChange={(e) => setSignatory(e.target.value)} />
               </Field>
             </div>
 
             {draftType === "shareholder_resolution" && (
-              <Field label="Resolution Type">
+              <Field label="Resolution type">
                 <Select value={resolutionKind} onChange={(e) => setResolutionKind(e.target.value as "Special" | "Ordinary")}>
                   <option value="Special">Special Resolution (75% · MGT-14)</option>
                   <option value="Ordinary">Ordinary Resolution (simple majority)</option>
@@ -234,19 +234,19 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             )}
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Instrument / Action">
+              <Field label="Instrument / action">
                 <Input value={instrument} onChange={(e) => setInstrument(e.target.value)} />
               </Field>
-              <Field label="Quantity / Amount">
+              <Field label="Quantity / amount">
                 <Input value={sharesOrAmount} onChange={(e) => setSharesOrAmount(e.target.value)} />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Allottee / Counterparty">
+              <Field label="Allottee / counterparty">
                 <Input value={allottee} onChange={(e) => setAllottee(e.target.value)} />
               </Field>
-              <Field label="Issue / Transfer Price">
+              <Field label="Issue / transfer price">
                 <Input value={issuePrice} onChange={(e) => setIssuePrice(e.target.value)} />
               </Field>
             </div>
@@ -270,7 +270,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             </div>
 
             <Button type="submit" disabled={generating} className="w-full">
-              {generating ? "Generating Draft…" : "Generate Draft for Human Review"}
+              {generating ? "Generating Draft…" : "Generate draft for review"}
             </Button>
           </form>
         </Card>
@@ -324,7 +324,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Button variant="primary" size="sm" onClick={() => setPreviewOpen(true)}>
                     <Expand className="h-3.5 w-3.5" />
-                    Full Preview
+                    Full preview
                   </Button>
                   <Button variant="secondary" size="sm" onClick={handleCopy}>
                     {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -347,8 +347,8 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
               {/* Carta / Pulley-Style Guided 4-Step Governance Milestone Stepper */}
               <div className="no-print rounded-xl border border-line bg-surface-subtle/80 dark:bg-surface-subtle px-4 py-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold uppercase tracking-[0.08em] text-fg-muted">
-                    Secretarial Review Workflow
+                  <span className="font-semibold text-fg-muted">
+                    Secretarial review workflow
                   </span>
                   <span className="font-num text-accent font-semibold">
                     Step {completedSteps} of {MILESTONE_STEPS.length}
@@ -417,7 +417,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                       placeholder="e.g. Practicing Company Secretary (ACS / FCS)"
                     />
                   </Field>
-                  <Field label="Confidential Review Notes">
+                  <Field label="Confidential review notes">
                     <Input
                       value={reviewNotes}
                       onChange={(e) => setReviewNotes(e.target.value)}
@@ -499,7 +499,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
                     </Button>
                     <Button size="sm" onClick={() => window.print()}>
                       <Printer className="h-3.5 w-3.5" />
-                      Print Pack
+                      Print pack
                     </Button>
                   </div>
                 </div>

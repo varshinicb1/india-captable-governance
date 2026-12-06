@@ -84,7 +84,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg flex items-center gap-2">
               <Calculator className="h-4 w-4 text-accent" />
-              Priced Round &amp; ESOP Shuffle Modeler
+              Priced round and ESOP pool modeler
             </h2>
             <p className="text-xs text-fg-muted mt-0.5">
               Compare pre-money vs. post-money ESOP pool expansion alongside automatic CCD &amp; iSAFE note conversion.
@@ -94,8 +94,8 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           <div className="inline-flex rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-1 border border-line">
             {(
               [
-                { id: "pre_money", label: "Pre-Money Shuffle" },
-                { id: "post_money", label: "Post-Money Expansion" },
+                { id: "pre_money", label: "Pre-money pool" },
+                { id: "post_money", label: "Post-money pool" },
               ] as const
             ).map((opt) => {
               const active = poolTiming === opt.id;
@@ -123,16 +123,16 @@ export function RoundModelerTab({ startup, instruments }: Props) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Field label={`Pre-Money Valuation (${CUR} ${U.short})`} hint={`= ${fmtInrCompact(preMoneyCr * U.factor)}`}>
+          <Field label={`Pre-money valuation (${CUR} ${U.short})`} hint={`= ${fmtInrCompact(preMoneyCr * U.factor)}`}>
             <Input type="number" min={1} step={1} value={preMoneyCr} onChange={(e) => setPreMoneyCr(Number(e.target.value) || 0)} />
           </Field>
           <Field label={`New Investment Raised (${CUR} ${U.short})`} hint={`= ${fmtInrCompact(investmentCr * U.factor)}`}>
             <Input type="number" min={0} step={1} value={investmentCr} onChange={(e) => setInvestmentCr(Number(e.target.value) || 0)} />
           </Field>
-          <Field label="Target Unallocated ESOP (%)" hint="0% = no top-up">
+          <Field label="Target unallocated ESOP (%)" hint="0% = no top-up">
             <Input type="number" min={0} max={45} step={0.5} value={targetPoolPct} onChange={(e) => setTargetPoolPct(Number(e.target.value) || 0)} />
           </Field>
-          <Field label="Lead Investor">
+          <Field label="Lead investor">
             <Input value={investorName} onChange={(e) => setInvestorName(e.target.value)} />
           </Field>
         </div>
@@ -211,7 +211,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
           {/* Kinetic Financial Odometers */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card className="p-6">
-              <p className="text-xs font-medium text-fg-muted">Issue Price / Share</p>
+              <p className="text-xs font-medium text-fg-muted">Issue price / share</p>
               <p className="mt-2 font-num text-2xl font-semibold text-fg">
                 <KineticPrice value={result.pricePerShareInr} decimals={4} />
               </p>
@@ -220,7 +220,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
               </p>
             </Card>
             <Card className="p-6">
-              <p className="text-xs font-medium text-fg-muted">Headline / Implied Post</p>
+              <p className="text-xs font-medium text-fg-muted">Headline / implied post</p>
               <p className="mt-2 font-num text-2xl font-semibold text-accent">
                 <KineticInrCompact value={result.postMoneyInr} />
               </p>
@@ -229,7 +229,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
               </p>
             </Card>
             <Card className="p-6">
-              <p className="text-xs font-medium text-fg-muted">New Investor Stake</p>
+              <p className="text-xs font-medium text-fg-muted">New investor stake</p>
               <p className="mt-2 font-num text-2xl font-semibold text-fg">
                 <KineticPct value={result.investorPct} />
               </p>
@@ -239,7 +239,7 @@ export function RoundModelerTab({ startup, instruments }: Props) {
             </Card>
             <Card className="p-6">
               <p className="text-xs font-medium text-fg-muted">
-                {founderComparison ? "Founder Dilution / Pool" : "Post-Round ESOP Pool"}
+                {founderComparison ? "Founder dilution / pool" : "Post-round ESOP pool"}
               </p>
               <p className="mt-2 font-num text-2xl font-semibold text-late dark:text-late">
                 {founderComparison ? (

@@ -21,10 +21,10 @@ import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
 import { CompanySwitcher } from "./company-switcher";
 
 const ROLES: Array<{ role: HrPortalRole; badge: string; scope: string }> = [
-  { role: "Founder / Admin", badge: "Full Access", scope: "All salaries, ESOPs, onboarding & payroll" },
-  { role: "HR Manager", badge: "People & Payroll", scope: "Add employees, issue offers & monthly slips" },
-  { role: "CA / CS", badge: "Statutory Audit", scope: "Read-only payroll TDS/PF & ESOP register" },
-  { role: "Employee", badge: "Self-Service", scope: "Own payslip & ESOP only (peer salaries masked)" },
+  { role: "Founder / Admin", badge: "Full access", scope: "All salaries, ESOPs, onboarding & payroll" },
+  { role: "HR Manager", badge: "People and payroll", scope: "Add employees, issue offers & monthly slips" },
+  { role: "CA / CS", badge: "Statutory audit", scope: "Read-only payroll TDS/PF & ESOP register" },
+  { role: "Employee", badge: "Self-service", scope: "Own payslip & ESOP only (peer salaries masked)" },
 ];
 
 export function HrPortal({
@@ -172,8 +172,9 @@ export function HrPortal({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {/* Compact Inline RBAC Segmented Control */}
-          <div className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-xs">
+          {/* Preview what each role sees on this page. */}
+          <span className="text-xs text-fg-muted" id="hr-preview-as">Preview as</span>
+          <div role="group" aria-labelledby="hr-preview-as" className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-xs">
             {ROLES.map((r) => {
               const active = activeRole === r.role;
               return (
@@ -181,6 +182,7 @@ export function HrPortal({
                   key={r.role}
                   type="button"
                   onClick={() => setActiveRole(r.role)}
+                  aria-pressed={active}
                   className={`rounded-lg px-2.5 py-1 font-medium transition cursor-pointer ${
                     active
                       ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
@@ -200,8 +202,8 @@ export function HrPortal({
                 onClick={() => setModalOpen(true)}
                 className="btn btn-primary btn-sm"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Employee</span>
+                <Plus className="h-3.5 w-3.5" aria-hidden />
+                <span>Add employee</span>
               </button>
             </>
           ) : (
@@ -217,25 +219,25 @@ export function HrPortal({
       <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-fg-muted">
-            {canViewAllComp ? "Active Headcount" : "My Profile"}
+            {canViewAllComp ? "Headcount" : "My profile"}
           </p>
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {visibleEmployees.length}
           </p>
           <p className="text-xs text-fg-muted mt-1">
-            {canViewAllComp ? "Full-time Indian payroll roster" : "Self-service employee view"}
+            {canViewAllComp ? "On the payroll" : "Self-service employee view"}
           </p>
         </div>
 
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-fg-muted">
-            Monthly Gross Payroll ({cur})
+            Monthly gross payroll ({cur})
           </p>
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {fmtMoney(totals.monthlyGross, cur)}
           </p>
           <p className="text-xs text-accent mt-1 font-num">
-            Net Disbursal: {fmtMoney(totals.monthlyNet, cur)}
+            Take-home: {fmtMoney(totals.monthlyNet, cur)}
           </p>
         </div>
 
@@ -268,7 +270,7 @@ export function HrPortal({
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-brand" />
             <h2 className="text-base font-semibold text-fg">
-              {activeRole === "Employee" ? "My Employment & Payroll Record" : "Team Directory & Payroll Breakdown"}
+              {activeRole === "Employee" ? "My employment and pay" : "Team and payroll"}
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -298,9 +300,9 @@ export function HrPortal({
             <thead>
               <tr className="border-b font-medium border-line text-xs text-fg-muted">
                 <th className="py-2.5 pr-4 font-semibold">Employee</th>
-                <th className="py-2.5 px-3 font-semibold">Role &amp; Dept</th>
+                <th className="py-2.5 px-3 font-semibold">Role and team</th>
                 <th className="py-2.5 px-3 text-right font-semibold">Annual CTC</th>
-                <th className="py-2.5 px-3 text-right font-semibold">Monthly Net</th>
+                <th className="py-2.5 px-3 text-right font-semibold">Monthly take-home</th>
                 <th className="py-2.5 px-3 text-right font-semibold">Statutory deductions</th>
                 <th className="py-2.5 px-3 text-right font-semibold">ESOPs</th>
                 <th className="py-2.5 pl-3 text-right font-semibold">Documents</th>
@@ -336,7 +338,7 @@ export function HrPortal({
                       {fmtMoney(pay.totalDeductions, cur)}
                     </td>
                     <td className="py-3.5 px-3 text-right font-num text-fg">
-                      {emp.esopOptions.toLocaleString("en-US")}
+                      {emp.esopOptions.toLocaleString(cur === "USD" ? "en-US" : "en-IN")}
                     </td>
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
                       <Link
@@ -385,7 +387,7 @@ export function HrPortal({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-semibold text-fg">
-                  Onboard New Employee
+                  Onboard new employee
                 </h3>
                 <p className="text-xs text-fg-muted">
                   Assigns an employee code so you can issue offer letters and payslips on your letterhead.
@@ -403,7 +405,7 @@ export function HrPortal({
             <form onSubmit={handleAddEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Full Name
+                  Full name
                 </label>
                 <input
                   required
@@ -415,7 +417,7 @@ export function HrPortal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Work Email
+                  Work email
                 </label>
                 <input
                   required
@@ -428,7 +430,7 @@ export function HrPortal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Portal Access Role
+                  Portal access role
                 </label>
                 <select
                   value={portalRole}
@@ -438,7 +440,7 @@ export function HrPortal({
                   <option value="Employee">Employee</option>
                   <option value="HR Manager">HR Manager</option>
                   <option value="CA / CS">CA / CS</option>
-                  <option value="Founder / Admin">Founder / Admin</option>
+                  <option value="Founder / Admin">Founder / admin</option>
                 </select>
               </div>
               <div>
@@ -491,7 +493,7 @@ export function HrPortal({
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Joining Date
+                  Joining date
                 </label>
                 <input
                   type="date"
@@ -514,7 +516,7 @@ export function HrPortal({
                   disabled={submitting}
                   className="btn btn-primary btn-sm"
                 >
-                  {submitting ? "Adding…" : "Add to Roster"}
+                  {submitting ? "Adding…" : "Add to roster"}
                 </button>
               </div>
             </form>

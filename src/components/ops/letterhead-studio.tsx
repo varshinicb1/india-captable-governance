@@ -1750,7 +1750,7 @@ export function LetterheadStudio({
                 <div className="space-y-5">
                   {MARK_GROUPS.map((group) => (
                     <div key={group} className="space-y-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-muted">{group}</p>
+                      <p className="text-[12px] font-semibold text-fg-muted">{group}</p>
                       <div className="grid grid-cols-2 gap-2">
                         {MARK_PRESETS.filter((m) => m.group === group).map((m) => {
                           const active = d.markId === m.id;

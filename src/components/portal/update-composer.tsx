@@ -58,7 +58,7 @@ export function UpdateComposer({ slug, investors, updates }: { slug: string; inv
           <Megaphone className="h-5 w-5 text-fg-muted" /> Investor update
         </h2>
         <p className="text-[13px] text-fg-muted">
-          Write it once; {investors === 1 ? "your 1 linked investor reads" : `all ${investors} linked investors read`} it in their investor portal.
+          {investors === 0 ? "No investors are linked yet. Link them under Investor access, then write once and each reads it in their portal." : <>Write it once; {investors === 1 ? "your 1 linked investor reads" : `all ${investors} linked investors read`} it in their investor portal.</>}
         </p>
       </div>
       <form

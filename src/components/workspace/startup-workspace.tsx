@@ -157,7 +157,7 @@ export function StartupWorkspace({
             className="btn btn-secondary btn-sm justify-center shrink-0"
           >
             <UserRound className="h-3.5 w-3.5" />
-            Open Founder View
+            Open founder view
           </Link>
         </div>
       </div>
@@ -174,7 +174,7 @@ export function StartupWorkspace({
           className="no-print flex items-center gap-1 overflow-x-auto border-b border-line"
         >
           {[
-            { id: "captable", label: "Cap Table", icon: PieChart, badge: String(data.instruments.length) },
+            { id: "captable", label: "Cap table", icon: PieChart, badge: String(data.instruments.length) },
             { id: "registers", label: "Registers", icon: BookOpenCheck },
             {
               id: "filings",
@@ -182,14 +182,14 @@ export function StartupWorkspace({
               icon: FileStack,
               badge: openFilings > 0 ? `${openFilings} open` : undefined,
             },
-            { id: "round", label: "Round Modeler", icon: Calculator },
-            { id: "waterfall", label: "Exit Waterfall", icon: Layers },
-            { id: "equity", label: "Equity Tools", icon: Wrench },
-            { id: "drafts", label: "Secretarial Drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
-            { id: "dataroom", label: "Data Room", icon: FolderLock, badge: `${activeLinks} active` },
+            { id: "round", label: "Round modeler", icon: Calculator },
+            { id: "waterfall", label: "Exit waterfall", icon: Layers },
+            { id: "equity", label: "Equity tools", icon: Wrench },
+            { id: "drafts", label: "Secretarial drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
+            { id: "dataroom", label: "Data room", icon: FolderLock, badge: `${activeLinks} active` },
             { id: "agreements", label: "Agreements", icon: FileSignature },
             { id: "reports", label: "Reports", icon: FileBarChart },
-            { id: "privacy", label: "Privacy & Export", icon: ShieldCheck },
+            { id: "privacy", label: "Privacy & export", icon: ShieldCheck },
           ].filter((tab) => !hiddenTabs.has(tab.id)).map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTab === tab.id;

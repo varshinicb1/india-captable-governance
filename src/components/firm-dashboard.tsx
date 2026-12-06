@@ -168,7 +168,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-medium text-fg-muted">
-              Company Operations
+              Company operations
             </h2>
             <Link href="/audit" className="text-xs font-medium text-fg-secondary hover:text-fg transition">
               Audit Ledger →
@@ -201,7 +201,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
                   <FileSignature className="h-3.5 w-3.5" />
-                  Document Vault
+                  Document vault
                 </span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-fg-faint group-hover:text-fg transition" />
               </div>
@@ -235,7 +235,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
                   <TrendingUp className="h-3.5 w-3.5" />
-                  Net Profit
+                  Net profit
                 </span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-fg-faint group-hover:text-fg transition" />
               </div>
@@ -327,7 +327,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                   {/* Mini Stacked SVG Ownership Bar */}
                   <div className="rounded-xl bg-surface-subtle/80 dark:bg-surface-subtle border border-black/[0.05] dark:border-white/[0.06] p-4 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-fg-secondary">Fully Diluted Split</span>
+                      <span className="font-medium text-fg-secondary">Fully diluted split</span>
                       <span className="font-num text-fg-muted">{fmtNum(c.totalFd)} shares</span>
                     </div>
                     <OwnershipSvgBar
@@ -392,7 +392,7 @@ export function FirmDashboard({ firm, clients, companyOs }: Props) {
                       href={`/startups/${c.startup.slug}`}
                       className="btn btn-primary btn-sm"
                     >
-                      Open Ledger
+                      Open ledger
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>

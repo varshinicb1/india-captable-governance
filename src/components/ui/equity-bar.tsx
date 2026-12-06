@@ -45,10 +45,8 @@ export function OwnershipSvgBar({
       >
         {rects.map((r) => (
           <rect key={r.label} x={r.x} y={0} width={r.width} height={height} fill={r.color}>
-            <title>
-              {r.label}: {fmtPct(r.pct)}
-              {r.detail ? ` (${r.detail})` : ""}
-            </title>
+            {/* One string child: a <title> split into several text nodes broke hydration (React #418). */}
+            <title>{`${r.label}: ${fmtPct(r.pct)}${r.detail ? ` (${r.detail})` : ""}`}</title>
           </rect>
         ))}
       </svg>

@@ -24,7 +24,13 @@ restored database still opens, but PAN, addresses and every uploaded file stay u
 ## 2. Site is down or erroring
 
 The hourly **Uptime check** workflow emails the repo owner when `/api/health/live`,
-`/api/health/ready?light=1` or `/auth` fail twice in a row. Check by hand:
+`/api/health/ready?light=1` or `/auth` fail twice in a row. GitHub delays scheduled workflows a lot
+(in Dec 2026 it ran about every 6 to 9 hours), so the Worker also runs its own **hourly watchdog**
+(cron `41 * * * *`, `cloudflare/watchdog.ts`). It emails `OPS_ALERT_EMAIL` (default info@mldynamic.com)
+through Resend when the database check fails, the last backup is over 36 hours old, or
+`RESEND_API_KEY` is missing; it repeats every 6 hours and sends one all-clear on recovery. It can't
+report the Worker itself being down: for that, add a free external monitor on `/api/health/live`.
+Check by hand:
 
 ```sh
 curl -i https://stakethread.mldynamic.com/api/health/ready?light=1

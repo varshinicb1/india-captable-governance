@@ -1,4 +1,4 @@
-import { fmtInr2, fmtNum } from "@/lib/format";
+import { fmtDay, fmtInr2, fmtNum } from "@/lib/format";
 
 export interface CertificateData {
   certNo: number;
@@ -50,7 +50,7 @@ export function ShareCertificate({
         <Item label="Amount paid up per share">{fmtInr2(paidUp)}</Item>
         <Item label="Register folio no.">{c.folio || "________"}</Item>
         <Item label="Certificate no.">{String(c.certNo).padStart(4, "0")}</Item>
-        <Item label="Date of allotment">{c.date}</Item>
+        <Item label="Date of allotment">{fmtDay(c.date)}</Item>
       </dl>
 
       <table className="mt-5 w-full border-collapse text-[13px]">

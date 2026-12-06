@@ -113,18 +113,18 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
           className="btn btn-primary btn-sm shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>Add Contractor</span>
+          <span>Add contractor</span>
         </button>
       </div>
 
       {/* KPI Strip */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4">
-          <p className="text-xs font-medium text-fg-muted">Active Contractors</p>
+          <p className="text-xs font-medium text-fg-muted">Active contractors</p>
           <p className="text-2xl font-semibold font-num text-fg mt-1.5">{contractors.length}</p>
         </div>
         <div className="p-4">
-          <p className="text-xs font-medium text-fg-muted">Monthly Retainer Run-Rate</p>
+          <p className="text-xs font-medium text-fg-muted">Monthly retainer run-rate</p>
           <p className="text-2xl font-semibold font-num text-fg mt-1.5">
             {fmtMoney(stats.monthlySpend, cur)}
           </p>
@@ -142,7 +142,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
         <div className="flex items-center gap-2">
           <BriefcaseBusiness className="h-4 w-4 text-brand" />
           <h2 className="text-base font-semibold text-fg">
-            Contractor &amp; Vendor Roster ({contractors.length})
+            Contractors and vendors ({contractors.length})
           </h2>
         </div>
 
@@ -150,8 +150,8 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b font-medium border-line text-xs text-fg-muted">
-                <th className="py-2.5 pr-4 font-semibold">Contractor / Vendor</th>
-                <th className="py-2.5 px-3 font-semibold">Tax Regime &amp; ID</th>
+                <th className="py-2.5 pr-4 font-semibold">Contractor / vendor</th>
+                <th className="py-2.5 px-3 font-semibold">Tax regime &amp; ID</th>
                 <th className="py-2.5 px-3 font-semibold">IP / PIIA</th>
                 <th className="py-2.5 px-3 text-right font-semibold">Monthly Rate</th>
                 <th className="py-2.5 pl-3 text-right font-semibold">Actions</th>
@@ -218,12 +218,12 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
         >
           <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-md rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold">Add Contractor / Vendor</h3>
+              <h3 className="text-base font-semibold">Add contractor / vendor</h3>
               <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-fg-muted cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleAdd} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium mb-1">Full Name / Agency</label>
+                <label className="block text-xs font-medium mb-1">Full name / agency</label>
                 <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="field" />
               </div>
               <div>
@@ -231,7 +231,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                 <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">Scope / Deliverables</label>
+                <label className="block text-xs font-medium mb-1">Scope / deliverables</label>
                 <input required value={roleScope} onChange={(e) => setRoleScope(e.target.value)} placeholder="Frontend Architecture / Legal Counsel" className="field" />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -256,7 +256,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary btn-sm">Cancel</button>
                 <button type="submit" disabled={submitting} className="btn btn-primary btn-sm">
-                  {submitting ? "Adding…" : "Add Contractor"}
+                  {submitting ? "Adding…" : "Add contractor"}
                 </button>
               </div>
             </form>

@@ -261,7 +261,7 @@ export function OrgManager({ letterhead, companies, initial }: Props) {
 function Stat({ label, value, text, warn }: { label: string; value?: number; text?: string; warn?: string }) {
   return (
     <div className="surface-card rounded-xl px-4 py-3">
-      <p className="text-[11px] uppercase tracking-[0.1em] text-fg-muted font-semibold">{label}</p>
+      <p className="text-[12px] text-fg-muted font-semibold">{label}</p>
       <p className="text-lg font-semibold text-fg truncate font-num">{text ?? value}</p>
       {warn && <p className="text-[11px] text-due">{warn}</p>}
     </div>

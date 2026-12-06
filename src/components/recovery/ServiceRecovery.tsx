@@ -43,15 +43,16 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-4 py-16">
       <div className="w-full rounded-3xl border border-line bg-surface p-8 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.16)] space-y-6">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 rounded-full border border-pos/25 bg-pos/10 px-3 py-1 text-xs font-medium text-pos dark:text-pos">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Your workspace data is safe
-          </span>
-          <span className="font-mono text-xs text-fg-faint">
-            {mode === "not-found" ? "404" : "500"}
-          </span>
-        </div>
+        {/* A crash gets the reassurance; a mistyped link doesn't need it (and a visitor has no workspace). */}
+        {mode !== "not-found" && (
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 rounded-full border border-pos/25 bg-pos/10 px-3 py-1 text-xs font-medium text-pos dark:text-pos">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+              Your workspace data is safe
+            </span>
+            <span className="text-xs text-fg-faint">Error 500</span>
+          </div>
+        )}
 
         <div className="flex justify-center">
           {/* Dhaagu owns the bad news: a lost page gets a puzzled look, a crash gets the facepalm. */}
@@ -66,7 +67,7 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
           </h1>
           <p className="text-sm leading-relaxed text-fg-secondary">
             {mode === "not-found"
-              ? `The link you followed may have moved or been archived in ${productName}. Nothing in your account was changed.`
+              ? `The link may be mistyped, or the page has moved. Dhaagu checked twice.`
               : `A temporary glitch occurred while rendering ${productName}. No data was lost and no billing actions were triggered.`}
           </p>
         </div>
@@ -87,7 +88,7 @@ export function ServiceRecovery({ mode, productName, digest, onRetry }: ServiceR
             className="btn btn-secondary btn-sm"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Return to workspace
+            Go back home
           </Link>
           <Link
             href="/contact"

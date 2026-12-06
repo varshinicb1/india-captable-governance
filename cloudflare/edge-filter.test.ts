@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
+import { friendlyRedirect, isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
 
 describe("edge filter", () => {
   it("blocks common scanner paths", () => {
@@ -61,5 +61,20 @@ describe("isLegacyHost", () => {
     expect(isLegacyHost(canonical, canonical)).toBe(false);
     expect(isLegacyHost("localhost", canonical)).toBe(false);
     expect(isLegacyHost("sutraledger.mldynamic.com", "")).toBe(false);
+  });
+});
+
+describe("friendlyRedirect", () => {
+  it("sends common typed addresses to the real pages", () => {
+    expect(friendlyRedirect("/login")).toBe("/auth");
+    expect(friendlyRedirect("/Signup/")).toBe("/auth?mode=register");
+    expect(friendlyRedirect("/privacy")).toBe("/privacy-policy");
+    expect(friendlyRedirect("/grievance")).toBe("/contact#grievance");
+  });
+  it("leaves real pages and the home page alone", () => {
+    expect(friendlyRedirect("/")).toBeNull();
+    expect(friendlyRedirect("/auth")).toBeNull();
+    expect(friendlyRedirect("/privacy-policy")).toBeNull();
+    expect(friendlyRedirect("/login/extra")).toBeNull();
   });
 });

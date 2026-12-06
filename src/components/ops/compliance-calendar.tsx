@@ -8,6 +8,7 @@ import type { CompanyTasksPayload } from "@/components/cacs/assign-dialog";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { OpsComplianceItem } from "@/lib/ops/extended-store";
 import { CompanySwitcher } from "./company-switcher";
+import { fmtDay } from "@/lib/format";
 
 // The assign dialog only loads when someone opens it (keeps the Worker and first paint lean).
 const AssignDialog = dynamic(() => import("@/components/cacs/assign-dialog"), { ssr: false });
@@ -97,7 +98,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
           {(
             [
               ["all", `All (${deadlines.length})`],
-              ["due_soon", `Due Soon (${counts.dueSoon})`],
+              ["due_soon", `Due soon (${counts.dueSoon})`],
               ["upcoming", `Upcoming (${counts.upcoming})`],
               ["filed", `Filed (${counts.filed})`],
             ] as const
@@ -121,25 +122,25 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
       {/* KPI Strip */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4">
-          <p className="text-xs font-medium text-fg-muted">Action Required (Due Soon)</p>
+          <p className="text-xs font-medium text-fg-muted">Due soon</p>
           <p className="text-2xl font-semibold font-num text-due dark:text-due mt-1.5">{counts.dueSoon}</p>
         </div>
         <div className="p-4">
-          <p className="text-xs font-medium text-fg-muted">Upcoming Scheduled</p>
+          <p className="text-xs font-medium text-fg-muted">Upcoming</p>
           <p className="text-2xl font-semibold font-num text-fg mt-1.5">{counts.upcoming}</p>
         </div>
         <div className="p-4">
-          <p className="text-xs font-medium text-fg-muted">Filed &amp; Audited</p>
+          <p className="text-xs font-medium text-fg-muted">Filed</p>
           <p className="text-2xl font-semibold font-num text-accent mt-1.5">{counts.filed}</p>
         </div>
       </div>
 
       {/* Deadlines Table */}
-      <section className="surface-card rounded-2xl p-6 space-y-3">
+      <section className="surface-card rounded-2xl p-4 sm:p-6 space-y-3">
         <div className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-brand" />
-          <h2 className="text-base font-semibold text-fg">
-            Statutory Filing Schedule — {activeCompany.companyName}
+          <CalendarClock className="h-4 w-4 text-brand shrink-0" aria-hidden />
+          <h2 className="section-title text-fg">
+            Filing schedule for {activeCompany.companyName}
           </h2>
         </div>
 
@@ -147,10 +148,10 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b font-medium border-line text-xs text-fg-muted">
-                <th className="py-2.5 pr-4 font-semibold">Filing / Obligation</th>
-                <th className="py-2.5 px-3 font-semibold">Authority &amp; Cadence</th>
-                <th className="py-2.5 px-3 font-semibold">Due Date</th>
-                <th className="py-2.5 px-3 font-semibold">Non-Compliance Risk</th>
+                <th className="py-2.5 pr-4 font-semibold">Filing</th>
+                <th className="hidden md:table-cell py-2.5 px-3 font-semibold">Authority</th>
+                <th className="hidden sm:table-cell py-2.5 px-3 font-semibold">Due date</th>
+                <th className="hidden lg:table-cell py-2.5 px-3 font-semibold">If missed</th>
                 <th className="py-2.5 pl-3 text-right font-semibold">Status</th>
               </tr>
             </thead>
@@ -159,17 +160,21 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                 <tr key={item.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                   <td className="py-3.5 pr-4 font-semibold text-fg">
                     {item.title}
+                    {/* Phones: the hidden columns' key facts sit under the title. */}
+                    <span className="mt-1 block font-normal text-fg-muted sm:hidden">
+                      <span className="font-num text-fg">Due {fmtDay(item.dueDate)}</span> · {item.authority}
+                    </span>
                   </td>
-                  <td className="py-3.5 px-3">
+                  <td className="hidden md:table-cell py-3.5 px-3">
                     <p className="font-medium text-fg">{item.authority}</p>
                     <p className="text-xs text-fg-muted">{item.frequency}</p>
                   </td>
-                  <td className="py-3.5 px-3 font-num font-medium whitespace-nowrap text-fg">
-                    {item.dueDate}
+                  <td className="hidden sm:table-cell py-3.5 px-3 font-num font-medium whitespace-nowrap text-fg">
+                    {fmtDay(item.dueDate)}
                   </td>
-                  <td className="py-3.5 px-3 text-fg-muted max-w-xs">
+                  <td className="hidden lg:table-cell py-3.5 px-3 text-fg-muted max-w-xs">
                     <span className="inline-flex items-start gap-1">
-                      <AlertTriangle className="h-3 w-3 text-due shrink-0 mt-0.5" />
+                      <AlertTriangle className="h-3 w-3 text-due shrink-0 mt-0.5" aria-hidden />
                       <span>{item.penaltyRisk}</span>
                     </span>
                   </td>
@@ -229,7 +234,7 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
               {requests.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <span className="font-medium text-fg">{t.title}</span>
-                  <span className="text-xs text-fg-muted">{taskLabel(t)}{t.dueDate ? ` · by ${t.dueDate}` : ""}</span>
+                  <span className="text-xs text-fg-muted">{taskLabel(t)}{t.dueDate ? ` · by ${fmtDay(t.dueDate)}` : ""}</span>
                 </li>
               ))}
             </ul>

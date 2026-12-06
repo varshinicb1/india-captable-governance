@@ -2,13 +2,15 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { transferSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { ensureLedger, recordEvents, upsertStakeholders } from "@/lib/registers/ledger";
 import { fmtNum } from "@/lib/format";
+
+class TransferConflict extends Error {}
 
 /**
  * Records a share transfer (SH-4). Moves the shares on the cap table and writes a paired transfer_out /
@@ -51,6 +53,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
 
     await db.transaction(async (txRaw) => {
       const tx = txRaw as unknown as typeof db;
+      // Debit the transferor first, atomically and only if they still hold enough. Two transfers sent at once
+      // (a double click, two tabs) used to both read the same balance and each write it back, creating shares.
+      const [debited] = await tx
+        .update(schema.instruments)
+        .set({
+          shares: sql`${schema.instruments.shares} - ${d.quantity}`,
+          vestedShares: sql`${schema.instruments.shares} - ${d.quantity}`,
+          investedInr: sql`greatest(0, ${schema.instruments.investedInr} - ${investedMoved})`,
+        })
+        .where(and(eq(schema.instruments.id, from.id), gte(schema.instruments.shares, d.quantity)))
+        .returning({ shares: schema.instruments.shares });
+      if (!debited) throw new TransferConflict();
       await ensureLedger(tx, startup);
 
       const [existingTo] = await tx
@@ -72,9 +86,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         await tx
           .update(schema.instruments)
           .set({
-            shares: existingTo.shares + d.quantity,
-            vestedShares: existingTo.shares + d.quantity,
-            investedInr: existingTo.investedInr + investedMoved,
+            shares: sql`${schema.instruments.shares} + ${d.quantity}`,
+            vestedShares: sql`${schema.instruments.shares} + ${d.quantity}`,
+            investedInr: sql`${schema.instruments.investedInr} + ${investedMoved}`,
           })
           .where(eq(schema.instruments.id, existingTo.id));
       } else {
@@ -114,14 +128,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         { ...base, id: crypto.randomUUID(), instrumentId: toId, eventType: "transfer_in", holder: d.toHolder, counterparty: from.holder },
       ]);
 
-      const remaining = from.shares - d.quantity;
-      if (remaining <= 0) {
+      if (debited.shares <= 0) {
         await tx.delete(schema.instruments).where(eq(schema.instruments.id, from.id));
-      } else {
-        await tx
-          .update(schema.instruments)
-          .set({ shares: remaining, vestedShares: remaining, investedInr: Math.max(0, from.investedInr - investedMoved) })
-          .where(eq(schema.instruments.id, from.id));
       }
 
       await upsertStakeholders(tx, startup.id, [
@@ -155,6 +163,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     });
     return NextResponse.json({ transferId }, { status: 201 });
   } catch (err) {
+    if (err instanceof TransferConflict || (err as { cause?: unknown })?.cause instanceof TransferConflict) {
+      return NextResponse.json(
+        { error: "The holding changed while this transfer was being saved. Reload and check the cap table before trying again." },
+        { status: 409 },
+      );
+    }
     return serverError(err, "Transfer failed");
   }
 }
