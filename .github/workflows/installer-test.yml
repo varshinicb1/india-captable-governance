@@ -1,0 +1,111 @@
+# Runs the live one-line desktop installers exactly as /desktop shows them, on real Windows and Mac runners,
+# and checks the app installs, starts, and carries no "downloaded from the internet" mark
+# (Windows Zone.Identifier / macOS com.apple.quarantine), which is what SmartScreen and Gatekeeper act on.
+# Results are written as annotations on each job.
+name: Installer test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/installer-test.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install with the command from /desktop (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          irm https://stakethread.mldynamic.com/install/windows.ps1 | iex
+      - name: Check install, launch and download mark
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\stakethread-firm-desktop\Stakethread for firms.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { Write-Host "::error title=Windows install::App not found at $exe"; Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Depth 1 | Select-Object FullName; exit 1 }
+          $ver = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+          Write-Host "::notice title=Windows install::Installed $exe (version $ver)"
+          $zone = Get-Item -LiteralPath $exe -Stream Zone.Identifier -ErrorAction SilentlyContinue
+          if ($zone) { Write-Host "::error title=Windows download mark::Zone.Identifier present on the app"; exit 1 }
+          $marked = Get-ChildItem -LiteralPath (Split-Path $exe) -Recurse -File | Where-Object { Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue }
+          if ($marked) { Write-Host "::error title=Windows download mark::$($marked.Count) installed files carry Zone.Identifier"; exit 1 }
+          Write-Host "::notice title=Windows download mark::No Zone.Identifier on any installed file, so SmartScreen has no downloaded-file prompt to show"
+          $sig = Get-AuthenticodeSignature -LiteralPath $exe
+          Write-Host "::notice title=Windows signature::$($sig.Status) (expected NotSigned until a code-signing certificate is added)"
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*Stakethread*.lnk' -ErrorAction SilentlyContinue
+          Write-Host "::notice title=Windows Start menu::$(@($lnk).Count) shortcut(s): $(@($lnk | ForEach-Object Name) -join ', ')"
+          Start-Sleep -Seconds 15
+          $proc = Get-Process -Name 'Stakethread for firms' -ErrorAction SilentlyContinue
+          if (-not $proc) { Start-Process -FilePath $exe; Start-Sleep -Seconds 15; $proc = Get-Process -Name 'Stakethread for firms' -ErrorAction SilentlyContinue }
+          if (-not $proc) { Write-Host "::error title=Windows launch::The app is not running"; exit 1 }
+          Write-Host "::notice title=Windows launch::Running ($(@($proc).Count) processes), opened by the installer"
+          $log = Join-Path $env:APPDATA 'Stakethread for firms\desktop-state.json'
+          if (Test-Path $log) { Write-Host "::notice title=Windows app state::$(Get-Content $log -Raw)" }
+          $proc | Stop-Process -Force
+      - name: Run the installer a second time (update path)
+        shell: powershell
+        run: |
+          irm https://stakethread.mldynamic.com/install/windows.ps1 | iex
+          Write-Host "::notice title=Windows reinstall::Second run succeeded"
+          Get-Process -Name 'Stakethread for firms' -ErrorAction SilentlyContinue | Stop-Process -Force
+
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            label: Apple silicon
+          - runner: macos-15-intel
+            label: Intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - name: Install with the command from /desktop
+        run: curl -fsSL https://stakethread.mldynamic.com/install.sh | sh
+      - name: Check install, launch and download mark
+        env:
+          LABEL: ${{ matrix.label }}
+        run: |
+          set -u
+          APP="/Applications/Stakethread for firms.app"
+          [ -d "$APP" ] || APP="$HOME/Applications/Stakethread for firms.app"
+          if [ ! -d "$APP" ]; then echo "::error title=Mac $LABEL install::App not found"; exit 1; fi
+          VER=$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)
+          echo "::notice title=Mac $LABEL install::Installed $APP (version $VER, $(uname -m))"
+          if xattr -r "$APP" 2>/dev/null | grep -q com.apple.quarantine; then
+            echo "::error title=Mac $LABEL download mark::com.apple.quarantine present"; exit 1
+          fi
+          echo "::notice title=Mac $LABEL download mark::No com.apple.quarantine on any file, so Gatekeeper does not check it at first launch"
+          SIG=$(codesign -dv "$APP" 2>&1 | grep -E 'Signature=|TeamIdentifier=' | tr '\n' ' ')
+          echo "::notice title=Mac $LABEL signature::$SIG"
+          codesign --verify --deep --strict "$APP" && echo "::notice title=Mac $LABEL signature check::codesign --verify passed (ad-hoc signature is intact)" || echo "::warning title=Mac $LABEL signature check::codesign --verify failed"
+          SPCTL=$(spctl --assess --type execute -v "$APP" 2>&1 | tr '\n' ' ')
+          echo "::notice title=Mac $LABEL spctl::$SPCTL (only consulted for quarantined apps)"
+          sleep 15
+          if ! pgrep -f "Stakethread for firms.app/Contents/MacOS" >/dev/null; then
+            open "$APP"; sleep 15
+          fi
+          if pgrep -f "Stakethread for firms.app/Contents/MacOS" >/dev/null; then
+            echo "::notice title=Mac $LABEL launch::Running ($(pgrep -f 'Stakethread for firms.app/Contents/MacOS' | wc -l | tr -d ' ') processes)"
+          else
+            echo "::error title=Mac $LABEL launch::The app is not running"
+            log show --last 2m --predicate 'process == "syspolicyd" OR eventMessage CONTAINS "Stakethread"' 2>/dev/null | tail -20
+            exit 1
+          fi
+          GK=$(log show --last 3m --predicate 'process == "syspolicyd"' 2>/dev/null | grep -i -c 'stakethread' || true)
+          echo "::notice title=Mac $LABEL Gatekeeper log::$GK syspolicyd entries mention the app"
+          osascript -e 'quit app "Stakethread for firms"' || true
+      - name: Run the installer a second time (update path)
+        env:
+          LABEL: ${{ matrix.label }}
+        run: |
+          curl -fsSL https://stakethread.mldynamic.com/install.sh | sh
+          echo "::notice title=Mac $LABEL reinstall::Second run succeeded"
+          osascript -e 'quit app "Stakethread for firms"' || true

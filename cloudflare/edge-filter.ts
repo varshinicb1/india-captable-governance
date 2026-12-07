@@ -56,3 +56,17 @@ export function friendlyRedirect(pathname: string): string | null {
   const key = pathname.length > 1 ? pathname.replace(/\/+$/, "").toLowerCase() : pathname;
   return FRIENDLY_REDIRECTS[key] ?? null;
 }
+
+/**
+ * Short addresses of the desktop app's one-line installers. next.config.ts rewrites them too, but on Workers the
+ * OpenNext router does not apply the rewrite to /install.sh, so the Worker maps them itself before Next.js runs.
+ */
+const INSTALL_SCRIPT_PATHS: Record<string, string> = {
+  "/install.sh": "/api/desktop-install/unix",
+  "/install/windows.ps1": "/api/desktop-install/windows",
+};
+
+/** The API path that serves an installer address, or null. */
+export function installScriptPath(pathname: string): string | null {
+  return INSTALL_SCRIPT_PATHS[pathname] ?? null;
+}
