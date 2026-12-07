@@ -1,7 +1,13 @@
 /** Browser-side helpers for web push. Safe to import anywhere; every function checks for support first. */
 
+/** The Stakethread desktop app for firms (desktop/). It shows deadline alerts itself and is already "installed". */
+export function isDesktopApp(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent.includes("StakethreadDesktop/");
+}
+
 export function pushSupported(): boolean {
-  return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  // Electron has no web push service; the desktop app polls and shows native alerts instead.
+  return typeof window !== "undefined" && !isDesktopApp() && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
 /** iPhone/iPad Safari only allows push once the app is installed to the Home Screen. */
@@ -13,6 +19,7 @@ export function needsInstallForPush(): boolean {
 
 export function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
+  if (isDesktopApp()) return true;
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 }
 

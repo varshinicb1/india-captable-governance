@@ -8,6 +8,7 @@ const PUBLIC_ROUTES: Array<{ path: string; priority: number; changeFrequency: "w
   { path: "/contact", priority: 0.5, changeFrequency: "monthly" },
   { path: "/switch-from-pulley", priority: 0.7, changeFrequency: "monthly" },
   { path: "/help", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/desktop", priority: 0.5, changeFrequency: "monthly" },
   { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
   { path: "/privacy-policy", priority: 0.3, changeFrequency: "yearly" },
   { path: "/refund-policy", priority: 0.3, changeFrequency: "yearly" },

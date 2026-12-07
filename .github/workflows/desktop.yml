@@ -1,0 +1,119 @@
+# Stakethread for firms (desktop/): tests, installers for Windows, macOS and Linux, and GitHub Releases.
+#
+# - Pull requests that touch desktop/: unit tests + all three installers (uploaded as run artifacts, 7 days).
+# - Push to main that touches desktop/: same builds, then a GitHub Release v<desktop/package.json version>
+#   if that tag doesn't exist yet. Bump the version in desktop/package.json to ship an update; installed apps
+#   pick it up through electron-updater (latest*.yml in the release).
+# - Manual run (Actions tab): builds; tick "release" to publish the current version.
+#
+# Minutes: tests ~1 min; Linux ~3, Windows ~5, macOS ~5. Free while the repository is public. If it goes
+# private, macOS minutes count 10x against the 2,000/month quota: consider building Mac only on release.
+name: Desktop app (firms)
+
+on:
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub Release for this version"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm run check
+      - run: npm test
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      # Unsigned builds until certificates exist (see desktop/README.md). When they do, add the secrets
+      # CSC_LINK + CSC_KEY_PASSWORD (Windows/macOS) and APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID
+      # (notarisation) and electron-builder signs automatically.
+      - name: Build installers
+        run: npx electron-builder --publish never
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: desktop-${{ runner.os }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
+
+  release:
+    needs: build
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          path: desktop/out
+          merge-multiple: true
+      - name: Publish release if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; bump desktop/package.json to ship a new one."
+            exit 0
+          fi
+          ls -la out
+          gh release create "$TAG" out/* \
+            --title "Stakethread for firms $VERSION" \
+            --notes "Desktop app for CA and CS firms. Download from https://stakethread.mldynamic.com/desktop" \
+            --target "$GITHUB_SHA"
