@@ -59,6 +59,10 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      HAS_ESIGNER: ${{ secrets.ES_USERNAME != '' }}
+      # Our own branches only (forks never get secrets), so signing PR builds is safe and tests it.
+      CSC_FOR_PULL_REQUEST: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -67,14 +71,42 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
-      # Unsigned builds until certificates exist (see desktop/README.md). When they do, add the secrets
-      # CSC_LINK + CSC_KEY_PASSWORD (Windows/macOS) and APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID
-      # (notarisation) and electron-builder signs automatically.
+      # Code signing switches on by itself when the secrets exist (desktop/README.md):
+      #   Windows: ES_USERNAME, ES_PASSWORD, ES_TOTP_SECRET (+ ES_CREDENTIAL_ID) for SSL.com eSigner.
+      #   macOS:   MAC_CSC_LINK, MAC_CSC_KEY_PASSWORD (Developer ID .p12, base64) and
+      #            APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID for notarisation.
+      # Without them: Windows unsigned, macOS ad-hoc signed.
+      - name: Get SSL.com CodeSignTool
+        if: runner.os == 'Windows' && env.HAS_ESIGNER == 'true'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.ssl.com/download/codesigntool-for-windows/" -OutFile "$env:RUNNER_TEMP\cst.zip"
+          Expand-Archive "$env:RUNNER_TEMP\cst.zip" -DestinationPath "$env:RUNNER_TEMP\cst"
+          $dir = (Get-ChildItem -Path "$env:RUNNER_TEMP\cst" -Recurse -Filter CodeSignTool.bat | Select-Object -First 1).DirectoryName
+          "CODESIGNTOOL_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Build installers
-        run: npx electron-builder --publish never
         shell: bash
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          ES_USERNAME: ${{ secrets.ES_USERNAME }}
+          ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+          ES_TOTP_SECRET: ${{ secrets.ES_TOTP_SECRET }}
+          ES_CREDENTIAL_ID: ${{ secrets.ES_CREDENTIAL_ID }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          EXTRA=()
+          if [ "$RUNNER_OS" = "macOS" ] && [ -n "$MAC_CSC_LINK" ]; then
+            export CSC_LINK="$MAC_CSC_LINK" CSC_KEY_PASSWORD="$MAC_CSC_KEY_PASSWORD"
+            echo "macOS: Developer ID signing${APPLE_ID:+ + notarisation}"
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+            [ "$RUNNER_OS" = "macOS" ] && EXTRA+=("-c.mac.identity=-") && echo "macOS: ad-hoc signing (no Developer ID yet)"
+          fi
+          npx electron-builder --publish never "${EXTRA[@]}"
       - uses: actions/upload-artifact@v6
         with:
           name: desktop-${{ runner.os }}

@@ -63,14 +63,16 @@ publish releases somewhere public (for example a small public `stakethread-deskt
 R2 bucket with electron-builder's `generic` provider) and change `DESKTOP_RELEASE_BASE` in
 `src/lib/desktop/downloads.ts` and `publish` in `electron-builder.yml`.
 
-## Code signing (needs certificates; not free)
+## Code signing (needs paid certificates and the company's identity check)
 
-The builds are unsigned today. They work, with these warnings:
+The workflow is ready: signing switches on by itself once these GitHub repository secrets exist
+(Settings, Secrets and variables, Actions). Until then Windows builds are unsigned and Mac builds are ad-hoc signed.
 
-| Platform | Without signing | What fixes it |
-| --- | --- | --- |
-| Windows | SmartScreen "Windows protected your PC" (More info, Run anyway). Auto-update works. | An OV or EV code-signing certificate (roughly USD 200-500 a year), or Azure Artifact Signing, formerly Trusted Signing (about USD 10 a month, but limited to organisations in a few countries such as the US, Canada, EU and UK when last checked, so probably not open to an Indian company yet; confirm on https://azure.microsoft.com/en-us/pricing/details/artifact-signing/). Add `CSC_LINK` + `CSC_KEY_PASSWORD` secrets, or `azureSignOptions` in `electron-builder.yml`. |
-| macOS | Gatekeeper blocks the first open (Control-click, Open). **Auto-update is off**: Squirrel.Mac refuses unsigned updates. | Apple Developer Program (USD 99 a year) for a Developer ID certificate + notarisation. Add `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` secrets and set `notarize: true` under `mac`. |
-| Linux | No warnings. | Nothing needed. |
+| Platform | Today | To sign | Secrets |
+| --- | --- | --- | --- |
+| Windows | SmartScreen "Windows protected your PC" (More info, Run anyway). Auto-update works. | SSL.com OV code signing (USD 129 a year) + eSigner cloud signing (USD 20 a month for 20 signings; each release uses about 3). Organisation validation of M L Dynamic Solutions Pvt Ltd. SmartScreen reputation still builds up over the first downloads. Azure Artifact Signing is cheaper but only for organisations in the US, Canada, EU, UK and a few other countries, not India. | `ES_USERNAME`, `ES_PASSWORD`, `ES_TOTP_SECRET` (eSigner 2FA secret), `ES_CREDENTIAL_ID` if the account has more than one certificate |
+| macOS | Ad-hoc signed: Control-click, Open the first time. **No Mac auto-update** (Squirrel.Mac needs a Developer ID). | Apple Developer Program, organisation, USD 99 a year (needs the company's free D-U-N-S number). Create a "Developer ID Application" certificate, export it as .p12, base64 it. Make an app-specific password at account.apple.com. | `MAC_CSC_LINK` (base64 .p12), `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` |
+| Linux | No warnings. | Nothing needed. | |
 
-The workflow sets `CSC_IDENTITY_AUTO_DISCOVERY=false`; remove it when the secrets are added.
+Windows signing runs through `build/sign-win.js` (SSL.com CodeSignTool); it has not run against a real eSigner
+account yet, so check the first signed build's log and the installer's Properties, Digital Signatures tab.

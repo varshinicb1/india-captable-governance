@@ -25,7 +25,9 @@ win:
   target:
     - target: nsis
       arch: [x64]
-  # Unsigned until a code-signing certificate is added (see desktop/README.md). Windows SmartScreen will warn.
+  # Signed by SSL.com eSigner when its secrets are set (build/sign-win.js, desktop/README.md); unsigned otherwise.
+  signtoolOptions:
+    sign: build/sign-win.js
 nsis:
   artifactName: Stakethread-Firms-Setup.${ext}
   oneClick: true
@@ -38,8 +40,8 @@ mac:
       arch: [universal]
     - target: zip
       arch: [universal]
-  # Signing and notarisation need an Apple Developer ID (see desktop/README.md).
-  # Without them macOS Gatekeeper blocks the first open and auto-update stays off on Mac.
+  # Developer ID signing + notarisation run when the MAC_* / APPLE_* secrets are set (desktop/README.md).
+  # Without them the workflow ad-hoc signs (identity "-"), so Apple silicon Macs open it after Control-click, Open.
   hardenedRuntime: true
   gatekeeperAssess: false
 dmg:
