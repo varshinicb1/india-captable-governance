@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { friendlyRedirect, isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
+import { installScriptPath } from "./edge-filter";
 
 describe("edge filter", () => {
   it("blocks common scanner paths", () => {
@@ -76,5 +77,14 @@ describe("friendlyRedirect", () => {
     expect(friendlyRedirect("/auth")).toBeNull();
     expect(friendlyRedirect("/privacy-policy")).toBeNull();
     expect(friendlyRedirect("/login/extra")).toBeNull();
+  });
+});
+
+describe("installScriptPath", () => {
+  it("maps the installer addresses to the API route and nothing else", () => {
+    expect(installScriptPath("/install.sh")).toBe("/api/desktop-install/unix");
+    expect(installScriptPath("/install/windows.ps1")).toBe("/api/desktop-install/windows");
+    expect(installScriptPath("/install")).toBeNull();
+    expect(installScriptPath("/install.sh/x")).toBeNull();
   });
 });
