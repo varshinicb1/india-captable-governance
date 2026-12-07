@@ -310,7 +310,7 @@ export async function createRequests(
   firmId: string,
   startupIds: string[],
   input: { title: string; details: string; dueDate: string },
-  by: { actor: string; userId: string },
+  by: { actor: string; userId: string | null },
 ): Promise<DocRequest[]> {
   await ensureFirmTables();
   const db = await getDb();

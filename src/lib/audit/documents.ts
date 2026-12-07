@@ -31,6 +31,7 @@ export const DOCUMENT_KINDS = {
   template_document: { label: "Document from template", scope: "organisation", permission: "org:read" },
   company_kit: { label: "Company kit", scope: "organisation", permission: "org:read" },
   udin_log: { label: "UDIN log", scope: "organisation", permission: "org:read" },
+  practice_status: { label: "Practice status report", scope: "organisation", permission: "company:read" },
   resolution_draft: { label: "Resolution draft", scope: "organisation", permission: "org:read" },
 } as const satisfies Record<string, DocumentKind>;
 
