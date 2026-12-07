@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { fileBelongsToCompany, getBrandingForStartup, getRequestForCompany, listCompanyRequests, respondToRequest } from "@/lib/firm/store";
+import { listCompanyFees } from "@/lib/firm/automation-store";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +18,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
     const g = await requirePermission(req, "documents:write", { startupSlug: slug }, { skipPlanCheck: true });
     if (!g.ok) return g.response;
     const s = g.ctx.startup!;
-    const [requests, branding] = await Promise.all([listCompanyRequests(s.id), getBrandingForStartup(s.id)]);
+    const [requests, branding, fees] = await Promise.all([listCompanyRequests(s.id), getBrandingForStartup(s.id), listCompanyFees(s.id).catch(() => [])]);
     return NextResponse.json(
-      { company: { id: s.id, slug: s.slug, name: s.name }, requests, branding },
+      { company: { id: s.id, slug: s.slug, name: s.name }, requests, branding, fees },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (err) {

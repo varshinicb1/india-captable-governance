@@ -16,7 +16,10 @@ interface Payload {
   company: Company;
   requests: DocRequest[];
   branding: { displayName: string; logoDataUrl: string; brandColor: string; tagline: string; supportEmail: string } | null;
+  fees?: Array<{ id: string; description: string; amountPaise: number; dueDate: string; payNote: string }>;
 }
+
+const inr = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 /** What the company's CA/CS has asked for, with a place to answer each item. */
 export default function ClientRequests({ companies, initialSlug }: { companies: Company[]; initialSlug: string | null }) {
@@ -104,6 +107,31 @@ export default function ClientRequests({ companies, initialSlug }: { companies: 
               open.map((r) => <Answer key={r.id} r={r} slug={data.company.slug} onDone={load} />)
             )}
           </section>
+          {data.fees && data.fees.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="section-title">Fees from your CA/CS</h2>
+              <Card className="p-0 overflow-hidden">
+                <ul className="divide-y divide-line">
+                  {data.fees.map((f) => {
+                    const late = f.dueDate < todayIso();
+                    return (
+                      <li key={f.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-sm">
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium text-fg break-words">{f.description}</span>
+                          {f.payNote && <span className="block text-xs text-fg-muted break-words">{f.payNote}</span>}
+                        </span>
+                        <span className="font-num font-semibold text-fg">{inr(f.amountPaise)}</span>
+                        <span className={`text-xs ${late ? "text-late font-semibold" : "text-fg-muted"}`}>
+                          {late ? "Overdue since" : "Due"} {fmtDate(f.dueDate)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+              <p className="text-xs text-fg-muted">Pay your CA/CS directly. They mark it paid here once they receive it.</p>
+            </section>
+          )}
           <AskCompliance slug={data.company.slug} />
           {rest.length > 0 && (
             <section className="space-y-3">
