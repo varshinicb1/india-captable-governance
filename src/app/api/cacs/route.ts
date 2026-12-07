@@ -278,8 +278,9 @@ export async function GET(req: Request) {
           },
         });
       }
-      const r = await lookupCin(cin);
+      const r = await lookupCin(cin, { firmId, userId: g.ctx.userId });
       if (r.connected && r.ok) {
+        await auditCacs(req, g.ctx, { actor: g.ctx.actor, orgId: firmId, userId: g.ctx.userId, action: "mca.lookup", resourceType: "mca_company", resourceId: r.company.cin, summary: `Looked up ${r.company.name} (${r.company.cin}) on MCA master data` });
         return json({
           source: "mca",
           startupId: null,
@@ -290,6 +291,8 @@ export async function GET(req: Request) {
             city: "",
             email: r.company.email,
             status: r.company.status,
+            asOf: r.asOf,
+            stale: r.stale,
             incorporatedOn: r.company.incorporatedOn,
             authorisedCapitalInr: r.company.authorisedCapitalInr,
             paidUpCapitalInr: r.company.paidUpCapitalInr,
