@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Download } from "lucide-react";
 import { SITE } from "@/lib/site";
-import { DESKTOP_DEB, DESKTOP_DOWNLOADS, desktopUrl, detectDesktopOs } from "@/lib/desktop/downloads";
+import { InstallCommand } from "@/components/desktop/install-command";
+import { DESKTOP_DEB, DESKTOP_DOWNLOADS, INSTALL_COMMANDS, desktopUrl, detectDesktopOs } from "@/lib/desktop/downloads";
 
 export const metadata: Metadata = {
   title: "Desktop app for CA and CS firms",
@@ -44,6 +44,8 @@ export default async function DesktopPage() {
   const os = detectDesktopOs((await headers()).get("user-agent"));
   const primary = DESKTOP_DOWNLOADS.find((d) => d.os === os) ?? DESKTOP_DOWNLOADS[0]!;
   const others = DESKTOP_DOWNLOADS.filter((d) => d !== primary);
+  const install = INSTALL_COMMANDS[primary.os];
+  const osName = (o: string) => (o === "mac" ? "Mac" : o === "windows" ? "Windows" : "Linux");
 
   return (
     <div className="ledger-paper">
@@ -56,29 +58,36 @@ export default async function DesktopPage() {
           anything is late. Sign in with your firm account.
         </p>
 
-        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-          <a href={desktopUrl(primary.file)} className="btn btn-primary btn-lg self-start">
-            <Download className="h-4 w-4" aria-hidden />
-            {primary.label}
-          </a>
-          <p className="text-[14px] text-fg-muted">{primary.note}</p>
+        <div className="mt-8 max-w-3xl">
+          <h2 className="text-[16px] font-semibold text-fg">Install on {osName(primary.os)} in one step</h2>
+          <p className="mt-1 text-[14px] leading-relaxed text-fg-secondary">
+            {install.steps} It downloads the app, checks it against the published checksum, installs it for you only (no admin
+            rights) and opens it.
+          </p>
+          <div className="mt-4">
+            <InstallCommand command={install.command} />
+          </div>
+          <p className="mt-4 text-[14px] text-fg-secondary">
+            Prefer a normal download?{" "}
+            <a href={desktopUrl(primary.file)} className="text-fg underline underline-offset-4">
+              {primary.label}
+            </a>{" "}
+            ({primary.note}). Also for{" "}
+            {others.map((d, i) => (
+              <span key={d.os}>
+                {i > 0 ? " and " : ""}
+                <a href={desktopUrl(d.file)} className="text-fg underline underline-offset-4">
+                  {osName(d.os)}
+                </a>
+              </span>
+            ))}
+            , or the{" "}
+            <a href={desktopUrl(DESKTOP_DEB)} className="text-fg underline underline-offset-4">
+              .deb package
+            </a>{" "}
+            for Debian and Ubuntu.
+          </p>
         </div>
-        <p className="mt-4 text-[14px] text-fg-secondary">
-          Also for{" "}
-          {others.map((d, i) => (
-            <span key={d.os}>
-              {i > 0 ? " and " : ""}
-              <a href={desktopUrl(d.file)} className="text-fg underline underline-offset-4">
-                {d.os === "mac" ? "Mac" : d.os === "windows" ? "Windows" : "Linux"}
-              </a>
-            </span>
-          ))}
-          . On Debian or Ubuntu you can use the{" "}
-          <a href={desktopUrl(DESKTOP_DEB)} className="text-fg underline underline-offset-4">
-            .deb package
-          </a>
-          .
-        </p>
 
         <section className="surface-card mt-14 rounded-2xl" aria-labelledby="what-it-does">
           <h2 id="what-it-does" className="section-title px-6 pt-6 sm:px-8">
@@ -102,24 +111,49 @@ export default async function DesktopPage() {
             Installing
           </h2>
           <details className="surface-card rounded-2xl p-5">
-            <summary className="cursor-pointer text-[15px] font-medium text-fg">Windows says &quot;Windows protected your PC&quot;</summary>
+            <summary className="cursor-pointer text-[15px] font-medium text-fg">The install command on another computer</summary>
+            <div className="mt-2 space-y-2 text-[14px] leading-relaxed text-fg-secondary">
+              {DESKTOP_DOWNLOADS.map((d) => (
+                <p key={d.os}>
+                  {osName(d.os)}, in {INSTALL_COMMANDS[d.os].where}:{" "}
+                  <code className="break-all font-mono text-[13px] text-fg">{INSTALL_COMMANDS[d.os].command}</code>
+                </p>
+              ))}
+              <p>
+                Run the same command again any time to reinstall. Windows and Linux also update themselves in the background.
+              </p>
+            </div>
+          </details>
+          <details className="surface-card rounded-2xl p-5">
+            <summary className="cursor-pointer text-[15px] font-medium text-fg">Why a command, and is it safe?</summary>
             <p className="mt-2 text-[14px] leading-relaxed text-fg-secondary">
-              The installer is not code-signed yet, so Windows SmartScreen asks first. Choose More info, then Run anyway. We will sign
-              it with a code-signing certificate so this step goes away.
+              The installers are not code-signed yet. A file downloaded in a browser gets a warning from Windows or macOS until it
+              is signed; the command downloads the same file from our GitHub releases, refuses it if the checksum does not
+              match, and installs it for your user only. You can read the script first:{" "}
+              <a href="/install/windows.ps1" className="text-fg underline underline-offset-4">
+                Windows
+              </a>{" "}
+              or{" "}
+              <a href="/install.sh" className="text-fg underline underline-offset-4">
+                Mac and Linux
+              </a>
+              . Office computers whose IT team blocks unknown apps will still block it; ask them to allow it.
             </p>
           </details>
           <details className="surface-card rounded-2xl p-5">
-            <summary className="cursor-pointer text-[15px] font-medium text-fg">The Mac says the app can&apos;t be opened</summary>
+            <summary className="cursor-pointer text-[15px] font-medium text-fg">I downloaded the file and got a warning</summary>
             <p className="mt-2 text-[14px] leading-relaxed text-fg-secondary">
-              The Mac app is not notarised by Apple yet. Drag it to Applications, then Control-click it and choose Open, and Open
-              again. If macOS still refuses, open System Settings, Privacy &amp; Security, and choose Open Anyway.
+              On Windows choose More info, then Run anyway. On a Mac, Control-click the app in Applications and choose Open, or
+              open System Settings, Privacy &amp; Security, and choose Open Anyway. Linux AppImages need to be made executable
+              and may need the libfuse2 package. The install command above avoids these steps.
             </p>
           </details>
           <details className="surface-card rounded-2xl p-5">
-            <summary className="cursor-pointer text-[15px] font-medium text-fg">Linux AppImage won&apos;t start</summary>
+            <summary className="cursor-pointer text-[15px] font-medium text-fg">Install from the browser instead</summary>
             <p className="mt-2 text-[14px] leading-relaxed text-fg-secondary">
-              Make the file executable first (right-click, Properties, Allow executing, or chmod +x in a terminal). Some distributions
-              also need the libfuse2 package.
+              In Chrome or Edge, sign in to {SITE.name} and choose Install app in the menu (or the install icon in the address
+              bar). It opens in its own window with no warning at all. It is the full website rather than this firm app, so
+              there is no tray icon and alerts arrive as browser notifications.
             </p>
           </details>
           <details className="surface-card rounded-2xl p-5">

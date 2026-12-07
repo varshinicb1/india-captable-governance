@@ -25,7 +25,8 @@ const SIGN_IN_URL = ORIGIN + policy.SIGN_IN_PATH;
 const PARTITION = "persist:stakethread-firm";
 const APP_ID = "com.mldynamic.stakethread.firm";
 const PROTOCOL = "stakethread";
-const POLL_MS = 5 * 60_000;
+// Development builds may poll faster (STAKETHREAD_POLL_MS, at least 5 s) to test alerts; installed builds always use 5 minutes.
+const POLL_MS = !app.isPackaged && Number(process.env.STAKETHREAD_POLL_MS) >= 5000 ? Number(process.env.STAKETHREAD_POLL_MS) : 5 * 60_000;
 const UPDATE_EVERY_MS = 6 * 60 * 60_000;
 const GATE_FILE = path.join(__dirname, "gate.html");
 const ICON = path.join(__dirname, "..", "build", "icon.png");
@@ -43,6 +44,8 @@ let pollTimer = null;
 let firstPoll = true;
 let unread = 0;
 let switchTarget = null;
+/** Counts main-frame navigations, so a check that finishes after the page has changed is dropped. */
+let navSeq = 0;
 /** Payment/e-sign popups that may move between https pages (see policy.isFlowPopup). */
 const flowPopups = new WeakSet();
 
@@ -109,6 +112,7 @@ function showWindow(url) {
 function loadGate(name, extra = {}) {
   if (!win) return;
   gateState = name;
+  if (name !== "firm") stopPolling();
   win.loadFile(GATE_FILE, { query: { state: name, ...extra } });
 }
 
@@ -165,10 +169,20 @@ function createWindow() {
   });
 
   const wc = win.webContents;
+  let failedUrl = null;
+
+  wc.on("did-start-navigation", (d) => {
+    if (d.isMainFrame && !d.isSameDocument) {
+      navSeq += 1;
+      // Loading the offline screen must not clear the mark: the failed page's late "finish" event comes after it.
+      if (d.url.startsWith(ORIGIN + "/")) failedUrl = null;
+    }
+  });
 
   wc.on("did-finish-load", () => {
     const url = wc.getURL();
-    if (!url.startsWith(ORIGIN + "/")) return;
+    // A failed load still "finishes" (Chromium's error page): never run the sign-in check on it.
+    if (!url.startsWith(ORIGIN + "/") || url === failedUrl) return;
     lastAppUrl = url;
     void afterAppPageLoad(url);
   });
@@ -184,6 +198,7 @@ function createWindow() {
   wc.on("did-fail-load", (_e, code, _desc, url, isMainFrame) => {
     // -3 is "aborted" (we cancelled it ourselves, e.g. a redirect). Anything else on the main frame: offline screen.
     if (!isMainFrame || code === -3) return;
+    failedUrl = url || null;
     if (url && url.startsWith(ORIGIN)) lastAppUrl = url;
     loadGate("offline");
   });
@@ -203,16 +218,31 @@ function createWindow() {
 const ME_SCRIPT = `fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)`;
 const NOTIFICATIONS_SCRIPT = `fetch("/api/notifications?limit=20", { cache: "no-store", credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)`;
 
+class StalePage extends Error {}
+
 async function runInPage(script) {
-  if (!win || !win.webContents.getURL().startsWith(ORIGIN + "/")) return null;
+  if (!win || !win.webContents.getURL().startsWith(ORIGIN + "/")) throw new StalePage();
+  const seq = navSeq;
+  let result = null;
   try {
-    return await win.webContents.executeJavaScript(script, true);
+    result = await win.webContents.executeJavaScript(script, true);
   } catch {
-    return null;
+    result = null;
   }
+  // The window moved on (offline screen, another page) while the script ran: its answer is about a page that is gone.
+  if (!win || seq !== navSeq) throw new StalePage();
+  return result;
 }
 
 async function afterAppPageLoad(url) {
+  try {
+    await checkAppPage(url);
+  } catch (err) {
+    if (!(err instanceof StalePage)) throw err;
+  }
+}
+
+async function checkAppPage(url) {
   // Actions started from a local screen run once we're back on the site, so they carry its cookies and origin.
   if (pendingAction) {
     const action = pendingAction;
@@ -257,13 +287,22 @@ async function afterAppPageLoad(url) {
   }
 }
 
+/** Which local screen is showing (offline, not-firm, switch), or null when the window shows the website. */
+function currentGate() {
+  if (!win) return null;
+  const url = win.webContents.getURL();
+  if (!url.startsWith("file:")) return null;
+  return new URL(url).searchParams.get("state");
+}
+
 function fromLocalScreen(e) {
   const url = e.senderFrame ? e.senderFrame.url : "";
   return url.startsWith("file:") && decodeURIComponent(new URL(url).pathname).endsWith("/gate.html");
 }
 
 ipcMain.on("gate:retry", (e) => {
-  if (fromLocalScreen(e) && gateState === "offline") win.loadURL(lastAppUrl || HOME_URL);
+  // Trust the screen that is showing, not gateState: a late sign-in check must never disable "Try again".
+  if (fromLocalScreen(e) && currentGate() === "offline") win.loadURL(lastAppUrl || HOME_URL);
 });
 ipcMain.on("gate:open-in-browser", (e) => {
   if (fromLocalScreen(e)) shell.openExternal(ORIGIN + "/");
@@ -296,7 +335,7 @@ function stopPolling() {
 
 async function pollNotifications() {
   if (gateState !== "firm") return;
-  const data = await runInPage(NOTIFICATIONS_SCRIPT);
+  const data = await runInPage(NOTIFICATIONS_SCRIPT).catch(() => null);
   if (!data || !Array.isArray(data.items)) return;
   setUnread(Number(data.unread) || 0);
   const seen = new Set(state.seen);
