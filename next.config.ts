@@ -102,6 +102,17 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "/**": ["./.data/**/*"],
   },
+  // Short addresses for the desktop app's one-line installers (served by src/app/api/desktop-install).
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/install.sh", destination: "/api/desktop-install/unix" },
+        { source: "/install/windows.ps1", destination: "/api/desktop-install/windows" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {

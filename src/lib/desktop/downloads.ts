@@ -35,3 +35,22 @@ export function detectDesktopOs(userAgent: string | null | undefined): DesktopOs
   if (/Linux|X11|CrOS/i.test(ua)) return "linux";
   return null;
 }
+
+/** One-line installers (src/app/install.sh, src/app/install/windows.ps1). They fetch the same release files. */
+export const INSTALL_COMMANDS: Record<DesktopOs, { command: string; where: string; steps: string }> = {
+  windows: {
+    command: "irm https://stakethread.mldynamic.com/install/windows.ps1 | iex",
+    where: "PowerShell",
+    steps: "Press the Windows key, type PowerShell and open it. Paste this line and press Enter.",
+  },
+  mac: {
+    command: "curl -fsSL https://stakethread.mldynamic.com/install.sh | sh",
+    where: "Terminal",
+    steps: "Press Cmd+Space, type Terminal and open it. Paste this line and press Return.",
+  },
+  linux: {
+    command: "curl -fsSL https://stakethread.mldynamic.com/install.sh | sh",
+    where: "a terminal",
+    steps: "Open a terminal, paste this line and press Enter. No sudo needed.",
+  },
+};

@@ -30,7 +30,8 @@ Download page: https://stakethread.mldynamic.com/desktop (`src/app/desktop/page.
 - Only `notifications`, `clipboard-sanitized-write` and `fullscreen` permissions are granted, and only to our origin.
 - The User-Agent ends with `StakethreadDesktop/<version> (firm)`. The web app uses it (`isDesktopApp()` in
   `src/lib/pwa/push-client.ts`) to hide "Install app" and explain that web push is replaced by the app's own alerts.
-- `STAKETHREAD_URL` (point at another server) works only in unpackaged dev runs.
+- `STAKETHREAD_URL` (point at another server) and `STAKETHREAD_POLL_MS` (alert poll interval, at least 5000, for
+  testing alerts) work only in unpackaged dev runs. Installed builds always use the live site and 5 minutes.
 
 Known limits: Google sign-in opens in the browser (Google blocks embedded sign-in windows), so firm users sign in
 with email and password (plus 2FA) in the app. Nothing works offline beyond the retry screen.
@@ -46,6 +47,22 @@ npm start              # against the live site
 npm run dev            # against http://localhost:3000 (run `npm run dev` at the repo root first)
 npx electron-builder --linux --publish never   # local Linux build into dist/
 ```
+
+## One-line installers
+
+The main button on `/desktop` copies a one-line command instead of downloading a file:
+
+- Windows (PowerShell): `irm https://stakethread.mldynamic.com/install/windows.ps1 | iex`
+- Mac and Linux (Terminal): `curl -fsSL https://stakethread.mldynamic.com/install.sh | sh`
+
+The scripts live in `src/lib/desktop/install-*.ts`, are served by `src/app/api/desktop-install/[os]` (short
+addresses are rewrites in `next.config.ts`), and fetch the same release files as the download links. Each one
+checks the SHA-512 from the release's `latest*.yml` before installing, installs for the current user only (no admin
+prompt), and opens the app. Files fetched by PowerShell or curl are not marked as browser downloads, so Windows
+SmartScreen and macOS Gatekeeper have no downloaded-file prompt to show; antivirus still scans them, and managed
+(IT-locked) computers can still block unknown apps. Code signing (below) is what makes the plain download links
+open without warnings too. Linux: AppImage in `~/.local/share/stakethread`, a menu entry and the `stakethread://`
+handler. Mac: `Stakethread for firms.app` in `/Applications` (or `~/Applications`).
 
 ## Build and release
 
