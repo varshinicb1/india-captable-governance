@@ -10,6 +10,7 @@ export const PUBLIC_INFO_ROUTES: ReadonlySet<string> = new Set([
   "/switch-from-pulley",
   "/help",
   "/status",
+  "/desktop",
 ]);
 
 /**

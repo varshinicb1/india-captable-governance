@@ -1,0 +1,27 @@
+{
+  "name": "stakethread-firm-desktop",
+  "productName": "Stakethread for firms",
+  "version": "1.0.0",
+  "description": "Stakethread desktop app for CA and CS firms",
+  "author": "M L Dynamic Solutions Private Limited",
+  "homepage": "https://stakethread.mldynamic.com/desktop",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "STAKETHREAD_URL=http://localhost:3000 electron .",
+    "test": "node --test test/policy.test.js",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/policy.js && node --check src/gate.js",
+    "dist": "electron-builder --publish never",
+    "release": "electron-builder --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "desktopName": "stakethread-firms.desktop"
+}

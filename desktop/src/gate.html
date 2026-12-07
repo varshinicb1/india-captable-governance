@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stakethread for firms</title>
+    <style>
+      /* Values copied from the web app's tokens (src/app/globals.css): canvas, fg, action, marigold, hairline. */
+      :root {
+        --canvas: #ece9e2;
+        --surface: #fbfaf8;
+        --fg: #0d151d;
+        --fg-secondary: #3c4752;
+        --line: rgba(13, 21, 29, 0.08);
+        --action: #1b2733;
+        --action-fg: #ffffff;
+        --marigold: #f2a516;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: #0b0c0e;
+          --surface: #1a1b1e;
+          --fg: #f4f3ef;
+          --fg-secondary: #cac9c3;
+          --line: rgba(255, 255, 255, 0.08);
+          --action: #f4f3ef;
+          --action-fg: #0d151d;
+          --marigold: #f5b43c;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        font-family: Inter, -apple-system, "Segoe UI", system-ui, sans-serif;
+        background: var(--canvas);
+        color: var(--fg);
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        /* Ledger ruling, as on the web sign-in page. */
+        background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px);
+      }
+      main {
+        max-width: 440px;
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        padding: 32px;
+      }
+      .mark { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+      .mark img { width: 40px; height: 40px; border-radius: 12px; }
+      .mark span { font-size: 16px; font-weight: 600; }
+      .rule { height: 2px; width: 48px; background: var(--marigold); border-radius: 2px; margin: 0 0 16px; }
+      h1 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; font-weight: 650; letter-spacing: -0.01em; }
+      p { font-size: 14px; line-height: 1.55; color: var(--fg-secondary); margin: 0 0 24px; }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+      button.primary {
+        font: inherit; font-size: 14px; font-weight: 600;
+        border: 0; border-radius: 999px; padding: 10px 20px; min-height: 44px;
+        background: var(--action); color: var(--action-fg); cursor: pointer;
+      }
+      button.link {
+        font: inherit; font-size: 14px; border: 0; background: none; padding: 0;
+        color: var(--fg); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+      }
+      button:focus-visible { outline: 2px solid var(--marigold); outline-offset: 3px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark"><img src="../build/icon.png" alt="" /><span>Stakethread for firms</span></div>
+      <div class="rule"></div>
+      <h1 id="title">Loading</h1>
+      <p id="body"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="primary" hidden></button>
+        <button type="button" class="link" id="secondary" hidden></button>
+      </div>
+    </main>
+    <script src="gate.js"></script>
+  </body>
+</html>
