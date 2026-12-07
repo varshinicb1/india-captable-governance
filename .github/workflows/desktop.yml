@@ -104,7 +104,7 @@ jobs:
           else
             export CSC_IDENTITY_AUTO_DISCOVERY=false
             unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
-            [ "$RUNNER_OS" = "macOS" ] && EXTRA+=("-c.mac.identity=-") && echo "macOS: ad-hoc signing (no Developer ID yet)"
+            [ "$RUNNER_OS" = "macOS" ] && EXTRA+=("-c.mac.identity=-" "-c.mac.hardenedRuntime=false") && echo "macOS: ad-hoc signing (no Developer ID yet)"
           fi
           npx electron-builder --publish never "${EXTRA[@]}"
       - uses: actions/upload-artifact@v6

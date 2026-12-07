@@ -41,7 +41,8 @@ mac:
     - target: zip
       arch: [universal]
   # Developer ID signing + notarisation run when the MAC_* / APPLE_* secrets are set (desktop/README.md).
-  # Without them the workflow ad-hoc signs (identity "-"), so Apple silicon Macs open it after Control-click, Open.
+  # Without them the workflow ad-hoc signs (identity "-", hardened runtime off, which ad-hoc builds need to launch),
+  # so Apple silicon Macs open it after Control-click, Open.
   hardenedRuntime: true
   gatekeeperAssess: false
 dmg:
