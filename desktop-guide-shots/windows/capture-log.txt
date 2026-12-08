@@ -1,0 +1,23 @@
+display {"work":{"x":0,"y":0,"width":1920,"height":1032},"size":{"width":1920,"height":1080},"scale":1,"version":"1.0.2","appPath":"C:\\Users\\runneradmin\\AppData\\Local\\Programs\\stakethread-firm-desktop\\resources\\app.asar"}
+shot 01-sign-in at https://stakethread.mldynamic.com/auth?next=%2Fpractice
+sign-up 201
+sample 201 Godavari Mobility Pvt Ltd (Sample)
+sample 201 Vayu Learning Pvt Ltd (Sample)
+sample 201 Prism Robotics Pvt Ltd (Sample)
+shot 02-dashboard at https://stakethread.mldynamic.com/practice
+shot 03-clients at https://stakethread.mldynamic.com/practice?tab=clients
+shot 04-workload at https://stakethread.mldynamic.com/practice?tab=workload
+shot 05-requests at https://stakethread.mldynamic.com/practice?tab=requests
+shot 06-automations at https://stakethread.mldynamic.com/practice?tab=auto
+shot 07-fees at https://stakethread.mldynamic.com/practice?tab=fees
+shot 08-portals at https://stakethread.mldynamic.com/practice?tab=portals
+shot 09-drafting at https://stakethread.mldynamic.com/practice?tab=draft
+shot 10-certificates at https://stakethread.mldynamic.com/practice?tab=certs
+shot 11-udin at https://stakethread.mldynamic.com/practice?tab=udin
+shot 12-calendar at https://stakethread.mldynamic.com/calendar
+shot 13-dashboard-dark at https://stakethread.mldynamic.com/practice
+shot 13b-clients-dark at https://stakethread.mldynamic.com/practice?tab=clients
+shot 14-offline at file:///C:/Users/runneradmin/AppData/Local/Programs/stakethread-firm-desktop/resources/app.asar/src/gate.html?state=offline
+shot 15-not-firm at file:///C:/Users/runneradmin/AppData/Local/Programs/stakethread-firm-desktop/resources/app.asar/src/gate.html?state=not-firm
+sign-out 200
+account stakethread-guide-win-mxe8a1s7@example.com
