@@ -49,8 +49,8 @@ async function main() {
     appPath: a.getAppPath(),
   }));
   note(`display ${JSON.stringify(info)}`);
-  const w = Math.min(1280, info.work.width - 40);
-  const h = Math.min(820, info.work.height - 40);
+  const w = Math.min(1360, info.work.width - 40);
+  const h = Math.min(860, info.work.height - 40);
   const setBounds = () =>
     app.evaluate(({ BrowserWindow }, b) => {
       const win = BrowserWindow.getAllWindows()[0];
@@ -127,18 +127,22 @@ async function main() {
   await page.goto(`${BASE}/calendar`).catch(() => {});
   await shot("12-calendar", 7000);
 
-  // Dark mode follows the computer's setting; force it to show what dark mode looks like.
-  await app.evaluate(({ nativeTheme }) => {
-    nativeTheme.themeSource = "dark";
-  });
+  // Dark mode (the theme switch in the app stores its choice in localStorage).
+  await page.evaluate(() => localStorage.setItem("stakethread-theme", "dark")).catch(() => {});
   await page.goto(`${BASE}/practice`).catch(() => {});
   await shot("13-dashboard-dark", 8000);
-  await app.evaluate(({ nativeTheme }) => {
-    nativeTheme.themeSource = "light";
-  });
+  await page.goto(`${BASE}/practice?tab=clients`).catch(() => {});
+  await shot("13b-clients-dark", 6000);
+  await page.evaluate(() => localStorage.setItem("stakethread-theme", "light")).catch(() => {});
 
-  // Offline screen: cut the network for the app's own session, then open a page.
-  await app.evaluate(({ session }) => session.fromPartition("persist:stakethread-firm").enableNetworkEmulation({ offline: true }));
+  // Offline screen: what the app shows when it opens with no internet. The site's service worker would otherwise
+  // answer from its cache, so clear it first (as on a computer that has not loaded the site before).
+  await app.evaluate(async ({ session }) => {
+    const s = session.fromPartition("persist:stakethread-firm");
+    await s.clearStorageData({ storages: ["serviceworkers", "cachestorage"] });
+    await s.clearCache();
+    s.enableNetworkEmulation({ offline: true });
+  });
   await page.goto(`${BASE}/practice?tab=clients`).catch(() => {});
   await page.waitForURL(/gate\.html/, { timeout: 20_000 }).catch(() => note(`offline: url is ${page.url()}`));
   await shot("14-offline", 3000);

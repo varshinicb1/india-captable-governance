@@ -42,6 +42,29 @@ jobs:
           cp "$GITHUB_WORKSPACE"/scripts/desktop-guide/* "$RUNNER_TEMP/pw/"
           mkdir -p "$GITHUB_WORKSPACE/desktop-guide-shots/${{ matrix.os }}"
 
+      - name: Windows - larger screen
+        if: matrix.os == 'windows'
+        shell: powershell
+        run: |
+          & "$env:RUNNER_TEMP\pw\resolution-win.ps1"
+          Write-Host "::notice title=Windows screen::$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+
+      - name: Mac - larger screen
+        if: matrix.os == 'mac'
+        shell: bash
+        run: |
+          system_profiler SPDisplaysDataType | grep -i -E 'resolution|display' || true
+          brew install jakehilborn/jakehilborn/displayplacer >/dev/null 2>&1 || echo "displayplacer install failed"
+          if command -v displayplacer >/dev/null; then
+            displayplacer list | tail -60
+            ID=$(displayplacer list | awk '/Persistent screen id:/{print $4; exit}')
+            for R in 1920x1080 1680x1050 1600x900 1440x900 1280x800; do
+              if displayplacer "id:$ID res:$R scaling:off origin:(0,0) degree:0" 2>&1 | tee /tmp/dp.txt; then grep -qi error /tmp/dp.txt || { echo "set $R"; break; }; fi
+            done
+          fi
+          system_profiler SPDisplaysDataType | grep -i resolution || true
+          echo "::notice title=Mac screen::$(system_profiler SPDisplaysDataType | grep -i resolution | head -1)"
+
       - name: Windows - run the installer in a visible PowerShell window and capture it
         if: matrix.os == 'windows'
         shell: powershell
@@ -49,7 +72,7 @@ jobs:
           $out = "$env:GITHUB_WORKSPACE\desktop-guide-shots\windows"
           $ps1 = "$env:RUNNER_TEMP\pw\screen-win.ps1"
           Start-Process powershell -ArgumentList '-NoExit','-Command','irm https://stakethread.mldynamic.com/install/windows.ps1 | iex'
-          foreach ($s in 4, 10, 20, 35, 60) { Start-Sleep -Seconds ($s - $prev); $prev = $s; & $ps1 "$out\00-install-$s.png" }
+          foreach ($s in 4, 12, 20, 24, 28, 32, 45) { Start-Sleep -Seconds ($s - $prev); $prev = $s; & $ps1 "$out\00-install-$s.png" }
           Get-Process -Name 'Stakethread for firms' -ErrorAction SilentlyContinue | Stop-Process -Force
           Get-Process powershell | Where-Object { $_.Id -ne $PID } | Stop-Process -Force -ErrorAction SilentlyContinue
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\stakethread-firm-desktop\Stakethread for firms.exe'
@@ -63,9 +86,9 @@ jobs:
         shell: bash
         run: |
           OUT="$GITHUB_WORKSPACE/desktop-guide-shots/mac"
-          osascript -e 'tell application "Terminal" to activate' -e 'tell application "Terminal" to do script "curl -fsSL https://stakethread.mldynamic.com/install.sh | sh"' || echo "Terminal automation failed"
+          osascript -e 'tell application "Terminal" to activate' -e 'delay 2' -e 'tell application "Terminal" to do script "clear; curl -fsSL https://stakethread.mldynamic.com/install.sh | sh" in front window' || echo "Terminal automation failed"
           prev=0
-          for s in 4 10 20 35 60; do sleep $((s - prev)); prev=$s; screencapture -x "$OUT/00-install-$s.png" || echo "screencapture failed"; done
+          for s in 3 6 10 15 20 25 30 45; do sleep $((s - prev)); prev=$s; screencapture -x "$OUT/00-install-$s.png" || echo "screencapture failed"; done
           osascript -e 'quit app "Stakethread for firms"' || true
           sleep 3; pkill -f "Stakethread for firms.app/Contents/MacOS" || true
           APP="/Applications/Stakethread for firms.app"
