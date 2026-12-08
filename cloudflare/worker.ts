@@ -2,7 +2,7 @@
 // to the OpenNext build of the Next.js app (`npm run cf:build` writes .open-next/worker.js).
 // @ts-expect-error: generated at build time
 import handler from "../.open-next/worker.js";
-import { friendlyRedirect, isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
+import { friendlyRedirect, installScriptPath, isAllowedMethod, isLegacyHost, isScannerPath } from "./edge-filter";
 import { cronToken } from "../src/lib/notifications/cron-token";
 import { handleBackupRequest, runBackup, type BackupEnv } from "./backup";
 import { runWatchdog, WATCHDOG_CRON, type WatchdogEnv } from "./watchdog";
@@ -62,6 +62,12 @@ export default {
     if (request.method === "GET" || request.method === "HEAD") {
       const target = friendlyRedirect(url.pathname);
       if (target) return Response.redirect(new URL(target, url.origin).toString(), 301);
+    }
+    const installer = request.method === "GET" || request.method === "HEAD" ? installScriptPath(url.pathname) : null;
+    if (installer) {
+      const target = new URL(url.toString());
+      target.pathname = installer;
+      return handler.fetch(new Request(target.toString(), request), env, ctx);
     }
     if (url.pathname.startsWith("/__internal/")) {
       const internal = await handleBackupRequest(request, env);

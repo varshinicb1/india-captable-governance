@@ -4,6 +4,8 @@ import { cronToken, timingSafeEqual } from "@/lib/notifications/cron-token";
 import { claimSweep, markDeliveryTried, pendingDeliveries, usersDueForSweep } from "@/lib/notifications/store";
 import { deliver, sweepUser } from "@/lib/notifications/sweep";
 import { sendDueReports } from "@/lib/reports/store";
+import { runFirmAutomations } from "@/lib/firm/automation-run";
+import { todayInIndia } from "@/lib/filings/auto-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,12 @@ export async function POST(req: Request) {
     logger.warn("Monthly reports failed", { error: err instanceof Error ? err.message : String(err) });
     return 0;
   });
+  // CA/CS firm automations (recurring requests, chasers, fee reminders, staff digest), a few firms per call.
+  // Run before the catch-up so their queued alerts go out in this same call.
+  const firms = await runFirmAutomations(todayInIndia()).catch((err) => {
+    logger.warn("Firm automations failed", { error: err instanceof Error ? err.message : String(err) });
+    return { firms: [], more: false };
+  });
   // Alerts that couldn't go out at the time (big investor lists, budget held back yesterday).
   let caughtUp = 0;
   try {
@@ -48,5 +56,12 @@ export async function POST(req: Request) {
   } catch (err) {
     logger.warn("Pending alert delivery failed", { error: err instanceof Error ? err.message : String(err) });
   }
-  return NextResponse.json({ processed: users.length, newNotifications: sent, reports, caughtUp, more: users.length === BATCH || caughtUp === CATCH_UP });
+  return NextResponse.json({
+    processed: users.length,
+    newNotifications: sent,
+    reports,
+    firms: firms.firms.length,
+    caughtUp,
+    more: users.length === BATCH || caughtUp === CATCH_UP || firms.more,
+  });
 }

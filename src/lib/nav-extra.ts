@@ -93,6 +93,7 @@ export const EXTRA_COMMANDS: ExtraCommand[] = [
   { label: "Draft a resolution", hint: "From a template or with AI, for a client or any CIN", href: "/practice?tab=draft", group: "Do it now", keywords: ["resolution", "draft", "cin", "board", "sign"], when: "practice" },
   { label: "Issue a certificate", hint: "Shareholding, directors, loans, turnover, net worth on your letterhead", href: "/practice?tab=certs", group: "Do it now", keywords: ["certificate", "net worth", "turnover", "shareholding", "udin"], when: "practice" },
   { label: "Assign a filing to my CA/CS", hint: "From the compliance calendar", href: "/calendar", group: "Do it now", keywords: ["ca", "cs", "assign", "hire", "accountant", "secretary"] },
+  { label: "Desktop app for firms", hint: "Windows, Mac and Linux, with deadline alerts", href: "/desktop", keywords: ["desktop", "windows", "mac", "download", "install", "app"], when: "practice" },
   { label: "Log a UDIN", hint: "Certificate register for the firm", href: "/practice?tab=udin", group: "Do it now", keywords: ["udin", "certificate"], when: "practice" },
   { label: "Accept my option grant", hint: "My equity", href: "/me", keywords: ["esop", "vesting", "grant", "options"], when: "holder" },
   { label: "Write an investor update", hint: "Employee and investor portal", href: "/portal/{slug}", group: "Do it now", keywords: ["investor", "update", "monthly"] },

@@ -69,6 +69,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/notifications/cron",
   // One-click unsubscribe from emails: a signed per-user token, and it can only turn email alerts off.
   "/api/notifications/unsubscribe",
+  // Desktop app install scripts (/install.sh, /install/windows.ps1): public text, no data.
+  "/api/desktop-install/",
 ];
 
 /**

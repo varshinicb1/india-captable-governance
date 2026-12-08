@@ -6,7 +6,7 @@ import { BellRing, Download, Mail, MonitorSmartphone, Send } from "lucide-react"
 import { Badge, Button, Select } from "@/components/ui/primitives";
 import { cn } from "@/components/ui/primitives";
 import { requestInstall } from "@/components/pwa/pwa-client";
-import { disablePushOnThisDevice, enablePush, isStandalone, needsInstallForPush, pushEnabledOnThisDevice, pushSupported } from "@/lib/pwa/push-client";
+import { disablePushOnThisDevice, enablePush, isDesktopApp, isStandalone, needsInstallForPush, pushEnabledOnThisDevice, pushSupported } from "@/lib/pwa/push-client";
 
 interface Prefs {
   inApp: boolean;
@@ -123,7 +123,9 @@ export function NotificationSettings() {
     return <div className="h-40 rounded-2xl bg-surface-subtle animate-pulse" aria-label="Loading notification settings" />;
   }
 
-  const pushNote = !channels.push
+  const pushNote = isDesktopApp()
+    ? "The desktop app shows deadline alerts on this computer while it runs, even with the window closed."
+    : !channels.push
     ? "Not switched on for this site yet."
     : !pushSupported()
       ? "This browser can't receive push alerts."

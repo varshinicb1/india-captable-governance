@@ -1,0 +1,151 @@
+# Stakethread for firms (desktop/): tests, installers for Windows, macOS and Linux, and GitHub Releases.
+#
+# - Pull requests that touch desktop/: unit tests + all three installers (uploaded as run artifacts, 7 days).
+# - Push to main that touches desktop/: same builds, then a GitHub Release v<desktop/package.json version>
+#   if that tag doesn't exist yet. Bump the version in desktop/package.json to ship an update; installed apps
+#   pick it up through electron-updater (latest*.yml in the release).
+# - Manual run (Actions tab): builds; tick "release" to publish the current version.
+#
+# Minutes: tests ~1 min; Linux ~3, Windows ~5, macOS ~5. Free while the repository is public. If it goes
+# private, macOS minutes count 10x against the 2,000/month quota: consider building Mac only on release.
+name: Desktop app (firms)
+
+on:
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub Release for this version"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm run check
+      - run: npm test
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      HAS_ESIGNER: ${{ secrets.ES_USERNAME != '' }}
+      # Our own branches only (forks never get secrets), so signing PR builds is safe and tests it.
+      CSC_FOR_PULL_REQUEST: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      # Code signing switches on by itself when the secrets exist (desktop/README.md):
+      #   Windows: ES_USERNAME, ES_PASSWORD, ES_TOTP_SECRET (+ ES_CREDENTIAL_ID) for SSL.com eSigner.
+      #   macOS:   MAC_CSC_LINK, MAC_CSC_KEY_PASSWORD (Developer ID .p12, base64) and
+      #            APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID for notarisation.
+      # Without them: Windows unsigned, macOS ad-hoc signed.
+      - name: Get SSL.com CodeSignTool
+        if: runner.os == 'Windows' && env.HAS_ESIGNER == 'true'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.ssl.com/download/codesigntool-for-windows/" -OutFile "$env:RUNNER_TEMP\cst.zip"
+          Expand-Archive "$env:RUNNER_TEMP\cst.zip" -DestinationPath "$env:RUNNER_TEMP\cst"
+          $dir = (Get-ChildItem -Path "$env:RUNNER_TEMP\cst" -Recurse -Filter CodeSignTool.bat | Select-Object -First 1).DirectoryName
+          "CODESIGNTOOL_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build installers
+        shell: bash
+        env:
+          ES_USERNAME: ${{ secrets.ES_USERNAME }}
+          ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+          ES_TOTP_SECRET: ${{ secrets.ES_TOTP_SECRET }}
+          ES_CREDENTIAL_ID: ${{ secrets.ES_CREDENTIAL_ID }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          EXTRA=()
+          if [ "$RUNNER_OS" = "macOS" ] && [ -n "$MAC_CSC_LINK" ]; then
+            export CSC_LINK="$MAC_CSC_LINK" CSC_KEY_PASSWORD="$MAC_CSC_KEY_PASSWORD"
+            echo "macOS: Developer ID signing${APPLE_ID:+ + notarisation}"
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+            [ "$RUNNER_OS" = "macOS" ] && EXTRA+=("-c.mac.identity=-" "-c.mac.hardenedRuntime=false") && echo "macOS: ad-hoc signing (no Developer ID yet)"
+          fi
+          npx electron-builder --publish never "${EXTRA[@]}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: desktop-${{ runner.os }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
+
+  release:
+    needs: build
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          path: desktop/out
+          merge-multiple: true
+      - name: Publish release if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; bump desktop/package.json to ship a new one."
+            exit 0
+          fi
+          ls -la out
+          gh release create "$TAG" out/* \
+            --title "Stakethread for firms $VERSION" \
+            --notes "Desktop app for CA and CS firms. Download from https://stakethread.mldynamic.com/desktop" \
+            --target "$GITHUB_SHA"

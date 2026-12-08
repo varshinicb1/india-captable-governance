@@ -1,0 +1,62 @@
+# Installers for Stakethread for firms. Built on GitHub Actions (.github/workflows/desktop.yml).
+appId: com.mldynamic.stakethread.firm
+productName: Stakethread for firms
+copyright: Copyright © 2026 M L Dynamic Solutions Private Limited
+# Fixed file names (no version) so the download page can link to releases/latest/download/<name>.
+artifactName: Stakethread-Firms-${os}-${arch}.${ext}
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**
+  - build/icon.png
+  - build/tray.png
+  - build/tray@2x.png
+  - package.json
+protocols:
+  - name: Stakethread
+    schemes: [stakethread]
+publish:
+  provider: github
+  owner: varshinicb1
+  repo: india-captable-governance
+  releaseType: release
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # Signed by SSL.com eSigner when its secrets are set (build/sign-win.js, desktop/README.md); unsigned otherwise.
+  signtoolOptions:
+    sign: build/sign-win.js
+nsis:
+  artifactName: Stakethread-Firms-Setup.${ext}
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+mac:
+  category: public.app-category.business
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip
+      arch: [universal]
+  # Developer ID signing + notarisation run when the MAC_* / APPLE_* secrets are set (desktop/README.md).
+  # Without them the workflow ad-hoc signs (identity "-", hardened runtime off, which ad-hoc builds need to launch),
+  # so Apple silicon Macs open it after Control-click, Open.
+  hardenedRuntime: true
+  gatekeeperAssess: false
+dmg:
+  artifactName: Stakethread-Firms-mac.${ext}
+appImage:
+  artifactName: Stakethread-Firms-linux.${ext}
+deb:
+  artifactName: stakethread-firms_amd64.${ext}
+linux:
+  category: Office
+  syncDesktopName: true
+  maintainer: M L Dynamic Solutions <info@mldynamic.com>
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
