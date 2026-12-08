@@ -128,7 +128,9 @@ export function buildDesk(input: DeskInput) {
   for (const d of directors) {
     const p = d.data;
     const label = DESIGNATIONS[p.designation] ?? "Director";
-    if (p.appointedOn >= recentFrom) {
+    // Listed on the MCA register after the appointment date: the appointment (DIR-12 or SPICe+) is on record.
+    const appointmentOnMca = Boolean(p.onMcaAsOf && p.onMcaAsOf >= p.appointedOn);
+    if (p.appointedOn >= recentFrom && !appointmentOnMca) {
       task({
         key: `dir12-appoint-${d.id}`,
         form: "DIR-12",
@@ -204,8 +206,11 @@ export function buildDesk(input: DeskInput) {
   // ---------- Charges ----------
   for (const c of of(records, "charge")) {
     const p = c.data;
-    task({ key: `chg1-${c.id}`, form: "CHG-1", title: `CHG-1 for the charge in favour of ${p.holder} (${crore(p.amountInr)})`, dueDate: addDays(p.createdOn, 30), rule: "s.77(1): within 30 days of creating the charge (further 60 days with condonation and ad valorem fee)", filedOn: p.chg1FiledOn });
-    if (p.satisfiedOn) task({ key: `chg4-${c.id}`, form: "CHG-4", title: `CHG-4 for satisfaction of the ${p.holder} charge`, dueDate: addDays(p.satisfiedOn, 30), rule: "s.82(1): within 30 days of repayment or satisfaction", filedOn: p.chg4FiledOn });
+    // A charge listed on MCA is registered (CHG-1 done); one MCA shows as satisfied has its CHG-4 on record.
+    const onMca = Boolean(p.onMcaAsOf && p.onMcaAsOf >= p.createdOn);
+    const satisfiedOnMca = Boolean(onMca && p.satisfiedOn && p.onMcaAsOf! >= p.satisfiedOn && p.mcaSatisfied);
+    if (!onMca) task({ key: `chg1-${c.id}`, form: "CHG-1", title: `CHG-1 for the charge in favour of ${p.holder} (${crore(p.amountInr)})`, dueDate: addDays(p.createdOn, 30), rule: "s.77(1): within 30 days of creating the charge (further 60 days with condonation and ad valorem fee)", filedOn: p.chg1FiledOn });
+    if (p.satisfiedOn && !satisfiedOnMca) task({ key: `chg4-${c.id}`, form: "CHG-4", title: `CHG-4 for satisfaction of the ${p.holder} charge`, dueDate: addDays(p.satisfiedOn, 30), rule: "s.82(1): within 30 days of repayment or satisfaction", filedOn: p.chg4FiledOn });
   }
 
   // ---------- Auditor ----------

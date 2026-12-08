@@ -41,6 +41,8 @@ export const KIND_SCHEMAS = {
     dscExpiry: optDate,
     mbp1On: optDate,
     dir8On: optDate,
+    /** Date of the MCA data that listed this person (from "Fetch from MCA"). Seen there = appointment registered. */
+    onMcaAsOf: optDate,
   }),
   charge: z.object({
     holder: text(),
@@ -50,6 +52,11 @@ export const KIND_SCHEMAS = {
     chg1FiledOn: optDate,
     satisfiedOn: optDate,
     chg4FiledOn: optDate,
+    mcaChargeId: optText(20),
+    /** MCA itself shows the charge as satisfied (so CHG-4 is on record), set only by Fetch from MCA. */
+    mcaSatisfied: bool,
+    /** Date of the MCA data that listed this charge. On MCA = CHG-1 registered (and CHG-4, once shown satisfied). */
+    onMcaAsOf: optDate,
   }),
   loan_investment: z.object({
     type: z.enum(["loan", "guarantee", "security", "investment"]).default("loan"),
@@ -191,6 +198,7 @@ export const KIND_SPECS: Record<Exclude<G2Kind, "profile">, KindSpec> = {
       { key: "dscExpiry", label: "DSC expires on", type: "date" },
       { key: "mbp1On", label: "Latest MBP-1 received", type: "date", hint: "Disclosure of interest, s.184(1)" },
       { key: "dir8On", label: "Latest DIR-8 received", type: "date", hint: "Not disqualified, s.164 / Rule 14" },
+      { key: "onMcaAsOf", label: "Listed on MCA as of", type: "date", hint: "Filled by Fetch from MCA" },
     ],
   },
   charge: {
@@ -205,6 +213,8 @@ export const KIND_SPECS: Record<Exclude<G2Kind, "profile">, KindSpec> = {
       { key: "chg1FiledOn", label: "CHG-1 filed on", type: "date" },
       { key: "satisfiedOn", label: "Satisfied on", type: "date" },
       { key: "chg4FiledOn", label: "CHG-4 filed on", type: "date" },
+      { key: "mcaChargeId", label: "MCA charge ID", type: "text" },
+      { key: "onMcaAsOf", label: "Listed on MCA as of", type: "date", hint: "Filled by Fetch from MCA" },
     ],
   },
   loan_investment: {

@@ -15,6 +15,7 @@ import { UdinPanel } from "./udin-panel";
 import { OnboardPanel } from "./onboard-panel";
 import { BrandingPanel } from "./branding-panel";
 import { DscPanel } from "./dsc-panel";
+import { McaPanel } from "./mca-panel";
 import { PortalsPanelLazy } from "@/components/client-portal/lazy";
 import FirmHome from "@/components/cacs/firm-home";
 import DraftingPanel from "@/components/cacs/drafting-panel";
@@ -24,8 +25,8 @@ const panelSkeleton = () => <div className="skeleton h-72 rounded-2xl" aria-busy
 const AutomationsPanel = dynamic(() => import("./automations-panel"), { ssr: false, loading: panelSkeleton });
 const FeesPanel = dynamic(() => import("./fees-panel"), { ssr: false, loading: panelSkeleton });
 
-type Tab = "home" | "clients" | "workload" | "requests" | "auto" | "fees" | "portals" | "dsc" | "udin" | "onboard" | "brand" | "draft" | "certs";
-const TABS: Tab[] = ["home", "clients", "workload", "requests", "auto", "fees", "portals", "dsc", "udin", "onboard", "brand", "draft", "certs"];
+type Tab = "home" | "clients" | "workload" | "requests" | "auto" | "fees" | "portals" | "mca" | "dsc" | "udin" | "onboard" | "brand" | "draft" | "certs";
+const TABS: Tab[] = ["home", "clients", "workload", "requests", "auto", "fees", "portals", "mca", "dsc", "udin", "onboard", "brand", "draft", "certs"];
 
 export default function PracticeWorkspace() {
   const [data, setData] = useState<Overview | null>(null);
@@ -122,6 +123,7 @@ export default function PracticeWorkspace() {
           { id: "auto", label: "Automations" },
           { id: "fees", label: "Fees" },
           { id: "portals", label: "Client portals" },
+          ...(data.can.udinRead ? [{ id: "mca" as const, label: "MCA data" }] : []),
           ...(data.can.udinRead ? [{ id: "dsc" as const, label: "DSC & KYC" }] : []),
           ...(data.can.udinRead ? [{ id: "udin" as const, label: "UDIN log" }] : []),
           ...(data.can.onboard ? [{ id: "onboard" as const, label: "Add clients" }] : []),
@@ -141,6 +143,7 @@ export default function PracticeWorkspace() {
       {tab === "fees" && <FeesPanel data={data} />}
       {tab === "requests" && <RequestsPanel data={data} reload={load} />}
       {tab === "portals" && <PortalsPanelLazy />}
+      {tab === "mca" && <McaPanel data={data} />}
       {tab === "dsc" && <DscPanel data={data} />}
       {tab === "udin" && <UdinPanel data={data} reload={load} />}
       {tab === "onboard" && <OnboardPanel data={data} reload={load} />}

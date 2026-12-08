@@ -24,6 +24,7 @@ interface LookupCompany {
   city: string;
   email: string;
   status?: string;
+  asOf?: string;
   incorporatedOn?: string;
   directors: Array<{ name: string; din: string; designation: string; email: string }>;
 }
@@ -245,7 +246,7 @@ export default function DraftingPanel({ clients }: { clients: Array<{ id: string
             {lookup.decoded && ` From the CIN itself: ${lookup.decoded.type}, ${lookup.decoded.state}, incorporated ${lookup.decoded.year}.`}
           </p>
         )}
-        {lookup?.source === "mca" && <p className="text-xs text-fg-muted">From MCA master data{company.status ? ` · ${company.status}` : ""}. Check before use.</p>}
+        {lookup?.source === "mca" && <p className="text-xs text-fg-muted">From MCA master data{lookup.company?.asOf ? `, as of ${lookup.company.asOf}` : ""}{company.status ? ` · ${company.status}` : ""}. Directors are not in MCA&rsquo;s open data, so add them by hand. Check before use.</p>}
         {lookup && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Company name">
