@@ -141,12 +141,13 @@ async function main() {
     const s = session.fromPartition("persist:stakethread-firm");
     await s.clearStorageData({ storages: ["serviceworkers", "cachestorage"] });
     await s.clearCache();
-    s.enableNetworkEmulation({ offline: true });
+    // A proxy that refuses every connection: the page load fails exactly as it does with the network down.
+    await s.setProxy({ proxyRules: "http://127.0.0.1:9" });
   });
   await page.goto(`${BASE}/practice?tab=clients`).catch(() => {});
   await page.waitForURL(/gate\.html/, { timeout: 20_000 }).catch(() => note(`offline: url is ${page.url()}`));
   await shot("14-offline", 3000);
-  await app.evaluate(({ session }) => session.fromPartition("persist:stakethread-firm").disableNetworkEmulation());
+  await app.evaluate(({ session }) => session.fromPartition("persist:stakethread-firm").setProxy({ mode: "direct" }));
 
   // The screen a company (non-firm) account sees. It is the app's own local screen.
   await app.evaluate(({ BrowserWindow, app: a }) => {

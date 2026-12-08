@@ -86,7 +86,10 @@ jobs:
         shell: bash
         run: |
           OUT="$GITHUB_WORKSPACE/desktop-guide-shots/mac"
-          osascript -e 'tell application "Terminal" to activate' -e 'delay 2' -e 'tell application "Terminal" to do script "clear; curl -fsSL https://stakethread.mldynamic.com/install.sh | sh" in front window' || echo "Terminal automation failed"
+          # A .command file opens in Terminal and runs there (no Apple Events permission needed).
+          printf '#!/bin/bash\nclear\necho "$ curl -fsSL https://stakethread.mldynamic.com/install.sh | sh"\ncurl -fsSL https://stakethread.mldynamic.com/install.sh | sh\n' > "$RUNNER_TEMP/Install Stakethread.command"
+          chmod +x "$RUNNER_TEMP/Install Stakethread.command"
+          open -a Terminal "$RUNNER_TEMP/Install Stakethread.command"
           prev=0
           for s in 3 6 10 15 20 25 30 45; do sleep $((s - prev)); prev=$s; screencapture -x "$OUT/00-install-$s.png" || echo "screencapture failed"; done
           osascript -e 'quit app "Stakethread for firms"' || true
