@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getUserMemberships } from "@/lib/access/accounts";
 import { serverError } from "@/lib/access/http";
 import { listOpsCompanyIdsForUser } from "@/lib/access/ops-guard";
-import { apiError, apiJson, apiStartup, requireApiKey } from "@/lib/security/api-auth";
-import { buildDeadlineIcs, deadlinesForCompanies, opsCompanyIdsForFirm } from "@/lib/security/deadline-feed";
+import { capTable, companyView, deadlines, findCompany, listCompanies, shareLedger } from "@/lib/agent/data";
+import { openApiResponse } from "@/lib/agent/openapi";
+import { apiError, apiJson, requireApiKey } from "@/lib/security/api-auth";
+import { buildDeadlineIcs, deadlinesForCompanies } from "@/lib/security/deadline-feed";
 import { getOrgPolicy } from "@/lib/security/org-policy";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { findActiveToken } from "@/lib/security/tokens";
@@ -20,6 +22,7 @@ export const dynamic = "force-dynamic";
  *   GET /api/v1/companies/{slug}/ledger         captable:read
  *   GET /api/v1/deadlines[?include=filed]       compliance:read
  *   GET /api/v1/calendar/{token}.ics            personal calendar feed (the token is the credential)
+ *   GET /api/v1/openapi.json                    OpenAPI 3.1 description of this API (public)
  * Auth: `Authorization: Bearer stk_live_…` (organisation API key).
  */
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
@@ -30,114 +33,53 @@ export async function GET(req: Request, { params }: { params: Promise<{ path: st
     if (a === "calendar" && b && !c) return calendarFeed(b);
     if (a === "companies" && !b) return companies(req);
     if (a === "companies" && b && !c) return company(req, b);
-    if (a === "companies" && b && c === "cap-table") return capTable(req, b);
+    if (a === "companies" && b && c === "cap-table") return capTableRoute(req, b);
     if (a === "companies" && b && c === "ledger") return ledger(req, b);
-    if (a === "deadlines" && !b) return deadlines(req);
+    if (a === "deadlines" && !b) return deadlinesRoute(req);
+    if (a === "openapi.json" && !b) return openApiResponse(req);
     return apiError(404, "Unknown endpoint. See the API section in Settings > Security.", "not_found");
   } catch (err) {
     return serverError(err, `API ${path.join("/")}`);
   }
 }
 
-function companyView(s: typeof schema.startups.$inferSelect) {
-  return {
-    slug: s.slug,
-    name: s.name,
-    cin: s.cin,
-    sector: s.sector,
-    city: s.city,
-    state: s.state,
-    stage: s.stage,
-    incorporationYear: s.incorporationYear,
-    faceValueInr: s.faceValueInr,
-    authorisedShares: s.authorisedShares,
-    latestValuationInr: s.latestValuationInr,
-  };
-}
-
 async function companies(req: Request) {
   const g = await requireApiKey(req, "companies:read");
   if (!g.ok) return g.response;
-  const db = await getDb();
-  const rows = await db.select().from(schema.startups).where(eq(schema.startups.firmId, g.ctx.firmId)).orderBy(asc(schema.startups.name));
-  return apiJson({ data: rows.map(companyView) });
+  return apiJson({ data: (await listCompanies(g.ctx.firmId)).map(companyView) });
 }
 
 async function company(req: Request, slug: string) {
   const g = await requireApiKey(req, "companies:read");
   if (!g.ok) return g.response;
-  const s = await apiStartup(g.ctx, slug);
+  const s = await findCompany(g.ctx.firmId, slug);
   if (!s) return apiError(404, "Company not found.", "not_found");
   return apiJson({ data: companyView(s) });
 }
 
 /** Current holdings, one row per instrument. Private notes are left out. */
-async function capTable(req: Request, slug: string) {
+async function capTableRoute(req: Request, slug: string) {
   const g = await requireApiKey(req, "captable:read");
   if (!g.ok) return g.response;
-  const s = await apiStartup(g.ctx, slug);
+  const s = await findCompany(g.ctx.firmId, slug);
   if (!s) return apiError(404, "Company not found.", "not_found");
-  const db = await getDb();
-  const rows = await db.select().from(schema.instruments).where(eq(schema.instruments.startupId, s.id)).orderBy(asc(schema.instruments.holder));
-  const data = rows.map((r) => ({
-    id: r.id,
-    holder: r.holder,
-    holderType: r.holderType,
-    kind: r.kind,
-    series: r.series,
-    shares: r.shares,
-    vestedShares: r.vestedShares,
-    investedInr: r.investedInr,
-    conversionRatio: r.conversionRatio,
-    liquidationMultiple: r.liqMultiple,
-    participating: r.participating,
-    seniority: r.seniority,
-    strikeInr: r.strikeInr,
-    capInr: r.capInr,
-    discountPct: r.discountPct,
-    interestPct: r.interestPct,
-    issueDate: r.issueDate,
-  }));
-  const sharesIssued = rows.filter((r) => r.kind === "equity" || r.kind === "ccps").reduce((n, r) => n + r.shares, 0);
-  return apiJson({ company: s.slug, asOf: new Date().toISOString(), totals: { instruments: rows.length, sharesIssued }, data });
+  return apiJson(await capTable(s));
 }
 
 /** The securities ledger (allotments, transfers, grants), oldest first. */
 async function ledger(req: Request, slug: string) {
   const g = await requireApiKey(req, "captable:read");
   if (!g.ok) return g.response;
-  const s = await apiStartup(g.ctx, slug);
+  const s = await findCompany(g.ctx.firmId, slug);
   if (!s) return apiError(404, "Company not found.", "not_found");
-  const db = await getDb();
-  const rows = await db
-    .select()
-    .from(schema.securitiesEvents)
-    .where(eq(schema.securitiesEvents.startupId, s.id))
-    .orderBy(asc(schema.securitiesEvents.eventDate))
-    .limit(5000);
-  return apiJson({
-    company: s.slug,
-    data: rows.map((r) => ({
-      id: r.id,
-      eventType: r.eventType,
-      eventDate: r.eventDate,
-      kind: r.kind,
-      series: r.series,
-      holder: r.holder,
-      counterparty: r.counterparty,
-      quantity: r.quantity,
-      pricePerUnit: r.pricePerUnit,
-      amountInr: r.amountInr,
-    })),
-  });
+  return apiJson(await shareLedger(s));
 }
 
-async function deadlines(req: Request) {
+async function deadlinesRoute(req: Request) {
   const g = await requireApiKey(req, "compliance:read");
   if (!g.ok) return g.response;
-  const includeDone = new URL(req.url).searchParams.get("include") === "filed";
-  const data = await deadlinesForCompanies(await opsCompanyIdsForFirm(g.ctx.firmId), { includeDone });
-  return apiJson({ data: data.map(({ companyId: _c, ...d }) => d) });
+  const includeFiled = new URL(req.url).searchParams.get("include") === "filed";
+  return apiJson({ data: await deadlines(g.ctx.firmId, { includeFiled }) });
 }
 
 const feedNotFound = () => new NextResponse("Not found", { status: 404, headers: { "cache-control": "no-store" } });

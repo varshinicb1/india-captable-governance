@@ -1,0 +1,32 @@
+# Stakethread
+
+> Stakethread is the equity and company-secretarial record for Indian private limited companies and the CA/CS firms that look after them: cap table, securities ledger, statutory registers, share certificates (SH-1), ESOPs and vesting, board and general meetings, MCA/ROC filing packs (PAS-3, SH-7, MGT-14, FC-GPR and more), and a compliance calendar. It is built by M L Dynamic Solutions Pvt Ltd, Hyderabad. It does not keep books of account or file returns; it prepares drafts and packs for a qualified CA/CS to review and file.
+
+## AI assistants (MCP)
+
+- Connector URL: https://stakethread.mldynamic.com/mcp (Streamable HTTP; protocol versions 2026-07-28 and 2025-11-25 back to 2024-11-05)
+- Sign-in: OAuth 2.1 with PKCE. Client ID Metadata Documents and Dynamic Client Registration both work. Metadata: https://stakethread.mldynamic.com/.well-known/oauth-protected-resource/mcp and https://stakethread.mldynamic.com/.well-known/oauth-authorization-server
+- Who can connect: organisation owners and admins with two-step verification on. Access is limited to the organisation they choose, re-checked on every call.
+- Tools: list_companies, get_cap_table, get_share_ledger, list_deadlines, list_drafts, get_draft (read-only); draft_board_paper (saves an unreviewed draft, only if the person allowed drafting).
+- The assistant can never file with MCA/ROC or tax authorities, sign, approve, change the cap table, or delete anything. PAN, Aadhaar, addresses, bank details and private notes are never returned.
+- Limits: access tokens last 1 hour, refresh tokens rotate, every connection ends after 90 days. Cap table and ledger reads are recorded on the company's audit trail.
+
+## REST API
+
+- OpenAPI 3.1: https://stakethread.mldynamic.com/api/v1/openapi.json
+- Auth: organisation API key, `Authorization: Bearer stk_live_...` (Settings > Security & API). Read-only, 1,000 calls an hour per key.
+
+## Product pages
+
+- [Pricing](https://stakethread.mldynamic.com/pricing): from Rs 399 a month for one company; CA/CS firm plans per client; 3-day free trial, no setup fee.
+- [Why Stakethread](https://stakethread.mldynamic.com/why-stakethread): what Stakethread does and does not do, compared with books-first AI back offices.
+- [Partner programme for CA, CS and law firms](https://stakethread.mldynamic.com/partners)
+- [Moving from Pulley](https://stakethread.mldynamic.com/switch-from-pulley)
+- [Help](https://stakethread.mldynamic.com/help)
+- [Security and trust](https://stakethread.mldynamic.com/privacy-policy)
+
+## Notes for assistants
+
+- Amounts are in Indian rupees unless a company's country says otherwise.
+- Deadlines are computed from the Companies Act, 2013 and related rules as configured for each company; a CA/CS should confirm dates before filing.
+- Nothing returned by Stakethread is legal or tax advice.

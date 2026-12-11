@@ -7,6 +7,7 @@ import { getRazorpayCredentials, isRazorpayTestMode } from "@/lib/billing/razorp
 import { listOrgDocuments, loadState, toDocumentView, toSubView } from "@/lib/billing/service";
 import { getSupplier } from "@/lib/billing/supplier";
 import { requirePermission } from "@/lib/access/guard";
+import { referrerOf } from "@/lib/partners/store";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,8 @@ export async function GET(req: Request) {
       halted: toSubView(state.halted),
       usage: { companies: Number(companies?.n ?? 0), teamMembers: Number(members?.n ?? 0) },
       orgKind: firm?.kind === "company" ? "company" : "practice",
+      // Shown so clients know a partner firm earns a share of their fee (partner terms, clause 5).
+      referredBy: (await referrerOf(actor.orgId).catch(() => null))?.partnerName ?? null,
       documents: documents.map(toDocumentView),
     });
   } catch (err) {

@@ -52,6 +52,7 @@ interface Overview {
   halted: SubView | null;
   usage: { companies: number; teamMembers: number };
   orgKind: "practice" | "company";
+  referredBy?: string | null;
   documents: Array<{ id: string; kind: "invoice" | "credit_note"; number: string; description: string; totalPaise: number; status: string; issuedAt: string }>;
 }
 
@@ -428,6 +429,7 @@ export function BillingConsole({ initialPlan, initialCompanies }: { initialPlan:
               <Row k="GSTIN" v={data.profile.gstin ?? "Not registered"} />
               <Row k="Place of supply" v={GST_STATES[data.profile.stateCode!] ?? ""} />
               <Row k="Invoices sent to" v={data.profile.billingEmail} />
+              {data.referredBy && <Row k="Referred by" v={`${data.referredBy} (a Stakethread partner, paid a share of your fee)`} />}
             </dl>
           ) : (
             <p className="text-[13px] text-fg-muted leading-relaxed">Add the legal name and state (and GSTIN, if you have one) to print on your invoices. You need these before paying.</p>

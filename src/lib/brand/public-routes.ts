@@ -11,6 +11,8 @@ export const PUBLIC_INFO_ROUTES: ReadonlySet<string> = new Set([
   "/help",
   "/status",
   "/desktop",
+  "/partners",
+  "/why-stakethread",
 ]);
 
 /**

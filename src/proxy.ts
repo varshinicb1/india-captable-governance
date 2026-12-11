@@ -39,6 +39,7 @@ const PROTECTED_ROUTES = [
   "/account",
   "/settings",
   "/billing",
+  "/partners/dashboard",
 ];
 
 /**

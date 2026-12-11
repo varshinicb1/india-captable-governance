@@ -15,6 +15,30 @@ import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
 import { isCountryCode } from "@/jurisdictions/countries";
 import { globalPacksEnabled } from "@/jurisdictions/registry";
 import { ACCESS_CODE_INVALID_MESSAGE, checkAccessCode, redeemAccessCode } from "@/lib/billing/access-codes";
+import { recordReferral } from "@/lib/partners/store";
+import { isPartnerCode, REF_COOKIE } from "@/lib/partners/terms";
+
+/** Links the new workspace to the CA/CS partner who referred it. Never blocks sign-up. */
+async function attributeReferral(req: Request, typed: string | undefined, firmId: string, userId: string, userName: string) {
+  try {
+    const cookie = /(?:^|;\s*)st_ref=([A-Z0-9]{6,12})/.exec(req.headers.get("cookie") ?? "")?.[1];
+    const code = isPartnerCode(typed) ? typed : cookie;
+    if (!code) return;
+    if (await recordReferral({ code, referredFirmId: firmId, referredUserId: userId, source: isPartnerCode(typed) ? "code" : "link" })) {
+      await appendAuditEntry({
+        actor: userName,
+        action: "partner.referral_recorded",
+        resourceType: "firm",
+        resourceId: firmId,
+        summary: "Workspace referred by a Stakethread partner firm",
+        metadata: { source: isPartnerCode(typed) ? "code" : "link", cookie: REF_COOKIE },
+        silentRealtime: true,
+      });
+    }
+  } catch {
+    /* referral is best-effort */
+  }
+}
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
@@ -34,6 +58,8 @@ const registerSchema = z.object({
   inviteToken: z.string().trim().max(200).optional(),
   /** Optional: a valid code gives the new workspace full access straight away. Ignored when joining by invitation. */
   accessCode: z.string().trim().max(64).optional(),
+  /** Optional: a CA/CS partner's code (also read from the referral-link cookie). */
+  partnerCode: z.string().trim().toUpperCase().max(16).optional(),
   acceptTerms: z.literal(true, { error: "Please accept the Terms and Privacy Policy." }),
 });
 
@@ -131,6 +157,7 @@ export async function POST(req: Request) {
         metadata: { kind: firm.kind, country: firm.country },
         silentRealtime: true,
       });
+      await attributeReferral(req, d.partnerCode, firm.id, user.id, user.name);
       if (accessCode) {
         const r = await redeemAccessCode(db, { code: accessCode, orgId: firm.id, userId: user.id });
         await appendAuditEntry({
