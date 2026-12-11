@@ -42,3 +42,4 @@ a5b9216316297f299b9b725f7029ff187a21f3f0:src/lib/capital/equity-store.test.ts:ge
 f1ed3a6caed18d61a6d1e35cfbe933d864c15b06:src/lib/esign/agreements.test.ts:generic-api-key:35
 bf54cbf0cf687385ab64118c0c2159c3db34044f:src/lib/reports/shareholding-export.test.ts:generic-api-key:36
 b52b177633f4fc63fd3e394090cdf0a045bbe221:src/lib/billing/billing.test.ts:generic-api-key:205
+383064d4d1d4478b51d5111016bf13592b3dbfbe:src/lib/partners/partners.test.ts:generic-api-key:27
