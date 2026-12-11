@@ -504,7 +504,8 @@ export async function revokeAllUserSessions(userId: string, exceptSessionId?: st
 export function safeRedirectPath(input: string | null | undefined, fallback = "/dashboard"): string {
   if (!input || typeof input !== "string") return fallback;
   if (!input.startsWith("/") || input.startsWith("//") || input.startsWith("/\\")) return fallback;
-  if (/[\r\n\t]/.test(input) || input.length > 512) return fallback;
+  // 2,048 leaves room for an AI connector's sign-in request (/oauth/authorize?client_id=…&redirect_uri=…&state=…).
+  if (/[\r\n\t]/.test(input) || input.length > 2048) return fallback;
   return input;
 }
 

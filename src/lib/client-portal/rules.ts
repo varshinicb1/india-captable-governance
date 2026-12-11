@@ -16,6 +16,7 @@ export const RESERVED_FIRM_SLUGS = new Set([
   "portal", "practice", "pricing", "privacy-policy", "refund-policy", "requests", "rive", "robots.txt", "scenes", "security",
   "settings", "share", "shipping-policy", "sign", "signin", "signup", "sitemap.xml", "startups", "static", "status", "studio",
   "support", "switch-from-pulley", "templates", "terms", "www", "_next", "favicon.ico", "manifest.webmanifest", "sw.js", ".well-known",
+  "mcp", "oauth", "partners", "why-stakethread", "llms.txt", "r",
 ]);
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/;

@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { inArray } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { listGrants, revokeGrantInFirm } from "@/lib/agent/oauth";
 import { requireSession } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { requireOrgSecurityAdmin } from "@/lib/security/admin-scope";
@@ -26,6 +29,7 @@ export const dynamic = "force-dynamic";
  *   /api/security/policy?org=              GET · PUT {requireMfa, ipAllowlist}            (org owner/admin)
  *   /api/security/api-keys?org=            GET · POST {name, scopes}
  *   /api/security/api-keys/{id}?org=       DELETE
+ *   /api/security/ai-connections?org=      GET · /{id} DELETE (AI assistants connected by OAuth)
  *   /api/security/webhooks?org=            GET · POST {url}
  *   /api/security/webhooks/{id}?org=       POST {action: test|enable} · DELETE
  */
@@ -162,6 +166,43 @@ const ROUTES: Record<string, Partial<Record<"GET" | "POST" | "PUT" | "DELETE", H
       if (!g.ok) return g.response;
       if (!(await revokeApiKey(g.ctx.firmId!, id))) return NextResponse.json({ error: "Key not found." }, { status: 404 });
       await audit(g.ctx, "org.api_key_revoked", "API key revoked", { keyId: id });
+      return NextResponse.json({ ok: true });
+    },
+  },
+
+  /** AI assistants connected through OAuth (Claude, ChatGPT…): list and disconnect. */
+  "ai-connections": {
+    GET: async (req, id) => {
+      if (id) return notFound();
+      const g = await requireOrgSecurityAdmin(req);
+      if (!g.ok) return g.response;
+      const grants = await listGrants(g.ctx.firmId!);
+      const db = await getDb();
+      const ids = [...new Set(grants.map((x) => x.userId))];
+      const people = ids.length ? await db.select({ id: schema.workspaceUsers.id, name: schema.workspaceUsers.name }).from(schema.workspaceUsers).where(inArray(schema.workspaceUsers.id, ids)) : [];
+      const names = new Map(people.map((u) => [u.id, u.name]));
+      return NextResponse.json(
+        {
+          connections: grants.map((x) => ({
+            id: x.id,
+            clientName: x.clientName,
+            person: names.get(x.userId) ?? "Former member",
+            scopes: x.scopes,
+            createdAt: x.createdAt,
+            lastUsedAt: x.lastUsedAt,
+            expiresAt: x.expiresAt,
+          })),
+        },
+        { headers: noStore },
+      );
+    },
+    DELETE: async (req, id) => {
+      if (!id) return notFound();
+      const g = await requireOrgSecurityAdmin(req);
+      if (!g.ok) return g.response;
+      const gone = await revokeGrantInFirm(g.ctx.firmId!, id, "disconnected_by_admin");
+      if (!gone) return NextResponse.json({ error: "Connection not found." }, { status: 404 });
+      await audit(g.ctx, "agent.disconnected", `Disconnected ${gone.clientName}`, { grantId: id });
       return NextResponse.json({ ok: true });
     },
   },

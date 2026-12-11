@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { KeyRound, Plus, Send, ShieldCheck, Trash2, Webhook } from "lucide-react";
+import { Bot, KeyRound, Plus, Send, ShieldCheck, Trash2, Webhook } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, Button, Field, Input, Modal, Select, Textarea } from "@/components/ui/primitives";
 import { call, fmtDate, Panel, SecretBox } from "./shared";
@@ -74,6 +74,7 @@ export function OrgSecuritySettings({ orgs, mfaEnabled }: { orgs: SecurityOrg[];
         </div>
       )}
       <PolicyPanel key={`p-${orgId}`} q={q} mfaEnabled={mfaEnabled} />
+      <AiAssistantsPanel key={`a-${orgId}`} q={q} mfaEnabled={mfaEnabled} />
       <ApiKeysPanel key={`k-${orgId}`} q={q} />
       <WebhooksPanel key={`w-${orgId}`} q={q} />
     </div>
@@ -146,6 +147,92 @@ function PolicyPanel({ q, mfaEnabled }: { q: string; mfaEnabled: boolean }) {
           </div>
         </div>
       )}
+    </Panel>
+  );
+}
+
+interface Connection {
+  id: string;
+  clientName: string;
+  person: string;
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+}
+
+/** Claude, ChatGPT and other assistants connected through the MCP connector. */
+function AiAssistantsPanel({ q, mfaEnabled }: { q: string; mfaEnabled: boolean }) {
+  const [rows, setRows] = useState<Connection[] | null>(null);
+  const load = useCallback(async () => {
+    const r = await call<{ connections: Connection[] }>(`/api/security/ai-connections${q}`);
+    if (r.ok) setRows(r.json.connections);
+  }, [q]);
+  useEffect(() => {
+    void Promise.resolve().then(load);
+  }, [load]);
+  const base = useSyncExternalStore(
+    noopSubscribe,
+    () => window.location.origin,
+    () => "",
+  );
+  const disconnect = async (c: Connection) => {
+    if (!window.confirm(`Disconnect ${c.clientName} (${c.person})? It stops working at once.`)) return;
+    const r = await call(`/api/security/ai-connections/${c.id}${q}`, "DELETE");
+    if (!r.ok) return toast.error(r.json.error ?? "Couldn't disconnect.");
+    toast.success("Disconnected.");
+    void load();
+  };
+
+  return (
+    <Panel
+      id="ai"
+      title="AI assistants"
+      description="Ask Claude, ChatGPT or another assistant about your cap tables and deadlines. It reads only this organisation, and can at most save drafts for a person to review."
+    >
+      <div className="space-y-4">
+        <SecretBox value={`${base}/mcp`} note="Paste this as a custom connector URL. The assistant asks you to sign in and approve, and you choose whether it may save drafts." />
+        {!mfaEnabled && <p className="text-[13px] text-due">Turn on two-step verification in Account &amp; security before you connect an assistant.</p>}
+        {rows && rows.length > 0 ? (
+          <ul className="divide-y divide-line">
+            {rows.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 text-[13px] text-fg">
+                    <Bot className="h-3.5 w-3.5 text-fg-muted" aria-hidden /> {c.clientName} · {c.person}
+                  </p>
+                  <p className="text-xs text-fg-muted">
+                    {c.scopes.includes("drafts:write") ? "Read and draft" : "Read only"} · connected {fmtDate(c.createdAt)} · last used {fmtDate(c.lastUsedAt)} · ends{" "}
+                    {fmtDate(c.expiresAt)}
+                  </p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => disconnect(c)}>
+                  Disconnect
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          rows && <p className="text-[13px] text-fg-muted">No assistants connected.</p>
+        )}
+        <details className="rounded-xl border border-line text-[13px]">
+          <summary className="cursor-pointer px-4 py-2.5 font-medium text-fg-secondary">How to connect</summary>
+          <div className="space-y-2 px-4 pb-4 text-fg-muted">
+            <p>
+              <span className="font-medium text-fg-secondary">Claude:</span> Settings, Connectors, Add custom connector. Name it Stakethread, paste the URL, then Connect.
+            </p>
+            <p>
+              <span className="font-medium text-fg-secondary">ChatGPT:</span> add a custom MCP server (connector), paste the URL, choose OAuth, then Connect.
+            </p>
+            <p>
+              <span className="font-medium text-fg-secondary">Claude Code or scripts:</span> use an API key from the next section.
+            </p>
+            <pre className="overflow-x-auto rounded-lg bg-surface-subtle p-3 font-mono text-[12px] text-fg">{`claude mcp add --transport http stakethread ${base}/mcp \\
+  --header "Authorization: Bearer $STAKETHREAD_API_KEY"`}</pre>
+            <p>Cap table reads show on each company&apos;s audit trail. Connections end after 90 days; removing a person from the organisation cuts theirs at once.</p>
+          </div>
+        </details>
+      </div>
     </Panel>
   );
 }

@@ -34,7 +34,7 @@ const PASSWORD = process.env.AUDIT_PASSWORD || "DemoSecure#2026";
 const SHOTS = process.env.OVERFLOW_SCREENSHOTS || "";
 const THEMES = (process.env.OVERFLOW_THEMES || "light,dark").split(",");
 
-const PUBLIC_ROUTES = ["/", "/pricing", "/auth", "/contact", "/terms", "/privacy-policy", "/refund-policy", "/cookie-policy", "/shipping-policy", "/switch-from-pulley", "/desktop", "/this-page-does-not-exist"];
+const PUBLIC_ROUTES = ["/", "/pricing", "/auth", "/contact", "/terms", "/privacy-policy", "/refund-policy", "/cookie-policy", "/shipping-policy", "/switch-from-pulley", "/desktop", "/partners", "/why-stakethread", "/this-page-does-not-exist"];
 const APP_ROUTES = [
   "/dashboard",
   "/startups/{slug}",
@@ -67,6 +67,8 @@ const APP_ROUTES = [
   "/templates?t=offer-letter",
   "/templates?t=term-sheet",
   "/settings/team",
+  "/settings/security",
+  "/partners/dashboard",
 ];
 
 // 320 = iPhone SE (1st gen) / small Android, 360 = common Android, 390/430 = iPhone, 768/1024 = iPad,

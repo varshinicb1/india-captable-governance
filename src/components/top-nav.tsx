@@ -675,6 +675,7 @@ function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
       pages: [
         { label: "Clients", href: "/practice", match: (p) => p === "/practice" || p.startsWith("/practice/") },
         ...(today?.pages.filter((pg) => pg.href !== "/dashboard") ?? []),
+        { label: "Partner programme", href: "/partners/dashboard", match: exact("/partners/dashboard") },
       ],
     };
     const order = ["comply", "equity", "docs", "capital", "people", "autopilot"];
