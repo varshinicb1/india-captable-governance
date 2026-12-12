@@ -39,6 +39,7 @@ fetch_release() {
   FILE=$(field path)
   EXPECTED=$(field sha512)
   [ -n "$FILE" ] && [ -n "$EXPECTED" ] || fail "could not read the latest release."
+  case "$FILE" in *[!A-Za-z0-9._-]*|.*) fail "the release lists an unexpected file name, so nothing was installed." ;; esac
   say "Downloading $APP_NAME $VERSION..."
   curl -fL --progress-bar "$BASE/$FILE" -o "$TMP/$FILE" || fail "the download failed. Try again."
   [ "$(sha512_b64 "$TMP/$FILE")" = "$EXPECTED" ] || fail "the download did not match the published checksum, so nothing was installed."
