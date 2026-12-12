@@ -269,6 +269,21 @@ describe("MCA data API", () => {
     expect(records.find((r) => r.kind === "charge")!.data).toMatchObject({ mcaChargeId: "100987654", amountInr: 2500000 });
     expect(applied.plan.changes.map((c: { key: string }) => c.key)).not.toContain("dir-add-01234567");
 
+    // A read-only member can read the saved copy but can't paste over it or spend lookups.
+    const mine = (await db.execute(sql`SELECT m."firm_id", m."role" FROM "org_memberships" m JOIN "workspace_users" u ON u."id" = m."user_id" WHERE u."email" = 'cs.lead@sutraledger.demo'`)).rows as Array<{ firm_id: string; role: string }>;
+    expect(mine.length).toBeGreaterThan(0);
+    await db.execute(sql`UPDATE "org_memberships" SET "role" = 'viewer' WHERE "user_id" = (SELECT "id" FROM "workspace_users" WHERE "email" = 'cs.lead@sutraledger.demo')`);
+    try {
+      expect((await post({ action: "paste", startupId: kaveri.id, text: V3_PASTE })).status).toBe(403);
+      expect((await post({ action: "fetch", startupId: kaveri.id, refresh: true })).status).toBe(403);
+      expect((await post({ action: "fetch-all" })).status).toBe(403);
+      expect((await post({ action: "fetch", startupId: kaveri.id })).status).toBe(200);
+    } finally {
+      for (const m of mine) {
+        await db.execute(sql`UPDATE "org_memberships" SET "role" = ${m.role} WHERE "firm_id" = ${m.firm_id}::uuid AND "user_id" = (SELECT "id" FROM "workspace_users" WHERE "email" = 'cs.lead@sutraledger.demo')`);
+      }
+    }
+
     // Wrong company in the paste is refused.
     const wrong = await post({ action: "paste", startupId: kaveri.id, text: V3_PASTE.replace(CIN, "U62099KA2021PTC999999") });
     expect(wrong.status).toBe(400);
