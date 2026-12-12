@@ -1,0 +1,122 @@
+# Takes real screenshots of the "Stakethread for firms" desktop app on Windows and Mac runners for the PDF user guide.
+# Installs the app with the same one-line command /desktop shows, then scripts/desktop-guide/capture.cjs drives it.
+# The pictures are committed back to the branch that ran it, under desktop-guide-shots/<os>/.
+name: Desktop guide screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/desktop-guide-shots.yml", "scripts/desktop-guide/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-guide-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+          - os: mac
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright (no browsers needed, it drives the installed app)
+        shell: bash
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1.56.1 >/dev/null
+          cp "$GITHUB_WORKSPACE"/scripts/desktop-guide/* "$RUNNER_TEMP/pw/"
+          mkdir -p "$GITHUB_WORKSPACE/desktop-guide-shots/${{ matrix.os }}"
+
+      - name: Windows - larger screen
+        if: matrix.os == 'windows'
+        shell: powershell
+        run: |
+          & "$env:RUNNER_TEMP\pw\resolution-win.ps1"
+          Write-Host "::notice title=Windows screen::$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+
+      - name: Mac - larger screen
+        if: matrix.os == 'mac'
+        shell: bash
+        run: |
+          system_profiler SPDisplaysDataType | grep -i -E 'resolution|display' || true
+          brew install jakehilborn/jakehilborn/displayplacer >/dev/null 2>&1 || echo "displayplacer install failed"
+          if command -v displayplacer >/dev/null; then
+            displayplacer list | tail -60
+            ID=$(displayplacer list | awk '/Persistent screen id:/{print $4; exit}')
+            for R in 1920x1080 1680x1050 1600x900 1440x900 1280x800; do
+              if displayplacer "id:$ID res:$R scaling:off origin:(0,0) degree:0" 2>&1 | tee /tmp/dp.txt; then grep -qi error /tmp/dp.txt || { echo "set $R"; break; }; fi
+            done
+          fi
+          system_profiler SPDisplaysDataType | grep -i resolution || true
+          echo "::notice title=Mac screen::$(system_profiler SPDisplaysDataType | grep -i resolution | head -1)"
+
+      - name: Windows - run the installer in a visible PowerShell window and capture it
+        if: matrix.os == 'windows'
+        shell: powershell
+        run: |
+          $out = "$env:GITHUB_WORKSPACE\desktop-guide-shots\windows"
+          $ps1 = "$env:RUNNER_TEMP\pw\screen-win.ps1"
+          Start-Process powershell -ArgumentList '-NoExit','-Command','irm https://stakethread.mldynamic.com/install/windows.ps1 | iex'
+          foreach ($s in 4, 12, 20, 24, 28, 32, 45) { Start-Sleep -Seconds ($s - $prev); $prev = $s; & $ps1 "$out\00-install-$s.png" }
+          Get-Process -Name 'Stakethread for firms' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process powershell | Where-Object { $_.Id -ne $PID } | Stop-Process -Force -ErrorAction SilentlyContinue
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\stakethread-firm-desktop\Stakethread for firms.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { irm https://stakethread.mldynamic.com/install/windows.ps1 | iex; Start-Sleep 10; Get-Process -Name 'Stakethread for firms' -ErrorAction SilentlyContinue | Stop-Process -Force }
+          "APP_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # Start menu entry
+          Start-Sleep 2
+
+      - name: Mac - run the installer in Terminal and capture it
+        if: matrix.os == 'mac'
+        shell: bash
+        run: |
+          OUT="$GITHUB_WORKSPACE/desktop-guide-shots/mac"
+          # A .command file opens in Terminal and runs there (no Apple Events permission needed).
+          printf '#!/bin/bash\nclear\necho "$ curl -fsSL https://stakethread.mldynamic.com/install.sh | sh"\ncurl -fsSL https://stakethread.mldynamic.com/install.sh | sh\n' > "$RUNNER_TEMP/Install Stakethread.command"
+          chmod +x "$RUNNER_TEMP/Install Stakethread.command"
+          open -a Terminal "$RUNNER_TEMP/Install Stakethread.command"
+          prev=0
+          for s in 3 6 10 15 20 25 30 45; do sleep $((s - prev)); prev=$s; screencapture -x "$OUT/00-install-$s.png" || echo "screencapture failed"; done
+          osascript -e 'quit app "Stakethread for firms"' || true
+          sleep 3; pkill -f "Stakethread for firms.app/Contents/MacOS" || true
+          APP="/Applications/Stakethread for firms.app"
+          [ -d "$APP" ] || APP="$HOME/Applications/Stakethread for firms.app"
+          if [ ! -d "$APP" ]; then curl -fsSL https://stakethread.mldynamic.com/install.sh | sh; sleep 10; pkill -f "Stakethread for firms.app/Contents/MacOS" || true; fi
+          [ -d "/Applications/Stakethread for firms.app" ] && APP="/Applications/Stakethread for firms.app"
+          osascript -e 'tell application "Terminal" to quit' || true
+          echo "APP_EXE=$APP/Contents/MacOS/Stakethread for firms" >> "$GITHUB_ENV"
+
+      - name: Capture the app screens
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/pw"
+          node capture.cjs "$APP_EXE" "$GITHUB_WORKSPACE/desktop-guide-shots/${{ matrix.os }}" || echo "::warning title=capture::capture.cjs failed, see capture-log.txt"
+          cat "$GITHUB_WORKSPACE/desktop-guide-shots/${{ matrix.os }}/capture-log.txt" || true
+
+      - name: Commit the screenshots to this branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add desktop-guide-shots/${{ matrix.os }}
+          git commit -m "Desktop guide screenshots (${{ matrix.os }}, run ${{ github.run_id }})" || exit 0
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
