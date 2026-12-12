@@ -152,7 +152,7 @@ export function NotificationSettings() {
               : "One email per batch of reminders, never one per item."
         }
       >
-        {!channels.email && <Badge>Coming soon</Badge>}
+        {!channels.email && <Badge>Not set up</Badge>}
         <Toggle label="Email alerts" checked={prefs.email} onChange={(v) => void save({ ...prefs, email: v })} />
       </Row>
 
