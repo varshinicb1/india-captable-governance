@@ -125,6 +125,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- API route download, not a page */}
           <a
             href="/api/compliance/report?format=markdown"
             className="btn btn-primary"
@@ -132,6 +133,7 @@ export function ComplianceCenter({ initial }: { initial: ComplianceSnapshotData 
             <Download className="h-3.5 w-3.5" />
             Readiness Pack (.md)
           </a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- API route download, not a page */}
           <a
             href="/api/compliance/report?format=json"
             className="btn btn-secondary btn-sm"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Building2, Crown, KeyRound, MailPlus, Plus, Trash2, UserMinus } from "lucide-react";
@@ -450,7 +451,7 @@ export function TeamSettings({
       <Card className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[15px] font-semibold text-fg">What each role can do</h2>
-          <a href="/settings/roles" className="btn btn-secondary btn-sm">Full access table</a>
+          <Link href="/settings/roles" className="btn btn-secondary btn-sm">Full access table</Link>
         </div>
         <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
           {ORG_ROLES.map((r) => (
