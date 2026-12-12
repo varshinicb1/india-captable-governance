@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { COMPANY } from "@/lib/legal/company";
 import { isClientPortalPath } from "@/lib/client-portal/rules";
@@ -86,6 +86,8 @@ export function TopNav({
   const [isAuthed, setIsAuthed] = useState<boolean>(initialAuthenticated);
   const [navCtx, setNavCtx] = useState<NavContext | null>(initialNavCtx);
   const [orgName, setOrgName] = useState<string | null>(null);
+  // Whether the section's pages fit beside the title in the top bar; if not they move to the row below it.
+  const [subnavFits, setSubnavFits] = useState(true);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1023px)");
@@ -384,37 +386,7 @@ export function TopNav({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/logo.svg" alt="" className="h-9 w-9 rounded-xl" />
             </Link>
-            <div className="min-w-0 flex-1 flex items-center gap-5">
-              <p className="min-w-0 shrink text-[17px] font-semibold tracking-[-0.022em] leading-tight text-fg truncate">{pageTitle}</p>
-              {activeSection && activeSection.pages.length > 1 && (
-                <nav
-                  aria-label={`${activeSection.label} pages`}
-                  className="glass hidden min-[1360px]:flex min-w-0 items-center gap-0.5 rounded-full p-1 overflow-x-auto [scrollbar-width:none]"
-                >
-                  {activeSection.pages.map((pg) => (
-                    <Link
-                      key={pg.href}
-                      href={pg.href}
-                      aria-current={pg === activePage ? "page" : undefined}
-                      className={cn(
-                        "relative inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium leading-none transition-colors duration-150 whitespace-nowrap",
-                        pg === activePage ? "text-fg" : "text-fg-muted hover:text-fg",
-                      )}
-                    >
-                      {pg === activePage && (
-                        <motion.span
-                          layoutId="section-tab-active"
-                          aria-hidden
-                          className="absolute inset-0 rounded-full bg-surface-solid shadow-[inset_0_1px_0_var(--glass-edge),0_1px_3px_rgba(13,21,29,0.12)]"
-                          transition={{ type: "spring", bounce: 0.2, duration: 0.38 }}
-                        />
-                      )}
-                      <span className="relative">{pg.label}</span>
-                    </Link>
-                  ))}
-                </nav>
-              )}
-            </div>
+            <SectionTitleBar title={pageTitle} section={activeSection} activePage={activePage} onFitChange={setSubnavFits} />
 
             <div className="ml-auto flex items-center gap-2 shrink-0">
               <InstallAppButton variant="icon" className="lg:hidden" />
@@ -467,7 +439,10 @@ export function TopNav({
             </div>
           </div>
           {activeSection && activeSection.pages.length > 1 && (
-            <nav aria-label={`${activeSection.label} pages`} className="min-[1360px]:hidden flex gap-2 overflow-x-auto px-4 sm:px-8 pb-3 -mt-1 [scrollbar-width:none]">
+            <nav
+              aria-label={`${activeSection.label} pages`}
+              className={cn(subnavFits && "min-[1360px]:hidden", "flex gap-2 overflow-x-auto px-4 sm:px-8 pb-3 -mt-1 [scrollbar-width:none]")}
+            >
               {activeSection.pages.map((pg) => (
                 <Link
                   key={pg.href}
@@ -761,6 +736,99 @@ function baseSections(slug: string): NavSection[] {
       pages: [{ label: "Autopilot", href: "/automations", match: exact("/automations") }],
     },
   ];
+}
+
+/**
+ * The page title and, on wide screens, the section's pages as a pill bar beside it. When the pills don't fit next
+ * to the title (e.g. Equity with five pages on a 1366-1440px laptop) they would be cut off and the title truncated,
+ * so the bar steps aside and the header shows the pages on the row below instead (as at 1280px).
+ * The hidden bar stays laid out, out of flow, so it can be measured again when the window grows.
+ */
+function SectionTitleBar({
+  title,
+  section,
+  activePage,
+  onFitChange,
+}: {
+  title: string;
+  section: NavSection | null;
+  activePage: NavPage | null;
+  onFitChange: (fits: boolean) => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLParagraphElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [fits, setFits] = useState(true);
+  const hasPages = Boolean(section && section.pages.length > 1);
+  const pagesKey = section?.pages.map((pg) => `${pg.href}:${pg.label}`).join("|") ?? "";
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const nav = navRef.current;
+    const ttl = titleRef.current;
+    if (!box || !nav || !ttl) {
+      setFits(true);
+      return;
+    }
+    const measure = () => {
+      // Below the wide breakpoint the bar is display:none and the row below shows the pages anyway.
+      if (getComputedStyle(nav).display === "none") return;
+      const gap = 20; // gap-5
+      setFits(ttl.scrollWidth + gap + nav.scrollWidth <= box.clientWidth + 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [pagesKey, title, hasPages]);
+
+  useEffect(() => onFitChange(fits), [fits, onFitChange]);
+
+  return (
+    <div ref={boxRef} className="relative min-w-0 flex-1 flex items-center gap-5">
+      <p ref={titleRef} className="min-w-0 shrink text-[17px] font-semibold tracking-[-0.022em] leading-tight text-fg truncate">
+        {title}
+      </p>
+      {section && hasPages && (
+        // While stepped aside, the bar sits in a 0x0 clipped box: still measurable, but it can't widen the header.
+        <div className={fits ? "contents" : "invisible absolute left-0 top-0 h-0 w-0 overflow-hidden"}>
+          <nav
+            ref={navRef}
+            aria-label={`${section.label} pages`}
+            aria-hidden={fits ? undefined : true}
+            inert={!fits}
+            className={cn(
+              "glass hidden min-[1360px]:flex items-center gap-0.5 rounded-full p-1",
+              fits ? "min-w-0 overflow-x-auto [scrollbar-width:none]" : "pointer-events-none w-max",
+            )}
+          >
+            {section.pages.map((pg) => (
+              <Link
+                key={pg.href}
+                href={pg.href}
+                aria-current={pg === activePage ? "page" : undefined}
+                className={cn(
+                  "relative inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium leading-none transition-colors duration-150 whitespace-nowrap",
+                  pg === activePage ? "text-fg" : "text-fg-muted hover:text-fg",
+                )}
+              >
+                {pg === activePage && fits && (
+                  <motion.span
+                    layoutId="section-tab-active"
+                    aria-hidden
+                    className="absolute inset-0 rounded-full bg-surface-solid shadow-[inset_0_1px_0_var(--glass-edge),0_1px_3px_rgba(13,21,29,0.12)]"
+                    transition={{ type: "spring", bounce: 0.2, duration: 0.38 }}
+                  />
+                )}
+                <span className="relative">{pg.label}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function MobileTab({ href, label, icon: Icon, active }: { href: string; label: string; icon: LucideIcon; active: boolean; tour?: string }) {
