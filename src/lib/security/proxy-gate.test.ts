@@ -23,6 +23,20 @@ describe("API session gate", () => {
   });
 });
 
+describe("signed-out app screens redirect server-side", () => {
+  it("sends /practice, /me, /investor and /requests to /auth with a 307", () => {
+    for (const p of ["/practice", "/me", "/investor", "/investor/acme", "/requests", "/dashboard"]) {
+      const res = proxy(new NextRequest(`http://localhost${p}`));
+      expect(res.status).toBe(307);
+      const loc = new URL(res.headers.get("location")!);
+      expect(loc.pathname).toBe("/auth");
+      expect(loc.searchParams.get("next")).toBe(p);
+    }
+    // Look-alike public paths are not caught by the prefix match.
+    expect(proxy(new NextRequest("http://localhost/meetings-guide")).status).toBe(200);
+  });
+});
+
 describe("auth rate limits (live report: sign-out needed several clicks)", () => {
   const hit = (path: string, method = "GET", ip = "203.0.113.9") =>
     proxy(new NextRequest(`http://localhost${path}`, { method, headers: { cookie: "stakethread_session=x", "cf-connecting-ip": ip, origin: "http://localhost" } }));
