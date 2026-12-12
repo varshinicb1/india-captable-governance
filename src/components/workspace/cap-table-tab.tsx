@@ -36,6 +36,7 @@ import type { InstrumentRow, StartupRow } from "@/lib/queries";
 import { fmtInr, fmtInrCompact, fmtNum, fmtPct, HOLDER_TYPE_LABEL, KIND_LABEL } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, Select, Textarea } from "@/components/ui/primitives";
 import { EquityDonutChart } from "@/components/ui/equity-charts-lazy";
+import { EmptyState } from "@/components/brand/RiveAsset";
 import { KineticInrCompact, KineticInt, KineticPct } from "@/components/ui/kinetic-number";
 import { useMoney } from "@/jurisdictions/react";
 import { logGeneratedDocument } from "@/lib/audit/client";
@@ -416,6 +417,8 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
     onSortingChange: setSorting,
   });
 
+  // A company added a minute ago has nothing issued yet: a donut of nothing ("100% / 0 sh") reads as broken.
+  const capTableEmpty = cap.totalFd <= 0;
   const headroomPct = startup.authorisedShares > 0 ? Math.min(100, (cap.totalFd / startup.authorisedShares) * 100) : 0;
 
   return (
@@ -484,10 +487,13 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">Fully diluted ownership split</h2>
+{!capTableEmpty && (
             <p className="text-xs text-fg-muted mt-0.5">
               Hover any slice or stakeholder class card to inspect exact share counts. Unconverted CCD/iSAFE notes and cash-settled phantom units are tracked separately.
             </p>
+            )}
           </div>
+          {!capTableEmpty && (
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={exportCsv}>
               <Download className="h-3.5 w-3.5" />
@@ -502,8 +508,27 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
               Add instrument
             </Button>
           </div>
+          )}
         </div>
 
+        {capTableEmpty ? (
+          <EmptyState
+            kind="people"
+            title="No shares on the register yet"
+            action={
+              <Button size="sm" onClick={openCreate}>
+                <Plus className="h-3.5 w-3.5" />
+                Add instrument
+              </Button>
+            }
+          >
+            Add the founders&apos; equity shares to draw the ownership split, or{" "}
+            <Link href={`/import?company=${startup.slug}`} className="underline underline-offset-2 hover:text-fg">
+              import a cap table
+            </Link>
+            .
+          </EmptyState>
+        ) : (
         <EquityDonutChart
           totalShares={cap.totalFd}
           segments={[
@@ -516,6 +541,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
               : []),
           ]}
         />
+        )}
       </Card>
 
       {/* Stakeholder Ownership Register */}

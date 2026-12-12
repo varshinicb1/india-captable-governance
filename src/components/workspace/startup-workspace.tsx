@@ -111,6 +111,13 @@ export function StartupWorkspace({
   const openFilings = data.filings.filter((p) => p.status !== "filed").length;
   const pendingDrafts = data.drafts.filter((d) => d.status !== "reviewed_by_human").length;
   const activeLinks = data.shareLinks.filter((l) => l.state === "active").length;
+  // A company added a minute ago has no city or state yet: show what is known, never "—, —".
+  const cityState = [data.startup.city, data.startup.state]
+    .map((x) => x?.trim() ?? "")
+    .filter((x) => x && x !== "—" && x !== "-")
+    .join(", ");
+  const incYear = data.startup.incorporationYear ? `(Inc. ${data.startup.incorporationYear})` : "";
+  const companyPlace = [cityState, incYear].filter(Boolean).join(" ");
 
   return (
     <JurisdictionProvider company={data.startup}>
@@ -132,10 +139,12 @@ export function StartupWorkspace({
                 <span>·</span>
               </>
             )}
-            <span>
-              {data.startup.city}, {data.startup.state} (Inc. {data.startup.incorporationYear})
-            </span>
-            <span>·</span>
+            {companyPlace && (
+              <>
+                <span>{companyPlace}</span>
+                <span>·</span>
+              </>
+            )}
             <span className="font-num font-medium text-fg">
               Valuation {place.fmt.compact(data.startup.latestValuationInr)}
             </span>
