@@ -203,20 +203,55 @@ export function isCimdClientId(id: string): boolean {
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
+/** Reads at most `max` bytes of a response body; larger bodies are refused without reading them all. */
+async function readCapped(res: Response, max: number): Promise<string> {
+  const tooLarge = () => new OauthError("invalid_client", "The client's metadata document is too large.");
+  if (Number(res.headers.get("content-length") ?? 0) > max) throw tooLarge();
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        await reader.cancel().catch(() => {});
+        throw tooLarge();
+      }
+      chunks.push(value);
+    }
+  } catch (err) {
+    if (err instanceof OauthError) throw err;
+    throw new OauthError("invalid_client", "Couldn't fetch the client's metadata document.");
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
 async function fetchCimd(clientId: string, fetcher: Fetcher): Promise<OauthClient> {
   const ctl = new AbortController();
+  // The timer covers the whole body too, so a slow trickle can't hold the Worker open.
   const t = setTimeout(() => ctl.abort(), 5000);
-  let res: Response;
+  let text: string;
   try {
-    res = await fetcher(clientId, { redirect: "manual", signal: ctl.signal, headers: { accept: "application/json" } });
-  } catch {
-    throw new OauthError("invalid_client", "Couldn't fetch the client's metadata document.");
+    let res: Response;
+    try {
+      res = await fetcher(clientId, { redirect: "manual", signal: ctl.signal, headers: { accept: "application/json" } });
+    } catch {
+      throw new OauthError("invalid_client", "Couldn't fetch the client's metadata document.");
+    }
+    if (res.status !== 200) throw new OauthError("invalid_client", "The client's metadata document isn't available.");
+    text = await readCapped(res, 64_000);
   } finally {
     clearTimeout(t);
   }
-  if (res.status !== 200) throw new OauthError("invalid_client", "The client's metadata document isn't available.");
-  const text = await res.text();
-  if (text.length > 64_000) throw new OauthError("invalid_client", "The client's metadata document is too large.");
   let doc: Record<string, unknown>;
   try {
     doc = JSON.parse(text) as Record<string, unknown>;
