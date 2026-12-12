@@ -140,6 +140,12 @@ describe("OAuth rules", () => {
     await expect(getClient(id2, lying)).rejects.toThrow(/doesn't match/);
   });
 
+  it("refuses an oversized client metadata document without reading it all", async () => {
+    const id = "https://client.example.com/huge.json";
+    const huge = async () => new Response(new ReadableStream({ start(c) { for (let i = 0; i < 100; i++) c.enqueue(new Uint8Array(1024).fill(32)); c.close(); } }), { status: 200 });
+    await expect(getClient(id, huge)).rejects.toThrow(/too large/);
+  });
+
   it("rejects unsafe registrations", async () => {
     const r = await oauth("register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ redirect_uris: ["http://evil.example/cb"] }) });
     expect(r.status).toBe(400);

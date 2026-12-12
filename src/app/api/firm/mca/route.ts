@@ -113,7 +113,10 @@ export async function POST(req: Request) {
     const p = body.safeParse(raw);
     if (!p.success) return json({ error: "Validation failed" }, 400);
     const d = p.data;
-    const g = await requirePermission(req, d.action === "apply" ? "filings:write" : "filings:read");
+    // Paste overwrites the firm's stored copy (which apply later writes into registers), and live
+    // fetches spend the firm's shared lookup quota, so both need write access like apply.
+    const needsWrite = d.action === "apply" || d.action === "paste" || d.action === "fetch-all" || (d.action === "fetch" && d.refresh === true);
+    const g = await requirePermission(req, needsWrite ? "filings:write" : "filings:read");
     if (!g.ok) return g.response;
     const firmId = g.ctx.firmId!;
 

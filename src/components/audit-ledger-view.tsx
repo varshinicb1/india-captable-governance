@@ -95,9 +95,11 @@ export function AuditLedgerView({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- API route download, not a page */}
           <a href="/api/audit?export=csv" className="btn btn-secondary" title="Entries you can see, with their hashes and a chain check">
             <Download className="h-3.5 w-3.5" /> Export CSV
           </a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- API route download, not a page */}
           <a href="/api/audit?export=json" className="btn btn-ghost" title="Full entries for independent verification">
             JSON
           </a>

@@ -355,7 +355,7 @@ export function PortalHub({ initial }: { initial: PortalHubInitialData }) {
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
             {googleConfigured && (
-              <a
+              <a // eslint-disable-line @next/next/no-html-link-for-pages -- OAuth redirect route, needs a full navigation
                 href="/api/auth/google?returnTo=/portal"
                 className="btn btn-secondary justify-center"
               >

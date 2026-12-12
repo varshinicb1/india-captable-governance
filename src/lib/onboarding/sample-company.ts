@@ -335,7 +335,7 @@ export async function seedSampleCompany(params: {
         name: i.holder,
         holderType: i.holderType,
         category: /fund|capital|partners|ventures|angels\b|seed fund/i.test(i.holder) ? "body_corporate" : "individual",
-        email: i.holderType === "founder" ? `${i.holder.split(" ")[0]!.toLowerCase()}@example.in` : null,
+        email: i.holderType === "founder" ? `${i.holder.split(" ")[0]!.toLowerCase()}@example.com` : null,
         // Founders have full details; investors are partly complete so the "missing details" view has something to show.
         address: i.holderType === "founder" ? `${p.place.area}, ${p.place.state}` : null,
         nationality: "India",
@@ -432,7 +432,7 @@ export async function seedSampleCompany(params: {
     id: `emp_${crypto.randomBytes(5).toString("hex")}`,
     code: `${stemName.slice(0, 3).toUpperCase()}-${String(idx + 1).padStart(3, "0")}`,
     name: n,
-    email: `${n.split(" ")[0]!.toLowerCase()}@example.in`,
+    email: `${n.split(" ")[0]!.toLowerCase()}@example.com`,
     dept: departments[idx]!,
     title: designations[idx]!,
     ctc: roundTo(between(6, 28) * 100_000, 50_000),
@@ -486,7 +486,7 @@ export async function seedSampleCompany(params: {
 
   await db.execute(sql`
     INSERT INTO "ops_contractors" ("id","company_id","full_name","email","role_scope","tax_regime","tax_id","monthly_rate","ip_assigned","status")
-    VALUES (${`con_${crypto.randomBytes(5).toString("hex")}`}, ${opsId}, ${`${pick(LAST)} & Associates, Company Secretaries`}, 'cs@example.in', 'Practising Company Secretary (ROC filings)', 'India Sec 194J (10% TDS)', '', ${between(15, 40) * 1000}, true, 'active')
+    VALUES (${`con_${crypto.randomBytes(5).toString("hex")}`}, ${opsId}, ${`${pick(LAST)} & Associates, Company Secretaries`}, 'cs@example.com', 'Practising Company Secretary (ROC filings)', 'India Sec 194J (10% TDS)', '', ${between(15, 40) * 1000}, true, 'active')
   `);
 
   const past = iso(addDays(new Date(), -between(20, 50)));

@@ -40,6 +40,12 @@ const PROTECTED_ROUTES = [
   "/settings",
   "/billing",
   "/partners/dashboard",
+  // Personal and practice homes: each page also checks the session, but without these entries a signed-out
+  // visitor got a 200 shell and a client-side bounce to /auth instead of a 307 like every other app screen.
+  "/practice",
+  "/me",
+  "/investor",
+  "/requests",
 ];
 
 /**

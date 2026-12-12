@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Download, KeyRound, LogOut, Monitor, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
@@ -435,9 +436,9 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
           </ul>
         )}
         {organisations.some((o) => o.role === "owner" || o.role === "admin") && (
-          <a href="/settings/security" className="mt-4 inline-flex text-[13px] text-accent hover:underline">
+          <Link href="/settings/security" className="mt-4 inline-flex text-[13px] text-accent hover:underline">
             Organisation sign-in rules, API keys and webhooks →
-          </a>
+          </Link>
         )}
       </Section>
 
@@ -449,10 +450,9 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
 
       <Section title="Your data" description="Download a copy of the personal data we hold about you, or delete your account.">
         <div className="flex flex-wrap gap-2">
-          <a href="/api/account/export" className="inline-flex">
-            <Button variant="secondary" type="button">
-              <Download className="h-3.5 w-3.5" /> Download my data
-            </Button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- API route download, not a page */}
+          <a href="/api/account/export" className="btn btn-secondary">
+            <Download className="h-3.5 w-3.5" /> Download my data
           </a>
           <Button variant="danger" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-3.5 w-3.5" /> Delete account

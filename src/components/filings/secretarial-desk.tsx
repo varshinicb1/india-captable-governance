@@ -157,7 +157,13 @@ export function SecretarialDesk(props: {
         </div>
         {desk.score.parts.length > 0 && (
           <p className="text-xs text-fg-muted">
-            Score: 100 {desk.score.parts.map((p) => `${p.points} (${p.label})`).join(" ")}
+            <span className="font-num">Score {desk.score.score} of 100</span>
+            {desk.score.parts.map((p) => (
+              <span key={p.label}>
+                {" · "}
+                {p.label} <span className="font-num">(−{Math.abs(p.points)})</span>
+              </span>
+            ))}
           </p>
         )}
       </div>

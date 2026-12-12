@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { recordAuditStrict } from "@/lib/audit/trail";
+import { consumeRateLimit } from "@/lib/security/throttle";
 import { DOCUMENT_FORMATS, DOCUMENT_KINDS, isDocumentKind } from "@/lib/audit/documents";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
         ? await requirePermission(req, kind.permission, { startupSlug: body.startupSlug }, { skipPlanCheck: true })
         : await requirePermission(req, kind.permission, {}, { skipPlanCheck: true });
     if (!g.ok) return g.response;
+    // One shared audit chain: cap how fast one person can append document entries to it.
+    const rl = await consumeRateLimit(`audit-doc:${g.ctx.userId}`, 60, 60_000);
+    if (!rl.allowed) return NextResponse.json({ error: "Too many downloads at once. Try again in a minute." }, { status: 429 });
 
     const entry = await recordAuditStrict(req, g.ctx, {
       action: "document.generated",

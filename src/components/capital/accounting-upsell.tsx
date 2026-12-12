@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight, BookOpen } from "lucide-react";
 
 /**
@@ -26,9 +27,9 @@ export function AccountingUpsell({ url, name, className }: { url: string; name: 
           <ArrowUpRight className="h-3.5 w-3.5" />
         </a>
       ) : (
-        <a href="/contact?topic=accounting" className="btn btn-secondary btn-sm shrink-0">
+        <Link href="/contact?topic=accounting" className="btn btn-secondary btn-sm shrink-0">
           Tell me when it&apos;s ready
-        </a>
+        </Link>
       )}
     </aside>
   );

@@ -6,6 +6,7 @@ import { Check, ShieldCheck, X } from "lucide-react";
 import { getPageSession } from "@/lib/access/server";
 import { mcpResource } from "@/lib/agent/http";
 import { AGENT_SCOPE_LABEL, consentToken, getClient, OauthError, parseScopes, redirectMatches, type OauthClient } from "@/lib/agent/oauth";
+import { consumeRateLimit } from "@/lib/security/throttle";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Connect an AI assistant", robots: { index: false } };
@@ -55,6 +56,18 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
     return <Problem text="This assistant didn't send a secure (PKCE S256) sign-in request, so it can't connect." />;
   }
   if (p.resource && p.resource !== mcpResource(req)) return <Problem text="This sign-in request is for a different server." />;
+  // A URL client_id makes us fetch its metadata document: only do that for a signed-in person,
+  // and not too often per person, so the page can't be used to make the Worker fetch at will.
+  if (/^https:\/\//.test(p.client_id ?? "")) {
+    const early = await getPageSession();
+    if (!early) {
+      const q = new URLSearchParams(Object.entries(p).filter((e): e is [string, string] => typeof e[1] === "string" && e[0] !== "error"));
+      redirect(`/auth?next=${encodeURIComponent(`/oauth/authorize?${q.toString()}`)}`);
+    }
+    if (!(await consumeRateLimit(`oauthcimd:${early.user.id}`, 30, 60 * 60_000)).allowed) {
+      return <Problem text="Too many connection attempts. Try again in an hour." />;
+    }
+  }
   let client: OauthClient | null = null;
   try {
     client = await getClient(p.client_id ?? "");
@@ -102,9 +115,13 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
 
   return (
     <Shell>
-      <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-fg">Connect {client.name} to Stakethread</h1>
+      <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-fg">
+        Connect an app at <span className="break-all">{returnHost}</span> to Stakethread
+      </h1>
       <p className="mt-2 text-[14px] text-fg-muted">
-        Signed in as {ctx.user.email}. You&apos;ll be sent back to <span className="font-medium text-fg-secondary">{returnHost}</span>.
+        The app calls itself <span className="font-medium text-fg-secondary">&ldquo;{client.name}&rdquo;</span>. Stakethread hasn&apos;t
+        verified that name, so only continue if you started this from <span className="font-medium text-fg">{returnHost}</span>. Signed in as{" "}
+        {ctx.user.email}.
       </p>
 
       <form method="post" action="/oauth/approve" className="mt-6 space-y-6">
@@ -176,7 +193,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
 
         <div className="flex flex-wrap items-center gap-5">
           <button type="submit" name="decision" value="allow" className="btn btn-primary">
-            Connect {client.name}
+            Connect
           </button>
           <button type="submit" name="decision" value="deny" className="text-[14px] text-fg underline underline-offset-4">
             Cancel
