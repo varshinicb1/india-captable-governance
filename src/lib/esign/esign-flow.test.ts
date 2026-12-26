@@ -129,17 +129,19 @@ describe("circular resolution by e-sign", () => {
 });
 
 describe("meetings, minutes book and action items", () => {
+  // Minutes lock 30 days after a meeting, so the dates move with today instead of going stale.
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
   let meetingId = "";
   it("schedules a meeting, checks quorum and notice", async () => {
     await board.POST(owner("http://localhost/api/board", json({ companyId: "mldynamic", type: "director", name: "Asha Rao", email: "asha@example.com", din: "01234567" })));
     await board.POST(owner("http://localhost/api/board", json({ companyId: "mldynamic", type: "director", name: "Vikram Iyer", email: "vikram@example.com" })));
     const dirs = (await (await board.POST(owner("http://localhost/api/board", json({ companyId: "mldynamic", type: "director", name: "Neha Gupta" })))).json()) as { directors: Array<{ id: string; name: string }> };
     expect(dirs.directors.length).toBeGreaterThanOrEqual(3);
-    const res = await board.POST(owner("http://localhost/api/board", json({ companyId: "mldynamic", type: "meeting", kind: "board", title: "Q4 board meeting", date: "2026-11-20", agenda: ["Allotment of shares"] })));
+    const res = await board.POST(owner("http://localhost/api/board", json({ companyId: "mldynamic", type: "meeting", kind: "board", title: "Q4 board meeting", date: daysAgo(5), agenda: ["Allotment of shares"] })));
     expect(res.status).toBe(201);
     meetingId = ((await res.json()) as { id: string }).id;
     const patch = (body: unknown) => boardOne.PATCH(owner(`http://localhost/api/board/${meetingId}?type=meeting`, json(body, "PATCH")), p({ id: meetingId }));
-    await patch({ action: "details", noticeDate: "2026-11-10", mode: "video", videoLink: "https://meet.example.com/abc", recordingLocation: "Company drive" });
+    await patch({ action: "details", noticeDate: daysAgo(15), mode: "video", videoLink: "https://meet.example.com/abc", recordingLocation: "Company drive" });
     const att = (await (await patch({ action: "attendance", rows: dirs.directors.slice(0, 2).map((d) => ({ directorId: d.id, name: d.name, capacity: "Director", mode: "video" })) })).json()) as {
       checks: { quorum: { ok: boolean }; notice: { ok: boolean }; video: { ok: boolean } };
     };
