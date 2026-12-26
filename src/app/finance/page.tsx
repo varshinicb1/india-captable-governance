@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { booksHrefFor } from "@/lib/books/ops";
 import { ACCOUNTING_APP } from "@/lib/site";
 import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
 import { listFinanceTransactions } from "@/lib/ops/store";
@@ -17,9 +18,10 @@ export const metadata: Metadata = {
 export default async function FinanceArchivePage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/finance", "finance");
-  const [transactions, visible] = await Promise.all([
+  const [transactions, visible, booksHref] = await Promise.all([
     listFinanceTransactions(access.companyId),
     listAccessibleStartupIds(access.ctx.user.id),
+    booksHrefFor(access.ctx.user.id, access.companyId, ""),
   ]);
   const slug = (await listStartups([...visible]))[0]?.slug;
   return (
@@ -28,6 +30,7 @@ export default async function FinanceArchivePage({ searchParams }: { searchParam
       capitalHref={slug ? `/capital/${slug}` : "/capital"}
       accountingUrl={ACCOUNTING_APP.url}
       accountingName={ACCOUNTING_APP.name}
+      booksHref={booksHref}
       rows={transactions.map((t) => ({
         id: t.id,
         date: t.txDate,

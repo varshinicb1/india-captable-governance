@@ -21,12 +21,15 @@ export function RetiredBooks({
   capitalHref,
   accountingUrl,
   accountingName,
+  booksHref = null,
 }: {
   title: string;
   rows: RetiredRow[];
   capitalHref: string;
   accountingUrl: string;
   accountingName: string;
+  /** Where the same work happens now, for a company with books. */
+  booksHref?: string | null;
 }) {
   return (
     <div className="page space-y-6">
@@ -34,13 +37,15 @@ export function RetiredBooks({
         <p className="eyebrow">Archive</p>
         <h1 className="page-title text-fg">{title}</h1>
         <p className="text-[15px] text-fg-secondary">
-          Bookkeeping has moved out of this workspace so it can focus on equity and company secretarial work. Your earlier records are
-          kept below, read-only. For rounds, share capital, valuations and dividends, open{" "}
+          {booksHref
+            ? "New entries go in Books. Your earlier records are kept below, read-only."
+            : "Bookkeeping has moved out of this workspace so it can focus on equity and company secretarial work. Your earlier records are kept below, read-only."}{" "}
+          For rounds, share capital, valuations and dividends, open{" "}
           <Link href={capitalHref} className="underline underline-offset-2 hover:text-fg">Capital</Link>.
         </p>
       </header>
 
-      <AccountingUpsell url={accountingUrl} name={accountingName} />
+      {booksHref ? <Link href={booksHref} className="btn btn-primary">Open Books</Link> : <AccountingUpsell url={accountingUrl} name={accountingName} />}
 
       <section className="surface-card rounded-2xl p-5 sm:p-6">
         <h2 className="section-title text-fg flex items-center gap-2">

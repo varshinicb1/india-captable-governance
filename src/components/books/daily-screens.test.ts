@@ -1,0 +1,81 @@
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ANSWERS } from "@/lib/books/answers";
+import examples from "@/lib/books/contract/release-2.json";
+import type { NeedsRow, NeedsYou } from "@/lib/books/needs-you";
+import { countLine } from "@/components/firm/client-books";
+import { RetiredBooks } from "@/components/capital/retired-books";
+import { Accounts, Statement } from "./bank-screens";
+import { NeedsYouToday } from "./needs-list";
+import { Bills } from "./purchase-screens";
+import { ProfitAndLoss, TrialBalance } from "./report-screens";
+import { Invoices, PaperScreen, ReminderWording } from "./sales-screens";
+
+const show = (el: ReactElement) => renderToStaticMarkup(el);
+const read = <N extends keyof typeof ANSWERS>(name: N) => ANSWERS[name].parse(examples.reads[name]) as ReturnType<(typeof ANSWERS)[N]["parse"]>;
+
+describe("the daily pages", () => {
+  it("show MyCA's figures to the paisa, and carry no name or amount in an address", () => {
+    const html = [
+      show(createElement(Invoices, { slug: "acme", rows: read("list_invoices") })),
+      show(createElement(Bills, { slug: "acme", dues: read("supplier_dues"), ...read("list_bills") })),
+      show(createElement(Statement, { slug: "acme", bank: read("bank_reconciliation"), more: null })),
+      show(createElement(ProfitAndLoss, { slug: "acme", from: "2026-04-01", to: "2026-12-27", report: read("profit_and_loss") })),
+      show(createElement(TrialBalance, { slug: "acme", report: read("trial_balance") })),
+    ].join("");
+    for (const text of ["₹11,800", "₹6,800 left to pay", "₹57,192", "₹9,292", "₹56,120"]) expect(html).toContain(text);
+    for (const href of html.match(/href="[^"]*"/g) ?? []) expect(decodeURIComponent(href)).not.toMatch(/Kaveri|Kiran|₹|6800|11800/);
+  });
+
+  it("offer a match only where MyCA suggested one, and a charge only for a charge", () => {
+    const html = show(createElement(Statement, { slug: "acme", bank: read("bank_reconciliation"), more: null }));
+    expect(html.match(/\/match_bank_line\?/g)).toHaveLength(1);
+    expect(html).toContain("match_bank_line?for=BL-000006&amp;to=INV-0002");
+    expect(html.match(/book_bank_charges\?for=BL-000005/g)).toHaveLength(1);
+    expect(html.match(/unmatch_bank_line\?/g)).toHaveLength(2);
+  });
+
+  it("say 'not known yet' instead of ₹0 when MyCA has no balance", () => {
+    expect(show(createElement(Accounts, { accounts: [{ id: "1", label: "Bank", kind: "bank", maskedNumber: "", balance: null }] }))).toContain("Not known yet");
+  });
+
+  it("offer nothing to do on a cancelled invoice", () => {
+    const paper = { ...read("invoice_document"), status: "cancelled" };
+    expect(show(createElement(PaperScreen, { slug: "acme", kind: "invoice", paper }))).not.toContain("/entry/");
+    expect(show(createElement(PaperScreen, { slug: "acme", kind: "invoice", paper: read("invoice_document") }))).toContain("record_receipt?for=INV-0001");
+  });
+
+  it("never claim nobody owes when the reminder wording can't be read", () => {
+    expect(show(createElement(ReminderWording, { customers: [], total: 0 }))).toContain("Nobody needs a reminder");
+    expect(show(createElement(ReminderWording, { customers: [{ odd: 1 }], total: 5 }))).not.toContain("Nobody needs a reminder");
+    expect(show(createElement(ReminderWording, { customers: [{ partyName: "Kiran", message: "Please pay" }], total: 5 }))).toContain("Please pay");
+  });
+});
+
+describe("Needs you", () => {
+  const row = (id: string): NeedsRow => ({ id, kind: "draft", what: "Bill", title: `Bill ${id}`, who: "Prepared by Farah Ali", source: "From Bill 119", note: "", href: `/books/acme/draft/${id}`, cta: "Check it" });
+  const today = (needs: NeedsYou) => show(createElement(NeedsYouToday, { slug: "acme", needs }));
+
+  it("shows a few on Today and the rest behind a link, and nothing at all when it can't", () => {
+    const html = today({ state: "ready", rows: ["1", "2", "3", "4", "5"].map(row), later: [], missing: [], next: null });
+    expect(html.match(/Check it/g)).toHaveLength(4);
+    expect(html).toContain("See everything");
+    expect(html).toContain("Prepared by Farah Ali. From Bill 119.");
+    expect(today({ state: "down" }) + today({ state: "ready", rows: [], later: [], missing: [], next: null })).toBe("");
+  });
+
+  it("hides the counts for a firm while MyCA sends none", () => {
+    expect(countLine(null)).not.toMatch(/\d/);
+    expect(countLine({ drafts: 2, exceptions: 1, remindersDue: 0 })).toBe("Books: 2 drafts, 1 to sort out");
+    expect(countLine({ drafts: 0, exceptions: 0, remindersDue: 0 })).toBe("Books: nothing waiting");
+  });
+});
+
+describe("the old invoice and cash pages", () => {
+  it("stay read only, with a link to Books for a company that has them", () => {
+    const page = (booksHref: string | null) => show(createElement(RetiredBooks, { title: "Earlier invoices", rows: [], capitalHref: "/capital", accountingUrl: "", accountingName: "MyCA", booksHref }));
+    expect(page("/books/acme/sales")).toContain('href="/books/acme/sales"');
+    expect(page(null)).not.toContain("/books/");
+  });
+});

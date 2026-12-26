@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Bell, CheckCircle2, ChevronDown, FileStack, Search, Send, UserCheck } from "lucide-react";
 import { Button, Card, Field, Input, Modal, Select, Textarea } from "@/components/ui/primitives";
 import { ENGAGEMENT_ITEMS } from "@/lib/firm/workspace";
+import { ClientNeeds, countLine, useClientBooks, type ClientBooks } from "./client-books";
 import { addDays, api, REQUEST_PRESETS, todayIso, type Client, type Overview } from "./shared";
 
 const CHUNK = 20;
@@ -17,6 +18,7 @@ export function ClientsPanel({ data, reload }: { data: Overview; reload: () => P
   const [open, setOpen] = useState<string | null>(null);
   const [modal, setModal] = useState<null | "assign" | "request" | "filings">(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const books = useClientBooks();
 
   const assignOf = useMemo(() => new Map(data.assignments.map((a) => [a.startupId, a])), [data.assignments]);
   const nameOf = useMemo(() => new Map(data.staff.map((s) => [s.userId, s.name])), [data.staff]);
@@ -183,6 +185,7 @@ export function ClientsPanel({ data, reload }: { data: Overview; reload: () => P
                 <ClientRow
                   key={c.id}
                   c={c}
+                  books={books.get(c.id)}
                   checked={selected.has(c.id)}
                   onCheck={() => toggle(c.id)}
                   lead={a?.leadUserId ? (nameOf.get(a.leadUserId) ?? "Former member") : null}
@@ -211,6 +214,8 @@ export function ClientsPanel({ data, reload }: { data: Overview; reload: () => P
 
 function ClientRow(props: {
   c: Client;
+  /** Set when this client's books are connected and this person may open them. */
+  books?: ClientBooks;
   checked: boolean;
   onCheck: () => void;
   lead: string | null;
@@ -236,6 +241,11 @@ function ClientRow(props: {
             {c.name}
           </Link>
           <span className="block text-xs text-fg-muted font-num">{c.cin}</span>
+          {props.books && (
+            <button type="button" onClick={props.onOpen} aria-expanded={props.open} className="flex min-h-11 cursor-pointer items-center text-left text-[13px] font-medium text-fg underline underline-offset-4 sm:min-h-8">
+              {countLine(props.books.needsYou)}
+            </button>
+          )}
         </td>
         <td className="px-3 py-3 align-top">
           {props.lead ? <span className="text-fg">{props.lead}</span> : <span className="text-due">No lead</span>}
@@ -273,6 +283,7 @@ function ClientRow(props: {
         <tr className="border-b border-line bg-surface-subtle/50">
           <td />
           <td colSpan={5} className="px-3 py-3">
+            {props.books && <ClientNeeds slug={props.books.slug} />}
             <p className="text-xs font-semibold text-fg-secondary mb-2">Onboarding checklist</p>
             <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
               {ENGAGEMENT_ITEMS.map((it) => {

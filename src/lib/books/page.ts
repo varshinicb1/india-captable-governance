@@ -1,6 +1,8 @@
+import { z } from "zod";
 import { notFound } from "next/navigation";
 import { requirePageStartupAccess } from "@/lib/access/server";
 import { getBooksAccess, passPerson } from "./access";
+import type { BooksResult } from "./client";
 
 /** A Books page: 404 while books are switched off, or when this person's role gets no pass for the company. */
 export async function requirePageBooks(slug: string, path: string) {
@@ -8,4 +10,24 @@ export async function requirePageBooks(slug: string, path: string) {
   const access = await getBooksAccess(ctx.userId, ctx.startup!.id);
   if (!access) notFound();
   return { ctx, access, person: passPerson(ctx) };
+}
+
+export type Query = Record<string, string | string[] | undefined>;
+
+/** One value from the address, not endless. */
+export const one = (v: string | string[] | undefined): string | undefined => (typeof v === "string" && v !== "" && v.length <= 300 ? v : undefined);
+
+/** A real date from the address, or nothing. */
+export function dateOf(v: string | string[] | undefined): string | undefined {
+  const text = one(v);
+  return text && z.iso.date().safeParse(text).success ? text : undefined;
+}
+
+/** The open part of a page: the one in the address, or the first. */
+export const partOf = <K extends string>(parts: ReadonlyArray<{ key: K }>, show: string | string[] | undefined): K => (parts.find((p) => p.key === show) ?? parts[0]!).key;
+
+/** Turns MyCA's answer into something else, and leaves a failure as it is. */
+export async function map<T, U>(answer: BooksResult<T> | Promise<BooksResult<T>>, to: (data: T) => U): Promise<BooksResult<U>> {
+  const r = await answer;
+  return r.ok ? { ok: true, data: to(r.data) } : r;
 }

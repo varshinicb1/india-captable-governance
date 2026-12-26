@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { BooksAccess } from "@/lib/books/access";
 import type { BooksDeadline, BooksOverview } from "@/lib/books/client";
 import type { BooksState } from "@/lib/books/load";
+import { day, plural } from "@/lib/books/format";
 import { isGst, monthName, openDates, taxKind } from "@/lib/books/today";
 import { fmtMoney } from "@/lib/ops/templates";
 import { ConsentForm } from "./consent-form";
@@ -12,12 +13,9 @@ import { TestModeLine } from "./test-mode-line";
  * The Books screens. Every figure is MyCA's own, printed as it came: nothing is added up or worked out here.
  */
 
-const day = (iso: string, year = false) =>
-  new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const periodTitle = (period: string) => (monthName(period) === period ? period : `${monthName(period)} ${period.slice(0, 4)}`);
 
-function Header({ context, title, line, mode }: { context: string; title: string; line?: string; mode?: string | null }) {
+export function Header({ context, title, line, mode, action }: { context: string; title: string; line?: string; mode?: string | null; action?: ReactNode }) {
   return (
     <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
       <div className="min-w-0 max-w-2xl">
@@ -25,12 +23,15 @@ function Header({ context, title, line, mode }: { context: string; title: string
         <h1 className="page-title mt-1 text-fg">{title}</h1>
         {line && <p className="mt-2 text-[15px] text-fg-secondary">{line}</p>}
       </div>
-      <TestModeLine mode={mode} className="lg:pb-1" />
+      <div className="flex shrink-0 flex-col gap-3 lg:items-end">
+        <TestModeLine mode={mode} className="lg:pb-1" />
+        {action}
+      </div>
     </header>
   );
 }
 
-function Message({ access, title, children }: { access: BooksAccess; title: string; children: ReactNode }) {
+export function Message({ access, title, children }: { access: BooksAccess; title: string; children: ReactNode }) {
   return (
     <div className="page space-y-6">
       <Header context={access.name} title={title} />
@@ -101,7 +102,7 @@ function SetupStrip({ access }: { access: BooksAccess }) {
   );
 }
 
-function Figure({ label, value, children, href }: { label: string; value: string; children: ReactNode; href?: string }) {
+export function Figure({ label, value, children, href }: { label: string; value: string; children: ReactNode; href?: string }) {
   const body = (
     <>
       <p className="text-[13px] font-medium text-fg-muted">{label}</p>

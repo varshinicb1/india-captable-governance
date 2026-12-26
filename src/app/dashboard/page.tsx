@@ -7,6 +7,8 @@ import { listBoardMeetings, listComplianceDeadlines, listContractors } from "@/l
 import { ExecutiveDashboard } from "@/components/ops/executive-dashboard";
 import { getBooksAccess, listBooksAccess, passPerson } from "@/lib/books/access";
 import { loadBooks } from "@/lib/books/load";
+import { loadNeedsYou, type NeedsYou } from "@/lib/books/needs-you";
+import { NeedsYouToday } from "@/components/books/needs-list";
 import { booksQueueItems, monthName, withBooksDates } from "@/lib/books/today";
 import type { BooksOverview } from "@/lib/books/client";
 import { resolveCompany } from "@/lib/ops/company-link";
@@ -91,6 +93,10 @@ export default async function DashboardPage({
   // Books, when they are switched on, linked and this person's role may see them. Never without a certain match.
   const booksAccess = linked ? await getBooksAccess(access.ctx.user.id, linked.id) : null;
 
+  // Asked for once and shown when it comes, in both the first and the final version of the page.
+  const needs = booksAccess?.linked ? loadNeedsYou({ person: passPerson(access.ctx), company: booksAccess.startupId, role: booksAccess.role }, booksAccess.slug).catch((): NeedsYou => ({ state: "down" })) : null;
+  const needsYou = needs && booksAccess ? <Suspense fallback={null}><NeedsYouWhenReady slug={booksAccess.slug} needs={needs} /></Suspense> : null;
+
   const screen = (books: BooksOverview | null) => {
     const dates = books && booksAccess ? withBooksDates(deadlines, books, booksAccess.linkedOn) : deadlines;
     const own = buildTodayQueue({ companyQuery: q, deadlines: dates, invoices: [], transactions: [], documents, meetings, contractors });
@@ -115,6 +121,7 @@ export default async function DashboardPage({
         capTableHref={primary ? `/startups/${primary.slug}` : askWhich || match.several ? null : "/onboarding"}
         areas={areasFor(dates)}
         whichCapTable={askWhich ? candidates.map((c) => ({ id: c.id, name: c.name, cin: c.cin })) : []}
+        needsYou={needsYou}
         books={
           books && booksAccess
             ? {
@@ -141,6 +148,10 @@ export default async function DashboardPage({
 }
 
 const LOADING = <div className="p-8 text-xs text-fg-muted">Loading workspace…</div>;
+
+async function NeedsYouWhenReady({ slug, needs }: { slug: string; needs: Promise<NeedsYou> }) {
+  return <NeedsYouToday slug={slug} needs={await needs} />;
+}
 
 async function WithBooks({ load, screen }: { load: Promise<BooksOverview | null>; screen: (books: BooksOverview | null) => ReactNode }) {
   return screen(await load);

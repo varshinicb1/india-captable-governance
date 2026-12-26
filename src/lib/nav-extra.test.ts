@@ -41,17 +41,20 @@ describe("personal portals", () => {
 describe("books", () => {
   const on = { orgKind: "company", hasCompany: true, books: ["acme"] };
   it("show only for a company with books switched on that this person may open", () => {
-    expect(extraPagesFor("books", "acme", on).map((p) => [p.label, p.href])).toEqual([["Overview", "/books/acme"], ["GST", "/books/acme/gst"]]);
+    expect(extraPagesFor("books", "acme", on).map((p) => [p.label, p.href])).toEqual([
+      ["Overview", "/books/acme"], ["Sales", "/books/acme/sales"], ["Purchases", "/books/acme/purchases"], ["Bank", "/books/acme/bank"], ["GST", "/books/acme/gst"], ["Reports", "/books/acme/reports"],
+    ]);
     expect(extraPagesFor("books", "beta", on)).toEqual([]);
     expect(extraPagesFor("books", "acme", { orgKind: "company", hasCompany: true })).toEqual([]);
     expect(extraPagesFor("books", "acme", null)).toEqual([]);
   });
   it("show to a founder invited to one company", () => {
-    expect(extraPagesFor("books", "acme", { orgKind: null, hasCompany: true, companyOnly: true, books: ["acme"] })).toHaveLength(2);
+    expect(extraPagesFor("books", "acme", { orgKind: null, hasCompany: true, companyOnly: true, books: ["acme"] })).toHaveLength(6);
   });
   it("mark one page at a time as current", () => {
     const current = (path: string) => extraPagesFor("books", "acme", on).filter((p) => p.match(path)).map((p) => p.label);
     expect(current("/books/acme")).toEqual(["Overview"]);
     expect(current("/books/acme/gst")).toEqual(["GST"]);
+    expect(current("/books/acme/sales/invoice/INV-0001")).toEqual(["Sales"]);
   });
 });

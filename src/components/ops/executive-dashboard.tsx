@@ -50,6 +50,8 @@ interface ExecutiveDashboardProps {
   whichCapTable: CapTableChoice[];
   /** MyCA's figures for a linked company, as MyCA sent them. Null when books are off, not linked or can't open. */
   books: TodayBooks | null;
+  /** What waits in the books. It loads on its own and may show nothing. */
+  needsYou?: ReactNode;
 }
 
 export interface TodayBooks {
@@ -134,6 +136,7 @@ export function ExecutiveDashboard({
   areas,
   whichCapTable,
   books,
+  needsYou,
 }: ExecutiveDashboardProps) {
   const router = useRouter();
   const cur = activeCompany.currency;
@@ -248,6 +251,8 @@ export function ExecutiveDashboard({
           <Link href={`/books/${books.slug}/connect`} className="btn btn-secondary shrink-0">Finish setup</Link>
         </section>
       )}
+
+      {needsYou}
 
       {/* New company with no cap table yet: the product starts here, so say so before anything else. */}
       {capTableHref === "/onboarding" && (
