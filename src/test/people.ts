@@ -15,7 +15,7 @@ export async function makeFirm(name: string, kind: "company" | "practice" = "com
 
 export async function makeStartup(firmId: string, name: string, cin = "CIN pending") {
   const db = await getDb();
-  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${++n}`;
+  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${++n}-${Date.now().toString(36)}`;
   const [s] = await db
     .insert(schema.startups)
     .values({
