@@ -1,3 +1,5 @@
+import { GUIDE_PATHS } from "@/lib/guides/paths";
+
 /** Public information pages: shown to everyone, outside the signed-in app. */
 export const PUBLIC_INFO_ROUTES: ReadonlySet<string> = new Set([
   "/pricing",
@@ -13,6 +15,7 @@ export const PUBLIC_INFO_ROUTES: ReadonlySet<string> = new Set([
   "/desktop",
   "/partners",
   "/why-stakethread",
+  ...Object.values(GUIDE_PATHS),
 ]);
 
 /**

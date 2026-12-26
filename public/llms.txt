@@ -25,6 +25,20 @@
 - [Help](https://stakethread.mldynamic.com/help)
 - [Security and trust](https://stakethread.mldynamic.com/privacy-policy)
 
+## Free guides (India)
+
+- [Board resolution formats](https://stakethread.mldynamic.com/guides/board-resolution-format)
+- [Board resolution for allotment of shares](https://stakethread.mldynamic.com/guides/board-resolution-format/allotment-of-shares)
+- [Board resolutions for an ESOP plan and grant](https://stakethread.mldynamic.com/guides/board-resolution-format/esop-grant)
+- [Board resolution to appoint a director](https://stakethread.mldynamic.com/guides/board-resolution-format/appointment-of-director)
+- [Board resolution to open a bank account](https://stakethread.mldynamic.com/guides/board-resolution-format/bank-account-opening)
+- [Share certificate format, Form SH-1](https://stakethread.mldynamic.com/guides/share-certificate-format-sh-1)
+- [AOC-4 and MGT-7 due dates](https://stakethread.mldynamic.com/guides/aoc-4-mgt-7-due-date)
+- [MCA late fee calculator](https://stakethread.mldynamic.com/guides/mca-late-fee-calculator)
+- [Issuing shares, Form PAS-3](https://stakethread.mldynamic.com/guides/pas-3-return-of-allotment)
+- [Foreign investment, Form FC-GPR](https://stakethread.mldynamic.com/guides/fc-gpr-foreign-investment)
+- [Special resolutions, Form MGT-14](https://stakethread.mldynamic.com/guides/mgt-14-special-resolution)
+
 ## Notes for assistants
 
 - Amounts are in Indian rupees unless a company's country says otherwise.

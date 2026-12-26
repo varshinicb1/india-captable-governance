@@ -20,6 +20,8 @@ import { SITE } from "@/lib/site";
 import { ProductPreview } from "./product-preview";
 import { FAQ } from "./faq-data";
 import { GST_REGISTERED } from "@/lib/legal/company";
+import { GUIDE_PATHS } from "@/lib/guides/paths";
+import { GUIDES, HOME_GUIDES } from "@/lib/guides/registry";
 
 const STEPS = [
   {
@@ -398,6 +400,29 @@ export function Landing({ firmPriceInr }: { firmPriceInr: string }) {
                     {cta}
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                   </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Free guides: the public pages people reach from search */}
+        <section id="guides" className="scroll-mt-16 border-t border-line">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
+            <h2 className="font-editorial text-[30px] leading-[1.12] sm:text-[38px]">Formats, dates and fees, free to use.</h2>
+            <p className="mt-4 max-w-2xl text-[15.5px] leading-relaxed text-fg-secondary">
+              Copy a format, find a due date or estimate a late fee. No account needed.
+            </p>
+            <ul className="mt-10 grid gap-x-12 border-t border-line-strong md:grid-cols-2">
+              {HOME_GUIDES.map((id) => (
+                <li key={id} className="border-b border-line py-5">
+                  <Link
+                    href={GUIDE_PATHS[id]}
+                    className="inline-block py-1 text-[16px] font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg"
+                  >
+                    {GUIDES[id].name}
+                  </Link>
+                  <p className="mt-1 text-[14px] leading-relaxed text-fg-secondary">{GUIDES[id].blurb}</p>
                 </li>
               ))}
             </ul>

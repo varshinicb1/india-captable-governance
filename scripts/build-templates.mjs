@@ -10,6 +10,9 @@
  *   public/doc-templates/index.json    catalogue for the gallery
  *   public/doc-templates/t/<id>.md     expanded template, fetched when opened
  *
+ * One small exception, because the public guides must have these formats in their first HTML:
+ *   src/lib/guides/board-formats.json  the expanded text of the GUIDE_FORMATS below, and nothing else
+ *
  * Run: node scripts/build-templates.mjs   (add --check to fail if output is stale)
  */
 import fs from "node:fs";
@@ -19,6 +22,8 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const srcDir = path.join(root, "templates/src");
 const partialDir = path.join(root, "templates/partials");
 const outDir = path.join(root, "public/doc-templates");
+const guideFile = path.join(root, "src/lib/guides/board-formats.json");
+const GUIDE_FORMATS = ["br-allotment", "br-esop-plan", "br-esop-grant", "br-additional-director", "br-director-resignation", "br-bank-account", "br-change-signatories"];
 const check = process.argv.includes("--check");
 
 const fieldsets = JSON.parse(fs.readFileSync(path.join(partialDir, "fieldsets.json"), "utf8"));
@@ -80,9 +85,16 @@ for (const file of files) {
 index.sort((a, b) => a.shelf.localeCompare(b.shelf) || Number(b.popular ?? false) - Number(a.popular ?? false) || a.title.localeCompare(b.title));
 outputs.set("index.json", JSON.stringify({ version: 1, count: index.length, templates: index }) + "\n");
 
+const guideFormats = GUIDE_FORMATS.map((id) => {
+  const text = outputs.get(`t/${id}.md`);
+  if (!text) throw new Error(`Guide format ${id} has no template.`);
+  return [id, text];
+});
+
 let stale = 0;
-for (const [rel, content] of outputs) {
-  const target = path.join(outDir, rel);
+const targets = [...outputs].map(([rel, content]) => [path.join(outDir, rel), content]);
+targets.push([guideFile, JSON.stringify(Object.fromEntries(guideFormats), null, 2) + "\n"]);
+for (const [target, content] of targets) {
   const current = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : null;
   if (current === content) continue;
   stale++;
