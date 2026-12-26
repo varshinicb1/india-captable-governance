@@ -166,7 +166,7 @@ export function BooksOverviewScreen({ access, books }: { access: BooksAccess; bo
         mode={books.providerMode}
       />
       {!books.setupComplete && <SetupStrip access={access} />}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className={`grid gap-4 ${gst ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         <Figure label="Customers owe you" value={receivable ? fmtMoney(receivable.total) : "Not recorded"}>
           {receivable && plural(receivable.count, "invoice")}
           {receivable && receivable.overdueCount > 0 && (
@@ -174,10 +174,12 @@ export function BooksOverviewScreen({ access, books }: { access: BooksAccess; bo
           )}
         </Figure>
         <Figure label="You owe" value={payable ? fmtMoney(payable.total) : "Not recorded"}>{payable && plural(payable.count, "supplier")}</Figure>
-        <Figure label={gst ? `GST for ${monthName(gst.period)}` : "GST"} value={gst ? fmtMoney(gst.toPay) : "Not worked out"} href={`/books/${access.slug}/gst`}>
-          {gst && !gstDue && "To pay"}
-          {gstDue && (gstDue < books.asOf.slice(0, 10) ? <span className="font-medium text-late">Was due {day(gstDue)}</span> : `To pay by ${day(gstDue)}`)}
-        </Figure>
+        {gst && (
+          <Figure label={`GST for ${monthName(gst.period)}`} value={fmtMoney(gst.toPay)} href={`/books/${access.slug}/gst`}>
+            {!gstDue && "To pay"}
+            {gstDue && (gstDue < books.asOf.slice(0, 10) ? <span className="font-medium text-late">Was due {day(gstDue)}</span> : `To pay by ${day(gstDue)}`)}
+          </Figure>
+        )}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="surface-card p-5 sm:p-6">
