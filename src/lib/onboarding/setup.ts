@@ -1,8 +1,8 @@
 import { and, eq, like, not } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { assignOpsCompanyToFirm } from "@/lib/access/ops-guard";
-import { createCompany, saveLetterhead, type OpsDocCategory } from "@/lib/ops/store";
+import { ensureOpsForStartup } from "@/lib/ops/company-link";
+import { saveLetterhead, type OpsDocCategory } from "@/lib/ops/store";
 import { listComplianceDeadlines } from "@/lib/ops/extended-store";
 import { decodeIdentity, mergeIdentities } from "./identity";
 import { leftoverTokens } from "./kit";
@@ -116,16 +116,7 @@ export interface ClientInput extends CompanyBasics {
  */
 export async function createClientCompany(firmId: string, input: ClientInput) {
   const { startup, created } = await ensureStartupRecord(firmId, input, "Client added during onboarding.");
-  const db = await getDb();
-  const linked = rowsOf(
-    await db.execute(sql`SELECT "id" FROM "company_letterheads" WHERE "firm_id" = ${firmId}::uuid AND "company_name" = ${input.name} LIMIT 1`),
-  );
-  let opsId = linked[0]?.id ? String(linked[0].id) : null;
-  if (!opsId) {
-    const company = await createCompany({ companyName: input.name, domain: "", jurisdiction: startup.country || "IN" });
-    await assignOpsCompanyToFirm(company.id, firmId);
-    opsId = company.id;
-  }
+  const opsId = await ensureOpsForStartup(firmId, startup);
   const id = mergeIdentities(decodeIdentity(input.cin ?? ""), decodeIdentity(input.gstin ?? ""));
   const lh = await saveLetterhead(
     {

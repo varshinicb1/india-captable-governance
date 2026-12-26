@@ -16,12 +16,15 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { fineUnknown } from "@/lib/books/today";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { TodayActionCall, TodayCategory, TodayItem } from "@/lib/today/actions";
 import { fmtMoney } from "@/lib/ops/templates";
 import { fmtInrCompact } from "@/lib/format";
 import { cn } from "@/components/ui/primitives";
+import { TestModeLine } from "@/components/books/test-mode-line";
 import { CompanySwitcher } from "./company-switcher";
+import { WhichCapTable, type CapTableChoice } from "./which-cap-table";
 import { OrbitMascot } from "@/components/brand/OrbitMascot";
 
 export interface ReadinessCheck {
@@ -40,8 +43,22 @@ interface ExecutiveDashboardProps {
   headcount: number;
   contractorCount: number;
   readiness: ReadinessCheck[];
-  capTableHref: string;
+  /** Null while someone still has to say which cap table belongs to this company. */
+  capTableHref: string | null;
   areas: ComplianceAreaStat[];
+  /** Cap tables this company could belong to, when its name doesn't settle it. */
+  whichCapTable: CapTableChoice[];
+  /** MyCA's figures for a linked company, as MyCA sent them. Null when books are off, not linked or can't open. */
+  books: TodayBooks | null;
+}
+
+export interface TodayBooks {
+  slug: string;
+  mode: string | null;
+  finishSetup: boolean;
+  bank: number | null;
+  receivable: { total: number; count: number; overdueCount: number } | null;
+  gst: { month: string; toPay: number; inputCredit: number } | null;
 }
 
 export interface ComplianceAreaStat {
@@ -115,6 +132,8 @@ export function ExecutiveDashboard({
   readiness,
   capTableHref,
   areas,
+  whichCapTable,
+  books,
 }: ExecutiveDashboardProps) {
   const router = useRouter();
   const cur = activeCompany.currency;
@@ -180,6 +199,7 @@ export function ExecutiveDashboard({
     <div className="page space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <CompanySwitcher companies={companies} activeCompany={activeCompany} />
+        {books && <TestModeLine mode={books.mode} />}
         {total > 0 && (
           <div className="ml-auto flex w-full sm:w-auto items-center gap-3 text-[13px] font-medium text-fg-muted">
             <div className="h-1.5 flex-1 sm:w-40 rounded-full bg-surface-subtle overflow-hidden" aria-hidden>
@@ -204,16 +224,30 @@ export function ExecutiveDashboard({
           <p className="mt-1 text-[14px] text-fg-secondary">{verdict.line}</p>
         </div>
         <dl className="flex gap-8 sm:text-right">
+          {!fineUnknown(open) && (
+            <div>
+              <dt className="text-[12px] font-semibold text-fg-muted">Fines so far</dt>
+              <dd className={cn("mt-1 text-[20px] font-semibold font-num", fines > 0 ? "text-late" : "text-fg")}>{fmtMoney(fines, cur)}</dd>
+            </div>
+          )}
           <div>
-            <dt className="text-[12px] font-semibold text-fg-muted">Fines so far</dt>
-            <dd className={cn("mt-1 text-[20px] font-semibold font-num", fines > 0 ? "text-late" : "text-fg")}>{fmtMoney(fines, cur)}</dd>
-          </div>
-          <div>
-            <dt className="text-[12px] font-semibold text-fg-muted">Next 30 days</dt>
-            <dd className="mt-1 text-[20px] font-semibold font-num text-fg">{next30} due</dd>
+            <dt className="text-[12px] font-semibold text-fg-muted">{books?.bank != null ? "In the bank" : "Next 30 days"}</dt>
+            <dd className="mt-1 text-[20px] font-semibold font-num text-fg">{books?.bank != null ? fmtMoney(books.bank, "INR") : `${next30} due`}</dd>
           </div>
         </dl>
       </section>
+
+      {whichCapTable.length > 0 && <WhichCapTable companyId={activeCompany.id} companyName={activeCompany.companyName} options={whichCapTable} />}
+
+      {books?.finishSetup && (
+        <section className="surface-card p-5 sm:px-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="section-title">Finish setting up books</h2>
+            <p className="mt-1 text-sm text-fg-muted">Until then, the GST, TDS and PF dates below are Stakethread&apos;s own.</p>
+          </div>
+          <Link href={`/books/${books.slug}/connect`} className="btn btn-secondary shrink-0">Finish setup</Link>
+        </section>
+      )}
 
       {/* New company with no cap table yet: the product starts here, so say so before anything else. */}
       {capTableHref === "/onboarding" && (
@@ -348,7 +382,18 @@ export function ExecutiveDashboard({
       </div>
 
       {/* 5. The numbers, each with context */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+      <div className={cn("grid grid-cols-2 gap-3 sm:gap-4", books?.receivable && books.gst ? "xl:grid-cols-3" : "xl:grid-cols-4")}>
+        {books?.receivable && (
+          <Stat label="Customers owe you" value={fmtMoney(books.receivable.total, "INR")} href={`/books/${books.slug}`}>
+            {books.receivable.count} invoice{books.receivable.count === 1 ? "" : "s"}
+            {books.receivable.overdueCount > 0 && <span className="font-semibold text-late">, {books.receivable.overdueCount} late</span>}
+          </Stat>
+        )}
+        {books?.gst && (
+          <Stat label={`GST to pay for ${books.gst.month}`} value={fmtMoney(books.gst.toPay, "INR")} href={`/books/${books.slug}/gst`}>
+            After {fmtMoney(books.gst.inputCredit, "INR")} of input credit
+          </Stat>
+        )}
         <Stat label="Raised to date" value={fmtInrCompact(capital.raisedInr)} href={capital.href}>
           {capital.rounds} round{capital.rounds === 1 ? "" : "s"} on the cap table
         </Stat>
@@ -369,7 +414,7 @@ export function ExecutiveDashboard({
         <Stat label="Team" value={`${headcount} ${headcount === 1 ? "person" : "people"}`} href={`/hr${q}`}>
           {contractorCount} contractor{contractorCount === 1 ? "" : "s"}
         </Stat>
-        <Stat label="Investor-ready" value={`${readiness.length - gaps.length} / ${readiness.length}`} href={gaps[0]?.href ?? capTableHref}>
+        <Stat label="Investor-ready" value={`${readiness.length - gaps.length} / ${readiness.length}`} href={gaps[0]?.href ?? capTableHref ?? "/onboarding"}>
           {gaps.length === 0 ? (
             <span className="font-semibold text-pos">Ready for diligence</span>
           ) : (

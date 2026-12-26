@@ -34,3 +34,21 @@ export function AccountingUpsell({ url, name, className }: { url: string; name: 
     </aside>
   );
 }
+
+/** Takes the pointer's place once books are switched on for this company: they open here instead. */
+export function AddBooksCard({ slug }: { slug: string }) {
+  return (
+    <aside className="surface-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface-subtle text-fg-secondary">
+        <BookOpen className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold text-fg">Add books</p>
+        <p className="mt-0.5 text-[13px] text-fg-muted">
+          See the bank, what customers owe and your GST next to the cap table. MyCA keeps the books and works out the tax.
+        </p>
+      </div>
+      <Link href={`/books/${slug}/connect`} className="btn btn-secondary btn-sm shrink-0">Add books</Link>
+    </aside>
+  );
+}

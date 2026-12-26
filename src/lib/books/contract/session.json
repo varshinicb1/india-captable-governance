@@ -1,0 +1,7 @@
+{
+  "accessToken": "example-access-token",
+  "expiresIn": 900,
+  "businessId": "33333333-3333-4333-8333-333333333333",
+  "role": "owner",
+  "consent": false
+}

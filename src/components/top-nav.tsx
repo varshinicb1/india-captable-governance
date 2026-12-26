@@ -11,6 +11,7 @@ import { Drawer } from "vaul";
 import { motion } from "motion/react";
 import {
   ArrowRight,
+  BookOpen,
   BookOpenCheck,
   Bot,
   Briefcase,
@@ -114,6 +115,7 @@ export function TopNav({
                 activeOrganisation?: { kind?: string; name?: string } | null;
                 organisations?: unknown[];
                 companies?: { role?: string }[];
+                books?: string[];
               }>)
             : null,
         )
@@ -142,6 +144,7 @@ export function TopNav({
                   companyOnly: (j.organisations?.length ?? 0) === 0 && ((j.companies?.length ?? 0) > 0 || j.user?.role === "investor"),
                   investor: j.user?.role === "investor" || roles.includes("investor"),
                   holder: roles.includes("employee"),
+                  books: j.books ?? [],
                 }
               : null,
           );
@@ -217,7 +220,7 @@ export function TopNav({
   }
 
   const activeStartup =
-    startups.find((s) => pathname.includes(`/startups/${s.slug}`) || pathname.includes(`/founder/${s.slug}`)) ??
+    startups.find((s) => COMPANY_PATHS.has(pathname.split("/")[1] ?? "") && pathname.split("/")[2] === s.slug) ??
     startups[0];
   // No cap table yet (a new founder who skipped the tour): company-specific pages would 404, so they open
   // setup instead, which creates the company's cap table.
@@ -234,7 +237,7 @@ export function TopNav({
   const homeHref = sections[0]?.href ?? "/dashboard";
   const byId = (id: string) => sections.find((sec) => sec.id === id);
   // Phone tab bar: two sections, Create, one more section, then More.
-  const [tabA, tabB, tabC] = (isPractice ? ["clients", "comply", "equity"] : ["today", "equity", "capital"]).map(byId) as [
+  const [tabA, tabB, tabC] = (isPractice ? ["clients", "comply", "equity"] : ["today", "equity", byId("books") ? "books" : "capital"]).map(byId) as [
     NavSection | undefined,
     NavSection | undefined,
     NavSection | undefined,
@@ -618,6 +621,9 @@ interface NavSection {
 
 const exact = (path: string) => (p: string) => p === path;
 
+/** Screens whose address is /<area>/<company slug>. */
+const COMPANY_PATHS = new Set(["startups", "founder", "books", "capital", "portal"]);
+
 /** Placeholder slug used while the person has no cap table; links that carry it go to setup. */
 const NO_STARTUP = "__no-company__";
 function setupIfNoStartup(href: string): string {
@@ -636,7 +642,9 @@ function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
       })
       .filter((sec) => sec.pages.length > 0);
   }
-  const all = baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)] }));
+  const all = baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)] }))
+    // Books has no pages of its own unless they are switched on for this company.
+    .filter((sec) => sec.pages.length > 0);
   if (ctx?.orgKind === "practice") {
     // CA/CS firms: their own portal starts from Clients, then deadlines and filings across clients.
     // "Today" is a single company's view, so for a firm it is replaced by the client list.
@@ -653,7 +661,7 @@ function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
         { label: "Partner programme", href: "/partners/dashboard", match: exact("/partners/dashboard") },
       ],
     };
-    const order = ["comply", "equity", "docs", "capital", "people", "autopilot"];
+    const order = ["comply", "equity", "books", "docs", "capital", "people", "autopilot"];
     return [clients, ...order.map((id) => all.find((sec) => sec.id === id)).filter((sec): sec is NavSection => Boolean(sec))];
   }
   return all;
@@ -680,6 +688,14 @@ function baseSections(slug: string): NavSection[] {
         { label: "Founder view", href: `/founder/${slug}`, match: (p) => p.startsWith("/founder/") },
         { label: "Import", href: "/import", match: exact("/import") },
       ],
+    },
+    {
+      // Shown only when books are switched on: its pages come from nav-extra.
+      id: "books",
+      label: "Books",
+      icon: BookOpen,
+      href: `/books/${slug}`,
+      pages: [],
     },
     {
       id: "people",

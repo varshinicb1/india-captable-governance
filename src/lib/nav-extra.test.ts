@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveHref, visibleTo } from "./nav-extra";
+import { extraPagesFor, resolveHref, visibleTo } from "./nav-extra";
 
 describe("nav registry", () => {
   it("fills in the company slug", () => {
@@ -35,5 +35,23 @@ describe("personal portals", () => {
     expect(visibleTo("investor", { orgKind: null, hasCompany: false, companyOnly: true, investor: true })).toBe(true);
     expect(visibleTo("holder", { orgKind: null, hasCompany: true, companyOnly: true, investor: true })).toBe(false);
     expect(visibleTo("holder", { ...founder, holder: true })).toBe(true);
+  });
+});
+
+describe("books", () => {
+  const on = { orgKind: "company", hasCompany: true, books: ["acme"] };
+  it("show only for a company with books switched on that this person may open", () => {
+    expect(extraPagesFor("books", "acme", on).map((p) => [p.label, p.href])).toEqual([["Overview", "/books/acme"], ["GST", "/books/acme/gst"]]);
+    expect(extraPagesFor("books", "beta", on)).toEqual([]);
+    expect(extraPagesFor("books", "acme", { orgKind: "company", hasCompany: true })).toEqual([]);
+    expect(extraPagesFor("books", "acme", null)).toEqual([]);
+  });
+  it("show to a founder invited to one company", () => {
+    expect(extraPagesFor("books", "acme", { orgKind: null, hasCompany: true, companyOnly: true, books: ["acme"] })).toHaveLength(2);
+  });
+  it("mark one page at a time as current", () => {
+    const current = (path: string) => extraPagesFor("books", "acme", on).filter((p) => p.match(path)).map((p) => p.label);
+    expect(current("/books/acme")).toEqual(["Overview"]);
+    expect(current("/books/acme/gst")).toEqual(["GST"]);
   });
 });

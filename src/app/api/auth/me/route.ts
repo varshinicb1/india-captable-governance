@@ -5,6 +5,7 @@ import { getDb, schema } from "@/db";
 import { ensureUserHasWorkspace, pickActiveFirmId } from "@/lib/access/accounts";
 import { publicUser, serverError } from "@/lib/access/http";
 
+import { listBooksAccess } from "@/lib/books/access";
 import { isEmailConfigured } from "@/lib/email/mailer";
 import { getActiveSessionFromRequest } from "@/lib/security/auth";
 import { isDemoSignInEnabled, isGoogleOAuthConfigured } from "@/lib/security/google-oauth";
@@ -56,6 +57,8 @@ export async function GET(req: Request) {
           organisationId: c.firmId,
           role: c.role,
         })),
+        // Companies whose books this person may open. A problem with books must never break the session check.
+        books: (await listBooksAccess(user.id).catch(() => [])).map((b) => b.slug),
       },
       noStore,
     );

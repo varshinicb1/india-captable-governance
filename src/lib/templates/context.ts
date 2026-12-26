@@ -2,7 +2,7 @@ import type { CompanyLetterhead } from "@/lib/ops/store";
 import { DIRECTOR_ROLES, isDirector, primarySignatory, type OrgMember } from "@/lib/org/types";
 import { financialYear, todayIso, type RenderContext, type TemplateDef } from "./engine";
 
-const STATES = [
+export const INDIAN_STATES = [
   "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana",
   "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
   "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
@@ -11,7 +11,7 @@ const STATES = [
 
 export function stateFromAddress(address: string): string {
   const lower = address.toLowerCase();
-  return STATES.find((s) => lower.includes(s.toLowerCase())) ?? "";
+  return INDIAN_STATES.find((s) => lower.includes(s.toLowerCase())) ?? "";
 }
 
 export function cityFromAddress(address: string): string {
@@ -20,7 +20,7 @@ export function cityFromAddress(address: string): string {
   if (pinIdx > 0) {
     const atPin = parts[pinIdx]!.replace(/\b\d{6}\b/, "").trim();
     // "Karnataka 560102" -> the city is the part before the state.
-    if (atPin && STATES.some((s) => s.toLowerCase() === atPin.toLowerCase())) return parts[pinIdx - 1] ?? "";
+    if (atPin && INDIAN_STATES.some((s) => s.toLowerCase() === atPin.toLowerCase())) return parts[pinIdx - 1] ?? "";
     return atPin || parts[pinIdx - 1]!;
   }
   return parts.length >= 3 ? parts[parts.length - 3]! : parts[0] ?? "";

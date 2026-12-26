@@ -5,6 +5,7 @@ import { parseJson, serverError } from "@/lib/access/http";
 import { enforceBillingMutationGuard } from "@/lib/billing/core";
 import { gateNewCompany } from "@/lib/billing/gates";
 import { listComplianceDeadlines } from "@/lib/ops/extended-store";
+import { linkCompany, resolveCompany } from "@/lib/ops/company-link";
 import { ensureStartupRecord, findStartupByName } from "@/lib/onboarding/setup";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
@@ -42,6 +43,10 @@ export async function POST(req: Request) {
     if (!blocked) {
       const r = await ensureStartupRecord(g.ctx.firmId, d, "Set up during onboarding.");
       startup = { slug: r.startup.slug, name: r.startup.name };
+      // The person set up this profile and this company together, so they belong to each other.
+      if (!(await resolveCompany(g.ctx.companyId)).startupId) {
+        await linkCompany({ firmId: g.ctx.firmId, opsId: g.ctx.companyId, startupId: r.startup.id });
+      }
       if (r.created) {
         await appendAuditEntry({
           startupId: r.startup.id,

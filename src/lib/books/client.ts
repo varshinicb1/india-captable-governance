@@ -1,0 +1,171 @@
+import { z } from "zod";
+import { logger } from "@/lib/logger";
+import { booksConfigured, mycaBaseUrl, MYCA_TIMEOUT_MS } from "./config";
+import { signPass, type PassPerson } from "./pass";
+import type { PassRole } from "./roles";
+
+/**
+ * Server-only client for MyCA's books link. Every call signs its own pass, waits at most 8 seconds, and answers with
+ * a result rather than throwing, so a page can say "Books can't open right now" and load the rest. Passes and MyCA's
+ * session tokens stay inside this module's callers: they are never logged, saved or returned to the browser.
+ */
+
+export type BooksError = "CONSENT_REQUIRED" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "BUSY" | "UNAVAILABLE";
+export type BooksResult<T> = { ok: true; data: T } | { ok: false; error: BooksError };
+
+export interface PassFor {
+  person: PassPerson;
+  /** The company's id here (startups.id). */
+  company: string;
+  role: PassRole;
+}
+
+const deadlineSchema = z.object({ returnType: z.string(), returnLabel: z.string().nullish(), period: z.string(), dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), level: z.string() });
+const overviewSchema = z.object({
+  companyId: z.string(),
+  businessId: z.string(),
+  asOf: z.string(),
+  providerMode: z.string().nullish(),
+  gstin: z.string().nullish(),
+  bank: z.object({ amount: z.number(), source: z.string().nullish() }).nullish(),
+  receivable: z.object({ total: z.number(), count: z.number(), overdueTotal: z.number(), overdueCount: z.number() }).nullish(),
+  payable: z.object({ total: z.number(), count: z.number() }).nullish(),
+  gst: z
+    .object({
+      period: z.string(),
+      outputTax: z.number(),
+      inputCredit: z.number(),
+      toPay: z.number(),
+      twoBLoaded: z.boolean().nullish(),
+      approved: z.boolean().nullish(),
+    })
+    .nullish(),
+  toSort: z.number().nullish(),
+  deadlines: z.array(deadlineSchema),
+  setupComplete: z.boolean(),
+  unreviewedRules: z.boolean().nullish(),
+});
+export type BooksOverview = z.infer<typeof overviewSchema>;
+export type BooksDeadline = z.infer<typeof deadlineSchema>;
+
+const sessionSchema = z.object({ accessToken: z.string().min(1), expiresIn: z.number(), businessId: z.string(), role: z.string(), consent: z.unknown() });
+export type BooksSession = z.infer<typeof sessionSchema>;
+
+/** The setup answers, in MyCA's field names. They always go together, never one at a time. */
+export interface BooksSetup {
+  name: string;
+  state: string;
+  entityType: string;
+  gstScheme: string;
+  gstin?: string;
+  deductsTds: boolean;
+  tan?: string;
+  pf: boolean;
+  esi: boolean;
+}
+
+interface Opts {
+  timeoutMs?: number;
+}
+type Failure = BooksError | "BAD_PASS";
+
+function readFailure(status: number, body: unknown): Failure {
+  const b = body as { code?: unknown; error?: unknown } | null;
+  const nested = b?.error as { code?: unknown } | string | undefined;
+  const code = b?.code ?? (typeof nested === "object" ? nested?.code : nested);
+  if (status === 401) return "BAD_PASS";
+  if (status === 403 && code === "CONSENT_REQUIRED") return "CONSENT_REQUIRED";
+  if (status === 404 && code === "COMPANY_NOT_LINKED") return "COMPANY_NOT_LINKED";
+  if (status === 409 && code === "ALREADY_LINKED") return "ALREADY_LINKED";
+  if (status === 429) return "BUSY";
+  return "UNAVAILABLE";
+}
+
+/** One HTTP call. `what` is the only thing logged about it: never the address, headers, body or person. */
+async function call<T>(what: string, method: string, path: string, authorization: string, body: unknown, schema: z.ZodType<T>, opts: Opts) {
+  let status = 0;
+  try {
+    const res = await fetch(`${mycaBaseUrl()}${path}`, {
+      method,
+      headers: { authorization, accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(opts.timeoutMs ?? MYCA_TIMEOUT_MS),
+    });
+    status = res.status;
+    const json: unknown = await res.json().catch(() => null);
+    if (!res.ok) {
+      const error = readFailure(status, json);
+      if (error === "UNAVAILABLE" || error === "BAD_PASS") logger.warn("books.call_failed", { call: what, status });
+      return { ok: false as const, error };
+    }
+    const parsed = schema.safeParse(json);
+    if (parsed.success) return { ok: true as const, data: parsed.data };
+    logger.warn("books.unexpected_answer", { call: what, fields: parsed.error.issues.map((i) => i.path.join(".")).slice(0, 5) });
+  } catch (err) {
+    logger.warn("books.call_failed", { call: what, status, reason: err instanceof Error ? err.name : "unknown" });
+  }
+  return { ok: false as const, error: "UNAVAILABLE" as Failure };
+}
+
+/** A call with a signed pass. A refused pass is signed again once, then given up. */
+async function withPass<T>(
+  who: Omit<PassFor, "role"> & { role: PassRole | "none" },
+  req: { what: string; method: string; path: string; body?: unknown },
+  schema: z.ZodType<T>,
+  opts: Opts = {},
+): Promise<BooksResult<T>> {
+  if (!booksConfigured()) return { ok: false, error: "UNAVAILABLE" };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let pass: string;
+    try {
+      pass = await signPass({ person: who.person, company: who.company, role: who.role });
+    } catch {
+      logger.error("books.pass_not_signed", { call: req.what });
+      break;
+    }
+    const r = await call(req.what, req.method, req.path, `Link ${pass}`, req.body, schema, opts);
+    if (r.ok) return r;
+    if (r.error !== "BAD_PASS") return { ok: false, error: r.error };
+  }
+  return { ok: false, error: "UNAVAILABLE" };
+}
+
+const companyPath = (who: { company: string }) => `/v1/link/companies/${encodeURIComponent(who.company)}`;
+
+export async function fetchOverview(who: PassFor, opts?: Opts): Promise<BooksResult<BooksOverview>> {
+  const r = await withPass(who, { what: "overview", method: "GET", path: `${companyPath(who)}/overview` }, overviewSchema, opts);
+  if (r.ok && r.data.companyId !== who.company) {
+    logger.error("books.wrong_company", { call: "overview" });
+    return { ok: false, error: "UNAVAILABLE" };
+  }
+  return r;
+}
+
+export function linkBooks(who: PassFor, setup: BooksSetup, opts?: Opts): Promise<BooksResult<{ businessId: string }>> {
+  const schema = z.object({ businessId: z.string().uuid() });
+  return withPass(who, { what: "link", method: "PUT", path: companyPath(who), body: { mode: "create", ...setup } }, schema, opts);
+}
+
+export function unlinkBooks(who: PassFor, opts?: Opts): Promise<BooksResult<unknown>> {
+  return withPass(who, { what: "unlink", method: "DELETE", path: companyPath(who) }, z.unknown(), opts);
+}
+
+export function openSession(who: PassFor, opts?: Opts): Promise<BooksResult<BooksSession>> {
+  return withPass(who, { what: "session", method: "POST", path: "/v1/link/session" }, sessionSchema, opts);
+}
+
+/** Records that the person agreed to MyCA's privacy notice. The session token lives only for this call. */
+export async function giveConsent(who: PassFor, consent: { document: string; version: string; adult: true }, opts: Opts = {}): Promise<BooksResult<unknown>> {
+  const session = await openSession(who, opts);
+  if (!session.ok) return session;
+  const r = await call("consent", "POST", "/v1/me/consent", `Bearer ${session.data.accessToken}`, consent, z.unknown(), opts);
+  if (r.ok) return r;
+  return { ok: false, error: r.error === "BAD_PASS" ? "UNAVAILABLE" : r.error };
+}
+
+/** Ends a person's MyCA sessions for one company, when they are removed or lose access here. */
+export function revokePerson(p: { person: PassPerson; company: string }, opts?: Opts): Promise<BooksResult<unknown>> {
+  return withPass({ ...p, role: "none" }, { what: "revoke", method: "POST", path: "/v1/link/revoke" }, z.unknown(), opts);
+}

@@ -11,7 +11,7 @@ import { capTableAsOf, capTableVersions } from "@/lib/capital/history";
 import { STAMP_DUTY_ISSUE_RATE, STAMP_DUTY_TRANSFER_RATE } from "@/lib/capital/capital";
 import { fmtInr, fmtInr2, fmtInrCompact, fmtNum, KIND_LABEL, fmtDay } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, Select, cn } from "@/components/ui/primitives";
-import { AccountingUpsell } from "./accounting-upsell";
+import { AccountingUpsell, AddBooksCard } from "./accounting-upsell";
 import { useMoney } from "@/jurisdictions/react";
 
 interface Props {
@@ -23,6 +23,8 @@ interface Props {
   series: string[];
   canWrite: boolean;
   accountingUrl: string;
+  /** Books here: "add" = switched on and this person can add them, "linked" = already there, null = off. */
+  books: "add" | "linked" | null;
   accountingName: string;
 }
 
@@ -57,7 +59,7 @@ const scheduleLabel = (g: GrantVesting) =>
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function CapitalDesk({ startup, overview, vesting, history, holders, series, canWrite, accountingUrl, accountingName }: Props) {
+export function CapitalDesk({ startup, overview, vesting, history, holders, series, canWrite, accountingUrl, accountingName, books }: Props) {
   const { money: fmtInr, money2: fmtInr2, compact: fmtInrCompact, number: fmtNum } = useMoney();
   const router = useRouter();
   const [form, setForm] = useState<CapitalEntryKind | null>(null);
@@ -386,7 +388,7 @@ export function CapitalDesk({ startup, overview, vesting, history, holders, seri
         )}
       </Section>
 
-      <AccountingUpsell url={accountingUrl} name={accountingName} />
+      {books === "add" ? <AddBooksCard slug={startup.slug} /> : books === null && <AccountingUpsell url={accountingUrl} name={accountingName} />}
 
       <p className="text-xs text-fg-muted">
         Due dates and duty are worked out from the Companies Act, FEMA rules and the Indian Stamp Act as drafts for your CS to confirm. State stamp rules can differ.

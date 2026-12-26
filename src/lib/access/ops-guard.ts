@@ -28,6 +28,9 @@ export async function ensureOpsTenancy(): Promise<void> {
     await ensureExtendedOpsTables();
     const db = await getDb();
     await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "firm_id" uuid`);
+    // The cap-table company this profile belongs to. Set by src/lib/ops/company-link.ts, never guessed from a shared name.
+    await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "startup_id" uuid REFERENCES "startups"("id") ON DELETE SET NULL`);
+    await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS "company_letterheads_startup_uq" ON "company_letterheads" ("startup_id") WHERE "startup_id" IS NOT NULL`);
     // Sample companies created before tenancy belong to the demo organisation.
     await db.execute(sql`
       UPDATE "company_letterheads" SET "firm_id" = (

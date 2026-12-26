@@ -75,6 +75,12 @@ function whenLabel(days: number): { when: string; tone: TodayTone } {
   return { when: `Due ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`, tone: "info" };
 }
 
+/** How far away a due date is, in the words and tone Today uses. */
+export function dueLabel(dueDate: string, now = new Date()): { days: number; when: string; tone: TodayTone } {
+  const days = daysUntil(dueDate, now);
+  return { days, ...whenLabel(days) };
+}
+
 /** Short, human names for statutory items whose official titles run long. */
 function shortDeadlineTitle(title: string): string {
   return title
@@ -82,6 +88,17 @@ function shortDeadlineTitle(title: string): string {
     .replace(/Monthly /i, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** What Today shows first: late, then what costs most, then what is due soonest. */
+export function sortToday(items: TodayItem[]): TodayItem[] {
+  return items.sort(
+    (a, b) =>
+      (a.tone === "late" ? 0 : 1) - (b.tone === "late" ? 0 : 1) ||
+      b.fineSoFar - a.fineSoFar ||
+      a.priority - b.priority ||
+      (b.amount ?? 0) - (a.amount ?? 0),
+  );
 }
 
 export function buildTodayQueue(
@@ -223,11 +240,5 @@ export function buildTodayQueue(
     });
   }
 
-  return items.sort(
-    (a, b) =>
-      (a.tone === "late" ? 0 : 1) - (b.tone === "late" ? 0 : 1) ||
-      b.fineSoFar - a.fineSoFar ||
-      a.priority - b.priority ||
-      (b.amount ?? 0) - (a.amount ?? 0),
-  );
+  return sortToday(items);
 }

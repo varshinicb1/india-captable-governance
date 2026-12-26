@@ -99,18 +99,15 @@ describe("Chasers, fees, balance, digest", () => {
     const base = {
       today: "2026-12-07",
       clientIds: new Set(["c1"]),
-      clientNames: new Map([
-        ["c1", "Kaveri"],
-        ["c2", "Other"],
-      ]),
       requests: [
         { startupId: "c1", status: "open", dueDate: "2026-12-01" },
         { startupId: "c2", status: "open", dueDate: "2026-12-01" },
         { startupId: "c1", status: "submitted", dueDate: "2026-12-20" },
       ],
       deadlines: [
-        { companyName: "Kaveri", dueDate: "2026-12-10" },
-        { companyName: "Other", dueDate: "2026-11-30" },
+        { startupId: "c1", dueDate: "2026-12-10" },
+        { startupId: "c2", dueDate: "2026-11-30" },
+        { startupId: null, dueDate: "2026-11-30" },
       ],
       directors: [{ startupId: "c1", dscExpiry: "2026-12-30" }],
       fees: [{ startupId: "c2", status: "unpaid", dueDate: "2026-11-01" }],

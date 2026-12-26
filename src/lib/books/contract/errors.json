@@ -1,0 +1,8 @@
+[
+  { "status": 401, "code": "BAD_PASS" },
+  { "status": 403, "code": "CONSENT_REQUIRED" },
+  { "status": 404, "code": "COMPANY_NOT_LINKED" },
+  { "status": 409, "code": "ALREADY_LINKED" },
+  { "status": 429, "code": "RATE_LIMITED" },
+  { "status": 500, "code": "INTERNAL" }
+]

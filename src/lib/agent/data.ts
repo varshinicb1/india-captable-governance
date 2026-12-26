@@ -1,3 +1,4 @@
+import { companyLinksForFirm } from "@/lib/ops/company-link";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { deadlinesForCompanies, opsCompanyIdsForFirm } from "@/lib/security/deadline-feed";
@@ -101,13 +102,14 @@ export async function shareLedger(company: CompanyRow, limit = 5000) {
   };
 }
 
-/** Compliance deadlines across the organisation (or one company, matched by name), soonest first. */
-export async function deadlines(firmId: string, opts: { includeFiled?: boolean; companyName?: string | null; withinDays?: number | null } = {}) {
-  const all = await deadlinesForCompanies(await opsCompanyIdsForFirm(firmId), { includeDone: Boolean(opts.includeFiled) });
+/** Compliance deadlines across the organisation (or only some companies), soonest first. */
+export async function deadlines(firmId: string, opts: { includeFiled?: boolean; startupIds?: ReadonlySet<string> | null; withinDays?: number | null } = {}) {
+  const links = opts.startupIds ? await companyLinksForFirm(firmId) : null;
+  const ids = (await opsCompanyIdsForFirm(firmId)).filter((id) => !links || opts.startupIds!.has(links.get(id) ?? ""));
+  const all = await deadlinesForCompanies(ids, { includeDone: Boolean(opts.includeFiled) });
   const cutoff = opts.withinDays && opts.withinDays > 0 ? new Date(Date.now() + opts.withinDays * 86_400_000).toISOString().slice(0, 10) : null;
-  const wanted = opts.companyName?.trim().toLowerCase() || null;
   return all
-    .filter((d) => (!cutoff || d.dueDate <= cutoff) && (!wanted || d.company.toLowerCase() === wanted))
+    .filter((d) => !cutoff || d.dueDate <= cutoff)
     .map(({ companyId: _c, ...d }) => d);
 }
 

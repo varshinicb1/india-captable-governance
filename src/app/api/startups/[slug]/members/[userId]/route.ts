@@ -5,6 +5,7 @@ import { getDb, schema } from "@/db";
 import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { canAssignCompanyRole, COMPANY_ROLES, isCompanyRole } from "@/lib/access/rbac";
+import { watchBooksAccess } from "@/lib/books/access";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const patchSchema = z.object({ role: z.enum(COMPANY_ROLES), holderName: z.string().trim().max(160).optional().nullable() });
@@ -35,6 +36,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
       return NextResponse.json({ error: "Your role can't make this change." }, { status: 403 });
     }
     const db = await getDb();
+    const endBooks = await watchBooksAccess(target.u);
     await db
       .update(schema.companyMemberships)
       .set({
@@ -43,6 +45,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
         updatedAt: new Date(),
       })
       .where(eq(schema.companyMemberships.id, target.m.id));
+    await endBooks();
     await appendAuditEntry({
       startupId: g.ctx.startup!.id,
       actor: g.ctx.actor,
@@ -74,7 +77,9 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ slug:
       return NextResponse.json({ error: "Your role can't remove this member." }, { status: 403 });
     }
     const db = await getDb();
+    const endBooks = await watchBooksAccess(target.u);
     await db.delete(schema.companyMemberships).where(eq(schema.companyMemberships.id, target.m.id));
+    await endBooks();
     await appendAuditEntry({
       startupId: g.ctx.startup!.id,
       actor: g.ctx.actor,

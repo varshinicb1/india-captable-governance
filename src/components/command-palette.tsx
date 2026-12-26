@@ -160,8 +160,8 @@ export function CommandPalette({
 
     // Screens and actions registered by other feature groups (src/lib/nav-extra.ts).
     for (const p of EXTRA_NAV_PAGES) {
-      if (!visibleTo(p.when, navCtx)) continue;
-      list.push({ id: `extra-nav-${p.href}`, group: "Go to", label: p.label, hint: p.hint ?? "", icon: "studio", run: () => go(resolveHref(p.href, activeSlug)) });
+      if (!visibleTo(p.when, navCtx, activeSlug)) continue;
+      list.push({ id: `extra-nav-${p.href}`, group: "Go to", label: p.section === "books" ? `Books: ${p.label}` : p.label, hint: p.hint ?? "", icon: "studio", run: () => go(resolveHref(p.href, activeSlug)) });
     }
     for (const c of EXTRA_COMMANDS) {
       if (!visibleTo(c.when, navCtx)) continue;

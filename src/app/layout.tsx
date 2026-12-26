@@ -13,6 +13,7 @@ import { availableRiveNames } from "@/lib/brand/rive-files";
 import { PwaClient } from "@/components/pwa/pwa-client";
 import { ErrorReporter } from "@/components/pwa/error-reporter";
 import { LangProvider } from "@/lib/i18n/lang";
+import { listBooksAccess } from "@/lib/books/access";
 import { listStartups } from "@/lib/queries";
 import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
 import { SITE, SITE_URL } from "@/lib/site";
@@ -96,6 +97,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const visibleIds = access ? await listAccessibleStartupIds(access.user.id) : new Set<string>();
   const startups = access ? await listStartups([...visibleIds]) : [];
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
+  const books = access ? (await listBooksAccess(access.user.id).catch(() => [])).map((b) => b.slug) : [];
   const initialAuthenticated = Boolean(access);
   // Same shape the nav later reads from /api/auth/me, so each portal renders its own menu from the first paint.
   const initialNavCtx: NavContext | null = access
@@ -109,6 +111,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           companyOnly: orgs.length === 0 && (companies.length > 0 || access.user.role === "investor"),
           investor: access.user.role === "investor" || roles.includes("investor"),
           holder: roles.includes("employee"),
+          books,
         };
       })()
     : null;

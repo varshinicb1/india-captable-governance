@@ -9,6 +9,7 @@ import { canAssignOrgRole, canManageOrgMember, isOrgRole, ORG_ROLES } from "@/li
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { deleteMemberAccess, saveMemberAccess, validateAccessChange } from "@/lib/access/member-access";
 import { recordAudit } from "@/lib/audit/trail";
+import { watchBooksAccess } from "@/lib/books/access";
 
 const accessSchema = z.object({
   granted: z.array(z.string().max(40)).max(60).default([]),
@@ -50,7 +51,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ userId: 
     if (g.ctx.allowedStartupIds && (check.companyIds === null || check.companyIds.some((id) => !g.ctx.allowedStartupIds!.has(id)))) {
       return NextResponse.json({ error: "You can only give access to companies you can open yourself." }, { status: 403 });
     }
+    const endBooks = await watchBooksAccess(target.u);
     await saveMemberAccess({ firmId, userId, granted: check.granted, revoked: check.revoked, companyIds: check.companyIds, updatedBy: g.ctx.actor });
+    await endBooks();
     const parts = [
       check.granted.length ? `added ${check.granted.join(", ")}` : "",
       check.revoked.length ? `removed ${check.revoked.join(", ")}` : "",
@@ -101,10 +104,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
       return NextResponse.json({ error: "Your role can't make this change." }, { status: 403 });
     }
     const db = await getDb();
+    const endBooks = await watchBooksAccess(target.u);
     await db
       .update(schema.orgMemberships)
       .set({ role: parsed.data.role, updatedAt: new Date() })
       .where(eq(schema.orgMemberships.id, target.m.id));
+    await endBooks();
     await appendAuditEntry({
       actor: g.ctx.actor,
       action: "org.member_role_changed",
@@ -142,6 +147,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ userI
       return NextResponse.json({ error: "Your role can't remove this member." }, { status: 403 });
     }
     const db = await getDb();
+    const endBooks = await watchBooksAccess(target.u);
     await db.delete(schema.orgMemberships).where(eq(schema.orgMemberships.id, target.m.id));
     await deleteMemberAccess(firmId, userId);
     const firmStartups = await db.select({ id: schema.startups.id }).from(schema.startups).where(eq(schema.startups.firmId, firmId));
@@ -150,6 +156,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ userI
         .delete(schema.companyMemberships)
         .where(and(eq(schema.companyMemberships.userId, userId), inArray(schema.companyMemberships.startupId, firmStartups.map((s) => s.id))));
     }
+    await endBooks();
     if (target.u.activeFirmId === firmId) {
       await db.update(schema.workspaceUsers).set({ activeFirmId: null }).where(eq(schema.workspaceUsers.id, userId));
     }

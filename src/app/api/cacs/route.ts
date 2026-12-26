@@ -18,6 +18,7 @@ import { createEnvelope, sendEnvelope } from "@/lib/esign/store";
 import { aiResolutionDraft, polishDraft } from "@/lib/ai";
 import { DISCLAIMER } from "@/lib/drafts";
 import { clientIpFromRequest } from "@/lib/security/auth";
+import { companyLinksForFirm, ensureOpsForStartup, opsCompanyForStartup } from "@/lib/ops/company-link";
 import { getDb } from "@/db";
 import { sql } from "drizzle-orm";
 import { auditCacs } from "@/lib/cacs/audit";
@@ -45,8 +46,6 @@ import {
   listLinkedCompanies,
   markDeadlineFiled,
   newInviteToken,
-  opsCompanyForStartup,
-  ensureOpsForStartup,
   setFirmTaskStatus,
   type CacsTask,
 } from "@/lib/cacs/store";
@@ -71,13 +70,18 @@ function memberScope(ctx: object): Set<string> | null {
 
 /** The firm's companies as the dashboard lists them, already cut to the member's scope. */
 async function firmCompanies(firmId: string, firmName: string | undefined, scope: Set<string> | null) {
-  const [clients, opsCompanies, linked] = await Promise.all([listFirmClients(firmId), listFirmOpsCompanies(firmId), listLinkedCompanies(firmId)]);
-  // A client is its cap-table record plus (usually) an operations profile of the same name.
-  const opsByName = new Map(opsCompanies.map((o) => [o.name, o]));
+  const [clients, opsCompanies, linked, links] = await Promise.all([
+    listFirmClients(firmId),
+    listFirmOpsCompanies(firmId),
+    listLinkedCompanies(firmId),
+    companyLinksForFirm(firmId),
+  ]);
+  // A client is its cap-table record plus (usually) the operations profile linked to it.
+  const opsByStartup = new Map(opsCompanies.filter((o) => links.has(o.id)).map((o) => [links.get(o.id)!, o]));
   const usedOps = new Set<string>();
   const all = [
     ...clients.map((s) => {
-      const o = opsByName.get(s.name);
+      const o = opsByStartup.get(s.id);
       if (o) usedOps.add(o.id);
       return { key: o?.id ?? `s:${s.id}`, name: s.name, cin: s.cin || o?.cin || "", startupId: s.id as string | null, slug: s.slug as string | null, access: "client" as "client" | "assigned" };
     }),
@@ -261,7 +265,8 @@ export async function GET(req: Request) {
       const clients = (await listFirmClients(firmId)).filter((c) => !cinScope || cinScope.has(c.id));
       const ops = cinScope ? [] : await listFirmOpsCompanies(firmId);
       const match = clients.find((c) => c.cin.toUpperCase() === cin) ?? null;
-      const opsMatch = ops.find((o) => o.cin.toUpperCase() === cin || (match && o.name === match.name)) ?? null;
+      const linkedOps = match ? await opsCompanyForStartup(firmId, match.id) : null;
+      const opsMatch = ops.find((o) => o.id === linkedOps) ?? ops.find((o) => o.cin.toUpperCase() === cin) ?? null;
       if (match || opsMatch) {
         const lh = opsMatch ? await getLetterhead(opsMatch.id).catch(() => null) : null;
         const directors = match ? (await listDirectorsForCompanies([match.id])).filter((d) => d.active) : [];
@@ -317,7 +322,7 @@ export async function GET(req: Request) {
       const certScope = memberScope(g.ctx);
       if (!allowed.has(startupId) || (certScope && !certScope.has(startupId))) return json({ error: "Company not found." }, 404);
       const client = (await listFirmClients(firmId)).find((c) => c.id === startupId)!;
-      const opsId = await opsCompanyForStartup(firmId, client.name);
+      const opsId = await opsCompanyForStartup(firmId, client.id);
       const lh = opsId ? await getLetterhead(opsId).catch(() => null) : null;
       const [instruments, directors] = await Promise.all([
         g.ctx.permissions.has("captable:read") ? getInstruments(startupId) : Promise.resolve([]),
@@ -498,7 +503,7 @@ export async function POST(req: Request) {
       const db = await getDb();
       const firm = rowsOf(await db.execute(sql`SELECT "kind" FROM "firms" WHERE "id" = ${s.firmId}::uuid LIMIT 1`))[0];
       if (String(firm?.kind) !== "practice") return json({ error: "This company isn't managed by a CA/CS firm on Stakethread." }, 409);
-      const opsId = await ensureOpsForStartup(s.firmId, { name: s.name, cin: s.cin, country: s.country });
+      const opsId = await ensureOpsForStartup(s.firmId, { id: s.id, name: s.name, cin: s.cin, country: s.country });
       const task = await createTask({
         companyFirmId: s.firmId,
         opsCompanyId: opsId,

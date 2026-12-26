@@ -1,6 +1,7 @@
 import { listMemberAccess, memberMayOpenCompany } from "@/lib/access/member-access";
 import { isOrgRole } from "@/lib/access/rbac";
 import { listFirmDeadlines } from "@/lib/cacs/store";
+import { companyLinksForFirm } from "@/lib/ops/company-link";
 import { logger } from "@/lib/logger";
 import { deliver } from "@/lib/notifications/sweep";
 import { insertNotifications, markDeliveryTried } from "@/lib/notifications/store";
@@ -177,11 +178,13 @@ export async function runFirm(firmId: string, today: string): Promise<FirmRunRes
   //    without clients of their own get the whole practice). Quiet days send nothing.
   if (digestDueToday(settings.digest, today)) {
     await part("digest", async () => {
-      const [deadlines, directors, access] = await Promise.all([
+      const [firmDeadlines, directors, access, links] = await Promise.all([
         listFirmDeadlines(firmId, addDaysIso(today, 7)),
         listDirectorsForCompanies(clientIds),
         listMemberAccess(firmId),
+        companyLinksForFirm(firmId),
       ]);
+      const deadlines = firmDeadlines.map((d) => ({ startupId: links.get(d.companyId) ?? null, dueDate: d.dueDate }));
       const overrides = new Map(access.map((a) => [a.userId, a] as const));
       let delivered = 0;
       for (const s of staff) {
@@ -194,7 +197,6 @@ export async function runFirm(firmId: string, today: string): Promise<FirmRunRes
         const d = buildDigest({
           today,
           clientIds: mine,
-          clientNames: names,
           requests,
           deadlines,
           directors: directors.filter((x) => x.active),

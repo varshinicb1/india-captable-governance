@@ -24,6 +24,7 @@ import {
   setEngagementItem,
   startupsInFirm,
 } from "@/lib/firm/store";
+import { watchAssignedStaff } from "@/lib/books/access";
 import { notifyClientUsers } from "@/lib/firm/notify";
 import { listDirectorsForCompanies } from "@/lib/registers/g2-store";
 
@@ -173,7 +174,9 @@ export async function POST(req: Request) {
         for (const u of [d.leadUserId, d.reviewerUserId]) {
           if (u && !staff.has(u)) return NextResponse.json({ error: "That person isn't in your team." }, { status: 400 });
         }
+        const endBooks = await watchAssignedStaff(firmId, [...mine]);
         await setAssignments(firmId, [...mine], { leadUserId: d.leadUserId, reviewerUserId: d.reviewerUserId }, actor);
+        await endBooks();
         await appendAuditEntry({
           actor,
           action: "firm.assigned",

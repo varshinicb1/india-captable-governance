@@ -1,0 +1,25 @@
+{
+  "companyId": "22222222-2222-4222-8222-222222222222",
+  "businessId": "33333333-3333-4333-8333-333333333333",
+  "asOf": "2026-12-26",
+  "providerMode": "test",
+  "gstin": "36AAACD0000D1ZQ",
+  "bank": { "amount": 755200, "source": "recorded" },
+  "receivable": { "total": 881460, "count": 3, "overdueTotal": 295000, "overdueCount": 1 },
+  "payable": { "total": 349280, "count": 2 },
+  "gst": {
+    "period": "2026-12",
+    "outputTax": 204660,
+    "inputCredit": 53280,
+    "toPay": 151380,
+    "twoBLoaded": false,
+    "approved": false
+  },
+  "toSort": 0,
+  "deadlines": [
+    { "returnType": "GSTR-1", "period": "2026-12", "dueDate": "2027-01-11", "level": "on_track" },
+    { "returnType": "GSTR-3B", "period": "2026-12", "dueDate": "2027-01-20", "level": "on_track" }
+  ],
+  "setupComplete": true,
+  "unreviewedRules": true
+}
