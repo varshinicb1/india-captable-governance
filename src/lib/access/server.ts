@@ -3,8 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/security/auth";
 import { POLICY_HEADER } from "@/lib/security/org-policy";
 import type { CompanyLetterhead } from "@/lib/ops/store";
-import { getDataScope, listAccessibleStartupIds } from "./accounts";
+import { getDataScope, listAccessibleStartupIds, pickActiveFirmId } from "./accounts";
 import { requirePermission, requireSession, type AccessContext } from "./guard";
+import { companySeatHome } from "./landing";
 import { listCompaniesForUser, requireOpsAccess } from "./ops-guard";
 import type { OpsArea, Permission } from "./rbac";
 
@@ -73,12 +74,14 @@ export async function requirePageOpsAccess(
   if (!g.ok) {
     if (g.response.status === 401) toAuth(path);
     policyRedirect(g.response);
-    // Employees and investors invited to one company have no operations workspace: send them to their equity portal.
+    // People invited to one company have no operations workspace there: send them to the page made for their seat.
+    // That includes someone with their own firm who just joined another firm's company.
     const s = await requireSession(req);
-    if (s.ok && s.ctx.memberships.orgs.length === 0) {
-      // Investors (and investor accounts with no company linked yet) get the investor view; option holders, My equity.
-      if (s.ctx.user.role === "investor" || s.ctx.memberships.companies.some((c) => c.role === "investor")) redirect("/investor");
-      if (s.ctx.memberships.companies.some((c) => c.holderName?.trim())) redirect("/me");
+    if (s.ok) {
+      const { user, memberships } = s.ctx;
+      const activeFirmId = pickActiveFirmId(user, memberships);
+      const home = memberships.orgs.some((o) => o.firmId === activeFirmId) ? null : companySeatHome(user.role, memberships, activeFirmId);
+      if (home) redirect(home);
     }
     // In the organisation but the role doesn't cover this area (a Viewer opening payroll): say so, not "page not found".
     if (s.ok && s.ctx.memberships.orgs.length > 0 && area && g.response.status === 403) redirect(`/no-access?area=${area}`);
