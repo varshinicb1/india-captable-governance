@@ -29,7 +29,16 @@ The hourly **Uptime check** workflow emails the repo owner when `/api/health/liv
 (cron `41 * * * *`, `cloudflare/watchdog.ts`). It emails `OPS_ALERT_EMAIL` (default info@mldynamic.com)
 through Resend when the database check fails, the last backup is over 36 hours old, or
 `RESEND_API_KEY` is missing; it repeats every 6 hours and sends one all-clear on recovery. It can't
-report the Worker itself being down: for that, add a free external monitor on `/api/health/live`.
+report the Worker itself being down. For that there is an **outside check** (`cloudflare/uptime.ts`), a
+separate Worker that opens `/api/health/live` and `/auth` every 10 minutes and emails when the site goes
+down and when it is back. It needs neither GitHub nor Resend. To set it up, once:
+
+```sh
+npm run uptime:deploy
+npx wrangler secret put ALERT_TO --config cloudflare/uptime.wrangler.jsonc   # verified Email Routing addresses
+```
+
+GitHub Actions has not run since 20 Dec 2026 (account locked over billing), so don't rely on the workflow.
 Check by hand:
 
 ```sh
