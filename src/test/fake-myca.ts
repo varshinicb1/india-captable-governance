@@ -35,6 +35,16 @@ export class FakeMyca {
   passes: FakePass[] = [];
   calls: string[] = [];
   tokens = new Map<string, FakePass>();
+  /** Query name -> its answer. The contract gives no example answers yet, so tests bring their own. */
+  answers = new Map<string, unknown>();
+  /** Refuse the next business calls this way. */
+  refuseBusiness: { status: number; code: string; message?: string } | null = null;
+  /** Post the next confirm, then lose the answer, like a dropped connection. */
+  dropConfirmAnswer = false;
+  posted: Array<{ name: string; args: unknown; by: string }> = [];
+  drafts: Array<Record<string, unknown> & { id: string; key: string; state: string }> = [];
+  /** preview token -> what it would post, and who asked */
+  private previews = new Map<string, { sub: string; businessId: string; name: string; args: unknown; draftId?: string; done?: boolean }>();
   private jtis = new Set<string>();
   private server: http.Server;
   url = "";
@@ -66,6 +76,48 @@ export class FakeMyca {
     this.passes = [];
     this.calls = [];
     this.tokens.clear();
+    this.answers.clear();
+    this.refuseBusiness = null;
+    this.dropConfirmAnswer = false;
+    this.posted = [];
+    this.drafts = [];
+    this.previews.clear();
+  }
+
+  /** The calls a session token opens: one business, one person. Only fields the contract names are filled in. */
+  private business(method: string, businessId: string, rest: string, pass: FakePass, body: Record<string, unknown>): [number, unknown] | "lost" {
+    if (this.links.get(pass.company) !== businessId) return [404, { code: "NOT_FOUND" }];
+    if (!this.consented.has(pass.sub)) return [403, { code: "CONSENT_REQUIRED" }];
+    if (this.refuseBusiness) return [this.refuseBusiness.status, { code: this.refuseBusiness.code, message: this.refuseBusiness.message }];
+    const preview = (name: string, args: unknown, draftId?: string): [number, unknown] => {
+      const token = `fake-preview-${crypto.randomUUID()}`;
+      this.previews.set(token, { sub: pass.sub, businessId, name, args, draftId });
+      return [200, { preview: { token } }];
+    };
+    if (rest === "query") return this.answers.has(String(body.name)) ? [200, this.answers.get(String(body.name))] : [400, { code: "UNKNOWN_QUERY" }];
+    if (rest === "propose") return preview(String(body.name), body.args);
+    if (rest === "confirm") {
+      const p = this.previews.get(String(body.token));
+      if (!p || p.sub !== pass.sub || p.businessId !== businessId) return [404, { code: "PREVIEW_NOT_FOUND" }];
+      if (p.done) return [200, { replayed: true }];
+      p.done = true;
+      this.posted.push({ name: p.name, args: p.args, by: pass.sub });
+      for (const d of this.drafts) if (d.id === p.draftId) d.state = "posted";
+      if (this.dropConfirmAnswer) {
+        this.dropConfirmAnswer = false;
+        return "lost";
+      }
+      return [200, { replayed: false }];
+    }
+    if (rest === "drafts" && method === "POST") {
+      const known = this.drafts.find((d) => d.key === body.key && d.businessId === businessId);
+      if (known) return [200, known];
+      const draft = { ...body, id: crypto.randomUUID(), key: String(body.key), businessId, state: "open", preparedBy: { kind: "person" } };
+      this.drafts.unshift(draft);
+      return [200, draft];
+    }
+    if (rest === "drafts?state=open") return [200, { drafts: this.drafts.filter((d) => d.businessId === businessId && d.state === "open"), next: null }];
+    return [403, { code: "LINKED_SESSION_SCOPE" }];
   }
 
   private async verify(header: string | undefined): Promise<FakePass | null> {
@@ -111,6 +163,14 @@ export class FakeMyca {
       this.consentBodies.push(body);
       this.consented.add(pass.sub);
       return send(200, { ok: true });
+    }
+
+    const b = /^\/v1\/businesses\/([^/]+)\/(.+)$/.exec(path);
+    if (b) {
+      const holder = this.tokens.get((req.headers.authorization ?? "").replace("Bearer ", ""));
+      if (!holder) return fail("BAD_PASS");
+      const answer = this.business(req.method ?? "", b[1]!, b[2]!, holder, body);
+      return answer === "lost" ? void req.socket.destroy() : send(...answer);
     }
 
     const pass = await this.verify(req.headers.authorization);

@@ -31,10 +31,12 @@ export function HrPortal({
   activeCompany,
   companies,
   initialEmployees,
+  hasBooks = false,
 }: {
   activeCompany: CompanyLetterhead;
   companies: CompanyLetterhead[];
   initialEmployees: HrEmployeeRecord[];
+  hasBooks?: boolean;
 }) {
   const [employees, setEmployees] = useState<HrEmployeeRecord[]>(initialEmployees);
   const [activeRole, setActiveRole] = useState<HrPortalRole>("Founder / Admin");
@@ -62,11 +64,12 @@ export function HrPortal({
         payMonth?: string;
         totalGross?: number;
         headcount?: number;
+        financeTx?: unknown;
         error?: string;
       };
       if (!res.ok) throw new Error(data.error || "Could not run payroll.");
       toast.success(
-        `Posted ${data.payMonth} payroll (${fmtMoney(data.totalGross ?? 0, cur)} across ${data.headcount} employees) for ${activeCompany.companyName} to Finance Ledger & Vault.`,
+        `Saved an estimate of ${data.payMonth} payroll for ${activeCompany.companyName} (${fmtMoney(data.totalGross ?? 0, cur)}, ${data.headcount} employees) to the Vault${data.financeTx ? " and the Finance page" : ""}.`,
       );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to run payroll.");
@@ -294,6 +297,10 @@ export function HrPortal({
             </Link>
           </div>
         </div>
+        <p className="text-[13px] text-fg-secondary">
+          Pay figures here are estimates, not a payroll run.
+          {hasBooks ? " Nothing on this page is posted to this company's books." : ""}
+        </p>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">

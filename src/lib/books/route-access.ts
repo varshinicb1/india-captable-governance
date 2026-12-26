@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requirePermission, type AccessContext } from "@/lib/access/guard";
 import { enforceBillingMutationGuard } from "@/lib/billing/core";
 import { getBooksAccess, passPerson, type BooksAccess } from "./access";
-import type { BooksError, PassFor } from "./client";
+import type { BooksError, BooksFailure, PassFor } from "./client";
 import { refusedReason } from "./setup";
 
 /** Who may call a books route. Switched off, no pass for this role, or another firm's company all read "not found". */
@@ -36,9 +36,16 @@ const REPLIES: Record<BooksError, { status: number; error: string }> = {
   UNAVAILABLE: { status: 502, error: "Books can't open right now. Nothing was changed here. Try again in a few minutes." },
 };
 
-export function booksErrorResponse(failed: { error: BooksError; code?: string; message?: string }): NextResponse {
+export function booksErrorResponse(failed: BooksFailure): NextResponse {
   const r = REPLIES[failed.error];
   return NextResponse.json({ error: failed.error === "REFUSED" ? refusedReason(failed.code, failed.message) : r.error, code: failed.error }, { status: r.status });
+}
+
+/** The same for a change to the books, where a refusal is MyCA's own reason and never about the setup answers. */
+export function changeErrorResponse(failed: BooksFailure): NextResponse {
+  if (failed.error !== "REFUSED") return booksErrorResponse(failed);
+  const error = failed.message ? `MyCA didn't accept this. It says: ${failed.message}` : "MyCA didn't accept this. Check the details and try again.";
+  return NextResponse.json({ error, code: failed.error }, { status: failed.status ?? 400 });
 }
 
 export const noticeMissing = () =>

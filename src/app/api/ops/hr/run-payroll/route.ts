@@ -8,6 +8,7 @@ import {
   getLetterhead,
   listHrEmployees,
 } from "@/lib/ops/store";
+import { opsCompanyHasBooks } from "@/lib/books/ops";
 import { computeIndianMonthlyPayroll, fmtMoney } from "@/lib/ops/templates";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
@@ -29,9 +30,10 @@ export async function POST(req: Request) {
       body.payMonth?.trim() ||
       new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 
-    const [employees, letterhead] = await Promise.all([
+    const [employees, letterhead, hasBooks] = await Promise.all([
       listHrEmployees(companyId),
       getLetterhead(companyId),
+      opsCompanyHasBooks(companyId),
     ]);
     const active = employees.filter((e) => e.status !== "exited");
     if (active.length === 0) {
@@ -53,8 +55,8 @@ export async function POST(req: Request) {
     const totalNet = breakdown.reduce((s, r) => s + r.pay.netPay, 0);
     const totalDeductions = breakdown.reduce((s, r) => s + r.pay.totalDeductions, 0);
 
-    // 1. Auto-post Payroll Pay-Out into the Finance Ledger
-    const tx = await createFinanceTransaction({
+    // 1. Post the pay-out to the old Finance page, unless the company's accounts are kept in Books
+    const tx = hasBooks ? null : await createFinanceTransaction({
       companyId: letterhead.id,
       txType: "pay_out",
       category: "Payroll",
@@ -76,7 +78,7 @@ export async function POST(req: Request) {
 
     const bodyText = `**Payroll register (estimate) for ${payMonth}**
 ${letterhead.companyName} (CIN: ${letterhead.cin || "not recorded"})${place.state ? ` · Profession tax State: ${place.state}` : ""}
-Finance ledger ref: ${tx.referenceNo} · Employees: ${active.length}
+${tx ? `Finance ledger ref: ${tx.referenceNo} · ` : ""}Employees: ${active.length}
 
 | Code | Employee | Gross | PF | ESI | PT | TDS (est.) | Net |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -91,7 +93,7 @@ This register assumes full attendance and estimates TDS on the new regime from C
       companyId: letterhead.id,
       category: "hr",
       docType: "hr-payroll-register",
-      title: `Monthly Payroll Register — ${payMonth}`,
+      title: `Payroll register (estimate), ${payMonth}`,
       counterparty: `${active.length} Active Employees`,
       bodyText,
       createdBy: "HR Payroll Engine",
@@ -100,17 +102,17 @@ This register assumes full attendance and estimates TDS on the new regime from C
     // 3. Append immutable SHA-256 audit entry
     await appendAuditEntry({
       actor: g.ctx.actor,
-      action: "PAYROLL_RUN_POSTED",
+      action: tx ? "PAYROLL_RUN_POSTED" : "PAYROLL_ESTIMATED",
       resourceType: "payroll_run",
-      resourceId: tx.id,
-      summary: `Posted ${payMonth} payroll (₹${totalGross.toLocaleString("en-IN")} across ${active.length} employees) to Finance Ledger & Vault`,
+      resourceId: tx?.id ?? vaultDoc.id,
+      summary: `${tx ? "Posted" : "Estimated"} ${payMonth} payroll (₹${totalGross.toLocaleString("en-IN")} across ${active.length} employees) ${tx ? "to Finance Ledger & Vault" : "and saved the register to the Vault"}`,
       metadata: {
         payMonth,
         headcount: active.length,
         totalGross,
         totalNet,
         totalDeductions,
-        financeTxId: tx.id,
+        financeTxId: tx?.id ?? null,
         vaultDocId: vaultDoc.id,
       },
     }).catch(() => {});
@@ -118,6 +120,7 @@ This register assumes full attendance and estimates TDS on the new regime from C
     return NextResponse.json(
       {
         ok: true,
+        estimate: true,
         payMonth,
         headcount: active.length,
         totalGross,

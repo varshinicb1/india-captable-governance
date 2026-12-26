@@ -15,6 +15,7 @@ import {
   createInvoice,
   listContractors,
 } from "@/lib/ops/extended-store";
+import { opsCompanyHasBooks } from "@/lib/books/ops";
 import { DOC_TEMPLATES, fmtMoney } from "@/lib/ops/templates";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
@@ -208,6 +209,13 @@ export async function POST(req: Request) {
     }
 
     if (workflow === "month_end_close") {
+      // It works a profit out of the old Finance page, which stops growing once the accounts are kept in Books.
+      if (await opsCompanyHasBooks(company.id)) {
+        return NextResponse.json(
+          { error: "This company's accounts are kept in Books, so the old month-end close no longer runs for it. See Books for its figures." },
+          { status: 409, headers: BILLING_NO_STORE_HEADERS },
+        );
+      }
       const emps = await listHrEmployees(company.id);
       const grossPayroll = Math.round(emps.reduce((s, e) => s + e.annualCtcInr, 0) / 12);
       const payMonth = new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
