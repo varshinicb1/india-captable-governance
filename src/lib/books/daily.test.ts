@@ -8,12 +8,19 @@ import { saveMemberAccess } from "@/lib/access/member-access";
 import { POST as previewRoute } from "@/app/api/startups/[slug]/books/preview/route";
 import { POST as confirmRoute } from "@/app/api/startups/[slug]/books/confirm/route";
 import { POST as draftRoute } from "@/app/api/startups/[slug]/books/drafts/route";
+import { DELETE as dropRoute } from "@/app/api/startups/[slug]/books/drafts/[id]/route";
+import { POST as checkDraftRoute } from "@/app/api/startups/[slug]/books/drafts/[id]/preview/route";
+import { GET as downloadRoute } from "@/app/api/startups/[slug]/books/download/route";
+import { GET as needsRoute } from "@/app/api/startups/[slug]/books/needs-you/route";
+import { POST as uploadRoute } from "@/app/api/startups/[slug]/books/upload/route";
+import { GET as countsRoute } from "@/app/api/firm/books/route";
 import { FakeMyca, newLinkKeyPem } from "@/test/fake-myca";
 import { makeFirm, makePerson, makeStartup, type Person } from "@/test/people";
 import { revokePerson } from "./client";
 import { askBooks, forgetSessions, listOpenDrafts } from "./daily";
 import { mayChange, mayRead } from "./names";
 import { publicJwks } from "./pass";
+import { loadNeedsYou } from "./needs-you";
 import { saveBooksLink, setBooksSwitch } from "./store";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "captable-books-daily-"));
@@ -21,7 +28,7 @@ const fake = new FakeMyca(publicJwks);
 const BUSINESS = "33333333-3333-4333-8333-333333333333";
 let ip = 0;
 let acme: Awaited<ReturnType<typeof makeStartup>>;
-let owner: Person, second: Person, noFinance: Person, stranger: Person;
+let owner: Person, second: Person, clerk: Person, noFinance: Person, stranger: Person;
 
 beforeAll(async () => {
   process.env.PGLITE_DIR = tmpDir;
@@ -37,6 +44,7 @@ beforeAll(async () => {
   acme = await makeStartup(firm.id, "Acme Daily");
   owner = await makePerson({ name: "Kavya Rao", org: { firmId: firm.id, role: "owner" } });
   second = await makePerson({ name: "Ravi Iyer", org: { firmId: firm.id, role: "admin" } });
+  clerk = await makePerson({ name: "Farah Ali", org: { firmId: firm.id, role: "finance" } });
   noFinance = await makePerson({ name: "Meera Das", org: { firmId: firm.id, role: "admin" } });
   await saveMemberAccess({ firmId: firm.id, userId: noFinance.id, granted: [], revoked: ["finance:read"], companyIds: null, updatedBy: owner.id });
   stranger = await makePerson({ name: "Someone Else", org: { firmId: elsewhere.id, role: "owner" } });
@@ -52,7 +60,7 @@ beforeEach(() => {
   fake.reset();
   forgetSessions();
   fake.links.set(acme.id, BUSINESS);
-  for (const p of [owner, second, noFinance, stranger]) fake.consented.add(p.id);
+  for (const p of [owner, second, clerk, noFinance, stranger]) fake.consented.add(p.id);
 });
 
 const whoIs = (p: Person) => ({ person: { userId: p.id, name: p.name, email: p.email, mfa: false }, company: acme.id, role: "owner" as const });
@@ -70,6 +78,25 @@ const change = { page: "sales", name: "create_invoice", args: { partyName: "Vega
 const preview = (p: Person, body: unknown = change) => post(previewRoute, "preview", p, body);
 const confirm = (p: Person, seal: string) => post(confirmRoute, "confirm", p, { seal });
 const draft = (p: Person, body: unknown) => post(draftRoute, "drafts", p, body);
+const get = (route: (req: Request, ctx: { params: Promise<{ slug: string }> }) => Promise<Response>, path: string, p: Person) =>
+  route(p.req(`http://localhost/api/startups/${acme.slug}/books/${path}`), { params: Promise.resolve({ slug: acme.slug }) });
+const onDraft = (route: typeof dropRoute, method: string, p: Person, id: string, body: unknown = {}) =>
+  route(
+    p.req(`http://localhost/api/startups/${acme.slug}/books/drafts/${id}`, { method, headers: { "content-type": "application/json", "x-forwarded-for": `10.9.0.${++ip}` }, body: JSON.stringify(body) }),
+    { params: Promise.resolve({ slug: acme.slug, id }) },
+  );
+const checkDraft = (p: Person, id: string) => onDraft(checkDraftRoute, "POST", p, id);
+const dropDraft = (p: Person, id: string, reason: string) => onDraft(dropRoute, "DELETE", p, id, { reason });
+const aBill = () =>
+  fake.addDraft({
+    businessId: BUSINESS,
+    name: "create_purchase",
+    args: { partyName: "Kaveri Papers" },
+    summary: "Purchase bill from Kaveri Papers: total ₹2,360.00.",
+    preparedBy: { kind: "person", name: "Farah Ali", sub: clerk.id },
+    sources: [{ kind: "upload", sha256: "a".repeat(64), label: "Bill 119" }],
+    note: "From the email folder",
+  });
 const sealOf = async (res: Response) => ((await res.json()) as { seal: string }).seal;
 
 describe("the list of MyCA names", () => {
@@ -80,6 +107,8 @@ describe("the list of MyCA names", () => {
     expect(mayChange("sales", "create_invoice")).toBe(true);
     expect(mayChange("reports", "create_invoice")).toBe(false);
     expect(mayChange("needs-you", "exception_decide")).toBe(true);
+    expect(mayChange("bank", "import_bank")).toBe(true);
+    expect(mayChange("needs-you", "complete_reminder")).toBe(false);
     for (const name of ["constructor", "__proto__", "toString", ""]) expect(mayRead("sales", name) || mayChange("sales", name)).toBe(false);
   });
 
@@ -98,6 +127,11 @@ describe("who can use them", () => {
       expect((await preview(p)).status).toBe(404);
       expect((await confirm(p, "x")).status).toBe(404);
       expect((await draft(p, { ...change, key: crypto.randomUUID() })).status).toBe(404);
+      expect((await checkDraft(p, "drf_1")).status).toBe(404);
+      expect((await dropDraft(p, "drf_1", "Not ours")).status).toBe(404);
+      expect((await post(uploadRoute, "upload", p, { name: "a.csv", content: "a" })).status).toBe(404);
+      expect((await get(needsRoute, "needs-you", p)).status).toBe(404);
+      expect((await get(downloadRoute, "download?file=trial-balance", p)).status).toBe(404);
     }
     expect(fake.calls).toEqual([]);
   });
@@ -108,10 +142,13 @@ describe("a change in three steps", () => {
     const res = await preview(owner);
     expect(res.status).toBe(200);
     const text = await res.clone().text();
-    expect(text).not.toMatch(/fake-preview|fake-token/);
+    // MyCA's reply also carries the code ("confirm 3e8d…"), so neither may travel.
+    expect(text).not.toMatch(/fake-token|confirm [0-9a-f]{12}|"token"|"reply"/);
+    expect(JSON.parse(text)).toMatchObject({ state: "ready", summary: expect.stringContaining("total ₹531.00"), effects: ["Kiran Stores owes you ₹531.00 more.", "It goes into your GSTR-1 for December 2026."], figures: { taxable: 450, tax: 81, total: 531 } });
     expect(fake.posted).toEqual([]);
     const done = await confirm(owner, await sealOf(res));
     expect(done.status).toBe(200);
+    expect(await done.json()).toEqual({ state: "posted", text: "Posted INV-0005 to Kiran Stores on 27 December 2026 for ₹531.00 (₹450.00 plus ₹81.00 GST)." });
     expect(fake.posted).toEqual([{ name: "create_invoice", args: change.args, by: owner.id }]);
   });
 
@@ -120,6 +157,23 @@ describe("a change in three steps", () => {
     const both = await Promise.all([confirm(owner, seal), confirm(owner, seal)]);
     expect(both.map((r) => r.status)).toEqual([200, 200]);
     expect(fake.posted).toHaveLength(1);
+  });
+
+  it("shows MyCA's reasons when a 200 says it is blocked, with nothing to confirm", async () => {
+    fake.blockers = ["That bill is not in these books."];
+    const res = await preview(owner);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ state: "blocked", reasons: ["That bill is not in these books."] });
+    fake.blockers = [];
+    expect(await (await preview(owner)).json()).toEqual({ state: "blocked", reasons: ["Some of the details were missing or not in the right form, so nothing was changed."] });
+  });
+
+  it("never says posted when a 200 says it wasn't", async () => {
+    const seal = await sealOf(await preview(owner));
+    await preview(owner); // MyCA keeps one waiting preview for each person, so the first is gone.
+    const res = await confirm(owner, seal);
+    expect(await res.json()).toEqual({ state: "expired" });
+    expect(fake.posted).toEqual([]);
   });
 
   it("won't confirm someone else's preview, or one that was changed", async () => {
@@ -140,14 +194,14 @@ describe("a change in three steps", () => {
   });
 
   it("shows MyCA's own reason when it refuses", async () => {
-    fake.refuseBusiness = { status: 403, code: "ROLE_NOT_ALLOWED", message: "Staff can't cancel an invoice." };
+    fake.refuseBusiness = { status: 403, code: "ROLE_NOT_ALLOWED", hint: "Staff can't cancel an invoice." };
     const res = await preview(owner);
     expect(res.status).toBe(403);
     expect((await res.json()).error).toContain("Staff can't cancel an invoice.");
   });
 
   it("doesn't blame the person when MyCA refuses our own session", async () => {
-    fake.refuseBusiness = { status: 403, code: "LINKED_SESSION_SCOPE", message: "Outside the linked session." };
+    fake.refuseBusiness = { status: 403, code: "LINKED_SESSION_SCOPE", hint: "Outside the linked session." };
     const res = await preview(owner);
     expect(res.status).toBe(502);
     expect(await res.text()).not.toContain("linked session");
@@ -164,19 +218,152 @@ describe("save for later", () => {
     const open = await listOpenDrafts(whoIs(owner));
     expect(open.ok && open.data.drafts).toHaveLength(1);
   });
+
+  it("carries the paper it came from, and MyCA's next page mark unread", async () => {
+    const sources = [{ sha256: "b".repeat(64), label: "Bill 120" }];
+    expect((await draft(owner, { ...change, sources, key: crypto.randomUUID() })).status).toBe(200);
+    expect(fake.drafts[0]!.sources).toEqual([{ kind: "upload", ...sources[0] }]);
+    aBill();
+    const first = await listOpenDrafts(whoIs(owner), { limit: 1 });
+    if (!first.ok || !first.data.next) throw new Error("no next page");
+    const second = await listOpenDrafts(whoIs(owner), { limit: 1, cursor: first.data.next });
+    expect(second.ok && [second.data.drafts[0]!.name, second.data.next]).toEqual(["create_invoice", null]);
+  });
+
+  it("says in words why MyCA can't save one more", async () => {
+    fake.refuseBusiness = { status: 409, code: "DRAFTS_FULL" };
+    const res = await draft(owner, { ...change, key: crypto.randomUUID() });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/200 saved drafts/);
+  });
+});
+
+describe("checking a draft", () => {
+  it("shows a fresh preview with who prepared it and from which paper, then posts once", async () => {
+    const d = aBill();
+    const res = await checkDraft(owner, d.id);
+    const shown = await res.json();
+    expect(shown).toMatchObject({ state: "ready", draft: { name: "create_purchase", preparedBy: "Farah Ali", sources: ["Bill 119"], note: "From the email folder" } });
+    expect(JSON.stringify(shown)).not.toMatch(/"token"|confirm [0-9a-f]{12}/);
+    const both = await Promise.all([confirm(owner, shown.seal), confirm(owner, shown.seal)]);
+    expect(both.every((r) => r.status === 200)).toBe(true);
+    expect((await Promise.all(both.map((r) => r.json()))).some((r) => r.state === "posted")).toBe(true);
+    expect(fake.posted).toHaveLength(1);
+    expect(await (await confirm(owner, shown.seal)).json()).toEqual({ state: "finished", how: "posted" });
+    expect(fake.posted).toHaveLength(1);
+  });
+
+  it("works it out again before posting, and shows it afresh when it has changed", async () => {
+    const d = aBill();
+    const shown = await (await checkDraft(owner, d.id)).json();
+    fake.previewSays = { summary: "Purchase bill from Kaveri Papers: total ₹2,400.00.", effects: [], figures: { total: 2400 } };
+    const again = await (await confirm(owner, shown.seal)).json();
+    expect(again).toMatchObject({ state: "changed", preview: { state: "ready", figures: { total: 2400 } } });
+    expect(fake.posted).toEqual([]);
+    expect(await (await confirm(owner, again.preview.seal)).json()).toMatchObject({ state: "posted" });
+  });
+
+  it("treats a draft someone else posted or dropped as finished", async () => {
+    const d = aBill();
+    const shown = await (await checkDraft(owner, d.id)).json();
+    d.state = "dropped";
+    expect(await (await confirm(owner, shown.seal)).json()).toEqual({ state: "finished", how: "dropped" });
+    expect(await (await checkDraft(owner, d.id)).json()).toMatchObject({ state: "finished", how: "dropped" });
+    expect(await (await checkDraft(owner, "drf_gone")).json()).toEqual({ state: "finished", how: null });
+    expect(await (await dropDraft(owner, d.id, "Twice")).json()).toEqual({ state: "finished" });
+    expect(fake.posted).toEqual([]);
+  });
+
+  it("won't post a draft of a kind that isn't on our list", async () => {
+    const d = fake.addDraft({ businessId: BUSINESS, name: "lock_period", args: {}, summary: "Lock December" });
+    const res = await checkDraft(owner, d.id);
+    expect(await res.json()).toMatchObject({ state: "elsewhere" });
+    expect(fake.posted).toEqual([]);
+  });
+
+  it("is dropped only with a reason, and staff drop only their own", async () => {
+    const theirs = aBill();
+    const other = fake.addDraft({ businessId: BUSINESS, name: "create_purchase", args: {}, summary: "x", preparedBy: { kind: "agent", name: "Books helper" } });
+    expect((await dropDraft(owner, theirs.id, " ")).status).toBe(400);
+    const refused = await dropDraft(clerk, other.id, "Not needed");
+    expect(refused.status).toBe(403);
+    expect((await refused.json()).error).toContain("Staff drop their own drafts.");
+    expect((await dropDraft(clerk, theirs.id, "Entered twice")).status).toBe(200);
+    expect(theirs).toMatchObject({ state: "dropped", droppedReason: "Entered twice" });
+  });
+});
+
+describe("Needs you", () => {
+  it("lists drafts, exceptions and reminders that are due, with who, from what and where to check", async () => {
+    const d = aBill();
+    fake.addDraft({ businessId: BUSINESS, name: "post_expense", args: {}, summary: "Net Co ₹1,180.00", preparedBy: { kind: "agent", name: "Books helper" } });
+    fake.answers.set("list_reminders", { today: "2026-12-26", due: 1, reminders: [{ id: "REM-1", text: "Send bills to Dev", due: "2026-12-26", createdOn: "2026-12-20", createdBy: "x", done: null, inDays: 0, state: "today" }, { id: "REM-2", text: "Later one", due: "2027-02-01", createdOn: "2026-12-20", createdBy: "x", done: null, inDays: 37, state: "later" }] });
+    const r = await loadNeedsYou(whoIs(owner), acme.slug);
+    if (r.state !== "ready") throw new Error(r.state);
+    expect(r.rows.map((x) => [x.kind, x.who, x.source])).toEqual([
+      ["draft", "Prepared by Books helper, an agent", "No paper attached"],
+      ["draft", "Prepared by Farah Ali", "From Bill 119"],
+      ["exception", "Found by MyCA", "From the bank statement"],
+      ["reminder", "Set on 20 Dec", "A reminder in MyCA"],
+    ]);
+    expect(r.rows[1]!.href).toBe(`/books/${acme.slug}/draft/${d.id}`);
+    expect(r.later.map((x) => x.title)).toEqual(["Later one"]);
+  });
+
+  it("still shows the rest when one of the three doesn't answer, and says so", async () => {
+    fake.answers.set("exceptions", { nonsense: true });
+    const r = await loadNeedsYou(whoIs(owner), acme.slug);
+    expect(r).toMatchObject({ state: "ready", missing: ["things to sort out"] });
+  });
+
+  it("gives a firm counts only when MyCA sends them, without opening any client's books", async () => {
+    const ask = async () => (await countsRoute(owner.req("http://localhost/api/firm/books"))).json();
+    expect(await ask()).toEqual({ clients: [{ startupId: acme.id, slug: acme.slug, needsYou: null }] });
+    fake.needsYou.set(acme.id, { drafts: 2, exceptions: 1, remindersDue: 0, oldestAt: "2026-12-24T10:00:00Z" });
+    expect(await ask()).toEqual({ clients: [{ startupId: acme.id, slug: acme.slug, needsYou: { drafts: 2, exceptions: 1, remindersDue: 0, oldestAt: "2026-12-24T10:00:00Z" } }] });
+    expect(fake.calls.every((c) => c === "POST /v1/link/overview")).toBe(true);
+    fake.mode = "down";
+    expect(await ask()).toEqual({ clients: [{ startupId: acme.id, slug: acme.slug, needsYou: null }] });
+  });
+});
+
+describe("files", () => {
+  it("uploads a text file, then a statement is proposed by its mark and never without one", async () => {
+    const up = await post(uploadRoute, "upload", owner, { name: "december.csv", content: "Date,Narration\n" });
+    const { sha256 } = await up.json();
+    expect(sha256).toBe(fake.uploads[0]!.sha256);
+    const args = { documentSha256: sha256, type: "csv", fileName: "december.csv", post: "hold" };
+    expect((await preview(owner, { page: "bank", name: "import_bank", args })).status).toBe(200);
+    expect((await preview(owner, { page: "bank", name: "import_bank", args: { ...args, documentSha256: "" } })).status).toBe(400);
+  });
+
+  it("refuses a file that isn't text, before calling MyCA", async () => {
+    expect((await post(uploadRoute, "upload", owner, { name: "bill.pdf", content: "%PDF\u0000\uFFFD" })).status).toBe(400);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("downloads MyCA's own file, and only the named ones", async () => {
+    const csv = await get(downloadRoute, "download?file=profit-and-loss&from=2026-12-07&to=2026-12-27", owner);
+    expect(csv.headers.get("content-disposition")).toContain("profit_and_loss_36AAACD0000D1ZQ_2026-12-07_2026-12-27.csv");
+    expect(await csv.text()).toContain("Result,,Net profit,9292");
+    expect(fake.queries.at(-1)).toEqual({ name: "profit_and_loss", args: { from: "2026-12-07", to: "2026-12-27" } });
+    const xlsx = await get(downloadRoute, "download?file=trial-balance", owner);
+    expect(Buffer.from(await xlsx.arrayBuffer()).toString("base64")).toBe("UEsDBA==");
+    expect((await get(downloadRoute, "download?file=everything", owner)).status).toBe(400);
+    expect((await get(downloadRoute, "download?file=profit-and-loss&from=yesterday", owner)).status).toBe(400);
+  });
 });
 
 describe("MyCA sessions", () => {
   it("opens one session for several calls, and never shares it between people", async () => {
-    fake.answers.set("list_invoices", { invoices: [] });
-    for (let i = 0; i < 3; i++) expect(await askBooks(whoIs(owner), "sales", "list_invoices")).toEqual({ ok: true, data: { invoices: [] } });
+    fake.answers.set("list_invoices", []);
+    for (let i = 0; i < 3; i++) expect(await askBooks(whoIs(owner), "sales", "list_invoices")).toEqual({ ok: true, data: [] });
     expect(fake.passes).toHaveLength(1);
     await askBooks(whoIs(second), "sales", "list_invoices");
     expect(fake.passes.map((p) => p.sub)).toEqual([owner.id, second.id]);
   });
 
   it("opens a new one when MyCA has ended it, once", async () => {
-    fake.answers.set("list_invoices", {});
     await askBooks(whoIs(owner), "sales", "list_invoices");
     fake.tokens.clear();
     expect((await askBooks(whoIs(owner), "sales", "list_invoices")).ok).toBe(true);
@@ -184,7 +371,6 @@ describe("MyCA sessions", () => {
   });
 
   it("drops a held session when the person's access ends", async () => {
-    fake.answers.set("list_invoices", {});
     await askBooks(whoIs(owner), "sales", "list_invoices");
     await revokePerson({ person: whoIs(owner).person, company: acme.id });
     await askBooks(whoIs(owner), "sales", "list_invoices");
@@ -196,7 +382,7 @@ describe("MyCA sessions", () => {
     const spies = (["log", "warn", "error"] as const).map((m) => vi.spyOn(console, m).mockImplementation((...a) => void lines.push(a.join(" "))));
     await confirm(owner, await sealOf(await preview(owner)));
     // Warnings are written only outside tests, so the refused call runs as in production.
-    fake.refuseBusiness = { status: 409, code: "PERIOD_CLOSED", message: "Vega Traders is in a closed month." };
+    fake.refuseBusiness = { status: 409, code: "PERIOD_CLOSED", hint: "Vega Traders is in a closed month." };
     vi.stubEnv("NODE_ENV", "production");
     await askBooks(whoIs(owner), "sales", "customer_statement", { partyName: "Vega Traders" });
     vi.stubEnv("NODE_ENV", "test");
@@ -207,6 +393,6 @@ describe("MyCA sessions", () => {
     let saved = "";
     for (const t of tables.rows) saved += JSON.stringify(await db.execute(sql`SELECT * FROM ${sql.identifier(t.table_name)}`));
     expect(saved).toContain("books.change_confirmed");
-    for (const text of [lines.join("\n"), saved]) expect(text).not.toMatch(/fake-token|fake-preview|Vega Traders/);
+    for (const text of [lines.join("\n"), saved]) expect(text).not.toMatch(/fake-token|confirm [0-9a-f]{12}|Vega Traders|₹531/);
   });
 });

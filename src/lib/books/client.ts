@@ -89,9 +89,12 @@ const asCode = (v: unknown): string | undefined => {
 };
 
 /** MyCA's sentence for the person: one line, plain text, not endless. Shown, never logged. */
+export const oneLine = (text: unknown): string | undefined =>
+  typeof text === "string" ? text.replace(/[\s\p{Cc}]+/gu, " ").trim().slice(0, 240) || undefined : undefined;
+/** The link calls say it in `message`, the books calls in `hint`. */
 const asMessage = (v: unknown): string | undefined => {
-  const text = (v as { message?: unknown } | null)?.message;
-  return typeof text === "string" ? text.replace(/[\s\p{Cc}]+/gu, " ").trim().slice(0, 240) || undefined : undefined;
+  const said = v as { message?: unknown; hint?: unknown } | null;
+  return oneLine(said?.message) ?? oneLine(said?.hint);
 };
 
 function readFailure(status: number, code: string | undefined): Failure {
@@ -148,9 +151,11 @@ async function call<T>(what: string, method: string, path: string, authorization
   return { ok: false as const, error: "UNAVAILABLE" as Failure };
 }
 
+type PassSubject = Parameters<typeof signPass>[0];
+
 /** A call with a signed pass. A refused pass is signed again once, then given up. */
 async function withPass<T>(
-  who: Omit<PassFor, "role"> & { role: PassRole | "none" },
+  who: PassSubject,
   req: { what: string; method: string; path: string; body?: unknown },
   schema: z.ZodType<T>,
   opts: Opts = {},
@@ -159,7 +164,7 @@ async function withPass<T>(
   for (let attempt = 0; attempt < 2; attempt++) {
     let pass: string;
     try {
-      pass = await signPass({ person: who.person, company: who.company, role: who.role });
+      pass = await signPass(who);
     } catch {
       logger.error("books.pass_not_signed", { call: req.what });
       break;
@@ -180,6 +185,22 @@ export async function fetchOverview(who: PassFor, opts?: Opts): Promise<BooksRes
     return { ok: false, error: "UNAVAILABLE" };
   }
   return r;
+}
+
+const needsCountSchema = z.object({ drafts: z.number(), exceptions: z.number(), remindersDue: z.number(), oldestAt: z.string().nullish() });
+export type NeedsCount = z.infer<typeof needsCountSchema>;
+const manySchema = z.array(z.object({ companyId: z.string(), needsYou: needsCountSchema.nullish().catch(null) }));
+const MANY = 50;
+
+/**
+ * How much waits in each company's books, counts only. A company MyCA sends no counts for is left out, so nobody
+ * reads a missing count as "nothing to do". Opens no session, so a firm with many clients never runs out of them.
+ */
+export async function fetchNeedsCounts(person: PassPerson, companies: Array<{ id: string; role: PassRole }>, opts?: Opts): Promise<Map<string, NeedsCount>> {
+  const asked = new Set(companies.map((c) => c.id));
+  const chunks = Array.from({ length: Math.ceil(companies.length / MANY) }, (_, i) => companies.slice(i * MANY, (i + 1) * MANY));
+  const answers = await Promise.all(chunks.map((c) => withPass({ person, companies: c }, { what: "overview of many", method: "POST", path: "/v1/link/overview" }, manySchema, opts)));
+  return new Map(answers.flatMap((r) => (r.ok ? r.data.flatMap((c) => (c.needsYou && asked.has(c.companyId) ? [[c.companyId, c.needsYou] as const] : [])) : [])));
 }
 
 const linkSchema = z.object({

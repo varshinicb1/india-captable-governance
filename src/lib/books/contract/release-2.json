@@ -1,0 +1,1451 @@
+{
+ "reads": {
+  "list_invoices": [
+   {
+    "id": "INV-0001",
+    "date": "2026-12-21",
+    "partyName": "Kaveri Stationers",
+    "partyGstin": "29AAACT9087Q1Z9",
+    "placeOfSupply": "29",
+    "lines": [
+     {
+      "description": "A4 paper, 500 sheets",
+      "hsn": "4802",
+      "qty": 40,
+      "unit": "NOS",
+      "rate": 250,
+      "gstRate": 18,
+      "taxable": 10000,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 1800,
+      "amount": 11800
+     }
+    ],
+    "taxable": 10000,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 1800,
+    "total": 11800,
+    "status": "partial",
+    "paymentTermsDays": 15,
+    "dueDate": "2027-01-05",
+    "receipts": [
+     {
+      "amount": 5000,
+      "date": "2026-12-25",
+      "mode": "bank"
+     }
+    ],
+    "creditNoteIds": [
+     "CN-0001"
+    ]
+   },
+   {
+    "id": "INV-0002",
+    "date": "2026-12-23",
+    "partyName": "Kiran Stores",
+    "partyGstin": "",
+    "placeOfSupply": "36",
+    "lines": [
+     {
+      "description": "Notebooks",
+      "hsn": "4802",
+      "qty": 100,
+      "unit": "NOS",
+      "rate": 60,
+      "gstRate": 12,
+      "taxable": 6000,
+      "cgst": 360,
+      "sgst": 360,
+      "igst": 0,
+      "amount": 6720
+     }
+    ],
+    "taxable": 6000,
+    "cgst": 360,
+    "sgst": 360,
+    "igst": 0,
+    "total": 6720,
+    "status": "paid",
+    "receipts": [
+     {
+      "amount": 6720,
+      "date": "2026-12-27",
+      "mode": "bank"
+     }
+    ]
+   },
+   {
+    "id": "INV-0003",
+    "date": "2026-12-24",
+    "partyName": "Kiran Stores",
+    "partyGstin": "",
+    "placeOfSupply": "36",
+    "lines": [
+     {
+      "description": "Pens",
+      "hsn": "4802",
+      "qty": 20,
+      "unit": "NOS",
+      "rate": 10,
+      "gstRate": 18,
+      "taxable": 200,
+      "cgst": 18,
+      "sgst": 18,
+      "igst": 0,
+      "amount": 236
+     }
+    ],
+    "taxable": 200,
+    "cgst": 18,
+    "sgst": 18,
+    "igst": 0,
+    "total": 236,
+    "status": "cancelled",
+    "creditNoteIds": [
+     "CN-0002"
+    ]
+   },
+   {
+    "id": "INV-0004",
+    "date": "2026-12-27",
+    "partyName": "Kaveri Stationers",
+    "partyGstin": "29AAACT9087Q1Z9",
+    "placeOfSupply": "29",
+    "lines": [
+     {
+      "description": "Card sheets",
+      "hsn": "4802",
+      "qty": 50,
+      "unit": "NOS",
+      "rate": 90,
+      "gstRate": 18,
+      "taxable": 4500,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 810,
+      "amount": 5310
+     }
+    ],
+    "taxable": 4500,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 810,
+    "total": 5310,
+    "status": "posted",
+    "quoteId": "QT-0001"
+   }
+  ],
+  "invoice_document": {
+   "id": "INV-0001",
+   "date": "2026-12-21",
+   "seller": {
+    "name": "Example Papers Private Limited",
+    "gstin": "36AAACD0000D1ZQ",
+    "address": "",
+    "city": "",
+    "pin": "",
+    "state": {
+     "code": "36",
+     "name": "Telangana"
+    }
+   },
+   "buyer": {
+    "name": "Kaveri Stationers",
+    "gstin": "29AAACT9087Q1Z9",
+    "address": "12 Fort Road, Bengaluru"
+   },
+   "placeOfSupply": {
+    "code": "29",
+    "name": "Karnataka"
+   },
+   "lines": [
+    {
+     "description": "A4 paper, 500 sheets",
+     "hsn": "4802",
+     "qty": 40,
+     "unit": "NOS",
+     "rate": 250,
+     "gstRate": 18,
+     "taxable": 10000,
+     "cgst": 0,
+     "sgst": 0,
+     "igst": 1800,
+     "amount": 11800
+    }
+   ],
+   "taxable": 10000,
+   "cgst": 0,
+   "sgst": 0,
+   "igst": 1800,
+   "total": 11800,
+   "missing": [
+    "SELLER_ADDRESS"
+   ],
+   "kind": "invoice",
+   "documentTitle": "Tax invoice",
+   "receipts": [
+    {
+     "date": "2026-12-25",
+     "mode": "bank",
+     "amount": 5000
+    }
+   ],
+   "received": 5000,
+   "tdsWithheld": 0,
+   "credited": 590,
+   "creditNotes": [
+    {
+     "id": "CN-0001",
+     "date": "2026-12-26",
+     "reason": "Two packs damaged",
+     "total": 590,
+     "cancels": false
+    }
+   ],
+   "status": "partial",
+   "paymentTermsDays": 15,
+   "dueDate": "2027-01-05",
+   "quoteId": "",
+   "balance": 6210
+  },
+  "list_credit_notes": [
+   {
+    "id": "CN-0001",
+    "date": "2026-12-26",
+    "invoiceId": "INV-0001",
+    "partyName": "Kaveri Stationers",
+    "reason": "Two packs damaged",
+    "cancels": false,
+    "taxable": 500,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 90,
+    "total": 590
+   },
+   {
+    "id": "CN-0002",
+    "date": "2026-12-26",
+    "invoiceId": "INV-0003",
+    "partyName": "Kiran Stores",
+    "reason": "Made twice",
+    "cancels": true,
+    "taxable": 200,
+    "cgst": 18,
+    "sgst": 18,
+    "igst": 0,
+    "total": 236
+   }
+  ],
+  "list_quotes": {
+   "quotes": [
+    {
+     "id": "QT-0001",
+     "kind": "quote",
+     "date": "2026-12-27",
+     "validUntil": "2027-01-11",
+     "partyName": "Kaveri Stationers",
+     "partyGstin": "29AAACT9087Q1Z9",
+     "placeOfSupply": "29",
+     "lines": [
+      {
+       "description": "Card sheets",
+       "hsn": "4802",
+       "qty": 50,
+       "unit": "NOS",
+       "rate": 90,
+       "gstRate": 18,
+       "taxable": 4500,
+       "cgst": 0,
+       "sgst": 0,
+       "igst": 810,
+       "amount": 5310
+      }
+     ],
+     "taxable": 4500,
+     "cgst": 0,
+     "sgst": 0,
+     "igst": 810,
+     "total": 5310,
+     "status": "invoiced",
+     "invoiceId": "INV-0004",
+     "title": "Quote",
+     "state": "invoiced",
+     "expiresIn": 16
+    }
+   ]
+  },
+  "quote_document": {
+   "id": "QT-0001",
+   "date": "2026-12-27",
+   "seller": {
+    "name": "Example Papers Private Limited",
+    "gstin": "36AAACD0000D1ZQ",
+    "address": "",
+    "city": "",
+    "pin": "",
+    "state": {
+     "code": "36",
+     "name": "Telangana"
+    }
+   },
+   "buyer": {
+    "name": "Kaveri Stationers",
+    "gstin": "29AAACT9087Q1Z9",
+    "address": "12 Fort Road, Bengaluru"
+   },
+   "placeOfSupply": {
+    "code": "29",
+    "name": "Karnataka"
+   },
+   "lines": [
+    {
+     "description": "Card sheets",
+     "hsn": "4802",
+     "qty": 50,
+     "unit": "NOS",
+     "rate": 90,
+     "gstRate": 18,
+     "taxable": 4500,
+     "cgst": 0,
+     "sgst": 0,
+     "igst": 810,
+     "amount": 5310
+    }
+   ],
+   "taxable": 4500,
+   "cgst": 0,
+   "sgst": 0,
+   "igst": 810,
+   "total": 5310,
+   "missing": [
+    "SELLER_ADDRESS"
+   ],
+   "kind": "quote",
+   "documentTitle": "Quote",
+   "validUntil": "2027-01-11",
+   "status": "open",
+   "invoiceId": "",
+   "receipts": [],
+   "received": 0,
+   "credited": 0,
+   "creditNotes": [],
+   "balance": 5310
+  },
+  "customer_statement": {
+   "customer": "Kaveri Stationers",
+   "gstin": "29AAACT9087Q1Z9",
+   "from": "2026-04-01",
+   "to": "2026-12-26",
+   "currency": "INR",
+   "opening": 0,
+   "rows": [
+    {
+     "date": "2026-12-21",
+     "reference": "INV-0001",
+     "entry": "Invoice",
+     "charged": 11800,
+     "paid": 0,
+     "balance": 11800
+    },
+    {
+     "date": "2026-12-25",
+     "reference": "INV-0001",
+     "entry": "Payment received",
+     "charged": 0,
+     "paid": 5000,
+     "balance": 6800
+    },
+    {
+     "date": "2026-12-26",
+     "reference": "CN-0001",
+     "entry": "Credit note",
+     "charged": 0,
+     "paid": 590,
+     "balance": 6210
+    }
+   ],
+   "closing": 6210,
+   "fileName": "statement_Kaveri_Stationers_2026-04-01_2026-12-26.csv",
+   "csv": "date,reference,entry,charged,paid,balance\n2026-04-01,,Opening balance,,,0\n2026-12-21,INV-0001,Invoice,11800,0,11800\n2026-12-25,INV-0001,Payment received,0,5000,6800\n2026-12-26,CN-0001,Credit note,0,590,6210\n2026-12-26,,Closing balance,,,6210",
+   "text": "Kaveri Stationers, 1 April 2026 to 26 December 2026: 3 entries; Kaveri Stationers owes you ₹6,210.00."
+  },
+  "collection_drafts": {
+   "asOf": "2026-12-26",
+   "customers": [],
+   "possiblyPaid": [],
+   "total": 0,
+   "channel": "whatsapp"
+  },
+  "list_recurring": {
+   "schedules": [
+    {
+     "id": "RP-0001",
+     "kind": "invoice",
+     "every": "month",
+     "party": "Kiran Stores",
+     "amount": 3540,
+     "startDate": "2027-01-01",
+     "endDate": "",
+     "nextDate": "2027-01-01",
+     "status": "active",
+     "count": 0,
+     "lastError": "",
+     "last": null
+    }
+   ]
+  },
+  "list_parties": {
+   "parties": [
+    {
+     "kind": "supplier",
+     "name": "Kaveri Papers",
+     "gstin": "27AAACN4312P1ZB",
+     "state": "27",
+     "address": "",
+     "accountId": "80001"
+    },
+    {
+     "kind": "customer",
+     "name": "Kaveri Stationers",
+     "gstin": "29AAACT9087Q1Z9",
+     "state": "29",
+     "address": "12 Fort Road, Bengaluru",
+     "accountId": "90001"
+    },
+    {
+     "kind": "customer",
+     "name": "Kiran Stores",
+     "gstin": "",
+     "state": "",
+     "address": "",
+     "accountId": "90002"
+    }
+   ],
+   "next": null,
+   "total": 3
+  },
+  "list_bills": {
+   "bills": [
+    {
+     "id": "BILL-0001",
+     "supplierInvoiceNo": "118",
+     "date": "2026-12-22",
+     "dueDate": "",
+     "partyName": "Kaveri Papers",
+     "partyGstin": "27AAACN4312P1ZB",
+     "taxable": 10000,
+     "tax": 1800,
+     "total": 11800,
+     "outstanding": 6800,
+     "state": "open",
+     "documentSha256": "38b1a4bc5ab3c4fe6df5c3da35e0e09847411cfcc38a20befa2d9a7626d85c8b"
+    }
+   ],
+   "next": null,
+   "total": 1
+  },
+  "supplier_dues": {
+   "asOf": "2026-12-26",
+   "bills": [],
+   "msme": {
+    "count": 0,
+    "outstanding": 0,
+    "overdue": 0,
+    "overdueOutstanding": 0,
+    "rule": "IT-2025 s.Deductions allowed only on actual payment (successor to s.43B(h))",
+    "unreviewed": true
+   },
+   "note": "No supplier is marked as an MSME. Say \"<supplier> is MSME\" or give their Udyam number so their bills carry the statutory payment date."
+  },
+  "list_expenses": [
+   {
+    "id": "EXP-0001",
+    "date": "2026-12-26",
+    "head": "5190",
+    "headName": "Office and stationery",
+    "description": "Courier to Bengaluru",
+    "payee": "City Couriers",
+    "supplierGstin": "",
+    "mode": "bank",
+    "amount": 590,
+    "gstRate": 18,
+    "taxable": 590,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 0,
+    "inputCredit": false,
+    "tag": {
+     "source": "chosen",
+     "why": "You chose Office and stationery."
+    }
+   },
+   {
+    "id": "EXP-0002",
+    "date": "2026-12-26",
+    "head": "5180",
+    "headName": "Bank charges",
+    "description": "BANK CHARGES",
+    "payee": "",
+    "supplierGstin": "",
+    "mode": "bank",
+    "amount": 118,
+    "gstRate": 0,
+    "taxable": 118,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 0,
+    "inputCredit": false,
+    "tag": {
+     "source": "chosen",
+     "why": "You chose Bank charges."
+    }
+   }
+  ],
+  "expense_heads": [
+   {
+    "code": "5100",
+    "name": "Other expenses"
+   },
+   {
+    "code": "5110",
+    "name": "Rent"
+   },
+   {
+    "code": "5120",
+    "name": "Salaries and wages"
+   },
+   {
+    "code": "5130",
+    "name": "Electricity and water"
+   },
+   {
+    "code": "5140",
+    "name": "Telephone and internet"
+   },
+   {
+    "code": "5150",
+    "name": "Travel and conveyance"
+   },
+   {
+    "code": "5160",
+    "name": "Repairs and maintenance"
+   },
+   {
+    "code": "5170",
+    "name": "Professional fees"
+   },
+   {
+    "code": "5180",
+    "name": "Bank charges"
+   },
+   {
+    "code": "5190",
+    "name": "Office and stationery"
+   },
+   {
+    "code": "5200",
+    "name": "Advertising and marketing"
+   },
+   {
+    "code": "5210",
+    "name": "Freight and delivery"
+   },
+   {
+    "code": "5220",
+    "name": "Insurance"
+   },
+   {
+    "code": "5230",
+    "name": "Software and subscriptions"
+   },
+   {
+    "code": "5240",
+    "name": "Packing material"
+   },
+   {
+    "code": "5250",
+    "name": "Food and refreshments",
+    "blockedCredit": true
+   },
+   {
+    "code": "5260",
+    "name": "Staff welfare and gifts",
+    "blockedCredit": true
+   },
+   {
+    "code": "5270",
+    "name": "Club and fitness memberships",
+    "blockedCredit": true
+   },
+   {
+    "code": "5280",
+    "name": "Car running and insurance",
+    "blockedCredit": true
+   },
+   {
+    "code": "5290",
+    "name": "Personal and household",
+    "blockedCredit": true
+   }
+  ],
+  "bank_reconciliation": {
+   "account": {
+    "id": "1002",
+    "label": "Bank",
+    "kind": "bank"
+   },
+   "from": "2026-09-28",
+   "to": "2026-12-27",
+   "lines": [
+    {
+     "id": "BL-000006",
+     "date": "2026-12-27",
+     "narration": "UPI KIRAN STORES",
+     "refNo": "N005",
+     "in": 6720,
+     "out": 0,
+     "balance": 56602,
+     "status": "unmatched",
+     "category": "unclassified",
+     "tieBreak": false,
+     "match": null,
+     "suggestions": [
+      {
+       "kind": "receipt",
+       "partyName": "Kiran Stores",
+       "invoiceIds": [
+        "INV-0002"
+       ],
+       "amount": 6720,
+       "why": "Kiran Stores is named in the narration and has 1 open invoice worth ₹6,720.00."
+      }
+     ]
+    },
+    {
+     "id": "BL-000005",
+     "date": "2026-12-26",
+     "narration": "BANK CHARGES",
+     "refNo": "N004",
+     "in": 0,
+     "out": 118,
+     "balance": 49882,
+     "status": "unmatched",
+     "category": "finance_cost",
+     "tieBreak": false,
+     "match": null,
+     "suggestions": [
+      {
+       "kind": "charge",
+       "head": "5180",
+       "why": "The narration reads like a bank charge."
+      }
+     ]
+    },
+    {
+     "id": "BL-000004",
+     "date": "2026-12-26",
+     "narration": "NEFT KAVERI PAPERS",
+     "refNo": "N003",
+     "in": 0,
+     "out": 5000,
+     "balance": 50000,
+     "status": "matched",
+     "category": "unclassified",
+     "tieBreak": false,
+     "match": {
+      "kind": "books",
+      "id": "BILL-0001",
+      "transferIds": [],
+      "ruleId": null,
+      "note": ""
+     },
+     "suggestions": []
+    },
+    {
+     "id": "BL-000003",
+     "date": "2026-12-25",
+     "narration": "NEFT KAVERI STATIONERS",
+     "refNo": "N002",
+     "in": 5000,
+     "out": 0,
+     "balance": 55000,
+     "status": "matched",
+     "category": "unclassified",
+     "tieBreak": false,
+     "match": {
+      "kind": "books",
+      "id": "INV-0001",
+      "transferIds": [],
+      "ruleId": null,
+      "note": ""
+     },
+     "suggestions": []
+    },
+    {
+     "id": "BL-000002",
+     "date": "2026-12-24",
+     "narration": "Opening deposit",
+     "refNo": "N001",
+     "in": 50000,
+     "out": 0,
+     "balance": 50000,
+     "status": "unmatched",
+     "category": "unclassified",
+     "tieBreak": false,
+     "match": null,
+     "suggestions": []
+    },
+    {
+     "id": "BL-000001",
+     "date": "2026-10-28",
+     "narration": "CASH DEP UNKNOWN",
+     "refNo": "N000",
+     "in": 900,
+     "out": 0,
+     "balance": 900,
+     "status": "unmatched",
+     "category": "unclassified",
+     "tieBreak": false,
+     "match": null,
+     "suggestions": []
+    }
+   ],
+   "books": [
+    {
+     "transferId": "100020",
+     "date": "2026-12-26",
+     "docKind": "expense",
+     "docId": "EXP-0001",
+     "party": "City Couriers",
+     "in": 0,
+     "out": 590
+    }
+   ],
+   "totals": {
+    "statementBalance": 56602,
+    "statementOn": "2026-12-27",
+    "booksBalance": -590,
+    "difference": 57192,
+    "lines": {
+     "unmatched": 4,
+     "matched": 2,
+     "booked": 0,
+     "ignored": 0
+    },
+    "unmatchedIn": 57620,
+    "unmatchedOut": 118
+   },
+   "reconciledThrough": null,
+   "rules": [],
+   "accounts": [
+    {
+     "id": "1001",
+     "label": "Cash",
+     "kind": "cash",
+     "balance": 0
+    },
+    {
+     "id": "1002",
+     "label": "Bank",
+     "kind": "bank",
+     "balance": -590
+    }
+   ]
+  },
+  "list_bank_accounts": {
+   "accounts": [
+    {
+     "id": "1001",
+     "label": "Cash",
+     "kind": "cash",
+     "maskedNumber": "",
+     "ifsc": "",
+     "balance": 0,
+     "builtIn": true
+    },
+    {
+     "id": "1002",
+     "label": "Bank",
+     "kind": "bank",
+     "maskedNumber": "",
+     "ifsc": "",
+     "balance": 6012,
+     "builtIn": true
+    }
+   ]
+  },
+  "list_bank_rules": {
+   "rules": [
+    {
+     "id": "BR-0001",
+     "side": "out",
+     "contains": "BANK CHARGES",
+     "pattern": "",
+     "minAmount": null,
+     "maxAmount": null,
+     "then": {
+      "kind": "charge",
+      "partyName": "",
+      "head": "5180",
+      "otherAccount": "",
+      "note": ""
+     },
+     "hits": 0,
+     "createdOn": "2026-12-26",
+     "by": "dc074ff0-849b-4da7-a7b0-7d58341d2820"
+    }
+   ]
+  },
+  "cash_forecast": {
+   "from": "2026-12-26",
+   "until": "2027-01-25",
+   "days": 30,
+   "start": {
+    "bank": -708,
+    "cash": 0,
+    "amount": -708,
+    "source": "recorded",
+    "readingOn": "",
+    "note": "This is only what has been recorded in MyCA, not your bank statement. Tell MyCA your bank and cash balance today for a real forecast."
+   },
+   "coming": {
+    "total": 6210,
+    "rows": [
+     {
+      "date": "2027-01-05",
+      "label": "INV-0001 from Kaveri Stationers",
+      "amount": 6210,
+      "basis": "terms Net 15; no payment history yet"
+     }
+    ]
+   },
+   "going": {
+    "total": 8240,
+    "rows": [
+     {
+      "date": "2027-01-21",
+      "label": "118 to Kaveri Papers",
+      "amount": 6800,
+      "basis": "bill dated 2026-12-22; assumed paid in 30 days; ₹5,000 already paid"
+     },
+     {
+      "date": "2027-01-20",
+      "label": "GST for 2026-12",
+      "amount": 1440,
+      "basis": "cash to pay after input credit is set off head by head; not checked against GSTR-2B"
+     }
+    ]
+   },
+   "overdue": {
+    "total": 0,
+    "rows": []
+   },
+   "unpaidBills": {
+    "total": 0,
+    "rows": []
+   },
+   "end": -2738,
+   "lowest": {
+    "date": "2027-01-21",
+    "amount": -2738
+   },
+   "monthlyOutgoings": 0,
+   "balanceOn": [],
+   "windows": [],
+   "risks": [
+    {
+     "kind": "thin-history",
+     "severity": "medium",
+     "text": "More than half of the money expected in is from customers with fewer than three paid invoices, so the dates are guesses."
+    },
+    {
+     "kind": "no-reading",
+     "severity": "high",
+     "text": "There is no bank balance from you, so the starting figure is only what MyCA has recorded."
+    }
+   ],
+   "notes": [
+    "Overdue invoices are listed but not counted: MyCA cannot tell when they will be paid.",
+    "No expenses in the last three months, so none are projected."
+   ]
+  },
+  "profit_and_loss": {
+   "from": "2026-12-07",
+   "to": "2026-12-27",
+   "currency": "INR",
+   "income": [
+    {
+     "code": "4000",
+     "account": "Sales",
+     "amount": 20000
+    }
+   ],
+   "totalIncome": 20000,
+   "expenses": [
+    {
+     "code": "5000",
+     "account": "Purchases",
+     "amount": 10000
+    },
+    {
+     "code": "5180",
+     "account": "Bank charges",
+     "amount": 118
+    },
+    {
+     "code": "5190",
+     "account": "Office and stationery",
+     "amount": 590
+    }
+   ],
+   "totalExpenses": 10708,
+   "netProfit": 9292,
+   "fileName": "profit_and_loss_36AAACD0000D1ZQ_2026-12-07_2026-12-27.csv",
+   "csv": "section,code,account,amount\nIncome,4000,Sales,20000\nIncome,,Total income,20000\nExpenses,5000,Purchases,10000\nExpenses,5180,Bank charges,118\nExpenses,5190,Office and stationery,590\nExpenses,,Total expenses,10708\nResult,,Net profit,9292",
+   "text": "From 7 December 2026 to 27 December 2026: income ₹20,000.00, expenses ₹10,708.00, a profit of ₹9,292.00."
+  },
+  "balance_sheet": {
+   "asOf": "2026-12-27",
+   "currency": "INR",
+   "assets": [
+    {
+     "code": "1001",
+     "account": "Cash",
+     "amount": 2000
+    },
+    {
+     "code": "1002",
+     "account": "Bank",
+     "amount": 4012
+    },
+    {
+     "code": "1202",
+     "account": "GST input IGST",
+     "amount": 1800
+    },
+    {
+     "code": "90001",
+     "account": "AR · Kaveri Stationers",
+     "amount": 11520
+    }
+   ],
+   "totalAssets": 19332,
+   "liabilities": [
+    {
+     "code": "2100",
+     "account": "GST output CGST",
+     "amount": 360
+    },
+    {
+     "code": "2101",
+     "account": "GST output SGST",
+     "amount": 360
+    },
+    {
+     "code": "2102",
+     "account": "GST output IGST",
+     "amount": 2520
+    },
+    {
+     "code": "80001",
+     "account": "AP · Kaveri Papers",
+     "amount": 6800
+    }
+   ],
+   "totalLiabilities": 10040,
+   "equity": [
+    {
+     "code": "",
+     "account": "Profit to date",
+     "amount": 9292
+    }
+   ],
+   "totalEquity": 9292,
+   "balanced": true,
+   "fileName": "balance_sheet_36AAACD0000D1ZQ_2026-12-27.csv",
+   "csv": "section,code,account,amount\nAssets,,Total assets,19332",
+   "text": "As at 27 December 2026: assets ₹19,332.00; liabilities ₹10,040.00 and equity ₹9,292.00. It balances."
+  },
+  "cash_flow_statement": {
+   "from": "2026-12-07",
+   "to": "2026-12-27",
+   "currency": "INR",
+   "opening": 0,
+   "operating": {
+    "lines": [
+     {
+      "label": "Received from customers",
+      "in": 11720,
+      "out": 0,
+      "net": 11720
+     },
+     {
+      "label": "Paid to suppliers",
+      "in": 0,
+      "out": 5000,
+      "net": -5000
+     },
+     {
+      "label": "Expenses paid",
+      "in": 0,
+      "out": 708,
+      "net": -708
+     }
+    ],
+    "net": 6012
+   },
+   "investing": {
+    "lines": [],
+    "net": 0
+   },
+   "financing": {
+    "lines": [],
+    "net": 0
+   },
+   "netChange": 6012,
+   "closing": 6012,
+   "ties": true,
+   "fileName": "cash_flow_36AAACD0000D1ZQ_2026-12-07_2026-12-27.csv",
+   "csv": "section,line,in,out,net\nOpening,Cash and bank at the start,,,0",
+   "text": "From 7 December 2026 to 27 December 2026: cash and bank went from ₹0.00 to ₹6,012.00, a change of ₹6,012.00."
+  },
+  "trial_balance": {
+   "rows": [
+    {
+     "id": "1001",
+     "code": "1001",
+     "name": "Cash",
+     "type": "asset",
+     "gstin": "",
+     "debitsPosted": 2000,
+     "creditsPosted": 0,
+     "posted": 2000,
+     "pending": 0
+    },
+    {
+     "id": "1002",
+     "code": "1002",
+     "name": "Bank",
+     "type": "asset",
+     "gstin": "",
+     "debitsPosted": 11720,
+     "creditsPosted": 7708,
+     "posted": 4012,
+     "pending": 0
+    },
+    {
+     "id": "1202",
+     "code": "1202",
+     "name": "GST input IGST",
+     "type": "asset",
+     "gstin": "",
+     "debitsPosted": 1800,
+     "creditsPosted": 0,
+     "posted": 1800,
+     "pending": 0
+    },
+    {
+     "id": "2100",
+     "code": "2100",
+     "name": "GST output CGST",
+     "type": "liability",
+     "gstin": "",
+     "debitsPosted": 18,
+     "creditsPosted": 378,
+     "posted": -360,
+     "pending": 0
+    },
+    {
+     "id": "2101",
+     "code": "2101",
+     "name": "GST output SGST",
+     "type": "liability",
+     "gstin": "",
+     "debitsPosted": 18,
+     "creditsPosted": 378,
+     "posted": -360,
+     "pending": 0
+    },
+    {
+     "id": "2102",
+     "code": "2102",
+     "name": "GST output IGST",
+     "type": "liability",
+     "gstin": "",
+     "debitsPosted": 90,
+     "creditsPosted": 2610,
+     "posted": -2520,
+     "pending": 0
+    },
+    {
+     "id": "4000",
+     "code": "4000",
+     "name": "Sales",
+     "type": "income",
+     "gstin": "",
+     "debitsPosted": 700,
+     "creditsPosted": 20700,
+     "posted": -20000,
+     "pending": 0
+    },
+    {
+     "id": "5000",
+     "code": "5000",
+     "name": "Purchases",
+     "type": "expense",
+     "gstin": "",
+     "debitsPosted": 10000,
+     "creditsPosted": 0,
+     "posted": 10000,
+     "pending": 0
+    },
+    {
+     "id": "5180",
+     "code": "5180",
+     "name": "Bank charges",
+     "type": "expense",
+     "gstin": "",
+     "debitsPosted": 118,
+     "creditsPosted": 0,
+     "posted": 118,
+     "pending": 0
+    },
+    {
+     "id": "5190",
+     "code": "5190",
+     "name": "Office and stationery",
+     "type": "expense",
+     "gstin": "",
+     "debitsPosted": 590,
+     "creditsPosted": 0,
+     "posted": 590,
+     "pending": 0
+    },
+    {
+     "id": "80001",
+     "code": "80001",
+     "name": "AP · Kaveri Papers",
+     "type": "liability",
+     "gstin": "",
+     "debitsPosted": 5000,
+     "creditsPosted": 11800,
+     "posted": -6800,
+     "pending": 0
+    },
+    {
+     "id": "90001",
+     "code": "90001",
+     "name": "AR · Kaveri Stationers",
+     "type": "asset",
+     "gstin": "",
+     "debitsPosted": 17110,
+     "creditsPosted": 5590,
+     "posted": 11520,
+     "pending": 0
+    },
+    {
+     "id": "90002",
+     "code": "90002",
+     "name": "AR · Kiran Stores",
+     "type": "asset",
+     "gstin": "",
+     "debitsPosted": 6956,
+     "creditsPosted": 6956,
+     "posted": 0,
+     "pending": 0
+    }
+   ],
+   "debit": 56120,
+   "credit": 56120,
+   "balanced": true
+  },
+  "audit_trail": {
+   "from": "2026-12-01",
+   "to": "2026-12-31",
+   "label": "2026-12",
+   "view": "changes",
+   "events": [
+    {
+     "eventId": "AUD-000009",
+     "at": "2026-12-26T23:06:04.273Z",
+     "actorId": "dc074ff0-849b-4da7-a7b0-7d58341d2820",
+     "actorName": "Kavya Rao",
+     "action": "chat.confirm",
+     "kind": "change",
+     "summary": "Posted Record receipt (INV-0001, 100009)",
+     "ids": [
+      "INV-0001",
+      "100009"
+     ]
+    },
+    {
+     "eventId": "AUD-000011",
+     "at": "2026-12-26T23:06:04.290Z",
+     "actorId": "dc074ff0-849b-4da7-a7b0-7d58341d2820",
+     "actorName": "Kavya Rao",
+     "action": "chat.confirm",
+     "kind": "change",
+     "summary": "Posted Create credit note (INV-0001, CN-0001, 100010, 100011)",
+     "ids": [
+      "INV-0001",
+      "CN-0001",
+      "100010",
+      "100011"
+     ]
+    },
+    {
+     "eventId": "AUD-000022",
+     "at": "2026-12-26T23:06:04.425Z",
+     "actorId": "dc074ff0-849b-4da7-a7b0-7d58341d2820",
+     "actorName": "Kavya Rao",
+     "action": "file.upload",
+     "kind": "change",
+     "summary": "Uploaded bill-118.txt",
+     "ids": []
+    },
+    {
+     "eventId": "AUD-000024",
+     "at": "2026-12-26T23:06:04.442Z",
+     "actorId": "dc074ff0-849b-4da7-a7b0-7d58341d2820",
+     "actorName": "Kavya Rao",
+     "action": "chat.confirm",
+     "kind": "change",
+     "summary": "Posted Create purchase (BILL-0001, 100017, 100018)",
+     "ids": [
+      "BILL-0001",
+      "100017",
+      "100018"
+     ]
+    }
+   ],
+   "count": 20,
+   "total": 24,
+   "more": true,
+   "chain": {
+    "ok": true,
+    "chained": 46,
+    "unchained": 0
+   },
+   "note": "Every change made through MyCA is listed with who made it and when."
+  },
+  "export_xlsx": {
+   "report": "trial_balance",
+   "title": "Trial balance",
+   "period": "as of 2026-12-26",
+   "fileName": "myca-trial-balance-2026-12-26.xlsx",
+   "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "xlsxBase64": "UEsDBA==",
+   "rows": 14
+  },
+  "export_tally": {
+   "period": "2026-12",
+   "count": 12,
+   "ledgers": 16,
+   "fileName": "tally_36AAACD0000D1ZQ_2026-12.xml",
+   "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ENVELOPE></ENVELOPE>\n",
+   "caveat": "Two Tally import envelopes: ledger masters first, then the vouchers. Ledger names are MyCA's; map them to your Tally names before importing if they differ."
+  },
+  "exceptions": {
+   "asOfDate": "2026-12-26",
+   "scope": "client",
+   "summary": {
+    "count": 1,
+    "bySeverity": {
+     "critical": 0,
+     "high": 0,
+     "medium": 1,
+     "low": 0
+    },
+    "moneyAtRisk": 900
+   },
+   "exceptions": [
+    {
+     "id": "EXC-000001",
+     "key": "bank:unmatched:BL-000001",
+     "source": "bank",
+     "code": "BANK_LINE_UNMATCHED",
+     "severity": "medium",
+     "title": "Statement line BL-000001 of ₹900.00 in on 28 October 2026 is not matched",
+     "why": "\"CASH DEP UNKNOWN\" has been on the bank statement for 59 days with nothing in the books to explain it. Match it to an entry, book it, or ignore it with a note.",
+     "moneyAtRisk": 900,
+     "evidence": {
+      "lineId": "BL-000001",
+      "account": "1002",
+      "date": "2026-10-28",
+      "narration": "CASH DEP UNKNOWN",
+      "amount": 900
+     },
+     "status": "open",
+     "owner": "",
+     "note": "",
+     "raisedAt": "2026-12-26T23:06:04.900Z",
+     "resolvedAt": null,
+     "resolution": ""
+    }
+   ]
+  },
+  "list_reminders": {
+   "today": "2026-12-26",
+   "reminders": [
+    {
+     "id": "REM-0001",
+     "text": "Send December bills to Dev",
+     "due": "2027-01-02",
+     "createdOn": "2026-12-26",
+     "createdBy": "dc074ff0-849b-4da7-a7b0-7d58341d2820",
+     "done": null,
+     "inDays": 7,
+     "state": "later"
+    }
+   ],
+   "due": 0
+  },
+  "automation_status": {
+   "lastRun": "",
+   "runs": 0,
+   "last": null,
+   "warnings": [],
+   "recent": []
+  }
+ },
+ "changes": {
+  "create_invoice": {
+   "args": {
+    "partyName": "Kiran Stores",
+    "partyGstin": "",
+    "date": "2026-12-27",
+    "lines": [
+     {
+      "description": "Files",
+      "hsn": "4802",
+      "qty": 10,
+      "unit": "NOS",
+      "rate": 45,
+      "gstRate": 18
+     }
+    ]
+   },
+   "preview": {
+    "summary": "Invoice to Kiran Stores dated 27 December 2026: taxable ₹450.00, CGST ₹40.50 + SGST ₹40.50, total ₹531.00. Place of supply Telangana.",
+    "effects": [
+     "Kiran Stores owes you ₹531.00 more.",
+     "It goes into your GSTR-1 for December 2026."
+    ],
+    "figures": {
+     "date": "2026-12-27",
+     "taxable": 450,
+     "tax": 81,
+     "total": 531,
+     "placeOfSupply": "36"
+    }
+   },
+   "reply": "Posted INV-0005 to Kiran Stores on 27 December 2026 for ₹531.00 (₹450.00 plus ₹81.00 GST)."
+  },
+  "create_purchase": {
+   "args": {
+    "partyName": "Kaveri Papers",
+    "partyGstin": "27AAACN4312P1ZB",
+    "supplierInvoiceNo": "119",
+    "date": "2026-12-27",
+    "lines": [
+     {
+      "description": "A4 paper",
+      "hsn": "4802",
+      "qty": 20,
+      "unit": "NOS",
+      "rate": 100,
+      "gstRate": 18
+     }
+    ]
+   },
+   "preview": {
+    "summary": "Purchase bill from Kaveri Papers (27AAACN4312P1ZB) dated 2026-12-27: taxable ₹2,000.00, IGST ₹360.00, total ₹2,360.00. Input credit ₹360.00.",
+    "effects": [
+     "You owe Kaveri Papers ₹2,360.00 more."
+    ],
+    "figures": {
+     "date": "2026-12-27",
+     "taxable": 2000,
+     "tax": 360,
+     "total": 2360,
+     "placeOfSupply": "36"
+    }
+   },
+   "reply": "Posted BILL-0002 from Kaveri Papers for ₹2,360.00."
+  },
+  "book_bank_charges": {
+   "args": {
+    "lineIds": [
+     "BL-000005"
+    ]
+   },
+   "preview": {
+    "summary": "Book 1 line of bank charges, ₹118.00, to 5180 Bank charges.",
+    "effects": [
+     "Each line posts on its own statement date against the bank."
+    ],
+    "figures": {
+     "charges": 118,
+     "interest": 0,
+     "lines": 1
+    }
+   },
+   "reply": "Booked 1 line: ₹118.00 bank charges."
+  }
+ },
+ "awaitingReplyEnd": "\n\nNothing is posted yet. Reply \"yes\" to post it, \"no\" to discard, or \"confirm {token}\".",
+ "blocked": {
+  "reply": "I did not post anything, because:\n· That bill is not in these books.",
+  "tools": [],
+  "posted": false,
+  "blocked": true,
+  "preview": {
+   "blockers": [
+    "That bill is not in these books."
+   ],
+   "summary": "No bill BILL-9999.",
+   "effects": [],
+   "figures": {}
+  }
+ },
+ "missingDetails": {
+  "reply": "Some of the details were missing or not in the right form, so nothing was changed.",
+  "tools": [],
+  "blocked": true
+ },
+ "refusals": {
+  "PERSON_NEEDED": {
+   "status": 403,
+   "hint": "A person posts this. An agent can prepare a draft, and a person confirms it."
+  },
+  "REASON_REQUIRED": {
+   "status": 400,
+   "hint": "Say why the draft is dropped."
+  },
+  "IMPORT_NEEDS_UPLOAD": {
+   "status": 400
+  },
+  "NOT_PROPOSABLE": {
+   "status": 400
+  },
+  "NOT_QUERYABLE": {
+   "status": 400
+  },
+  "OWNER_OR_CA_ONLY": {
+   "status": 403,
+   "hint": "The owner or the accountant changes this setting."
+  },
+  "NOT_YOUR_DRAFT": {
+   "status": 403,
+   "hint": "Staff drop their own drafts. The owner or the accountant drops others."
+  },
+  "DRAFT_NOT_FOUND": {
+   "status": 404
+  },
+  "DRAFTS_FULL": {
+   "status": 409
+  }
+ }
+}

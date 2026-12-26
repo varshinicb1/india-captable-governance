@@ -1,7 +1,6 @@
 /**
  * What each Books page may ask MyCA for, word for word from the contract ("What Stakethread may call"). Any other
- * name is refused here, before a call is made. Two of the contract's entries are not names to query or propose, so
- * they are not in the lists: "drafts" has its own address, and "import_bank" goes through uploads.
+ * name is refused here, before a call is made. "drafts" isn't a name to query, because it has its own address.
  */
 const NAMES = {
   sales: {
@@ -14,7 +13,7 @@ const NAMES = {
   },
   bank: {
     reads: ["bank_reconciliation", "list_bank_accounts", "list_bank_rules", "cash_forecast"],
-    changes: ["match_bank_line", "unmatch_bank_line", "book_bank_charges", "record_transfer", "add_bank_rule", "remove_bank_rule"],
+    changes: ["import_bank", "match_bank_line", "unmatch_bank_line", "book_bank_charges", "record_transfer", "add_bank_rule", "remove_bank_rule"],
   },
   reports: {
     reads: ["profit_and_loss", "balance_sheet", "cash_flow_statement", "trial_balance", "audit_trail", "export_xlsx", "export_tally"],
@@ -32,3 +31,6 @@ export const BOOKS_PAGES = Object.keys(NAMES) as [BooksPage, ...BooksPage[]];
 
 export const mayRead = (page: BooksPage, name: string): boolean => (NAMES[page].reads as readonly string[]).includes(name);
 export const mayChange = (page: BooksPage, name: string): boolean => (NAMES[page].changes as readonly string[]).includes(name);
+
+/** The page a change belongs to, or null when it isn't on the list. */
+export const pageOfChange = (name: string): BooksPage | null => BOOKS_PAGES.find((p) => mayChange(p, name)) ?? null;

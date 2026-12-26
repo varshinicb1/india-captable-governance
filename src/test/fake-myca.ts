@@ -3,6 +3,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import errors from "@/lib/books/contract/errors.json";
 import overview from "@/lib/books/contract/overview.json";
+import release2 from "@/lib/books/contract/release-2.json";
 import { isStateCode, validateGstin } from "@/lib/billing/gst";
 
 /**
@@ -14,7 +15,16 @@ import { isStateCode, validateGstin } from "@/lib/billing/gst";
 type Jwk = crypto.webcrypto.JsonWebKey & { kid?: string };
 export interface FakePass {
   iss: string; aud: string; sub: string; name: string; email: string; company: string; role: string; amr: string[]; jti: string; iat: number; exp: number;
+  /** Only on the many-client call, in place of company and role. */
+  companies?: Array<{ id: string; role: string }>;
 }
+interface FakePreview { token: string; sub: string; businessId: string; name: string; args: unknown; draftId?: string; done?: boolean }
+export interface FakeDraft {
+  id: string; key: string; businessId: string; state: string; name: string; args: unknown; summary: string; blockers: string[];
+  preparedBy: { kind: string; name: string; sub?: string }; sources: Array<{ kind: string; sha256: string; label: string }>; note: string; createdAt: string;
+  postedBy: string | null; postedAt: string | null; droppedReason: string;
+}
+type Example = { preview: { summary: string; effects: string[]; figures: Record<string, unknown> }; reply: string };
 export type FakeMode = "up" | "down" | "slow" | "bad-pass-once" | "bad-pass" | "busy";
 
 export class FakeMyca {
@@ -35,16 +45,25 @@ export class FakeMyca {
   passes: FakePass[] = [];
   calls: string[] = [];
   tokens = new Map<string, FakePass>();
-  /** Query name -> its answer. The contract gives no example answers yet, so tests bring their own. */
+  /** Query name -> `data`, in place of the contract's example. */
   answers = new Map<string, unknown>();
+  /** Every query's name and args, in order. */
+  queries: Array<{ name: string; args: unknown }> = [];
   /** Refuse the next business calls this way. */
-  refuseBusiness: { status: number; code: string; message?: string } | null = null;
+  refuseBusiness: { status: number; code: string; hint?: string } | null = null;
+  /** Answer the next previews with these reasons and no token. An empty list is MyCA's "details were missing". */
+  blockers: string[] | null = null;
+  /** What the next previews say, when it isn't the contract's example. */
+  previewSays: { summary: string; effects: string[]; figures: Record<string, unknown> } | null = null;
   /** Post the next confirm, then lose the answer, like a dropped connection. */
   dropConfirmAnswer = false;
   posted: Array<{ name: string; args: unknown; by: string }> = [];
-  drafts: Array<Record<string, unknown> & { id: string; key: string; state: string }> = [];
-  /** preview token -> what it would post, and who asked */
-  private previews = new Map<string, { sub: string; businessId: string; name: string; args: unknown; draftId?: string; done?: boolean }>();
+  drafts: FakeDraft[] = [];
+  uploads: Array<{ name: string; content: string; sha256: string }> = [];
+  /** POST /v1/link/overview: company id -> counts. A company that isn't here has none, like MyCA today. */
+  needsYou = new Map<string, unknown>();
+  /** The one waiting preview each person has, and those already posted. */
+  private previews = new Map<string, FakePreview>();
   private jtis = new Set<string>();
   private server: http.Server;
   url = "";
@@ -77,6 +96,11 @@ export class FakeMyca {
     this.calls = [];
     this.tokens.clear();
     this.answers.clear();
+    this.queries = [];
+    this.blockers = null;
+    this.previewSays = null;
+    this.uploads = [];
+    this.needsYou.clear();
     this.refuseBusiness = null;
     this.dropConfirmAnswer = false;
     this.posted = [];
@@ -84,40 +108,99 @@ export class FakeMyca {
     this.previews.clear();
   }
 
-  /** The calls a session token opens: one business, one person. Only fields the contract names are filled in. */
+  /** The calls a session token opens: one business, one person. Shapes are MyCA's own examples (contract/release-2.json). */
   private business(method: string, businessId: string, rest: string, pass: FakePass, body: Record<string, unknown>): [number, unknown] | "lost" {
-    if (this.links.get(pass.company) !== businessId) return [404, { code: "NOT_FOUND" }];
-    if (!this.consented.has(pass.sub)) return [403, { code: "CONSENT_REQUIRED" }];
-    if (this.refuseBusiness) return [this.refuseBusiness.status, { code: this.refuseBusiness.code, message: this.refuseBusiness.message }];
-    const preview = (name: string, args: unknown, draftId?: string): [number, unknown] => {
-      const token = `fake-preview-${crypto.randomUUID()}`;
-      this.previews.set(token, { sub: pass.sub, businessId, name, args, draftId });
-      return [200, { preview: { token } }];
+    const refuse = (code: string): [number, unknown] => {
+      const r = (release2.refusals as Record<string, { status: number; hint?: string }>)[code]!;
+      return [r.status, { ok: false, error: code, ...(r.hint ? { hint: r.hint } : {}) }];
     };
-    if (rest === "query") return this.answers.has(String(body.name)) ? [200, this.answers.get(String(body.name))] : [400, { code: "UNKNOWN_QUERY" }];
-    if (rest === "propose") return preview(String(body.name), body.args);
+    if (this.links.get(pass.company) !== businessId) return [404, { ok: false, error: "NOT_FOUND" }];
+    if (!this.consented.has(pass.sub)) return [403, { code: "CONSENT_REQUIRED" }];
+    if (this.refuseBusiness) return [this.refuseBusiness.status, { ok: false, error: this.refuseBusiness.code, hint: this.refuseBusiness.hint }];
+    const says = (name: string) => this.previewSays ?? (release2.changes as Record<string, Example>)[name]?.preview ?? { summary: `${name} is ready.`, effects: [], figures: {} };
+    const preview = (name: string, args: unknown, draftId?: string): object => {
+      if (this.blockers?.length === 0) return release2.missingDetails;
+      if (this.blockers) return { reply: `I did not post anything, because:\n· ${this.blockers.join("\n· ")}`, tools: [], posted: false, blocked: true, preview: { blockers: this.blockers, summary: "", effects: [], figures: {} } };
+      const token = crypto.randomBytes(6).toString("hex");
+      // One waiting preview for each person: a new one takes the place of the last.
+      for (const [key, p] of this.previews) if (p.sub === pass.sub && !p.done) this.previews.delete(key);
+      this.previews.set(token, { token, sub: pass.sub, businessId, name, args, draftId });
+      const p = says(name);
+      return { reply: `${p.summary}${release2.awaitingReplyEnd.replace("{token}", token)}`, tools: [], posted: false, awaitingConfirmation: true, preview: { token, tool: name, ...p } };
+    };
+    const shown = (d: FakeDraft) => {
+      const { key: _key, businessId: _b, ...draft } = d;
+      return { ...draft, preparedBy: { kind: d.preparedBy.kind, name: d.preparedBy.name } };
+    };
+    const name = String(body.name);
+    if (rest === "query") {
+      this.queries.push({ name, args: body.args });
+      const reads = release2.reads as Record<string, unknown>;
+      return this.answers.has(name) ? [200, { ok: true, data: this.answers.get(name) }] : name in reads ? [200, { ok: true, data: reads[name] }] : refuse("NOT_QUERYABLE");
+    }
+    if (rest === "uploads") {
+      const content = String(body.content);
+      const sha256 = crypto.createHash("sha256").update(content).digest("hex");
+      this.uploads.push({ name, content, sha256 });
+      return [200, { ok: true, sha256, bytes: Buffer.byteLength(content) }];
+    }
+    if (rest === "propose") {
+      if (name === "import_bank" && !(body.args as { documentSha256?: string }).documentSha256) return refuse("IMPORT_NEEDS_UPLOAD");
+      return [200, preview(name, body.args)];
+    }
     if (rest === "confirm") {
       const p = this.previews.get(String(body.token));
-      if (!p || p.sub !== pass.sub || p.businessId !== businessId) return [404, { code: "PREVIEW_NOT_FOUND" }];
-      if (p.done) return [200, { replayed: true }];
+      if (!p || p.sub !== pass.sub || p.businessId !== businessId) return [200, { reply: "A confirmation needs the code from its preview.", tools: [], posted: false, error: "TOKEN_REQUIRED" }];
+      const reply = (release2.changes as Record<string, Example>)[p.name]?.reply ?? `Posted ${p.name}.`;
+      if (p.done) return [200, { reply, tools: [], posted: true, confirmed: true, replayed: true }];
+      const draft = this.drafts.find((d) => d.id === p.draftId);
+      if (draft && draft.state !== "open") return [200, { reply: "That draft is no longer open.", tools: [], posted: false, blocked: true }];
       p.done = true;
       this.posted.push({ name: p.name, args: p.args, by: pass.sub });
-      for (const d of this.drafts) if (d.id === p.draftId) d.state = "posted";
+      if (draft) Object.assign(draft, { state: "posted", postedBy: pass.name, postedAt: new Date().toISOString() });
       if (this.dropConfirmAnswer) {
         this.dropConfirmAnswer = false;
         return "lost";
       }
-      return [200, { replayed: false }];
+      return [200, { reply, tools: [{ name: p.name, result: { ok: true } }], posted: true, confirmed: true }];
     }
+    const mine = this.drafts.filter((d) => d.businessId === businessId);
     if (rest === "drafts" && method === "POST") {
-      const known = this.drafts.find((d) => d.key === body.key && d.businessId === businessId);
-      if (known) return [200, known];
-      const draft = { ...body, id: crypto.randomUUID(), key: String(body.key), businessId, state: "open", preparedBy: { kind: "person" } };
-      this.drafts.unshift(draft);
-      return [200, draft];
+      const known = mine.find((d) => d.key === body.key);
+      if (known) return [200, { ok: true, draft: shown(known), existing: true }];
+      if (mine.filter((d) => d.state === "open").length >= 200) return refuse("DRAFTS_FULL");
+      const draft = this.addDraft({ businessId, key: String(body.key), name, args: body.args, sources: (body.sources ?? []) as FakeDraft["sources"], note: String(body.note ?? ""), preparedBy: { kind: "person", name: pass.name, sub: pass.sub }, summary: says(name).summary });
+      return [200, { ok: true, draft: shown(draft) }];
     }
-    if (rest === "drafts?state=open") return [200, { drafts: this.drafts.filter((d) => d.businessId === businessId && d.state === "open"), next: null }];
+    if (rest.startsWith("drafts?")) {
+      const q = new URLSearchParams(rest.slice(7));
+      const open = mine.filter((d) => d.state === (q.get("state") ?? "open"));
+      const at = q.get("cursor") ? open.findIndex((d) => `${d.createdAt}|${d.id}` === q.get("cursor")) + 1 : 0;
+      const page = open.slice(at, at + Number(q.get("limit") ?? 50));
+      const last = page.at(-1);
+      return [200, { ok: true, drafts: page.map(shown), next: last && at + page.length < open.length ? `${last.createdAt}|${last.id}` : null }];
+    }
+    const one = /^drafts\/([^/]+)(\/preview)?$/.exec(rest);
+    if (one) {
+      const draft = mine.find((d) => d.id === one[1]);
+      if (!draft || (draft.state !== "open" && one[2] === undefined)) return refuse("DRAFT_NOT_FOUND");
+      if (one[2]) return [200, draft.state === "open" ? { ...preview(draft.name, draft.args, draft.id), draft: shown(draft) } : { reply: "That draft is no longer open.", tools: [], posted: false, blocked: true, draft: shown(draft) }];
+      if (!body.reason) return refuse("REASON_REQUIRED");
+      if (pass.role === "staff" && draft.preparedBy.sub !== pass.sub) return refuse("NOT_YOUR_DRAFT");
+      Object.assign(draft, { state: "dropped", droppedReason: String(body.reason) });
+      return [200, { ok: true, draft: shown(draft) }];
+    }
     return [403, { code: "LINKED_SESSION_SCOPE" }];
+  }
+
+  /** Puts a draft in MyCA directly, newest first, the way another person or an agent would. */
+  addDraft(d: Pick<FakeDraft, "businessId" | "name" | "args" | "summary"> & Partial<FakeDraft>): FakeDraft {
+    const draft: FakeDraft = {
+      id: `drf_${crypto.randomBytes(8).toString("hex")}`, key: crypto.randomUUID(), state: "open", blockers: [], preparedBy: { kind: "person", name: "Farah Ali" },
+      sources: [], note: "", createdAt: new Date(Date.now() - this.drafts.length).toISOString(), postedBy: null, postedAt: null, droppedReason: "", ...d,
+    };
+    this.drafts.unshift(draft);
+    return draft;
   }
 
   private async verify(header: string | undefined): Promise<FakePass | null> {
@@ -181,6 +264,13 @@ export class FakeMyca {
     if (path === "/v1/link/revoke") {
       this.revoked.push({ sub: pass.sub, company: pass.company, role: pass.role });
       return send(200, { ok: true });
+    }
+    if (path === "/v1/link/overview") {
+      if (!pass.companies || pass.company || pass.role) return fail("BAD_PASS");
+      return send(200, pass.companies.map((c) => {
+        const businessId = this.links.get(c.id);
+        return businessId ? { ...this.overview, companyId: c.id, businessId, ...(this.needsYou.has(c.id) ? { needsYou: this.needsYou.get(c.id) } : {}) } : { companyId: c.id, error: "COMPANY_NOT_LINKED" };
+      }));
     }
     if (!["owner", "accountant", "staff"].includes(pass.role)) return fail("BAD_PASS");
     if (path === "/v1/link/session") {

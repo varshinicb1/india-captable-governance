@@ -23,7 +23,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       return NextResponse.json({ error: "We can't tell whether this was posted, because MyCA didn't answer. Confirm again: it can't be posted twice.", code: "UNSURE" }, { status: 502 });
     }
     // Which kind of change and who, never the details: those stay in MyCA's own change history.
-    if (r.data.replayed !== true) {
+    const { replayed, ...done } = r.data;
+    if (done.state === "posted" && !replayed) {
       await recordAudit(req, g.ctx, {
         action: "books.change_confirmed",
         category: "access",
@@ -34,7 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
         metadata: { change: sealed.name },
       });
     }
-    return NextResponse.json({ posted: true });
+    return NextResponse.json(done);
   } catch (err) {
     return serverError(err, "Books confirm");
   }

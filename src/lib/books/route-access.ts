@@ -41,10 +41,18 @@ export function booksErrorResponse(failed: BooksFailure): NextResponse {
   return NextResponse.json({ error: failed.error === "REFUSED" ? refusedReason(failed.code, failed.message) : r.error, code: failed.error }, { status: r.status });
 }
 
+/** For the refusals MyCA sends as a code alone. */
+const IN_WORDS: Record<string, string> = {
+  DRAFTS_FULL: "This company already has 200 saved drafts. Post or drop some first.",
+  IMPORT_NEEDS_UPLOAD: "Add the statement file first.",
+  NOT_PROPOSABLE: "MyCA can't save this kind of entry for later.",
+};
+
 /** The same for a change to the books, where a refusal is MyCA's own reason and never about the setup answers. */
 export function changeErrorResponse(failed: BooksFailure): NextResponse {
   if (failed.error !== "REFUSED") return booksErrorResponse(failed);
-  const error = failed.message ? `MyCA didn't accept this. It says: ${failed.message}` : "MyCA didn't accept this. Check the details and try again.";
+  const known = failed.code && Object.hasOwn(IN_WORDS, failed.code) ? IN_WORDS[failed.code] : undefined;
+  const error = known ? known : failed.message ? `MyCA didn't accept this. It says: ${failed.message}` : "MyCA didn't accept this. Check the details and try again.";
   return NextResponse.json({ error, code: failed.error }, { status: failed.status ?? 400 });
 }
 
