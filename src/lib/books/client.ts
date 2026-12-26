@@ -11,8 +11,8 @@ import type { PassRole } from "./roles";
  */
 
 export type BooksError = "CONSENT_REQUIRED" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "REFUSED" | "BUSY" | "UNAVAILABLE";
-/** `code` is MyCA's own word for what is wrong with an answer. Only with REFUSED. */
-export type BooksResult<T> = { ok: true; data: T } | { ok: false; error: BooksError; code?: string };
+/** `code` and `message` are MyCA's own words for what is wrong with an answer. Only with REFUSED. */
+export type BooksResult<T> = { ok: true; data: T } | { ok: false; error: BooksError; code?: string; message?: string };
 
 export interface PassFor {
   person: PassPerson;
@@ -59,6 +59,7 @@ export interface BooksSetup {
   state: string;
   entityType: string;
   gstScheme: string;
+  /** Empty when the company has none. */
   gstin?: string;
   /** The trade, when the person gives one. */
   businessType?: string;
@@ -77,6 +78,12 @@ type Failure = BooksError | "BAD_PASS";
 const asCode = (v: unknown): string | undefined => {
   const code = typeof v === "object" && v !== null ? (v as { code?: unknown }).code : v;
   return typeof code === "string" && /^[A-Z][A-Z0-9_]{2,59}$/.test(code) ? code : undefined;
+};
+
+/** MyCA's sentence for the person: one line, plain text, not endless. Shown, never logged. */
+const asMessage = (v: unknown): string | undefined => {
+  const text = (v as { message?: unknown } | null)?.message;
+  return typeof text === "string" ? text.replace(/[\s\p{Cc}]+/gu, " ").trim().slice(0, 240) || undefined : undefined;
 };
 
 function readFailure(status: number, code: string | undefined): Failure {
@@ -104,10 +111,12 @@ async function call<T>(what: string, method: string, path: string, authorization
     status = res.status;
     const json: unknown = await res.json().catch(() => null);
     if (!res.ok) {
-      const code = asCode(json) ?? asCode((json as { error?: unknown } | null)?.error);
+      const nested = (json as { error?: unknown } | null)?.error;
+      const code = asCode(json) ?? asCode(nested);
+      const message = asMessage(json) ?? asMessage(nested);
       const error = readFailure(status, code);
       if (error === "UNAVAILABLE" || error === "BAD_PASS" || error === "REFUSED") logger.warn("books.call_failed", { call: what, status, code });
-      return { ok: false as const, error, ...(error === "REFUSED" && code ? { code } : {}) };
+      return { ok: false as const, error, ...(error === "REFUSED" ? { ...(code ? { code } : {}), ...(message ? { message } : {}) } : {}) };
     }
     const parsed = schema.safeParse(json);
     if (parsed.success) return { ok: true as const, data: parsed.data };

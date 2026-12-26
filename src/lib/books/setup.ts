@@ -58,7 +58,8 @@ export const setupSchema = z
   })
   .refine((v) => v.gstScheme === "none" || v.gstin, { message: "Enter the GSTIN, or choose “Not registered for GST”.", path: ["gstin"] })
   .refine((v) => !v.deductsTds || v.tan, { message: "Enter the TAN, or say the company doesn't deduct TDS.", path: ["tan"] })
-  .transform((v) => ({ ...v, gstin: v.gstScheme === "none" ? undefined : v.gstin, tan: v.deductsTds ? v.tan : undefined }));
+  // An empty GSTIN tells MyCA the company has none, also when its books held one before.
+  .transform((v) => ({ ...v, gstin: v.gstScheme === "none" ? "" : v.gstin, tan: v.deductsTds ? v.tan : undefined }));
 
 /** What to tell a person about an answer MyCA turned down, by MyCA's code. */
 const REASONS: Record<string, string> = {
@@ -67,8 +68,9 @@ const REASONS: Record<string, string> = {
   INVALID_TAN: "MyCA says this TAN isn't right. Check it on a TDS challan or certificate.",
   GST_SCHEME_CONFLICT: "These books already have a GSTIN, so “Not registered for GST” can't be right. Choose how the company files GST.",
 };
-export const refusedReason = (code?: string): string =>
-  REASONS[code ?? ""] ?? "MyCA didn't accept one of these answers. Check the state, GSTIN and TAN, then try again.";
+export const refusedReason = (code?: string, message?: string): string =>
+  REASONS[code ?? ""] ??
+  (message ? `MyCA didn't accept one of these answers. It says: ${message}` : "MyCA didn't accept one of these answers. Check the state, GSTIN and TAN, then try again.");
 export const unfinishedReason = (code?: string): string =>
   `The books are connected, but setup isn't finished. ${REASONS[code ?? ""] ?? "MyCA couldn't use one of these answers. Check them and save again."}`;
 

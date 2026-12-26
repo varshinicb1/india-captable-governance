@@ -299,10 +299,10 @@ export function ExecutiveDashboard({
                       <Icon className="h-[17px] w-[17px]" />
                     </span>
                     <div className="min-w-0">
-                      <Link href={item.href} className="block truncate text-[14px] font-semibold text-fg hover:underline underline-offset-2">
+                      <Link href={item.href} className="block break-words text-[14px] font-semibold text-fg hover:underline underline-offset-2">
                         {item.title}
                       </Link>
-                      <p className="truncate text-[12.5px] text-fg-muted">
+                      <p className="break-words text-[12.5px] text-fg-muted">
                         {item.amount != null && <span className="font-num">{fmtMoney(item.amount, cur)} · </span>}
                         {item.detail}
                       </p>
@@ -483,7 +483,7 @@ function Timeline({ items }: { items: TodayItem[] }) {
       </div>
       <div className="relative mt-2 h-4 text-[11px] text-fg-muted font-num">
         {ticks.map((t) => (
-          <span key={t.label} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${t.x * 100}%` }}>
+          <span key={t.label} className={cn("absolute whitespace-nowrap", t.x > 0.95 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${t.x * 100}%` }}>
             {t.label}
           </span>
         ))}

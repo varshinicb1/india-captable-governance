@@ -20,7 +20,9 @@ export type FakeMode = "up" | "down" | "slow" | "bad-pass-once" | "bad-pass" | "
 export class FakeMyca {
   mode: FakeMode = "up";
   /** Refuse the next setup answers with this 400 code. */
-  refuse: string | null = null;
+  refuse: { code: string; message?: string } | null = null;
+  /** Answer 200 with setup unfinished for this reason. */
+  unfinished: string | null = null;
   overview: Record<string, unknown> = structuredClone(overview);
   /** company id -> business id */
   links = new Map<string, string>();
@@ -53,6 +55,7 @@ export class FakeMyca {
   reset() {
     this.mode = "up";
     this.refuse = null;
+    this.unfinished = null;
     this.overview = structuredClone(overview);
     this.links.clear();
     this.gstins.clear();
@@ -141,15 +144,17 @@ export class FakeMyca {
       return send(200, { status: "unlinked" });
     }
     if (["entityType", "gstScheme", "deductsTds", "pf", "esi"].some((k) => body[k] === undefined) || (body.deductsTds && !body.tan)) return send(422, { code: "VALIDATION" });
-    if (this.refuse) return send(400, { code: this.refuse });
+    if (this.refuse) return send(400, this.refuse);
     if (!isStateCode(body.state)) return send(400, { code: "INVALID_STATE_CODE" });
-    if (body.gstin !== undefined && !validateGstin(String(body.gstin)).ok) return send(400, { code: "INVALID_GSTIN" });
+    if (body.gstin && !validateGstin(String(body.gstin)).ok) return send(400, { code: "INVALID_GSTIN" });
     if (body.gstin === "36TAKEN0000D1ZJ") return fail("ALREADY_LINKED");
     this.linkBodies.push(body);
     const id = businessId ?? crypto.randomUUID();
     this.links.set(pass.company, id);
     if (body.gstin) this.gstins.set(id, String(body.gstin));
-    if (body.gstScheme === "none" && this.gstins.has(id)) return send(200, { businessId: id, status: "linked", setupComplete: false, setupError: "GST_SCHEME_CONFLICT" });
+    if (body.gstin === "") this.gstins.delete(id);
+    const problem = this.unfinished ?? (body.gstScheme === "none" && this.gstins.has(id) ? "GST_SCHEME_CONFLICT" : null);
+    if (problem) return send(200, { businessId: id, status: "linked", setupComplete: false, setupError: problem });
     return send(200, { businessId: id, status: "linked", setupComplete: true });
   }
 }

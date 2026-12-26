@@ -38,19 +38,19 @@ export const openDates = (books: BooksOverview): BooksDeadline[] =>
  * out, and an overdue return must not vanish from Today. One that MyCA does send for the same month shows once.
  *
  * Our calendar expects a monthly GST filer, which a GSTIN alone can't confirm. So a composition company (MyCA sends
- * CMP-08) loses our GSTR-1 and GSTR-3B altogether, and one MyCA has without a GSTIN loses our GST dates from the
- * day it was linked. Its older ones stay, in case a registration was given up with returns still to file.
+ * CMP-08) loses our GSTR-1, GSTR-3B and GSTR-9 altogether, and one MyCA has without a GSTIN loses our GST dates from the
+ * day it was linked. Its older ones stay, in case a registration was given up with returns still to file, except GSTR-9.
  */
 export function withBooksDates(own: OpsComplianceItem[], books: BooksOverview, linkedOn: string | null): OpsComplianceItem[] {
   if (!books.setupComplete) return own;
   const covered = new Set(books.deadlines.map((d) => taxKind(d.returnType)));
   const sent = new Set(books.deadlines.map((d) => `${taxKind(d.returnType)}:${d.dueDate.slice(0, 7)}`));
   const composition = covered.has("cmp08");
-  const unregistered = books.gstin === null && ![...covered].some(isGst);
+  const unregistered = (books.gstin === null || books.gstin === "") && ![...covered].some(isGst);
   return own.filter((d) => {
     const kind = taxKind(d.title);
-    if (composition && (kind === "gstr1" || kind === "gstr3b")) return false;
-    if (unregistered && isGst(kind)) return !!linkedOn && d.dueDate < linkedOn;
+    if (composition && (kind === "gstr1" || kind === "gstr3b" || kind === "gstr9")) return false;
+    if (unregistered && isGst(kind)) return kind !== "gstr9" && !!linkedOn && d.dueDate < linkedOn;
     if (!kind || !covered.has(kind)) return true;
     return !!linkedOn && d.dueDate < linkedOn && !sent.has(`${kind}:${d.dueDate.slice(0, 7)}`);
   });

@@ -173,18 +173,26 @@ describe("linking", () => {
     expect(await said({ ...answers, state: "Telangana" })).toEqual([400, expect.stringMatching(/state/)]);
     expect(await said({ ...answers, gstin: "36AAACD0000D1ZA" })).toEqual([400, expect.stringMatching(/GSTIN/)]);
     expect(fake.calls).toEqual([]);
-    fake.refuse = "INVALID_GSTIN";
+    fake.refuse = { code: "INVALID_GSTIN", message: "ours is clearer" };
     expect(await said(answers)).toEqual([400, expect.stringMatching(/last character/)]);
-    fake.refuse = "SOMETHING_NEW";
+    fake.refuse = { code: "SOMETHING_NEW" };
     expect(await said(answers)).toEqual([400, expect.stringMatching(/didn't accept/)]);
+    fake.refuse = { code: "SOMETHING_NEW", message: "The TAN belongs to\n another business." };
+    expect(await said(answers)).toEqual([400, "MyCA didn't accept one of these answers. It says: The TAN belongs to another business."]);
     expect((await getBooksLink(acme.id)).status).toBe("on");
   });
   it("says why setup isn't finished instead of saying it saved", async () => {
-    await connect();
-    const res = await link(owner, acme.slug, { ...answers, gstScheme: "none" });
+    fake.unfinished = "GST_SCHEME_CONFLICT";
+    const res = await link(owner, acme.slug);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ linked: true, consent: true, setupProblem: expect.stringMatching(/Not registered for GST/) });
     expect((await getBooksLink(acme.id)).status).toBe("linked");
+  });
+  it("tells MyCA the GSTIN is gone when a company gives up its registration", async () => {
+    await connect();
+    const res = await link(owner, acme.slug, { ...answers, gstScheme: "none" });
+    expect(((await res.json()) as { setupProblem: unknown }).setupProblem).toBeNull();
+    expect(fake.linkBodies[1]).toMatchObject({ gstScheme: "none", gstin: "" });
   });
   it("sends the trade only when one is chosen", async () => {
     expect((await link(owner, acme.slug, { ...answers, businessType: "" })).status).toBe(200);

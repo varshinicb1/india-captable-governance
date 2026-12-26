@@ -111,13 +111,15 @@ describe("MyCA's dates on Today", () => {
   });
   it("drops GSTR-1 and GSTR-3B for a composition company once MyCA sends CMP-08, and not before", () => {
     const cmp = { ...books, deadlines: [{ returnType: "CMP-08", period: "2026-Q3", dueDate: "2027-01-18", level: "on_track" }] };
-    expect(withBooksDates(own, cmp, "2026-12-20").map((d) => d.title)).toEqual(["GSTR-9 annual return", "Deposit TDS deducted in December 2026", "AOC-4", "FC-GPR for the seed round"]);
+    expect(withBooksDates(own, cmp, "2026-12-20").map((d) => d.title)).toEqual(["Deposit TDS deducted in December 2026", "AOC-4", "FC-GPR for the seed round"]);
     expect(withBooksDates(own, { ...books, deadlines: [] }, "2026-12-20")).toEqual(own);
     expect(booksQueueItems(cmp, "acme", new Date("2026-12-26T06:00:00Z"))[0]!.call).toEqual({ kind: "open", href: "/books/acme/gst" });
   });
   it("drops our coming GST dates for a company MyCA has as not registered, and keeps older ones", () => {
     const none = { ...books, gstin: null, gst: null, deadlines: [] };
     expect(withBooksDates(own, none, "2026-12-20").map((d) => d.title)).toEqual(["GSTR-1 for November 2026", "Deposit TDS deducted in December 2026", "AOC-4", "FC-GPR for the seed round"]);
+    expect(withBooksDates(own, { ...none, gstin: "" }, "2026-12-20")).toEqual(withBooksDates(own, none, "2026-12-20"));
+    expect(withBooksDates(own, none, "2027-01-02").map((d) => d.title)).not.toContain("GSTR-9 annual return");
     expect(withBooksDates(own, { ...none, gstin: undefined }, "2026-12-20")).toEqual(own);
   });
   it("counts days and names the date in India time, also between midnight and 5:30 AM", () => {

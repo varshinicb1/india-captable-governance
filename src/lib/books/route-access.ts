@@ -36,9 +36,9 @@ const REPLIES: Record<BooksError, { status: number; error: string }> = {
   UNAVAILABLE: { status: 502, error: "Books can't open right now. Nothing was changed here. Try again in a few minutes." },
 };
 
-export function booksErrorResponse(failed: { error: BooksError; code?: string }): NextResponse {
+export function booksErrorResponse(failed: { error: BooksError; code?: string; message?: string }): NextResponse {
   const r = REPLIES[failed.error];
-  return NextResponse.json({ error: failed.error === "REFUSED" ? refusedReason(failed.code) : r.error, code: failed.error }, { status: r.status });
+  return NextResponse.json({ error: failed.error === "REFUSED" ? refusedReason(failed.code, failed.message) : r.error, code: failed.error }, { status: r.status });
 }
 
 export const noticeMissing = () =>
