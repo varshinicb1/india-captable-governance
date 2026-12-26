@@ -61,24 +61,24 @@ export function perDayFee(penalty: string): number {
 const DAY = 86_400_000;
 
 function daysUntil(iso: string, now: Date): number {
-  const due = new Date(`${iso}T00:00:00`);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((due.getTime() - today.getTime()) / DAY);
+  // Both are calendar days in India. The server runs on UTC, which is still on yesterday until 5:30 AM there.
+  const today = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return Math.round((Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
 }
 
-function whenLabel(days: number): { when: string; tone: TodayTone } {
+function whenLabel(days: number, dueDate: string): { when: string; tone: TodayTone } {
   if (days < 0) return { when: `${-days} day${days === -1 ? "" : "s"} late`, tone: "late" };
   if (days === 0) return { when: "Due today", tone: "late" };
   if (days === 1) return { when: "Due tomorrow", tone: "due" };
   if (days <= 14) return { when: `Due in ${days} days`, tone: "due" };
-  const d = new Date(Date.now() + days * DAY);
-  return { when: `Due ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`, tone: "info" };
+  const d = new Date(`${dueDate.slice(0, 10)}T00:00:00Z`);
+  return { when: `Due ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}`, tone: "info" };
 }
 
 /** How far away a due date is, in the words and tone Today uses. */
 export function dueLabel(dueDate: string, now = new Date()): { days: number; when: string; tone: TodayTone } {
   const days = daysUntil(dueDate, now);
-  return { days, ...whenLabel(days) };
+  return { days, ...whenLabel(days, dueDate) };
 }
 
 /** Short, human names for statutory items whose official titles run long. */
@@ -120,7 +120,7 @@ export function buildTodayQueue(
     if (d.status === "filed") continue;
     const days = daysUntil(d.dueDate, now);
     if (days > 30) continue;
-    const w = whenLabel(days);
+    const w = whenLabel(days, d.dueDate);
     items.push({
       id: `deadline:${d.id}`,
       category: "pay",
@@ -141,7 +141,7 @@ export function buildTodayQueue(
   for (const inv of input.invoices) {
     if (inv.status === "paid") continue;
     const days = daysUntil(inv.dueDate, now);
-    const w = whenLabel(days);
+    const w = whenLabel(days, inv.dueDate);
     items.push({
       id: `invoice:${inv.id}`,
       category: "collect",

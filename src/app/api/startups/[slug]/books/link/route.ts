@@ -4,7 +4,7 @@ import { recordAudit } from "@/lib/audit/trail";
 import { giveConsent, linkBooks, unlinkBooks } from "@/lib/books/client";
 import { mycaNotice } from "@/lib/books/config";
 import { booksErrorResponse, noticeMissing, requireBooks } from "@/lib/books/route-access";
-import { agreeSchema, setupSchema } from "@/lib/books/setup";
+import { agreeSchema, setupSchema, unfinishedReason } from "@/lib/books/setup";
 import { saveBooksLink } from "@/lib/books/store";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export async function POST(req: Request, { params }: Params) {
     if (!notice) return noticeMissing();
     const { agree: _agree, ...answers } = body.data;
     const linked = await linkBooks(g.who, { name: g.access.name, ...answers });
-    if (!linked.ok) return booksErrorResponse(linked.error);
+    if (!linked.ok) return booksErrorResponse(linked);
     if (!(await saveBooksLink(g.access.startupId, linked.data.businessId, g.ctx.actor))) {
       return NextResponse.json({ error: "Books were switched off for this company. Ask Stakethread support to turn them on." }, { status: 409 });
     }
@@ -36,22 +36,26 @@ export async function POST(req: Request, { params }: Params) {
       resourceId: g.access.startupId,
       summary: g.access.linked ? `Books setup updated for ${g.access.name}` : `Books connected for ${g.access.name}`,
       startupId: g.access.startupId,
-      metadata: { noticeVersion: notice.version, agreed: consent.ok },
+      metadata: { noticeVersion: notice.version, agreed: consent.ok, setupFinished: linked.data.setupComplete !== false },
     });
-    return NextResponse.json({ linked: true, consent: consent.ok });
+    const setupProblem = linked.data.setupComplete === false || linked.data.setupError ? unfinishedReason(linked.data.setupError) : null;
+    return NextResponse.json({ linked: true, consent: consent.ok, setupProblem });
   } catch (err) {
     return serverError(err, "Connect books");
   }
 }
 
-/** Disconnects the books. MyCA keeps them; only the connection goes. */
+/**
+ * Disconnects the books. MyCA keeps them; only the connection goes. No screen offers this yet: adding books again
+ * makes new empty ones, so it waits until MyCA can reconnect the old ones.
+ */
 export async function DELETE(req: Request, { params }: Params) {
   try {
     const { slug } = await params;
     const g = await requireBooks(req, slug, "ops:write");
     if (!g.ok) return g.response;
     const r = await unlinkBooks(g.who);
-    if (!r.ok && r.error !== "COMPANY_NOT_LINKED") return booksErrorResponse(r.error);
+    if (!r.ok && r.error !== "COMPANY_NOT_LINKED") return booksErrorResponse(r);
     await saveBooksLink(g.access.startupId, null, g.ctx.actor);
     await recordAudit(req, g.ctx, {
       action: "books.unlinked",

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { BooksAccess } from "@/lib/books/access";
 import type { BooksDeadline, BooksOverview } from "@/lib/books/client";
 import type { BooksState } from "@/lib/books/load";
-import { monthName, taxKind } from "@/lib/books/today";
+import { isGst, monthName, openDates, taxKind } from "@/lib/books/today";
 import { fmtMoney } from "@/lib/ops/templates";
 import { ConsentForm } from "./consent-form";
 import { TestModeLine } from "./test-mode-line";
@@ -112,11 +112,30 @@ function Figure({ label, value, children, href }: { label: string; value: string
   return href ? <Link href={href} className="surface-card block p-5">{body}</Link> : <section className="surface-card p-5">{body}</section>;
 }
 
-const RETURN_HELP: Partial<Record<string, string>> = { gstr1: "The list of your sales", gstr3b: "The summary and the payment" };
+const RETURN_HELP: Partial<Record<string, string>> = { gstr1: "The list of your sales", gstr3b: "The summary and the payment", cmp08: "The quarterly payment", pmt06: "The monthly payment" };
+const FIRST_DATES = 5;
 
+/** The next few dates, late ones first, with the rest one tap away. */
 function Dates({ rows, asOf }: { rows: BooksDeadline[]; asOf: string }) {
+  const later = rows.slice(FIRST_DATES);
   return (
-    <ul className="mt-3">
+    <div className="mt-3">
+      <DateRows rows={rows.slice(0, FIRST_DATES)} asOf={asOf} />
+      {later.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center border-t border-line text-[14px] font-medium text-fg underline underline-offset-4">
+            {plural(later.length, "later date")}
+          </summary>
+          <DateRows rows={later} asOf={asOf} />
+        </details>
+      )}
+    </div>
+  );
+}
+
+function DateRows({ rows, asOf }: { rows: BooksDeadline[]; asOf: string }) {
+  return (
+    <ul>
       {rows.map((d) => {
         const help = RETURN_HELP[taxKind(d.returnType) ?? ""];
         const late = d.dueDate < asOf.slice(0, 10);
@@ -136,7 +155,8 @@ function Dates({ rows, asOf }: { rows: BooksDeadline[]; asOf: string }) {
 
 export function BooksOverviewScreen({ access, books }: { access: BooksAccess; books: BooksOverview }) {
   const { bank, receivable, payable, gst } = books;
-  const gstDue = gst && books.deadlines.find((d) => taxKind(d.returnType) === "gstr3b" && d.period === gst.period)?.dueDate;
+  const dates = openDates(books);
+  const gstDue = gst && dates.find((d) => taxKind(d.returnType) === "gstr3b" && d.period === gst.period)?.dueDate;
   return (
     <div className="page space-y-6">
       <Header
@@ -162,7 +182,7 @@ export function BooksOverviewScreen({ access, books }: { access: BooksAccess; bo
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="surface-card p-5 sm:p-6">
           <h2 className="section-title">Return dates</h2>
-          {books.deadlines.length > 0 ? <Dates rows={books.deadlines} asOf={books.asOf} /> : <p className="mt-2 text-[14px] text-fg-muted">No return dates from your books yet.</p>}
+          {dates.length > 0 ? <Dates rows={dates} asOf={books.asOf} /> : <p className="mt-2 text-[14px] text-fg-muted">{books.deadlines.length > 0 ? "Nothing is waiting to be filed." : "No return dates from your books yet."}</p>}
         </section>
         <section className="surface-card p-5 sm:p-6">
           <h2 className="section-title">In your books</h2>
@@ -181,7 +201,7 @@ export function BooksOverviewScreen({ access, books }: { access: BooksAccess; bo
 
 export function BooksGstScreen({ access, books }: { access: BooksAccess; books: BooksOverview }) {
   const { gst } = books;
-  const dates = books.deadlines.filter((d) => taxKind(d.returnType)?.startsWith("gstr"));
+  const dates = openDates(books).filter((d) => isGst(taxKind(d.returnType)));
   const context = books.gstin ? `${access.name}, GSTIN ${books.gstin}` : access.name;
   return (
     <div className="page space-y-6">

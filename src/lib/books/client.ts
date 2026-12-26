@@ -10,8 +10,9 @@ import type { PassRole } from "./roles";
  * session tokens stay inside this module's callers: they are never logged, saved or returned to the browser.
  */
 
-export type BooksError = "CONSENT_REQUIRED" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "BUSY" | "UNAVAILABLE";
-export type BooksResult<T> = { ok: true; data: T } | { ok: false; error: BooksError };
+export type BooksError = "CONSENT_REQUIRED" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "REFUSED" | "BUSY" | "UNAVAILABLE";
+/** `code` is MyCA's own word for what is wrong with an answer. Only with REFUSED. */
+export type BooksResult<T> = { ok: true; data: T } | { ok: false; error: BooksError; code?: string };
 
 export interface PassFor {
   person: PassPerson;
@@ -54,10 +55,13 @@ export type BooksSession = z.infer<typeof sessionSchema>;
 /** The setup answers, in MyCA's field names. They always go together, never one at a time. */
 export interface BooksSetup {
   name: string;
+  /** Two-digit GST state code, such as "36". */
   state: string;
   entityType: string;
   gstScheme: string;
   gstin?: string;
+  /** The trade, when the person gives one. */
+  businessType?: string;
   deductsTds: boolean;
   tan?: string;
   pf: boolean;
@@ -69,14 +73,18 @@ interface Opts {
 }
 type Failure = BooksError | "BAD_PASS";
 
-function readFailure(status: number, body: unknown): Failure {
-  const b = body as { code?: unknown; error?: unknown } | null;
-  const nested = b?.error as { code?: unknown } | string | undefined;
-  const code = b?.code ?? (typeof nested === "object" ? nested?.code : nested);
+/** A code such as INVALID_GSTIN. Anything that doesn't look like one is dropped, so free text never travels on. */
+const asCode = (v: unknown): string | undefined => {
+  const code = typeof v === "object" && v !== null ? (v as { code?: unknown }).code : v;
+  return typeof code === "string" && /^[A-Z][A-Z0-9_]{2,59}$/.test(code) ? code : undefined;
+};
+
+function readFailure(status: number, code: string | undefined): Failure {
   if (status === 401) return "BAD_PASS";
   if (status === 403 && code === "CONSENT_REQUIRED") return "CONSENT_REQUIRED";
   if (status === 404 && code === "COMPANY_NOT_LINKED") return "COMPANY_NOT_LINKED";
   if (status === 409 && code === "ALREADY_LINKED") return "ALREADY_LINKED";
+  if (status === 400 || status === 422) return "REFUSED";
   if (status === 429) return "BUSY";
   return "UNAVAILABLE";
 }
@@ -96,9 +104,10 @@ async function call<T>(what: string, method: string, path: string, authorization
     status = res.status;
     const json: unknown = await res.json().catch(() => null);
     if (!res.ok) {
-      const error = readFailure(status, json);
-      if (error === "UNAVAILABLE" || error === "BAD_PASS") logger.warn("books.call_failed", { call: what, status });
-      return { ok: false as const, error };
+      const code = asCode(json) ?? asCode((json as { error?: unknown } | null)?.error);
+      const error = readFailure(status, code);
+      if (error === "UNAVAILABLE" || error === "BAD_PASS" || error === "REFUSED") logger.warn("books.call_failed", { call: what, status, code });
+      return { ok: false as const, error, ...(error === "REFUSED" && code ? { code } : {}) };
     }
     const parsed = schema.safeParse(json);
     if (parsed.success) return { ok: true as const, data: parsed.data };
@@ -127,7 +136,7 @@ async function withPass<T>(
     }
     const r = await call(req.what, req.method, req.path, `Link ${pass}`, req.body, schema, opts);
     if (r.ok) return r;
-    if (r.error !== "BAD_PASS") return { ok: false, error: r.error };
+    if (r.error !== "BAD_PASS") return { ...r, error: r.error };
   }
   return { ok: false, error: "UNAVAILABLE" };
 }
@@ -143,9 +152,15 @@ export async function fetchOverview(who: PassFor, opts?: Opts): Promise<BooksRes
   return r;
 }
 
-export function linkBooks(who: PassFor, setup: BooksSetup, opts?: Opts): Promise<BooksResult<{ businessId: string }>> {
-  const schema = z.object({ businessId: z.string().uuid() });
-  return withPass(who, { what: "link", method: "PUT", path: companyPath(who), body: { mode: "create", ...setup } }, schema, opts);
+const linkSchema = z.object({
+  businessId: z.string().uuid(),
+  setupComplete: z.boolean().nullish(),
+  setupError: z.unknown().optional().transform(asCode),
+});
+
+/** A 200 can still mean the setup isn't finished: `setupComplete` is false then, and `setupError` says why. */
+export function linkBooks(who: PassFor, setup: BooksSetup, opts?: Opts): Promise<BooksResult<z.infer<typeof linkSchema>>> {
+  return withPass(who, { what: "link", method: "PUT", path: companyPath(who), body: { mode: "create", ...setup } }, linkSchema, opts);
 }
 
 export function unlinkBooks(who: PassFor, opts?: Opts): Promise<BooksResult<unknown>> {
@@ -162,7 +177,7 @@ export async function giveConsent(who: PassFor, consent: { document: string; ver
   if (!session.ok) return session;
   const r = await call("consent", "POST", "/v1/me/consent", `Bearer ${session.data.accessToken}`, consent, z.unknown(), opts);
   if (r.ok) return r;
-  return { ok: false, error: r.error === "BAD_PASS" ? "UNAVAILABLE" : r.error };
+  return { ok: false, error: r.error === "BAD_PASS" || r.error === "REFUSED" ? "UNAVAILABLE" : r.error };
 }
 
 /** Ends a person's MyCA sessions for one company, when they are removed or lose access here. */

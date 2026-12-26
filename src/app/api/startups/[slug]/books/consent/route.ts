@@ -19,7 +19,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const notice = mycaNotice();
     if (!notice) return noticeMissing();
     const r = await giveConsent(g.who, { document: notice.document, version: notice.version, adult: true });
-    if (!r.ok) return booksErrorResponse(r.error);
+    if (!r.ok) return booksErrorResponse(r);
     await recordAudit(req, g.ctx, {
       action: "books.notice_agreed",
       category: "access",

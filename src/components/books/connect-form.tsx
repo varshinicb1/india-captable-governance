@@ -3,11 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Field, Input, Modal, Select } from "@/components/ui/primitives";
-import { ENTITY_TYPES, GST_SCHEMES } from "@/lib/books/setup";
+import { Field, Input, Select } from "@/components/ui/primitives";
+import { ENTITY_TYPES, GST_SCHEMES, STATES, TRADES } from "@/lib/books/setup";
 import { NoticeTick } from "./consent-form";
 
 export interface ConnectDefaults {
+  /** Two-digit GST state code. */
   state: string;
   entityType: string;
   gstin: string;
@@ -18,52 +19,41 @@ const YES_NO = [
   { value: "no", label: "No" },
 ];
 
-export function ConnectForm({ slug, companyName, linked, noticeUrl, states, defaults }: {
+export function ConnectForm({ slug, companyName, linked, noticeUrl, defaults }: {
   slug: string;
   companyName: string;
   linked: boolean;
   noticeUrl: string;
-  states: string[];
   defaults: ConnectDefaults;
 }) {
   const router = useRouter();
-  const [form, setForm] = useState({ ...defaults, gstScheme: "", deductsTds: "", tan: "", pf: "", esi: "" });
+  const [form, setForm] = useState({ ...defaults, gstScheme: "", businessType: "", deductsTds: "", tan: "", pf: "", esi: "" });
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const send = async (method: "POST" | "DELETE", body?: unknown) => {
-    setBusy(true);
-    setError(null);
-    const res = await fetch(`/api/startups/${slug}/books/link`, {
-      method,
-      ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
-    }).catch(() => null);
-    if (res?.ok) return true;
-    const data = (await res?.json().catch(() => null)) as { error?: string } | null;
-    setError(data?.error ?? "That didn't go through. Try again.");
-    setBusy(false);
-    return false;
-  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const { deductsTds, pf, esi, ...rest } = form;
-    if (await send("POST", { ...rest, deductsTds: deductsTds === "yes", pf: pf === "yes", esi: esi === "yes", agree })) {
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/startups/${slug}/books/link`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...rest, deductsTds: deductsTds === "yes", pf: pf === "yes", esi: esi === "yes", agree }),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { error?: string; setupProblem?: string | null } | null;
+    if (res?.ok && !data?.setupProblem) {
       toast.success(linked ? "Books setup saved" : "Books added");
       router.push(`/books/${slug}`);
       router.refresh();
+      return;
     }
-  };
-  const disconnect = async () => {
-    setConfirming(false);
-    if (await send("DELETE")) {
-      toast.success("Books disconnected");
-      router.push(`/books/${slug}`);
-      router.refresh();
-    }
+    // Connected but not finished: stay here with the reason, and let the page catch up with the new link.
+    if (res?.ok) router.refresh();
+    setError(data?.setupProblem ?? data?.error ?? "That didn't go through. Try again.");
+    setBusy(false);
   };
 
   const choose = <option value="" disabled>Choose</option>;
@@ -78,7 +68,10 @@ export function ConnectForm({ slug, companyName, linked, noticeUrl, states, defa
             <Select required value={form.entityType} onChange={set("entityType")}>{choose}{options(ENTITY_TYPES)}</Select>
           </Field>
           <Field label="State">
-            <Select required value={form.state} onChange={set("state")}>{choose}{states.map((s) => <option key={s} value={s}>{s}</option>)}</Select>
+            <Select required value={form.state} onChange={set("state")}>{choose}{options(STATES)}</Select>
+          </Field>
+          <Field label="Trade (optional)">
+            <Select value={form.businessType} onChange={set("businessType")}><option value="">Not chosen</option>{options(TRADES)}</Select>
           </Field>
           <Field label="How it files GST">
             <Select required value={form.gstScheme} onChange={set("gstScheme")}>{choose}{options(GST_SCHEMES)}</Select>
@@ -111,18 +104,8 @@ export function ConnectForm({ slug, companyName, linked, noticeUrl, states, defa
         </p>
         <NoticeTick noticeUrl={noticeUrl} checked={agree} onChange={setAgree} />
         {error && <p role="alert" className="text-[14px] font-medium text-fg">{error}</p>}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="submit" className="btn btn-primary" disabled={!agree || busy}>{busy ? "Saving…" : linked ? "Save setup" : "Add books"}</button>
-          {linked && (
-            <button type="button" onClick={() => setConfirming(true)} disabled={busy} className="min-h-11 cursor-pointer text-[14px] font-medium text-fg underline underline-offset-4">
-              Disconnect books
-            </button>
-          )}
-        </div>
+        <button type="submit" className="btn btn-primary" disabled={!agree || busy}>{busy ? "Saving…" : linked ? "Save setup" : "Add books"}</button>
       </section>
-      <Modal open={confirming} onOpenChange={setConfirming} title="Disconnect these books?" description={`${companyName}'s books stay in MyCA. Stakethread stops showing them, and Today goes back to its own GST, TDS and PF dates.`}>
-        <button type="button" onClick={() => void disconnect()} className="btn btn-danger">Disconnect books</button>
-      </Modal>
     </form>
   );
 }

@@ -33,8 +33,12 @@ To change keys: set the new key as `MYCA_LINK_NEXT_KEY`, deploy, wait a day, mov
 
 ## How Today chooses dates
 
-- MyCA's date replaces ours for the same kind of return, and only for kinds MyCA sends. The contract's example has
-  GSTR-1 and GSTR-3B only, so TDS and PF dates stay ours until MyCA sends them.
+- MyCA's date replaces ours for the same kind of return, and only for kinds MyCA sends.
+- Rows with level `filed` or `nothing_due` are not shown as due or late, in Books or on Today. Our date for the same
+  return and month goes too.
+- Composition companies: our GSTR-1 and GSTR-3B go once MyCA sends CMP-08. Companies MyCA has with `gstin: null` and
+  no GST rows lose our GST dates from the day they were linked.
+- "Today" is the day in India, also between midnight and 5:30 AM when the server is still on yesterday.
 - Our dates from before the books were linked stay, because MyCA leaves those rows out.
 - ROC, FEMA, income tax and advance tax dates are always ours.
 - Setup not finished, or MyCA not answering: all dates are ours, and Today says nothing about MyCA being down.
@@ -52,6 +56,17 @@ Reported by MyCA's builders on 26 December 2026 (their `docs/integration/STAKETH
 - `deadlines` carries `returnType`, `returnLabel`, `period`, `dueDate`, `daysUntil` and `level`, without `before_start` rows.
   Stakethread counts the days itself, in India time, so Today's rows all agree.
 
+Found by running both drafts together with made-up companies, and matched here:
+
+- `state` is the two-digit GST state code ("36"). A name gets 400 `INVALID_STATE_CODE`.
+- A 400 carries a code, such as `INVALID_GSTIN`. The person is told what to fix (`refusedReason` in `setup.ts`).
+- A 200 can carry `setupComplete: false` and `setupError`, such as `GST_SCHEME_CONFLICT`. The form stays open and says why.
+- `businessType` is the trade and is optional.
+- Return types seen: `TDS_QUARTERLY` (the quarter's TDS statement), `PMT-06`, `CMP-08`.
+
+Disconnect is not offered on any screen. Disconnecting and adding again makes new empty books and leaves the old ones
+behind, so the button waits until MyCA can reconnect the old books. The route is kept for then.
+
 ## Where the contract still leaves room
 
 | Contract | What was built |
@@ -61,7 +76,8 @@ Reported by MyCA's builders on 26 December 2026 (their `docs/integration/STAKETH
 | Privacy notice address, document name and version aren't given | They are settings. Connecting stays closed until they are set. |
 | Consent needs a session, and a session needs the link | Order is link, session, consent. MyCA has the company's setup answers a moment before it records the agreement. The person has already ticked the box by then. |
 | `attach` needs MyCA's business id, but no call finds it | Not built. Only new books can be connected. |
-| The names MyCA uses for TDS, PF and ESI rows aren't shown | They are recognised by words in `returnType` (TDS, 24Q, 26Q, Form 138, PF, ESI). |
+| The full list of `returnType` names isn't given | They are recognised by words in `returnType` (TDS, QUARTERLY, 24Q, 26Q, Form 138, PF, ESI, CMP-08, PMT-06). An unknown name is still shown, and replaces nothing of ours. |
+| How a company without GST looks in the overview isn't given | Read as `gstin: null` with no GST rows. If `gstin` is missing instead, our GST dates stay. |
 | The pass lists three roles, but revoke uses `none` | `none` is sent to `/v1/link/revoke` only. |
 | `amr: ["mfa"]` in the example | Sent only when the person has two-step sign-in set up and used it. Otherwise the list is empty. |
 | The GST picture splits IGST, CGST and SGST | The overview has one total, so one total is shown. |

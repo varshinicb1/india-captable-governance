@@ -6,7 +6,7 @@ import { mycaNotice } from "@/lib/books/config";
 import { requirePageBooks } from "@/lib/books/page";
 import { opsCompanyForStartup } from "@/lib/ops/company-link";
 import { getLetterhead } from "@/lib/ops/store";
-import { INDIAN_STATES } from "@/lib/templates/context";
+import { STATES } from "@/lib/books/setup";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Add books" };
@@ -39,9 +39,8 @@ export default async function ConnectBooksPage({ params }: { params: Promise<{ s
           companyName={access.name}
           linked={access.linked}
           noticeUrl={notice.url}
-          states={INDIAN_STATES}
           defaults={{
-            state: INDIAN_STATES.find((s) => s.toLowerCase() === startup.state.trim().toLowerCase()) ?? "",
+            state: STATES.find((s) => s.label.toLowerCase() === startup.state.trim().toLowerCase())?.value ?? "",
             entityType: TYPE_OF[startup.entityType ?? ""] ?? "",
             gstin,
           }}

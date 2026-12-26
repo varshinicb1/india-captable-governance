@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { OpsComplianceItem } from "@/lib/ops/extended-store";
-import { complianceArea } from "@/lib/today/actions";
+import { complianceArea, dueLabel } from "@/lib/today/actions";
 import { statutoryDeadlines } from "@/lib/filings/statutory-calendar";
 import type { BooksOverview } from "./client";
 import overview from "./contract/overview.json";
-import { booksQueueItems, fineUnknown, monthName, taxKind, withBooksDates } from "./today";
+import { booksQueueItems, fineUnknown, monthName, openDates, taxKind, withBooksDates } from "./today";
 
 const books = overview as BooksOverview;
 const row = (title: string, authority: string, dueDate: string, status = "upcoming") =>
@@ -24,6 +24,9 @@ describe("which tax return a date is for", () => {
     expect(["GSTR1", "GSTR_3B", "GSTR-3B", "TDS_PAYMENT", "TDS_24Q", "PF_ECR", "ESI"].map(taxKind)).toEqual([
       "gstr1", "gstr3b", "gstr3b", "tds-pay", "tds-return", "pf-esi", "pf-esi",
     ]);
+  });
+  it("knows the quarter's TDS statement and the quarterly GST payments", () => {
+    expect(["TDS_QUARTERLY", "PMT-06", "PMT_06", "CMP-08", "CMP08", "GSTR-4"].map(taxKind)).toEqual(["tds-return", "pmt06", "pmt06", "cmp08", "cmp08", "gstr4"]);
   });
   it("covers every GST, TDS and PF title in our calendar and nothing else", () => {
     const all = statutoryDeadlines("2026-04-01", "2027-03-31", { gst: true, payroll: true } as Parameters<typeof statutoryDeadlines>[2]);
@@ -89,5 +92,38 @@ describe("MyCA's dates on Today", () => {
     expect(monthName("2026-12")).toBe("December");
     expect(monthName("Q3 2026-27")).toBe("Q3 2026-27");
     expect(complianceArea("GSTN")).toBe("GST");
+  });
+  it("leaves filed returns and months with nothing due out of every list, and drops our date for them too", () => {
+    const tds = { returnType: "TDS_PAYMENT", period: "2026-10", dueDate: "2026-11-07", level: "nothing_due" };
+    const filed = { returnType: "GSTR-1", period: "2026-11", dueDate: "2026-12-11", level: "filed" };
+    const quiet = { ...books, deadlines: [books.deadlines[1]!, tds, filed, books.deadlines[0]!] };
+    const now = new Date("2026-12-26T06:00:00Z");
+    expect(openDates(quiet).map((d) => d.dueDate)).toEqual(["2027-01-11", "2027-01-20"]);
+    expect(booksQueueItems(quiet, "acme", now)).toHaveLength(2);
+    expect(fineUnknown(booksQueueItems(quiet, "acme", now))).toBe(false);
+    const mine = [row("Deposit TDS deducted in October 2026", "Income Tax (TDS)", "2026-11-07"), row("GSTR-1 for November 2026", "GSTN", "2026-12-11")];
+    expect(withBooksDates(mine, quiet, "2026-12-20")).toEqual([]);
+  });
+  it("shows the quarter's TDS statement once", () => {
+    const more = { ...books, deadlines: [{ returnType: "TDS_QUARTERLY", period: "2026-Q3", dueDate: "2027-01-31", level: "on_track" }] };
+    const mine = [row("TDS statements Form 138 / 140 / 144 for Q3", "Income Tax (TDS)", "2027-01-31"), row("Deposit TDS deducted in December 2026", "Income Tax (TDS)", "2027-01-07")];
+    expect(withBooksDates(mine, more, "2026-12-20").map((d) => d.title)).toEqual(["Deposit TDS deducted in December 2026"]);
+  });
+  it("drops GSTR-1 and GSTR-3B for a composition company once MyCA sends CMP-08, and not before", () => {
+    const cmp = { ...books, deadlines: [{ returnType: "CMP-08", period: "2026-Q3", dueDate: "2027-01-18", level: "on_track" }] };
+    expect(withBooksDates(own, cmp, "2026-12-20").map((d) => d.title)).toEqual(["GSTR-9 annual return", "Deposit TDS deducted in December 2026", "AOC-4", "FC-GPR for the seed round"]);
+    expect(withBooksDates(own, { ...books, deadlines: [] }, "2026-12-20")).toEqual(own);
+    expect(booksQueueItems(cmp, "acme", new Date("2026-12-26T06:00:00Z"))[0]!.call).toEqual({ kind: "open", href: "/books/acme/gst" });
+  });
+  it("drops our coming GST dates for a company MyCA has as not registered, and keeps older ones", () => {
+    const none = { ...books, gstin: null, gst: null, deadlines: [] };
+    expect(withBooksDates(own, none, "2026-12-20").map((d) => d.title)).toEqual(["GSTR-1 for November 2026", "Deposit TDS deducted in December 2026", "AOC-4", "FC-GPR for the seed round"]);
+    expect(withBooksDates(own, { ...none, gstin: undefined }, "2026-12-20")).toEqual(own);
+  });
+  it("counts days and names the date in India time, also between midnight and 5:30 AM", () => {
+    const now = new Date("2026-12-26T20:00:00Z"); // 27 December, 1:30 AM in India
+    expect(dueLabel("2027-01-11", now)).toMatchObject({ days: 15, when: "Due 11 Jan" });
+    expect(dueLabel("2026-12-27", now).when).toBe("Due today");
+    expect(dueLabel("2026-12-26", now).when).toBe("1 day late");
   });
 });

@@ -3,6 +3,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import errors from "@/lib/books/contract/errors.json";
 import overview from "@/lib/books/contract/overview.json";
+import { isStateCode, validateGstin } from "@/lib/billing/gst";
 
 /**
  * A stand-in for MyCA, built from the contract's example files. It checks the pass the way MyCA must (issuer,
@@ -18,10 +19,14 @@ export type FakeMode = "up" | "down" | "slow" | "bad-pass-once" | "bad-pass" | "
 
 export class FakeMyca {
   mode: FakeMode = "up";
+  /** Refuse the next setup answers with this 400 code. */
+  refuse: string | null = null;
   overview: Record<string, unknown> = structuredClone(overview);
   /** company id -> business id */
   links = new Map<string, string>();
   linkBodies: Record<string, unknown>[] = [];
+  /** business id -> the GSTIN those books already hold */
+  gstins = new Map<string, string>();
   consented = new Set<string>();
   consentBodies: Record<string, unknown>[] = [];
   revoked: Array<{ sub: string; company: string; role: string }> = [];
@@ -47,8 +52,10 @@ export class FakeMyca {
   }
   reset() {
     this.mode = "up";
+    this.refuse = null;
     this.overview = structuredClone(overview);
     this.links.clear();
+    this.gstins.clear();
     this.consented.clear();
     this.linkBodies = [];
     this.consentBodies = [];
@@ -134,11 +141,16 @@ export class FakeMyca {
       return send(200, { status: "unlinked" });
     }
     if (["entityType", "gstScheme", "deductsTds", "pf", "esi"].some((k) => body[k] === undefined) || (body.deductsTds && !body.tan)) return send(422, { code: "VALIDATION" });
-    if (body.gstin === "36TAKEN0000D1ZQ") return fail("ALREADY_LINKED");
+    if (this.refuse) return send(400, { code: this.refuse });
+    if (!isStateCode(body.state)) return send(400, { code: "INVALID_STATE_CODE" });
+    if (body.gstin !== undefined && !validateGstin(String(body.gstin)).ok) return send(400, { code: "INVALID_GSTIN" });
+    if (body.gstin === "36TAKEN0000D1ZJ") return fail("ALREADY_LINKED");
     this.linkBodies.push(body);
     const id = businessId ?? crypto.randomUUID();
     this.links.set(pass.company, id);
-    return send(200, { businessId: id, status: "linked" });
+    if (body.gstin) this.gstins.set(id, String(body.gstin));
+    if (body.gstScheme === "none" && this.gstins.has(id)) return send(200, { businessId: id, status: "linked", setupComplete: false, setupError: "GST_SCHEME_CONFLICT" });
+    return send(200, { businessId: id, status: "linked", setupComplete: true });
   }
 }
 

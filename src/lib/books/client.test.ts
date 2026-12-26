@@ -10,7 +10,7 @@ const who = {
   company: COMPANY,
   role: "owner" as const,
 };
-const setup = { name: "Acme", state: "Telangana", entityType: "company", gstScheme: "regular", deductsTds: true, tan: "HYDA12345B", pf: true, esi: false } as const;
+const setup = { name: "Acme", state: "36", entityType: "company", gstScheme: "regular", deductsTds: true, tan: "HYDA12345B", pf: true, esi: false } as const;
 
 beforeAll(async () => {
   await fake.start();
@@ -26,7 +26,7 @@ beforeEach(() => fake.reset());
 describe("MyCA client", () => {
   it("links, reads the overview and unlinks, each with its own pass", async () => {
     const linked = await linkBooks(who, setup);
-    expect(linked).toEqual({ ok: true, data: { businessId: fake.links.get(COMPANY) } });
+    expect(linked).toEqual({ ok: true, data: { businessId: fake.links.get(COMPANY), setupComplete: true } });
     expect(fake.linkBodies[0]).toMatchObject({ mode: "create", ...setup });
     fake.consented.add(who.person.userId);
     const r = await fetchOverview(who);
@@ -39,11 +39,22 @@ describe("MyCA client", () => {
     expect(await fetchOverview(who)).toEqual({ ok: false, error: "COMPANY_NOT_LINKED" });
     fake.links.set(COMPANY, "33333333-3333-4333-8333-333333333333");
     expect(await fetchOverview(who)).toEqual({ ok: false, error: "CONSENT_REQUIRED" });
-    expect(await linkBooks(who, { ...setup, gstin: "36TAKEN0000D1ZQ" })).toEqual({ ok: false, error: "ALREADY_LINKED" });
+    expect(await linkBooks(who, { ...setup, gstin: "36TAKEN0000D1ZJ" })).toEqual({ ok: false, error: "ALREADY_LINKED" });
     fake.mode = "busy";
     expect(await fetchOverview(who)).toEqual({ ok: false, error: "BUSY" });
     fake.mode = "down";
     expect(await fetchOverview(who)).toEqual({ ok: false, error: "UNAVAILABLE" });
+  });
+
+  it("passes on what MyCA says is wrong with the answers", async () => {
+    expect(await linkBooks(who, { ...setup, state: "Telangana" })).toEqual({ ok: false, error: "REFUSED", code: "INVALID_STATE_CODE" });
+    expect(await linkBooks(who, { ...setup, gstin: "36AAACD0000D1ZA" })).toEqual({ ok: false, error: "REFUSED", code: "INVALID_GSTIN" });
+  });
+
+  it("passes on why setup isn't finished", async () => {
+    await linkBooks(who, { ...setup, gstin: "36AAACD0000D1ZQ" });
+    const r = await linkBooks(who, { ...setup, gstScheme: "none" });
+    expect(r.ok && [r.data.setupComplete, r.data.setupError]).toEqual([false, "GST_SCHEME_CONFLICT"]);
   });
 
   it("signs a new pass once after BAD_PASS, and only once", async () => {

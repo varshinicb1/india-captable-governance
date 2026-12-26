@@ -25,7 +25,7 @@ const json = { "content-type": "application/json" };
 /** A fresh address per request, so the shared per-address limit on changes doesn't trip across tests. */
 let ip = 0;
 const from = () => ({ ...json, "x-forwarded-for": `10.9.${Math.floor(++ip / 200)}.${ip % 200}` });
-const answers = { state: "Telangana", entityType: "company", gstScheme: "regular", gstin: "36AAACD0000D1ZQ", deductsTds: true, tan: "HYDA12345B", pf: true, esi: false, agree: true };
+const answers = { state: "36", entityType: "company", gstScheme: "regular", gstin: "36AAACD0000D1ZQ", deductsTds: true, tan: "HYDA12345B", pf: true, esi: false, agree: true };
 
 let firmA: Awaited<ReturnType<typeof makeFirm>>;
 let firmB: Awaited<ReturnType<typeof makeFirm>>;
@@ -145,9 +145,9 @@ describe("linking", () => {
   it("creates the books, saves only the business id and records the person's agreement", async () => {
     const res = await link(owner, acme.slug);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ linked: true, consent: true });
+    expect(await res.json()).toEqual({ linked: true, consent: true, setupProblem: null });
     expect(fake.linkBodies[0]).toEqual({
-      mode: "create", name: "Acme Books", state: "Telangana", entityType: "company", gstScheme: "regular", gstin: "36AAACD0000D1ZQ",
+      mode: "create", name: "Acme Books", state: "36", entityType: "company", gstScheme: "regular", gstin: "36AAACD0000D1ZQ",
       deductsTds: true, tan: "HYDA12345B", pf: true, esi: false,
     });
     expect(fake.consentBodies).toEqual([{ document: "privacy", version: "2026-12-01", adult: true }]);
@@ -165,6 +165,33 @@ describe("linking", () => {
     expect((await link(owner, acme.slug)).status).toBe(503);
     expect(fake.calls).toEqual([]);
   });
+  it("says which answer to fix, before or after asking MyCA", async () => {
+    const said = async (body: Record<string, unknown>) => {
+      const res = await link(owner, acme.slug, body);
+      return [res.status, ((await res.json()) as { error: string }).error];
+    };
+    expect(await said({ ...answers, state: "Telangana" })).toEqual([400, expect.stringMatching(/state/)]);
+    expect(await said({ ...answers, gstin: "36AAACD0000D1ZA" })).toEqual([400, expect.stringMatching(/GSTIN/)]);
+    expect(fake.calls).toEqual([]);
+    fake.refuse = "INVALID_GSTIN";
+    expect(await said(answers)).toEqual([400, expect.stringMatching(/last character/)]);
+    fake.refuse = "SOMETHING_NEW";
+    expect(await said(answers)).toEqual([400, expect.stringMatching(/didn't accept/)]);
+    expect((await getBooksLink(acme.id)).status).toBe("on");
+  });
+  it("says why setup isn't finished instead of saying it saved", async () => {
+    await connect();
+    const res = await link(owner, acme.slug, { ...answers, gstScheme: "none" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ linked: true, consent: true, setupProblem: expect.stringMatching(/Not registered for GST/) });
+    expect((await getBooksLink(acme.id)).status).toBe("linked");
+  });
+  it("sends the trade only when one is chosen", async () => {
+    expect((await link(owner, acme.slug, { ...answers, businessType: "" })).status).toBe(200);
+    expect((await link(owner, acme.slug, { ...answers, businessType: "fashion" })).status).toBe(200);
+    expect((await link(owner, acme.slug, { ...answers, businessType: "castles" })).status).toBe(400);
+    expect(fake.linkBodies.map((b) => b.businessType)).toEqual([undefined, "fashion"]);
+  });
   it("needs a TAN only from a company that deducts TDS, and never sends a leftover one", async () => {
     expect((await link(owner, acme.slug, { ...answers, tan: "" })).status).toBe(400);
     expect((await link(owner, acme.slug, { ...answers, deductsTds: undefined })).status).toBe(400);
@@ -174,7 +201,7 @@ describe("linking", () => {
     expect(fake.linkBodies[0]).not.toHaveProperty("tan");
   });
   it("explains a company that is already linked, without naming the other one", async () => {
-    const res = await link(owner, acme.slug, { ...answers, gstin: "36TAKEN0000D1ZQ" });
+    const res = await link(owner, acme.slug, { ...answers, gstin: "36TAKEN0000D1ZJ" });
     expect(res.status).toBe(409);
     expect((await getBooksLink(acme.id)).status).toBe("on");
   });

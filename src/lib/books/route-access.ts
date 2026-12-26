@@ -3,6 +3,7 @@ import { requirePermission, type AccessContext } from "@/lib/access/guard";
 import { enforceBillingMutationGuard } from "@/lib/billing/core";
 import { getBooksAccess, passPerson, type BooksAccess } from "./access";
 import type { BooksError, PassFor } from "./client";
+import { refusedReason } from "./setup";
 
 /** Who may call a books route. Switched off, no pass for this role, or another firm's company all read "not found". */
 export async function requireBooks(
@@ -31,12 +32,13 @@ const REPLIES: Record<BooksError, { status: number; error: string }> = {
   BUSY: { status: 429, error: "Too many tries just now. Try again in a minute." },
   COMPANY_NOT_LINKED: { status: 409, error: "This company's books aren't connected yet." },
   CONSENT_REQUIRED: { status: 409, error: "Read MyCA's privacy notice and tick the box first." },
+  REFUSED: { status: 400, error: refusedReason() },
   UNAVAILABLE: { status: 502, error: "Books can't open right now. Nothing was changed here. Try again in a few minutes." },
 };
 
-export function booksErrorResponse(error: BooksError): NextResponse {
-  const r = REPLIES[error];
-  return NextResponse.json({ error: r.error, code: error }, { status: r.status });
+export function booksErrorResponse(failed: { error: BooksError; code?: string }): NextResponse {
+  const r = REPLIES[failed.error];
+  return NextResponse.json({ error: failed.error === "REFUSED" ? refusedReason(failed.code) : r.error, code: failed.error }, { status: r.status });
 }
 
 export const noticeMissing = () =>
