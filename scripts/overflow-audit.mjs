@@ -34,7 +34,21 @@ const PASSWORD = process.env.AUDIT_PASSWORD || "DemoSecure#2026";
 const SHOTS = process.env.OVERFLOW_SCREENSHOTS || "";
 const THEMES = (process.env.OVERFLOW_THEMES || "light,dark").split(",");
 
-const PUBLIC_ROUTES = ["/", "/pricing", "/auth", "/contact", "/terms", "/privacy-policy", "/refund-policy", "/cookie-policy", "/shipping-policy", "/switch-from-pulley", "/desktop", "/partners", "/why-stakethread", "/this-page-does-not-exist"];
+// Same list as src/lib/guides/paths.ts (a test keeps them equal).
+const GUIDE_ROUTES = [
+  "/guides/board-resolution-format",
+  "/guides/board-resolution-format/allotment-of-shares",
+  "/guides/board-resolution-format/esop-grant",
+  "/guides/board-resolution-format/appointment-of-director",
+  "/guides/board-resolution-format/bank-account-opening",
+  "/guides/share-certificate-format-sh-1",
+  "/guides/aoc-4-mgt-7-due-date",
+  "/guides/mca-late-fee-calculator",
+  "/guides/pas-3-return-of-allotment",
+  "/guides/fc-gpr-foreign-investment",
+  "/guides/mgt-14-special-resolution",
+];
+const PUBLIC_ROUTES = ["/", "/pricing", "/auth", "/contact", "/terms", "/privacy-policy", "/refund-policy", "/cookie-policy", "/shipping-policy", "/switch-from-pulley", "/desktop", "/partners", "/why-stakethread", ...GUIDE_ROUTES, "/this-page-does-not-exist"];
 const APP_ROUTES = [
   "/dashboard",
   "/startups/{slug}",
