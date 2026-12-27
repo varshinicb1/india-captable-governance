@@ -156,7 +156,7 @@ export function ClientsPanel({ data, reload }: { data: Overview; reload: () => P
       )}
 
       <Card className="p-0 overflow-hidden">
-        <table className="w-full table-fixed text-sm sm:table-auto">
+        <table className="stack-table w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-fg-muted border-b border-line">
               <th className="pl-4 pr-1 py-2.5 w-10 sm:w-8">
@@ -232,11 +232,11 @@ function ClientRow(props: {
   const total = ENGAGEMENT_ITEMS.length;
   return (
     <>
-      <tr className={`border-b border-line ${props.checked ? "bg-brand/[0.05]" : ""}`}>
-        <td className="pl-4 pr-1 py-3 align-top">
+      <tr className={`relative border-b border-line ${props.checked ? "bg-brand/[0.05]" : ""}`}>
+        <td className="pl-4 pr-1 py-3 align-top max-sm:absolute max-sm:right-5">
           <input type="checkbox" aria-label={`Select ${c.name}`} checked={props.checked} onChange={props.onCheck} className="h-4 w-4 accent-[var(--brand)] cursor-pointer" />
         </td>
-        <td className="whitespace-normal px-3 py-3 align-top sm:min-w-[220px]">
+<td className="px-3 py-3 align-top sm:min-w-[220px] max-sm:mr-8">
           <Link href={`/startups/${c.slug}`} className="font-medium text-fg hover:underline">
             {c.name}
           </Link>
@@ -248,11 +248,11 @@ function ClientRow(props: {
             </button>
           )}
         </td>
-        <td className="hidden px-3 py-3 align-top sm:table-cell">
+        <td data-label="Lead" className="px-3 py-3 align-top">
           {props.lead ? <span className="text-fg">{props.lead}</span> : <span className="text-due">No lead</span>}
           {props.reviewer && <span className="block text-xs text-fg-muted">Review: {props.reviewer}</span>}
         </td>
-        <td className="hidden px-3 py-3 align-top sm:table-cell">
+        <td data-label="Requests" className="px-3 py-3 align-top">
           {!req || (req.open === 0 && req.review === 0) ? (
             <span className="text-fg-faint">—</span>
           ) : (
@@ -263,7 +263,7 @@ function ClientRow(props: {
             </span>
           )}
         </td>
-        <td className="px-3 py-3 align-top">
+        <td data-label="Onboarding" className="px-3 py-3 align-top">
           <button type="button" onClick={props.onOpen} className="flex items-center gap-2 cursor-pointer text-left" aria-expanded={props.open}>
             <span className="hidden h-1.5 w-16 rounded-full bg-surface-subtle overflow-hidden sm:block">
               <span className={`block h-full rounded-full ${props.done === total ? "bg-pos" : "bg-brand"}`} style={{ width: `${(props.done / total) * 100}%` }} />

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
+import { readRequestBody } from "@/lib/request-body";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { BillingNotConfiguredError, RazorpayError } from "./razorpay";
 import { BillingError } from "./service";
@@ -21,13 +22,9 @@ export function billingRateLimited(orgId: string) {
 }
 
 export async function readJson<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    throw new BillingError("Invalid request body.", 400, "invalid_body");
-  }
-  const parsed = schema.safeParse(body);
+  const read = await readRequestBody(req);
+  if ("error" in read) throw new BillingError(read.error, 400, "invalid_body");
+  const parsed = schema.safeParse(read.body);
   if (!parsed.success) throw new BillingError("Some fields are missing or invalid.", 400, "invalid_body");
   return parsed.data;
 }

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { notFound } from "next/navigation";
+import type { AccessContext } from "@/lib/access/guard";
+import { listOpsCompanyIdsForUser } from "@/lib/access/ops-guard";
 import { requirePageStartupAccess } from "@/lib/access/server";
+import { opsCompanyForStartup } from "@/lib/ops/company-link";
 import { getBooksAccess, passPerson } from "./access";
 import type { BooksResult } from "./client";
 
@@ -30,4 +33,11 @@ export const partOf = <K extends string>(parts: ReadonlyArray<{ key: K }>, show:
 export async function map<T, U>(answer: BooksResult<T> | Promise<BooksResult<T>>, to: (data: T) => U): Promise<BooksResult<U>> {
   const r = await answer;
   return r.ok ? { ok: true, data: to(r.data) } : r;
+}
+
+/** This company's Deadlines page, where its dates live. Null when this person can't open it, so the dates show in Books. */
+export async function deadlinesHref(ctx: AccessContext): Promise<string | null> {
+  const startup = ctx.startup!;
+  const opsId = await opsCompanyForStartup(startup.firmId, startup.id);
+  return opsId && (await listOpsCompanyIdsForUser(ctx)).has(opsId) ? `/calendar?company=${encodeURIComponent(opsId)}` : null;
 }

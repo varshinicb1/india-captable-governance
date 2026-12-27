@@ -73,7 +73,7 @@ export function Accounts({ accounts }: Answer<"list_bank_accounts">) {
 
 export function Rules({ slug, rules }: { slug: string } & Answer<"list_bank_rules">) {
   return (
-    <List empty="No rules yet. A rule tells MyCA which bank lines are charges.">
+    <List empty="No rules yet. A rule tells Books which bank lines are charges.">
       {rules.map((r) => (
         <Row
           key={r.id}
@@ -92,7 +92,7 @@ export function CashAhead(f: Answer<"cash_forecast">) {
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
         <Figure label={`Now, ${day(f.from)}`} value={rupees(f.start.amount)}>{f.start.note}</Figure>
-        <Figure label={`Expected on ${day(f.until)}`} value={rupees(f.end)}>MyCA&apos;s estimate, not a promise</Figure>
+        <Figure label={`Expected on ${day(f.until)}`} value={rupees(f.end)}>An estimate, not a promise</Figure>
         {f.lowest && <Figure label="Lowest point" value={rupees(f.lowest.amount)}>On {day(f.lowest.date, true)}</Figure>}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -102,7 +102,7 @@ export function CashAhead(f: Answer<"cash_forecast">) {
       {f.overdue.rows.length > 0 && <List title={`Late from customers, ${rupees(f.overdue.total)}`} empty="">{rows(f.overdue.rows)}</List>}
       {f.risks.length + f.notes.length > 0 && (
         <details className="surface-card px-5 py-2 sm:px-6">
-          <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-medium text-fg">How MyCA worked this out</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-medium text-fg">How this was worked out</summary>
           <ul className="space-y-2 pb-3 text-[14px] text-fg-secondary">
             {[...f.risks.map((r) => r.text), ...f.notes].map((t) => <li key={t}>{t}</li>)}
           </ul>

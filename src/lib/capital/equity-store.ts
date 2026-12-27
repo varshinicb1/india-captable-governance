@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { sql } from "drizzle-orm";
@@ -51,7 +52,7 @@ function rowsOf(res: unknown): Array<Record<string, unknown>> {
   return [];
 }
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-03");
+const isoDate = realDate();
 const crore = z.coerce.number().min(0).max(1e7);
 
 export const roundScenarioSchema = z.object({

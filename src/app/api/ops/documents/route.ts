@@ -1,5 +1,7 @@
+import { saveOnce } from "@/lib/save-once";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { canUseArea, docCategoryArea } from "@/lib/access/rbac";
@@ -47,7 +49,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = (await req.json()) as Record<string, unknown>;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const category = typeof body.category === "string" && VALID_CATEGORIES.includes(body.category as OpsDocCategory)
       ? (body.category as OpsDocCategory)
       : "hr";
@@ -70,33 +74,35 @@ export async function POST(req: Request) {
       docCategoryArea(category),
     );
     if (!g.ok) return g.response;
-    const companyId = g.ctx.companyId;
-    const createdBy = g.ctx.name;
-    const document = await createOpsDocument({
-      companyId,
-      category,
-      docType,
-      title,
-      counterparty,
-      bodyText,
-      createdBy,
+    return await saveOnce(req, g.ctx.userId, "document", read.body, async () => {
+      const companyId = g.ctx.companyId;
+      const createdBy = g.ctx.name;
+      const document = await createOpsDocument({
+        companyId,
+        category,
+        docType,
+        title,
+        counterparty,
+        bodyText,
+        createdBy,
+      });
+
+      if (typeof body.status === "string" && VALID_STATUSES.includes(body.status as OpsDocStatus) && body.status !== "draft") {
+        await updateOpsDocumentStatus(document.id, body.status as OpsDocStatus);
+        document.status = body.status as OpsDocStatus;
+      }
+
+      await appendAuditEntry({
+        actor: document.createdBy,
+        action: "OPS_DOCUMENT_CREATED",
+        resourceType: `ops_${document.category}`,
+        resourceId: document.id,
+        summary: `Archived ${document.title} (${document.category.toUpperCase()}) in Corporate Document Vault`,
+        metadata: { docType: document.docType, counterparty: document.counterparty, status: document.status },
+      }).catch(() => {});
+
+      return NextResponse.json({ document }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
     });
-
-    if (typeof body.status === "string" && VALID_STATUSES.includes(body.status as OpsDocStatus) && body.status !== "draft") {
-      await updateOpsDocumentStatus(document.id, body.status as OpsDocStatus);
-      document.status = body.status as OpsDocStatus;
-    }
-
-    await appendAuditEntry({
-      actor: document.createdBy,
-      action: "OPS_DOCUMENT_CREATED",
-      resourceType: `ops_${document.category}`,
-      resourceId: document.id,
-      summary: `Archived ${document.title} (${document.category.toUpperCase()}) in Corporate Document Vault`,
-      metadata: { docType: document.docType, counterparty: document.counterparty, status: document.status },
-    }).catch(() => {});
-
-    return NextResponse.json({ document }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
       { error: (logger.error("Failed to save document", { error: err instanceof Error ? err.message : String(err) }), "Failed to save document") },
@@ -112,7 +118,9 @@ export async function PATCH(req: Request) {
   }
 
   try {
-    const body = (await req.json()) as Record<string, unknown>;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const id = typeof body.id === "string" ? body.id.trim() : "";
     const status = typeof body.status === "string" ? (body.status as OpsDocStatus) : null;
     if (!id || !status || !VALID_STATUSES.includes(status)) {

@@ -22,7 +22,7 @@ export function NeedsList({ rows, check = true }: { rows: NeedsRow[]; check?: bo
 }
 
 export const missingLine = (missing: string[]): string | null =>
-  missing.length > 0 ? `MyCA didn't send the ${missing.join(" or the ")} just now, so this list may be short.` : null;
+  missing.length > 0 ? `The ${missing.join(" and the ")} didn't load just now, so this list may be short.` : null;
 
 const ON_TODAY = 4;
 

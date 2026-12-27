@@ -79,7 +79,7 @@ function reasonsOf(a: MycaAnswer): string[] {
   const reasons = (a.preview?.blockers ?? []).flatMap((b) => oneLine(b) ?? []);
   if (reasons.length > 0) return reasons;
   const said = a.preview?.token ? undefined : oneLine(a.reply);
-  return [said ?? "MyCA didn't accept this. Check the details and try again."];
+  return [said ?? "Books didn't accept this. Check the details and try again."];
 }
 
 /**
@@ -135,7 +135,7 @@ export async function confirmChange(who: PassFor, sealed: Sealed): Promise<Books
   if (!again.ok) return again;
   const { answer, checked } = again.data;
   if (checked.state === "finished") return { ok: true, data: { state: "finished", how: checked.how } };
-  if (checked.state !== "ready") return { ok: true, data: { state: "blocked", reasons: checked.state === "blocked" ? checked.reasons : ["This is checked in MyCA."] } };
+  if (checked.state !== "ready") return { ok: true, data: { state: "blocked", reasons: checked.state === "blocked" ? checked.reasons : ["This can't be posted from here yet."] } };
   if (fingerprint(answer?.preview) !== sealed.shown) return { ok: true, data: { state: "changed", preview: checked } };
   const r = await post(who, sealed.name, answer!.preview!.token!);
   if (!r.ok) return r;

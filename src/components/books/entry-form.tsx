@@ -198,7 +198,7 @@ function CheckButton({ busy, error }: { busy: boolean; error: string | null }) {
   return (
     <div className="space-y-3">
       {error && <Problem>{error}</Problem>}
-      <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Asking MyCA…" : "See what MyCA will post"}</button>
+      <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Checking…" : "See what will be posted"}</button>
       <p className="text-[13px] text-fg-muted">Nothing is posted until you confirm.</p>
     </div>
   );

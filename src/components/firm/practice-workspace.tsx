@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import { Briefcase, Building2, FileClock, Users } from "lucide-react";
 import { Button, Card } from "@/components/ui/primitives";
 import { buildWorkload } from "@/lib/firm/workspace";
 import { toCsv } from "@/lib/firm/automations";
 import { logGeneratedDocument } from "@/lib/audit/client";
-import { api, Segmented, todayIso, type Overview } from "./shared";
+import { GroupTabs } from "@/components/ui/group-tabs";
+import { groupsWithout, hasTab, PRACTICE_TABS } from "@/lib/tab-groups";
+import { api, todayIso, type Overview } from "./shared";
 import { ClientsPanel } from "./clients-panel";
 import { RequestsPanel } from "./requests-panel";
 import { UdinPanel } from "./udin-panel";
@@ -17,7 +18,6 @@ import { BrandingPanel } from "./branding-panel";
 import { DscPanel } from "./dsc-panel";
 import { McaPanel } from "./mca-panel";
 import { PortalsPanelLazy } from "@/components/client-portal/lazy";
-import FirmHome from "@/components/cacs/firm-home";
 import DraftingPanel from "@/components/cacs/drafting-panel";
 import CertificatesPanel from "@/components/cacs/certificates-panel";
 
@@ -25,16 +25,12 @@ const panelSkeleton = () => <div className="skeleton h-72 rounded-2xl" aria-busy
 const AutomationsPanel = dynamic(() => import("./automations-panel"), { ssr: false, loading: panelSkeleton });
 const FeesPanel = dynamic(() => import("./fees-panel"), { ssr: false, loading: panelSkeleton });
 
-type Tab = "home" | "clients" | "workload" | "requests" | "auto" | "fees" | "portals" | "mca" | "dsc" | "udin" | "onboard" | "brand" | "draft" | "certs";
-const TABS: Tab[] = ["home", "clients", "workload", "requests", "auto", "fees", "portals", "mca", "dsc", "udin", "onboard", "brand", "draft", "certs"];
-
 export default function PracticeWorkspace() {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>(() => {
-    if (typeof window === "undefined") return "home";
-    const t = new URLSearchParams(window.location.search).get("tab");
-    return (TABS.includes(t as Tab) ? t : "home") as Tab;
+  const [tab, setTab] = useState(() => {
+    const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+    return t && hasTab(PRACTICE_TABS, t) ? t : "clients";
   });
 
   const load = useCallback(async () => {
@@ -50,32 +46,16 @@ export default function PracticeWorkspace() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const changeTab = (t: Tab) => {
+  const changeTab = (t: string) => {
     setTab(t);
     try {
       const u = new URL(window.location.href);
       u.searchParams.set("tab", t);
-      if (t !== "home") {
-        u.searchParams.delete("view");
-        u.searchParams.delete("company");
-      }
       window.history.replaceState(null, "", u);
     } catch {
       /* ignore */
     }
   };
-
-  const today = todayIso();
-  const stats = useMemo(() => {
-    if (!data) return null;
-    const open = data.requests.filter((r) => r.status === "open");
-    return {
-      clients: data.clients.length,
-      unassigned: data.clients.filter((c) => !data.assignments.find((a) => a.startupId === c.id)?.leadUserId).length,
-      overdue: open.filter((r) => r.dueDate < today).length,
-      toReview: data.requests.filter((r) => r.status === "submitted").length,
-    };
-  }, [data, today]);
 
   if (error) {
     return (
@@ -84,7 +64,7 @@ export default function PracticeWorkspace() {
       </div>
     );
   }
-  if (!data || !stats) {
+  if (!data) {
     return (
       <div className="page space-y-4" aria-busy>
         <div className="skeleton h-9 w-64 rounded-xl" />
@@ -100,40 +80,16 @@ export default function PracticeWorkspace() {
     <div className="page space-y-6" data-tour="practice">
       <header className="flex flex-col gap-1">
         <h1 className="page-title text-fg">{firmLabel}</h1>
-        <p className="text-sm text-fg-muted">Every client in one place: what’s due, what they’ve asked for, and who’s on it.</p>
+        <p className="text-sm text-fg-muted">Your clients, the work you do for them, and who is on it.</p>
       </header>
 
-      {tab !== "home" && tab !== "draft" && tab !== "certs" && (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat icon={Building2} label="Clients" value={stats.clients} />
-        <Stat icon={Users} label="Without a lead" value={stats.unassigned} warn={stats.unassigned > 0} />
-        <Stat icon={FileClock} label="Requests overdue" value={stats.overdue} late={stats.overdue > 0} />
-        <Stat icon={Briefcase} label="Answers to review" value={stats.toReview} />
-      </div>
-      )}
-
-      <Segmented<Tab>
+      <GroupTabs
+        label="Firm pages"
         value={tab}
         onChange={changeTab}
-        options={[
-          { id: "home", label: "Dashboard" },
-          { id: "clients", label: "Clients" },
-          { id: "workload", label: "Team workload" },
-          { id: "requests", label: `Document requests${stats.toReview ? ` · ${stats.toReview}` : ""}` },
-          { id: "auto", label: "Automations" },
-          { id: "fees", label: "Fees" },
-          { id: "portals", label: "Client portals" },
-          ...(data.can.udinRead ? [{ id: "mca" as const, label: "MCA data" }] : []),
-          ...(data.can.udinRead ? [{ id: "dsc" as const, label: "DSC & KYC" }] : []),
-          ...(data.can.udinRead ? [{ id: "udin" as const, label: "UDIN log" }] : []),
-          ...(data.can.onboard ? [{ id: "onboard" as const, label: "Add clients" }] : []),
-          { id: "draft", label: "Drafting" },
-          { id: "certs", label: "Certificates" },
-          { id: "brand", label: "Branding & referrals" },
-        ]}
+        groups={groupsWithout(PRACTICE_TABS, new Set([...(data.can.udinRead ? [] : ["udin", "dsc", "mca"]), ...(data.can.onboard ? [] : ["onboard"])]))}
       />
 
-      {tab === "home" && <FirmHome onOpenTab={(t) => changeTab(TABS.includes(t as Tab) ? (t as Tab) : "home")} />}
       {tab === "draft" && <DraftingPanel clients={data.clients.map((c) => ({ id: c.id, name: c.name, cin: c.cin }))} />}
       {tab === "certs" && <CertificatesPanel clients={data.clients.map((c) => ({ id: c.id, name: c.name }))} />}
 
@@ -149,20 +105,6 @@ export default function PracticeWorkspace() {
       {tab === "onboard" && <OnboardPanel data={data} reload={load} />}
       {tab === "brand" && <BrandingPanel data={data} reload={load} />}
     </div>
-  );
-}
-
-function Stat({ icon: Icon, label, value, warn, late }: { icon: typeof Users; label: string; value: number; warn?: boolean; late?: boolean }) {
-  return (
-    <Card className="p-4 flex items-center gap-3">
-      <span className={`h-10 w-10 shrink-0 rounded-full grid place-items-center ${late ? "bg-late-soft text-late" : warn ? "bg-due-soft text-due" : "bg-surface-subtle text-fg-secondary"}`}>
-        <Icon className="h-5 w-5" />
-      </span>
-      <span className="min-w-0">
-        <span className={`block font-num text-2xl font-semibold leading-none ${late ? "text-late" : "text-fg"}`}>{value}</span>
-        <span className="block text-xs text-fg-muted mt-1">{label}</span>
-      </span>
-    </Card>
   );
 }
 

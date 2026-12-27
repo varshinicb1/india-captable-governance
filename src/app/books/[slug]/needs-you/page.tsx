@@ -20,7 +20,7 @@ export default async function NeedsYouPage({ params, searchParams }: { params: P
   const books = await requirePageBooks(slug, href);
   const after = one(q.after);
   return (
-    <Suspense key={after} fallback={<BooksLoading />}>
+    <Suspense key={after} fallback={<BooksLoading access={books.access} title="Needs you" />}>
       <DailyPage
         books={books}
         href={href}
@@ -48,7 +48,7 @@ export default async function NeedsYouPage({ params, searchParams }: { params: P
                   <NeedsList rows={needs.later} />
                 </details>
               )}
-              {lastRun && <p className="text-[13px] text-fg-muted">MyCA last looked through the books on {day(lastRun, true)}.</p>}
+              {lastRun && <p className="text-[13px] text-fg-muted">The books were last looked through on {day(lastRun, true)}.</p>}
             </div>
           );
         }}

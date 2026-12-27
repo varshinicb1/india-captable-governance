@@ -4,7 +4,7 @@ import { recordAudit } from "@/lib/audit/trail";
 import { giveConsent, linkBooks, unlinkBooks } from "@/lib/books/client";
 import { mycaNotice } from "@/lib/books/config";
 import { booksErrorResponse, noticeMissing, requireBooks } from "@/lib/books/route-access";
-import { agreeSchema, setupSchema, unfinishedReason } from "@/lib/books/setup";
+import { agreeSchema, refusedField, setupSchema, unfinishedReason } from "@/lib/books/setup";
 import { saveBooksLink } from "@/lib/books/store";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +39,7 @@ export async function POST(req: Request, { params }: Params) {
       metadata: { noticeVersion: notice.version, agreed: consent.ok, setupFinished: linked.data.setupComplete !== false },
     });
     const setupProblem = linked.data.setupComplete === false || linked.data.setupError ? unfinishedReason(linked.data.setupError) : null;
-    return NextResponse.json({ linked: true, consent: consent.ok, setupProblem });
+    return NextResponse.json({ linked: true, consent: consent.ok, setupProblem, details: setupProblem ? refusedField(linked.data.setupError) : undefined });
   } catch (err) {
     return serverError(err, "Connect books");
   }

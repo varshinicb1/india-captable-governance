@@ -103,7 +103,7 @@ export const CHANGE_FORMS = {
   attach_document: { page: "purchases", label: "Paper for a bill", title: "Attach the supplier's bill", confirm: "Attach file", needsRow: true, file: { label: "The supplier's bill", hint: PDF_LATER }, fields: [] },
   import_bank: {
     page: "bank", label: "Bank statement", title: "Add a bank statement", confirm: "Add statement", always: { type: "csv", post: "hold" },
-    file: { label: "Statement file", hint: "The CSV file from your bank's website, up to 1 MB. MyCA holds each line until you match it." }, fields: [],
+    file: { label: "Statement file", hint: "The CSV file from your bank's website, up to 1 MB. Books holds each line until you match it." }, fields: [],
   },
   match_bank_line: { page: "bank", label: "Bank match", title: "Match the bank line", confirm: "Match line", needsRow: true, always: { kind: "receipt" }, fields: [] },
   unmatch_bank_line: { page: "bank", label: "Undone bank match", title: "Undo the match", confirm: "Undo match", needsRow: true, fields: [] },
@@ -114,7 +114,7 @@ export const CHANGE_FORMS = {
   },
   add_bank_rule: {
     page: "bank", label: "Bank rule", title: "New bank rule", confirm: "Add rule", always: { kind: "charge" },
-    fields: [{ name: "contains", label: "When the bank's text contains", kind: "text", max: 80, hint: "MyCA then treats the line as a bank charge." }, { name: "side", label: "On money going", kind: "choice", choices: [{ value: "out", label: "Out" }, { value: "in", label: "In" }] }],
+    fields: [{ name: "contains", label: "When the bank's text contains", kind: "text", max: 80, hint: "Books then treats the line as a bank charge." }, { name: "side", label: "On money going", kind: "choice", choices: [{ value: "out", label: "Out" }, { value: "in", label: "In" }] }],
   },
   remove_bank_rule: { page: "bank", label: "Removed bank rule", title: "Remove the bank rule", confirm: "Remove rule", needsRow: true, fields: [] },
   exception_decide: { page: "needs-you", label: "Sorted out", title: "Mark as sorted out", confirm: "Mark as sorted out", needsRow: true, always: { decision: "resolve" }, fields: [{ name: "note", label: "What you found", kind: "long", max: 300 }] },

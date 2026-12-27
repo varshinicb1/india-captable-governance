@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
@@ -20,7 +20,9 @@ const erasureSchema = z.object({
  */
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body;
     const parsed = erasureSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid erasure request", details: parsed.error.flatten().fieldErrors }, { status: 400 });

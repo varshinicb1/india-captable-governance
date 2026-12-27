@@ -23,7 +23,7 @@ export default async function EntryPage({ params, searchParams }: { params: Prom
   if (!isChange(change)) notFound();
   const form = formOf(change);
   return (
-    <Suspense fallback={<BooksLoading />}>
+    <Suspense fallback={<BooksLoading access={books.access} title={form.title} />}>
       <DailyPage books={books} href={href} title={form.title} load={(who) => prepareEntry(who, change, id, to)}>
         {(entry) => <EntryForm slug={slug} name={change} entry={entry} backHref={`/books/${slug}/${form.page}`} backLabel={BACK[form.page]} againHref={form.needsRow ? undefined : base} />}
       </DailyPage>

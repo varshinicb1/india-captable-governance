@@ -58,7 +58,7 @@ export async function loadNeedsYou(who: PassFor, slug: string, after?: string): 
         .map((r) => ({
           due: r.inDays <= 0,
           row: {
-            id: r.id, kind: "reminder", what: r.inDays <= 0 ? `Reminder, due ${day(r.due)}` : `Reminder for ${day(r.due)}`, title: r.text, who: `Set on ${day(r.createdOn)}`, source: "A reminder in MyCA", note: "",
+            id: r.id, kind: "reminder", what: r.inDays <= 0 ? `Reminder, due ${day(r.due)}` : `Reminder for ${day(r.due)}`, title: r.text, who: `Set on ${day(r.createdOn)}`, source: "A reminder in Books", note: "",
             href: `/books/${slug}/needs-you`, cta: "See it",
           } satisfies NeedsRow,
         }))
@@ -71,7 +71,7 @@ export async function loadNeedsYou(who: PassFor, slug: string, after?: string): 
         ? exceptions.data.exceptions
             .filter((e) => e.status === "open")
             .map((e): NeedsRow => ({
-              id: e.id, kind: "exception", what: "To sort out", title: e.title, who: "Found by MyCA", source: e.source === "bank" ? "From the bank statement" : "From your books", note: e.why,
+              id: e.id, kind: "exception", what: "To sort out", title: e.title, who: "Found in your books", source: e.source === "bank" ? "From the bank statement" : "From your books", note: e.why,
               href: `/books/${slug}/entry/exception_decide?for=${encodeURIComponent(e.id)}`, cta: "Check it",
             }))
         : []),

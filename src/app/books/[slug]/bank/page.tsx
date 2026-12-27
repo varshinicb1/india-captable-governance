@@ -20,7 +20,7 @@ export default async function BankPage({ params, searchParams }: { params: Promi
   const part = partOf(BANK_PARTS, q.show);
   const limit = one(q.more) ? MANY : FEW;
   return (
-    <Suspense key={`${part}:${limit}`} fallback={<BooksLoading />}>
+    <Suspense key={`${part}:${limit}`} fallback={<BooksLoading access={books.access} title="Bank" />}>
       <DailyPage
         books={books}
         href={part === "statement" ? base : `${base}?show=${part}`}

@@ -110,13 +110,13 @@ export function CheckAndPost({ slug, confirmLabel, preview, onPreview, onCheckAg
     <section className="surface-card max-w-2xl space-y-4 p-5 sm:p-6" aria-live="polite">
       {preview.state === "ready" ? (
         <>
-          <h2 className="section-title">What MyCA will post</h2>
-          {changed && <Problem>The books changed since you opened this, so nothing was posted. This is what MyCA will post now.</Problem>}
+          <h2 className="section-title">What will be posted</h2>
+          {changed && <Problem>The books changed since you opened this, so nothing was posted. This is what will be posted now.</Problem>}
           <WhatPosts preview={preview} />
         </>
       ) : (
         <>
-          <h2 className="section-title">MyCA can&apos;t post this yet</h2>
+          <h2 className="section-title">This can&apos;t be posted yet</h2>
           <ul className="space-y-1.5 text-[15px] text-fg-secondary">{preview.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
         </>
       )}

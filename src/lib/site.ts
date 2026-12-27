@@ -44,10 +44,9 @@ export const BRAND_COLORS = {
 } as const;
 
 /**
- * The sister accounting product shown where the old Money module used to be. MyCA is ML Dynamic's
- * accounting app (listed on mldynamic.com/products.html#myca). Override with NEXT_PUBLIC_ACCOUNTING_APP_*.
+ * Where "Start your books" goes for a company whose books aren't switched on here yet: ML Dynamic's accounting app.
+ * Override with NEXT_PUBLIC_ACCOUNTING_APP_URL.
  */
 export const ACCOUNTING_APP = {
-  name: process.env.NEXT_PUBLIC_ACCOUNTING_APP_NAME?.trim() || "MyCA",
   url: process.env.NEXT_PUBLIC_ACCOUNTING_APP_URL?.trim() || "https://myca-site.pages.dev/",
 };

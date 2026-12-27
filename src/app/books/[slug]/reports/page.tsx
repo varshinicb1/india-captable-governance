@@ -20,7 +20,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
   const from = dateOf(q.from) ?? yearStart(to);
   const ranged = part === "profit" || part === "cash-flow";
   return (
-    <Suspense key={`${part}:${from}:${to}`} fallback={<BooksLoading />}>
+    <Suspense key={`${part}:${from}:${to}`} fallback={<BooksLoading access={books.access} title="Reports" />}>
       <DailyPage
         books={books}
         href={part === "profit" ? base : `${base}?show=${part}`}

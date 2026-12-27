@@ -1,15 +1,15 @@
+import { claimMonth, finishMonth, freeMonth, monthLabel, parseMonth, thisMonth } from "@/lib/ops/payroll-month";
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
-import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
+import { requireOpsAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
-  createFinanceTransaction,
   createOpsDocument,
   getLetterhead,
   listHrEmployees,
 } from "@/lib/ops/store";
-import { opsCompanyHasBooks } from "@/lib/books/ops";
-import { computeIndianMonthlyPayroll, fmtMoney } from "@/lib/ops/templates";
+import { computeIndianMonthlyPayroll } from "@/lib/ops/templates";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
 
@@ -21,27 +21,40 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
   }
 
+  let claimed: { companyId: string; month: string } | null = null;
   try {
-    const body = (await req.json().catch(() => ({}))) as { payMonth?: string; companyId?: string };
-    const g = await requireOpsAccess(req, "write", body.companyId ?? null, "hr");
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const body = read.body;
+    const month = body.payMonth === undefined || body.payMonth === "" ? thisMonth() : parseMonth(body.payMonth);
+    if (!month || month > thisMonth()) {
+      const error = month ? `${monthLabel(month)} hasn't started yet. Choose this month or an earlier one.` : "Choose a month, like 2026-12.";
+      return NextResponse.json({ error, details: { payMonth: [error] } }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
+    }
+    const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "hr");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
-    const payMonth =
-      body.payMonth?.trim() ||
-      new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    const payMonth = monthLabel(month);
 
-    const [employees, letterhead, hasBooks] = await Promise.all([
+    const [employees, letterhead] = await Promise.all([
       listHrEmployees(companyId),
       getLetterhead(companyId),
-      opsCompanyHasBooks(companyId),
     ]);
-    const active = employees.filter((e) => e.status !== "exited");
+    const active = employees.filter((e) => e.status !== "exited" && !(e.joiningDate.slice(0, 7) > month && /^\d{4}-/.test(e.joiningDate)));
     if (active.length === 0) {
       return NextResponse.json(
-        { error: "No active employees found in HR roster." },
+        { error: `Nobody was on the team in ${payMonth}. Add an employee first.` },
         { status: 400, headers: BILLING_NO_STORE_HEADERS },
       );
     }
+
+    if (!(await claimMonth(companyId, "payroll", month))) {
+      return NextResponse.json(
+        { error: `${payMonth} payroll is already saved in your documents. Delete that register first if you need to run it again.` },
+        { status: 409, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+    claimed = { companyId, month };
 
     const place = { state: stateFromAddress(letterhead.registeredAddress), city: cityFromAddress(letterhead.registeredAddress) };
     const breakdown = active.map((e) => ({
@@ -55,19 +68,7 @@ export async function POST(req: Request) {
     const totalNet = breakdown.reduce((s, r) => s + r.pay.netPay, 0);
     const totalDeductions = breakdown.reduce((s, r) => s + r.pay.totalDeductions, 0);
 
-    // 1. Post the pay-out to the old Finance page, unless the company's accounts are kept in Books
-    const tx = hasBooks ? null : await createFinanceTransaction({
-      companyId: letterhead.id,
-      txType: "pay_out",
-      category: "Payroll",
-      partyName: `Monthly Team Payroll (${payMonth})`,
-      description: `${active.length} employees · Net ${fmtMoney(totalNet, letterhead.currency)} + Statutory ${fmtMoney(totalDeductions, letterhead.currency)}`,
-      amountInr: totalGross,
-      txDate: new Date().toISOString().slice(0, 10),
-      referenceNo: `PAY-${new Date().toISOString().slice(0, 7)}`,
-    });
-
-    // 2. Auto-archive official Monthly Payroll Register on Company Letterhead in Document Vault
+    // Save the register in the company's documents. It is an estimate: nothing is posted to Finance or to the books.
     const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
     const rows = breakdown
       .map(
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
 
     const bodyText = `**Payroll register (estimate) for ${payMonth}**
 ${letterhead.companyName} (CIN: ${letterhead.cin || "not recorded"})${place.state ? ` · Profession tax State: ${place.state}` : ""}
-${tx ? `Finance ledger ref: ${tx.referenceNo} · ` : ""}Employees: ${active.length}
+Employees: ${active.length}
 
 | Code | Employee | Gross | PF | ESI | PT | TDS (est.) | Net |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -99,20 +100,22 @@ This register assumes full attendance and estimates TDS on the new regime from C
       createdBy: "HR Payroll Engine",
     });
 
-    // 3. Append immutable SHA-256 audit entry
+    await finishMonth(companyId, "payroll", month, vaultDoc.id);
+    claimed = null;
+
+    // Append immutable SHA-256 audit entry
     await appendAuditEntry({
       actor: g.ctx.actor,
-      action: tx ? "PAYROLL_RUN_POSTED" : "PAYROLL_ESTIMATED",
+      action: "PAYROLL_ESTIMATED",
       resourceType: "payroll_run",
-      resourceId: tx?.id ?? vaultDoc.id,
-      summary: `${tx ? "Posted" : "Estimated"} ${payMonth} payroll (₹${totalGross.toLocaleString("en-IN")} across ${active.length} employees) ${tx ? "to Finance Ledger & Vault" : "and saved the register to the Vault"}`,
+      resourceId: vaultDoc.id,
+      summary: `Estimated ${payMonth} payroll (₹${totalGross.toLocaleString("en-IN")} across ${active.length} employees) and saved the register`,
       metadata: {
         payMonth,
         headcount: active.length,
         totalGross,
         totalNet,
         totalDeductions,
-        financeTxId: tx?.id ?? null,
         vaultDocId: vaultDoc.id,
       },
     }).catch(() => {});
@@ -120,18 +123,18 @@ This register assumes full attendance and estimates TDS on the new regime from C
     return NextResponse.json(
       {
         ok: true,
-        estimate: true,
         payMonth,
         headcount: active.length,
         totalGross,
         totalNet,
         totalDeductions,
-        financeTx: tx,
+        estimate: true,
         vaultDoc,
       },
       { status: 201, headers: BILLING_NO_STORE_HEADERS },
     );
   } catch (err) {
+    if (claimed) await freeMonth(claimed.companyId, "payroll", claimed.month).catch(() => {});
     return NextResponse.json(
       { error: (logger.error("Failed to run monthly payroll", { error: err instanceof Error ? err.message : String(err) }), "Failed to run monthly payroll") },
       { status: 500, headers: BILLING_NO_STORE_HEADERS },

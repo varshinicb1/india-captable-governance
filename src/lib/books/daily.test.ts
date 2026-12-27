@@ -303,8 +303,8 @@ describe("Needs you", () => {
     expect(r.rows.map((x) => [x.kind, x.who, x.source])).toEqual([
       ["draft", "Prepared by Books helper, an agent", "No paper attached"],
       ["draft", "Prepared by Farah Ali", "From Bill 119"],
-      ["exception", "Found by MyCA", "From the bank statement"],
-      ["reminder", "Set on 20 Dec", "A reminder in MyCA"],
+      ["exception", "Found in your books", "From the bank statement"],
+      ["reminder", "Set on 20 Dec", "A reminder in Books"],
     ]);
     expect(r.rows[1]!.href).toBe(`/books/${acme.slug}/draft/${d.id}`);
     expect(r.later.map((x) => x.title)).toEqual(["Later one"]);

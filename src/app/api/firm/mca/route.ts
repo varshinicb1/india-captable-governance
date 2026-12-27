@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission, type AccessContext } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { auditCacs } from "@/lib/cacs/audit";
 import { listFirmClients, type FirmClient } from "@/lib/firm/store";
@@ -109,7 +109,9 @@ const body = z.discriminatedUnion("action", [
 
 export async function POST(req: Request) {
   try {
-    const raw = await req.json().catch(() => null);
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const raw = read.body;
     const p = body.safeParse(raw);
     if (!p.success) return json({ error: "Validation failed" }, 400);
     const d = p.data;

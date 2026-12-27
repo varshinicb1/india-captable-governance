@@ -1,4 +1,7 @@
+import { meetingSchema, meetingStatusSchema } from "@/lib/ops/input";
+import { saveOnce } from "@/lib/save-once";
 import { NextResponse } from "next/server";
+import { refuseFields, readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
@@ -6,7 +9,6 @@ import {
   createBoardMeeting,
   listBoardMeetings,
   updateBoardMeetingStatus,
-  type OpsBoardMeetingRecord,
 } from "@/lib/ops/extended-store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
@@ -33,36 +35,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
   }
   try {
-    const body = (await req.json()) as Record<string, unknown>;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "secretarial");
     if (!g.ok) return g.response;
-    const meetingTitle = typeof body.meetingTitle === "string" ? body.meetingTitle.trim() : "";
-    if (meetingTitle.length < 3) {
-      return NextResponse.json({ error: "Meeting or resolution title is required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
-    }
-    const meeting = await createBoardMeeting({
-      companyId: g.ctx.companyId,
-      meetingTitle,
-      meetingType:
-        body.meetingType === "Written Consent" || body.meetingType === "AGM / Stockholder"
-          ? body.meetingType
-          : "Board Meeting",
-      meetingDate: typeof body.meetingDate === "string" ? body.meetingDate : new Date().toISOString().slice(0, 10),
-      agendaSummary: typeof body.agendaSummary === "string" ? body.agendaSummary : "",
-      quorumStatus: typeof body.quorumStatus === "string" ? body.quorumStatus : "Quorum Confirmed",
+    return await saveOnce(req, g.ctx.userId, "meeting", read.body, async () => {
+      const parsed = meetingSchema.safeParse(body);
+      if (!parsed.success) return refuseFields(parsed.error);
+      const meeting = await createBoardMeeting({ companyId: g.ctx.companyId, ...parsed.data });
+
+      await appendAuditEntry({
+        actor: g.ctx.actor,
+        action: "BOARD_MEETING_CONVENED",
+        resourceType: "ops_board_meeting",
+        resourceId: meeting.id,
+        summary: `Convened ${meeting.meetingType}: ${meeting.meetingTitle}`,
+        metadata: { companyId: meeting.companyId, date: meeting.meetingDate },
+      }).catch(() => {});
+
+      const meetings = await listBoardMeetings(meeting.companyId);
+      return NextResponse.json({ meeting, meetings }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
     });
-
-    await appendAuditEntry({
-      actor: g.ctx.actor,
-      action: "BOARD_MEETING_CONVENED",
-      resourceType: "ops_board_meeting",
-      resourceId: meeting.id,
-      summary: `Convened ${meeting.meetingType}: ${meeting.meetingTitle}`,
-      metadata: { companyId: meeting.companyId, date: meeting.meetingDate },
-    }).catch(() => {});
-
-    const meetings = await listBoardMeetings(meeting.companyId);
-    return NextResponse.json({ meeting, meetings }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
       { error: (logger.error("Failed to convene meeting", { error: err instanceof Error ? err.message : String(err) }), "Failed to convene meeting") },
@@ -77,10 +71,11 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
   }
   try {
-    const body = (await req.json()) as { id?: string; status?: OpsBoardMeetingRecord["status"] };
-    if (!body.id || !body.status) {
-      return NextResponse.json({ error: "Valid meeting id and status required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
-    }
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = meetingStatusSchema.safeParse(read.body);
+    if (!parsed.success) return refuseFields(parsed.error);
+    const body = parsed.data;
     const g = await requireOpsRecordAccess(req, "write", "ops_board_meetings", body.id, "secretarial");
     if (!g.ok) return g.response;
     await updateBoardMeetingStatus(body.id, body.status);

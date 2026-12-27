@@ -63,16 +63,19 @@ export const setupSchema = z
 
 /** What to tell a person about an answer MyCA turned down, by MyCA's code. */
 const REASONS: Record<string, string> = {
-  INVALID_STATE_CODE: "MyCA didn't recognise the state. Choose it again.",
-  INVALID_GSTIN: "MyCA says this GSTIN isn't right. Check every letter and digit, above all the last character.",
-  INVALID_TAN: "MyCA says this TAN isn't right. Check it on a TDS challan or certificate.",
+  INVALID_STATE_CODE: "Choose the state again. This one wasn't recognised.",
+  INVALID_GSTIN: "This GSTIN isn't right. Check every letter and digit, above all the last character.",
+  INVALID_TAN: "This TAN isn't right. Check it on a TDS challan or certificate.",
   GST_SCHEME_CONFLICT: "These books already have a GSTIN, so “Not registered for GST” can't be right. Choose how the company files GST.",
 };
+const FIELD: Record<string, string> = { INVALID_STATE_CODE: "state", INVALID_GSTIN: "gstin", INVALID_TAN: "tan", GST_SCHEME_CONFLICT: "gstScheme" };
+/** The same reason at the answer it is about, when the code says which one. */
+export const refusedField = (code?: string): Record<string, string[]> | undefined => (FIELD[code ?? ""] ? { [FIELD[code!]!]: [REASONS[code!]!] } : undefined);
 export const refusedReason = (code?: string, message?: string): string =>
   REASONS[code ?? ""] ??
-  (message ? `MyCA didn't accept one of these answers. It says: ${message}` : "MyCA didn't accept one of these answers. Check the state, GSTIN and TAN, then try again.");
+  (message ? `One of these answers wasn't accepted: ${message}` : "One of these answers wasn't accepted. Check the state, GSTIN and TAN, then try again.");
 export const unfinishedReason = (code?: string): string =>
-  `The books are connected, but setup isn't finished. ${REASONS[code ?? ""] ?? "MyCA couldn't use one of these answers. Check them and save again."}`;
+  `The books are connected, but setup isn't finished. ${REASONS[code ?? ""] ?? "One of these answers couldn't be used. Check them and save again."}`;
 
 /** The person ticks this themselves. It covers MyCA's notice and that they are an adult. */
 export const agreeSchema = z.object({ agree: z.literal(true, { message: "Read the privacy notice and tick the box to continue." }) });

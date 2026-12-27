@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { assignOpsCompanyToFirm, listCompaniesForUser } from "@/lib/access/ops-guard";
 import { requirePermission } from "@/lib/access/guard";
@@ -32,7 +33,9 @@ export async function POST(req: Request) {
   try {
     const g = await requirePermission(req, "ops:write");
     if (!g.ok) return g.response;
-    const body = (await req.json()) as Record<string, unknown>;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     const domain = typeof body.domain === "string" ? body.domain.trim() : "";
     const jurisdiction: CompanyJurisdiction = body.jurisdiction === "US" ? "US" : "IN";

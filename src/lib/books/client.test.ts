@@ -64,8 +64,19 @@ describe("MyCA client", () => {
     expect((await fetchOverview(who)).ok).toBe(true);
     fake.calls = [];
     fake.mode = "bad-pass";
-    expect(await fetchOverview(who)).toEqual({ ok: false, error: "UNAVAILABLE" });
+    expect(await fetchOverview(who)).toEqual({ ok: false, error: "DENIED" });
     expect(fake.calls).toHaveLength(2);
+  });
+
+  it("tells two-step sign-in, a refusal and no answer apart, on the overview, link and session", async () => {
+    fake.links.set(COMPANY, "33333333-3333-4333-8333-333333333333");
+    const all = async () => [(await fetchOverview(who, { timeoutMs: 200 })), (await linkBooks(who, setup, { timeoutMs: 200 })), (await openSession(who, { timeoutMs: 200 }))].map((r) => (r.ok ? "ok" : r.error));
+    fake.mode = "two-step";
+    expect(await all()).toEqual(["NEEDS_TWO_STEP", "NEEDS_TWO_STEP", "NEEDS_TWO_STEP"]);
+    fake.mode = "forbidden";
+    expect(await all()).toEqual(["DENIED", "DENIED", "DENIED"]);
+    fake.mode = "slow";
+    expect(await all()).toEqual(["UNAVAILABLE", "UNAVAILABLE", "UNAVAILABLE"]);
   });
 
   it("gives up when MyCA doesn't answer in time", async () => {
@@ -75,11 +86,17 @@ describe("MyCA client", () => {
     expect(Date.now() - t).toBeLessThan(2000);
   });
 
-  it("waits 8 seconds by default", async () => {
+  it("gives a page 4 seconds in all, and a save 8", async () => {
     const spy = vi.spyOn(AbortSignal, "timeout");
+    fake.mode = "bad-pass";
     await fetchOverview(who);
-    expect(spy).toHaveBeenCalledWith(8000);
+    await openSession(who);
+    const waits = spy.mock.calls.map(([ms]) => ms);
     spy.mockRestore();
+    expect(waits).toHaveLength(4);
+    expect(Math.max(...waits.slice(0, 2))).toBeLessThanOrEqual(4000);
+    expect(waits[2]).toBeGreaterThan(4000);
+    expect(waits[2]).toBeLessThanOrEqual(8000);
   });
 
   it("treats an unreadable company, a wrong company or an unexpected answer as unavailable", async () => {

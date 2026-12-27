@@ -1,4 +1,6 @@
+import { deadlineStatusSchema } from "@/lib/ops/input";
 import { NextResponse } from "next/server";
+import { refuseFields, readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
@@ -32,10 +34,11 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
   }
   try {
-    const body = (await req.json()) as { id?: string; status?: OpsComplianceItem["status"] };
-    if (!body.id || !body.status) {
-      return NextResponse.json({ error: "Valid deadline id and status required." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
-    }
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = deadlineStatusSchema.safeParse(read.body);
+    if (!parsed.success) return refuseFields(parsed.error);
+    const body = parsed.data;
     const g = await requireOpsRecordAccess(req, "write", "ops_compliance_deadlines", body.id, "secretarial");
     if (!g.ok) return g.response;
     await updateComplianceDeadlineStatus(body.id, body.status);

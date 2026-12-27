@@ -74,7 +74,7 @@ describe("Needs you", () => {
 
 describe("the old invoice and cash pages", () => {
   it("stay read only, with a link to Books for a company that has them", () => {
-    const page = (booksHref: string | null) => show(createElement(RetiredBooks, { title: "Earlier invoices", rows: [], capitalHref: "/capital", accountingUrl: "", accountingName: "MyCA", booksHref }));
+    const page = (href: string | null) => show(createElement(RetiredBooks, { title: "Earlier invoices", rows: [], capitalHref: "/capital", door: href ? { linked: true, href } : null }));
     expect(page("/books/acme/sales")).toContain('href="/books/acme/sales"');
     expect(page(null)).not.toContain("/books/");
   });

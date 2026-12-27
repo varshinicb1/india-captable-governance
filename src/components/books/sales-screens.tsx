@@ -62,7 +62,7 @@ export function CreditNotes({ slug, rows }: { slug: string; rows: Answer<"list_c
 
 export function Monthly({ slug, schedules }: { slug: string } & Answer<"list_recurring">) {
   return (
-    <List empty="No monthly invoices. MyCA can prepare the same invoice each month for you.">
+    <List empty="No monthly invoices. Books can prepare the same invoice each month for you.">
       {schedules.map((s) => (
         <Row
           key={s.id}
@@ -72,7 +72,7 @@ export function Monthly({ slug, schedules }: { slug: string } & Answer<"list_rec
           amountNote={inWords(s.status)}
           actions={s.status === "active" && <Link href={entry(slug, "stop_recurring", s.id)} className={textLink}>Stop</Link>}
         >
-          {s.lastError && <p className="mt-1 text-[13px] text-fg-secondary">Last time it didn&apos;t post. MyCA says: {s.lastError}</p>}
+          {s.lastError && <p className="mt-1 text-[13px] text-fg-secondary">Last time it didn&apos;t post. Books says: {s.lastError}</p>}
         </Row>
       ))}
     </List>
@@ -110,12 +110,12 @@ export function ReminderWording({ customers }: Answer<"collection_drafts">) {
   });
   return (
     <List
-      empty={customers.length > 0 ? "MyCA has reminders ready, but they can't be shown here yet. Open them in MyCA." : "Nobody needs a reminder right now."}
+      empty={customers.length > 0 ? "Reminders are ready, but they can't be shown here yet." : "Nobody needs a reminder right now."}
       foot={rows.length > 0 && <p className="border-t border-line py-3 text-[13px] text-fg-muted">Copy the words and send them yourself. Nothing is sent from here.</p>}
     >
       {rows.map((r, i) => (
         <Row key={`${r.name}:${i}`} title={r.name} actions={r.words && <CopyButton text={r.words} className={textLink}>Copy the words</CopyButton>}>
-          <p className="mt-1 whitespace-pre-line break-words text-[14px] text-fg-secondary">{r.words ?? "MyCA sent no wording for this customer."}</p>
+          <p className="mt-1 whitespace-pre-line break-words text-[14px] text-fg-secondary">{r.words ?? "No wording came for this customer."}</p>
         </Row>
       ))}
     </List>
@@ -147,7 +147,7 @@ export function PaperScreen({ slug, kind, paper }: { slug: string; kind: "invoic
           ))}
           <div className="flex justify-between gap-4 py-1 text-[15px] font-semibold text-fg"><dt>Total</dt><dd className="font-num">{rupees(paper.total)}</dd></div>
         </dl>
-        {gaps.length > 0 && <p className="mt-3 text-[13px] text-fg-secondary">MyCA still needs {gaps.join(" and ")} for the printed copy. Add it in MyCA.</p>}
+        {gaps.length > 0 && <p className="mt-3 text-[13px] text-fg-secondary">The printed copy still needs {gaps.join(" and ")}.</p>}
       </section>
       <div className="space-y-4">
         <section className="surface-card p-5 sm:p-6">

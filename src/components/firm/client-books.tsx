@@ -39,7 +39,7 @@ const SHUT = {
   consent: "Open this client's books once and agree to MyCA's privacy notice. Then the list shows here.",
   not_linked: "This client's books aren't connected any more.",
   busy: "The books were opened too many times just now. Try again in a minute.",
-  down: "MyCA isn't answering, so the list can't show right now.",
+  down: "Books isn't answering, so the list can't show right now.",
 } as const;
 
 /** One client's list. It is loaded when that client is opened, never for all clients at once. */
@@ -55,7 +55,7 @@ export function ClientNeeds({ slug }: { slug: string }) {
   return (
     <section className="mb-4 whitespace-normal" aria-live="polite">
       <h3 className="text-[14px] font-semibold text-fg">Needs you in the books</h3>
-      {!needs && <p className="py-2 text-[13px] text-fg-muted">Asking MyCA…</p>}
+      {!needs && <p className="py-2 text-[13px] text-fg-muted">Opening the books…</p>}
       {needs && needs.state !== "ready" && <p className="py-2 text-[13px] text-fg-secondary">{SHUT[needs.state]}</p>}
       {needs?.state === "ready" && (
         <>

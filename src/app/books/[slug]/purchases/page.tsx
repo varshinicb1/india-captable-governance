@@ -18,7 +18,7 @@ export default async function PurchasesPage({ params, searchParams }: { params: 
   const after = one(q.after);
   const cursor = after ? { cursor: after } : {};
   return (
-    <Suspense key={`${part}:${after}`} fallback={<BooksLoading />}>
+    <Suspense key={`${part}:${after}`} fallback={<BooksLoading access={books.access} title="Purchases" />}>
       <DailyPage
         books={books}
         href={part === "bills" ? base : `${base}?show=${part}`}

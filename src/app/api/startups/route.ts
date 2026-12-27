@@ -7,7 +7,7 @@ import { createStartupSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { listAccessibleStartupIds, pickActiveFirmId } from "@/lib/access/accounts";
 import { requirePermission, requireSession } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { jurisdictionColumns } from "@/jurisdictions/registry";
 
@@ -45,7 +45,9 @@ export async function POST(req: Request) {
   try {
     const g = await requirePermission(req, "company:create");
     if (!g.ok) return g.response;
-    const parsed = createStartupSchema.safeParse(await req.json());
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = createStartupSchema.safeParse(read.body);
     if (!parsed.success) {
       const first = parsed.error.issues[0];
       return NextResponse.json({ error: first?.message ?? "Validation failed" }, { status: 400 });

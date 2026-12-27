@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useContext, useEffect, useId } from "react";
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { clsx } from "clsx";
 import { ChevronDown, Info, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { FieldErrors } from "./field-errors";
 
 export function cn(...inputs: (string | undefined | null | false)[]) {
   return clsx(inputs);
@@ -160,13 +161,20 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** `name` is the field's name in the route, so what the route says about it shows here (checked-form.tsx). */
+export function Field({ label, hint, name, className, children }: { label: string; hint?: string; name?: string; className?: string; children: ReactNode }) {
+  const id = useId();
+  const field = name ?? id;
+  const error = useContext(FieldErrors)[field];
   return (
-    <label className="block min-w-0 space-y-1.5">
-      <span className="block text-[13px] font-medium leading-4 text-fg-secondary">{label}</span>
-      {children}
-      {hint && <span className="block text-xs text-fg-muted">{hint}</span>}
-    </label>
+    <div id={id} data-field={field} className={cn("min-w-0 space-y-1.5", className)}>
+      <label className="block min-w-0 space-y-1.5">
+        <span className="block text-[13px] font-medium leading-4 text-fg-secondary">{label}</span>
+        {children}
+        {hint && <span className="block text-xs text-fg-muted">{hint}</span>}
+      </label>
+      {error && <p id={`${id}-error`} role="alert" className="text-[13px] font-medium text-late">{error}</p>}
+    </div>
   );
 }
 

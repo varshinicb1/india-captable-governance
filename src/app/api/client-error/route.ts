@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (text.length > 4096) return new NextResponse(null, { status: 413 });
   let body: Record<string, unknown> = {};
   try {
-    body = JSON.parse(text) as Record<string, unknown>;
+    body = (JSON.parse(text) ?? {}) as Record<string, unknown>;
   } catch {
     return new NextResponse(null, { status: 400 });
   }

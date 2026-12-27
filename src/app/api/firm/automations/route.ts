@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission, type AccessContext } from "@/lib/access/guard";
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
   }
 }
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-31");
+const isoDate = realDate();
 const ruleBody = {
   title: z.string().trim().min(2, "Say what you need").max(120),
   details: z.string().trim().max(2000).default(""),

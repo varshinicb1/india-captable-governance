@@ -19,7 +19,7 @@ export default async function DraftPage({ params }: { params: Promise<{ slug: st
   const href = `/books/${slug}/draft/${encodeURIComponent(id)}`;
   const books = await requirePageBooks(slug, href);
   return (
-    <Suspense fallback={<BooksLoading />}>
+    <Suspense fallback={<BooksLoading access={books.access} title="Check a draft" />}>
       <DailyPage books={books} href={href} title="Check a draft" load={(who) => checkDraft(who, id)}>
         {(d) => (
           <>
@@ -31,7 +31,7 @@ export default async function DraftPage({ params }: { params: Promise<{ slug: st
               </div>
             )}
             {d.state === "finished" && <Finished how={d.how} backHref={`/books/${slug}/needs-you`} backLabel="Back to Needs you" />}
-            {d.state === "elsewhere" && <p className="max-w-2xl text-[15px] text-fg-secondary">{d.draft.summary} This kind of entry is checked and posted in MyCA itself.</p>}
+            {d.state === "elsewhere" && <p className="max-w-2xl text-[15px] text-fg-secondary">{d.draft.summary} This kind of entry can&apos;t be posted from here yet.</p>}
             {(d.state === "ready" || d.state === "blocked") && <DraftCheck slug={slug} draft={d.draft} first={d} />}
           </>
         )}

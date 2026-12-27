@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { clientIpFromRequest } from "@/lib/security/auth";
@@ -70,7 +71,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const g = await requireBoardRecordAccess(req, "write", "envelope", id);
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const action = body.action;
     const env = await getEnvelope(id, companyId);
     if (!env) return NextResponse.json({ error: "Not found." }, { status: 404, headers: NO_STORE });

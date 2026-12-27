@@ -61,7 +61,7 @@ export function ProfitAndLoss({ slug, from, to, report: r }: { slug: string; fro
 export function BalanceSheet({ slug, to, report: r }: { slug: string; to: string; report: Answer<"balance_sheet"> }) {
   return (
     <div className="space-y-4">
-      {!r.balanced && <p className="text-[15px] font-medium text-fg">The two sides don&apos;t agree yet. Ask your accountant to look in MyCA.</p>}
+      {!r.balanced && <p className="text-[15px] font-medium text-fg">The two sides don&apos;t agree yet. Ask your accountant to look.</p>}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <SideCard title="What the company has" rows={r.assets} totalLabel="Total assets" total={r.totalAssets} />
         <div className="space-y-4">
@@ -96,7 +96,7 @@ export function CashFlow({ slug, from, to, report: r }: { slug: string; from: st
 export function TrialBalance({ slug, report: r }: { slug: string; report: Answer<"trial_balance"> }) {
   return (
     <div className="space-y-4">
-      {!r.balanced && <p className="text-[15px] font-medium text-fg">Debits and credits don&apos;t agree yet. Ask your accountant to look in MyCA.</p>}
+      {!r.balanced && <p className="text-[15px] font-medium text-fg">Debits and credits don&apos;t agree yet. Ask your accountant to look.</p>}
       <section className="surface-card overflow-x-auto px-5 py-3 sm:px-6">
         <table className="w-full text-[14px]">
           <thead>
@@ -133,8 +133,8 @@ export function History({ events, more, chain }: Answer<"audit_trail">) {
       empty="No changes this month."
       foot={
         <p className="border-t border-line py-3 text-[13px] text-fg-muted">
-          {chain && (chain.ok ? "MyCA checked that no entry in this history was altered. " : "MyCA found a break in this history. Ask your accountant to look. ")}
-          {more && "Older changes are in MyCA."}
+          {chain && (chain.ok ? "No entry in this history was altered. " : "There is a break in this history. Ask your accountant to look. ")}
+          {more && "Older changes are not shown."}
         </p>
       }
     >
@@ -147,7 +147,7 @@ export function ForTally({ slug }: { slug: string }) {
   return (
     <section className="surface-card max-w-2xl p-5 sm:p-6">
       <h2 className="section-title">A file for Tally</h2>
-      <p className="mt-2 text-[15px] text-fg-secondary">MyCA makes a file with this month&apos;s ledgers and vouchers. Import the ledgers in Tally first, then the vouchers.</p>
+      <p className="mt-2 text-[15px] text-fg-secondary">This makes a file with this month&apos;s ledgers and vouchers. Import the ledgers in Tally first, then the vouchers.</p>
       <DownloadButton slug={slug} query="file=tally" className="btn btn-primary mt-4">Download for Tally</DownloadButton>
     </section>
   );

@@ -17,7 +17,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   const books = await requirePageBooks(slug, path);
   if (kind !== "invoice" && kind !== "quote") notFound();
   return (
-    <Suspense fallback={<BooksLoading />}>
+    <Suspense fallback={<BooksLoading access={books.access} title={id} />}>
       <DailyPage
         books={books}
         href={path}

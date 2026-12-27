@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookmarkPlus, Columns3, Trash2, Upload } from "lucide-react";
 import { modelRound } from "@/lib/domain/round";
@@ -95,11 +96,7 @@ export default function SavedScenarios({ slug, instruments, current, onLoad }: {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await fetch(`/api/startups/${slug}/equity`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "save_scenario", name: name.trim() || `${current.seriesLabel} at ₹${current.preMoneyCr} Cr`, inputs: current }),
-      });
+      const res = await postOnce(`/api/startups/${slug}/equity`, { action: "save_scenario", name: name.trim() || `${current.seriesLabel} at ₹${current.preMoneyCr} Cr`, inputs: current });
       const j = (await res.json().catch(() => ({}))) as { error?: string; scenario?: Saved };
       if (!res.ok) setMsg(j.error ?? "Could not save the scenario");
       else {

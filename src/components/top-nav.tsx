@@ -46,7 +46,9 @@ import { disablePushOnThisDevice } from "@/lib/pwa/push-client";
 import { CommandPalette } from "./command-palette";
 import { accountChanged, isLeavingAccount, onAuthChangeElsewhere, signOut } from "@/lib/auth-client/session-switch";
 import { useLang } from "@/lib/i18n/lang";
-import { extraPagesFor, type NavContext, type NavSectionId } from "@/lib/nav-extra";
+import { useUnregistered } from "@/lib/books/gst-tab";
+import { accountLinks, buildMenu, createLinks, menuCompany, phoneTabs, type CreateLink, type MenuPage, type MenuSection, type MenuSectionId } from "@/lib/nav";
+import type { NavContext } from "@/lib/nav-extra";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 
 export interface NavStartupItem {
@@ -113,9 +115,7 @@ export function TopNav({
                 authenticated: boolean;
                 user: NavUser | null;
                 activeOrganisation?: { kind?: string; name?: string } | null;
-                organisations?: unknown[];
-                companies?: { role?: string }[];
-                books?: string[];
+                nav?: NavContext;
               }>)
             : null,
         )
@@ -135,19 +135,7 @@ export function TopNav({
           setIsAuthed(Boolean(j.authenticated));
           setNavUser(j.authenticated ? j.user : null);
           setOrgName(j.authenticated ? (j.activeOrganisation?.name ?? null) : null);
-          const roles = (j.companies ?? []).map((c) => c.role);
-          setNavCtx(
-            j.authenticated
-              ? {
-                  orgKind: j.activeOrganisation?.kind ?? null,
-                  hasCompany: (j.companies?.length ?? 0) > 0,
-                  companyOnly: (j.organisations?.length ?? 0) === 0 && ((j.companies?.length ?? 0) > 0 || j.user?.role === "investor"),
-                  investor: j.user?.role === "investor" || roles.includes("investor"),
-                  holder: roles.includes("employee"),
-                  books: j.books ?? [],
-                }
-              : null,
-          );
+          setNavCtx(j.authenticated ? (j.nav ?? null) : null);
         })
         .catch(() => {});
     };
@@ -179,6 +167,14 @@ export function TopNav({
     // A shared computer shouldn't keep getting this account's alerts after sign-out (signOut caps the wait).
     await signOut({ disablePush: disablePushOnThisDevice });
   };
+
+  const [lastCompany, setLastCompany] = useState<string | null>(null);
+  const company = menuCompany(startups.map((s) => s.slug), pathname, navCtx?.books ?? [], lastCompany);
+  if (company !== lastCompany && company && pathname.split("/")[2] === company) setLastCompany(company);
+  // No cap table yet (a new founder who skipped the tour): company-specific pages would 404, so they open
+  // setup instead, which creates the company's cap table.
+  const activeSlug = company ?? NO_STARTUP;
+  const noGst = useUnregistered(activeSlug);
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
   if (pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/") || pathname.startsWith("/share") || pathname.startsWith("/disclose/") || pathname.startsWith("/sign/") || isClientPortalPath(pathname)) {
@@ -219,47 +215,35 @@ export function TopNav({
     );
   }
 
-  const activeStartup =
-    startups.find((s) => COMPANY_PATHS.has(pathname.split("/")[1] ?? "") && pathname.split("/")[2] === s.slug) ??
-    startups[0];
-  // No cap table yet (a new founder who skipped the tour): company-specific pages would 404, so they open
-  // setup instead, which creates the company's cap table.
-  const activeSlug = activeStartup?.slug ?? NO_STARTUP;
-  const sections = buildSections(activeSlug, navCtx).map((sec) => ({
+  const sections: NavSection[] = buildMenu(activeSlug, navCtx).map((sec) => ({
     ...sec,
+    icon: SECTION_ICONS[sec.id],
     label: t(sec.label),
     href: setupIfNoStartup(sec.href),
-    pages: sec.pages.map((pg) => ({ ...pg, href: setupIfNoStartup(pg.href), label: t(pg.label) })),
+    pages: sec.pages
+      .filter((pg) => !(noGst && pg.href === `/books/${activeSlug}/gst`))
+      .map((pg) => ({ ...pg, href: setupIfNoStartup(pg.href), label: t(pg.label) })),
   }));
   const companyOnly = Boolean(navCtx?.companyOnly);
   const isPractice = navCtx?.orgKind === "practice";
   // Home of each portal: firms start from their clients, investors and option holders from their own view.
   const homeHref = sections[0]?.href ?? "/dashboard";
-  const byId = (id: string) => sections.find((sec) => sec.id === id);
-  // Phone tab bar: two sections, Create, one more section, then More.
-  const [tabA, tabB, tabC] = (isPractice ? ["clients", "comply", "equity"] : ["today", "equity", byId("books") ? "books" : "capital"]).map(byId) as [
-    NavSection | undefined,
-    NavSection | undefined,
-    NavSection | undefined,
-  ];
-  const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
+  const tabs = phoneTabs(sections) as NavSection[];
+  const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ??
+    // Setup and a hidden GST page have no menu entry of their own but are still Books.
+    sections.find((sec) => sec.id === "books" && pathname.startsWith("/books/")) ??
+    null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
-    activeSection?.label ?? (pathname === "/account" ? t("Account & security") : pathname === "/settings/team" ? t("Team & roles") : pathname === "/pricing" || pathname.startsWith("/billing") ? t("Plan & billing") : "Stakethread");
+    activeSection?.label ?? (pathname === "/account" ? t("Account & security") : pathname === "/settings/team" ? t("Team & roles") : pathname === "/pricing" ? t("Plan & billing") : "Stakethread");
 
-  const createActions: { label: string; hint: string; href: string; icon: LucideIcon; tone: string }[] = isPractice
-    ? [
-        { label: t("Add clients"), hint: t("From CINs or a CSV"), href: "/practice?tab=onboard", icon: UserPlus, tone: "bg-pos-soft text-pos" },
-        { label: t("Request documents"), hint: t("Ask many clients at once"), href: "/practice?tab=clients", icon: FileText, tone: "bg-chart-2/10 text-chart-2" },
-        { label: t("Draft a resolution"), hint: t("For a client or any CIN"), href: "/practice?tab=draft", icon: FileSignature, tone: "bg-chart-3/12 text-chart-3" },
-        { label: t("Issue a certificate"), hint: t("On your letterhead"), href: "/practice?tab=certs", icon: BookOpenCheck, tone: "bg-chart-4/15 text-due" },
-      ]
-    : [
-    { label: t("Record money in"), hint: t("Against a share issue"), href: setupIfNoStartup(`/capital/${activeSlug}`), icon: Landmark, tone: "bg-pos-soft text-pos" },
-    { label: t("Add a hire"), hint: t("Offer letter and ESOP together"), href: "/hr", icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
-    { label: t("Model a round"), hint: t("See dilution live"), href: setupIfNoStartup(`/startups/${activeSlug}?tab=round`), icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
-    { label: t("Draft a document"), hint: t("Ready-to-sign templates"), href: "/templates", icon: FileText, tone: "bg-chart-4/15 text-due" },
-  ];
+  const createActions = createLinks(activeSlug, navCtx).map((l) => ({
+    ...CREATE_LOOK[l.id],
+    label: t(l.label),
+    hint: t(l.hint),
+    href: setupIfNoStartup(l.href),
+  }));
+  const account = accountLinks(navCtx);
 
   const go = (href: string) => {
     setCreateOpen(false);
@@ -272,7 +256,7 @@ export function TopNav({
   return (
     <div className="min-h-screen">
       <a href="#main" className="skip-link">{t("Skip to content")}</a>
-      {/* Desktop: a floating glass sidebar with seven plain-language sections */}
+      {/* Desktop: a floating glass sidebar with the sections this person can open */}
       <aside
         aria-label="Primary"
         className="no-print glass hidden lg:flex fixed top-3 bottom-3 left-3 z-30 w-[232px] flex-col rounded-[26px] p-3"
@@ -355,7 +339,7 @@ export function TopNav({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold text-fg">{navUser?.name ?? t("Your account")}</span>
               <span className="block truncate text-[12px] text-fg-muted">
-                {companyOnly ? (navCtx?.investor ? t("Investor") : t("My equity")) : (isPractice ? orgName : activeStartup?.name) ?? orgName ?? "Workspace"}
+                {companyOnly ? (navCtx?.investor ? t("Investor") : t("My equity")) : (isPractice ? orgName : startups.find((s) => s.slug === company)?.name) ?? orgName ?? "Workspace"}
               </span>
             </span>
             <span className="sr-only">, account menu</span>
@@ -365,6 +349,7 @@ export function TopNav({
               <div className="fixed inset-0 z-40" onClick={() => setAccountOpen(false)} aria-hidden />
               <div className="popover-enter glass-solid origin-bottom-left absolute left-0 bottom-14 z-50 w-64 rounded-3xl p-2">
                 <AccountMenu
+                  links={account}
                   authed={isAuthed}
                   user={navUser}
                   onNavigate={(href) => {
@@ -413,13 +398,13 @@ export function TopNav({
                   aria-label={t("Sign out")}
                   title={t("Sign out")}
                   data-testid="header-sign-out"
-                  className="glass inline-flex h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-fg-muted hover:text-fg cursor-pointer"
+                  className="glass hidden lg:inline-flex h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-fg-muted hover:text-fg cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" aria-hidden />
                   <span className="hidden xl:inline">{t("Sign out")}</span>
                 </button>
               )}
-              <div className={cn("relative hidden", !companyOnly && "lg:block")}>
+              <div className={cn("relative hidden", createActions.length > 0 && "lg:block")}>
                 <button
                   type="button"
                   onClick={() => setCreateOpen((v) => !v)}
@@ -484,59 +469,17 @@ export function TopNav({
         </footer>
       </div>
 
-      {/* Phone: floating bottom tab bar with a Create button in thumb reach */}
+      {/* Phone: a solid bar with three sections and More, the page you are on lit */}
       <nav
         aria-label="Primary"
-        className="no-print glass lg:hidden fixed inset-x-3 bottom-3 z-40 flex items-end rounded-[28px] px-1.5 pt-2 pb-2"
+        className="no-print lg:hidden fixed inset-x-3 bottom-3 z-40 flex items-end rounded-[28px] border border-line bg-surface-solid px-1.5 pt-2 pb-2 shadow-[0_10px_30px_-12px_rgba(13,21,29,0.35)]"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
-        {companyOnly ? (
-          // Employees and investors: only their own screens, no Create.
-          sections.slice(0, 3).map((sec) => (
-            <MobileTab key={sec.id} href={sec.href} label={sec.label} icon={sec.icon} active={sec === activeSection} />
-          ))
-        ) : (
-          <>
-        {[tabA, tabB].filter((sec): sec is NavSection => Boolean(sec)).map((sec) => (
-          <MobileTab key={sec.id} href={sec.href} label={sec.label} icon={sec.icon} active={sec === activeSection} tour={undefined} />
+        {tabs.map((sec) => (
+          <MobileTab key={sec.id} href={sec.href} label={sec.label} icon={sec.icon} active={!moreOpen && sec === activeSection} />
         ))}
-        <div className="flex-1 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            aria-label={t("Create")}
-            className="btn-go h-12 w-12 -mt-1 rounded-full grid place-items-center cursor-pointer"
-          >
-            <Plus className="h-6 w-6" strokeWidth={2.6} />
-          </button>
-        </div>
-        {tabC && <MobileTab href={tabC.href} label={tabC.label} icon={tabC.icon} active={tabC === activeSection} />}
-          </>
-        )}
-        <button
-          type="button"
-          onClick={() => setMoreOpen(true)}
-          className={cn(
-            "flex-1 flex flex-col items-center gap-1 text-[11px] font-semibold leading-none tracking-[0.005em] cursor-pointer",
-            !companyOnly && activeSection && ![tabA, tabB, tabC].includes(activeSection) ? "text-fg" : "text-rail-muted",
-          )}
-        >
-          <MoreHorizontal className="h-[22px] w-[22px]" />
-          {t("More")}
-        </button>
+        <MobileTab label={t("More")} icon={MoreHorizontal} active={moreOpen || !activeSection || !tabs.includes(activeSection)} onClick={() => setMoreOpen(true)} />
       </nav>
-
-      {/* Phone: Create sheet */}
-      <Drawer.Root open={createOpen && isMobile} onOpenChange={(o) => !o && setCreateOpen(false)}>
-        <Drawer.Portal>
-          <Drawer.Overlay className="no-print fixed inset-0 z-50 bg-black/40" />
-          <Drawer.Content aria-describedby={undefined} className="no-print glass-solid fixed inset-x-0 bottom-0 z-50 rounded-t-[32px] p-4 pb-8 outline-none">
-            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
-            <Drawer.Title className="px-2 pb-2 text-[17px] font-semibold tracking-[-0.025em]">{t("Create")}</Drawer.Title>
-            <CreateList actions={createActions} onPick={go} />
-          </Drawer.Content>
-        </Drawer.Portal>
-      </Drawer.Root>
 
       {/* Phone: More sheet with every section */}
       <Drawer.Root open={moreOpen} onOpenChange={setMoreOpen}>
@@ -546,6 +489,12 @@ export function TopNav({
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
             <Drawer.Title className="px-2 pb-3 text-[17px] font-semibold tracking-[-0.025em]">{t("Everything")}</Drawer.Title>
             <div className="space-y-4">
+              {createActions.length > 0 && (
+                <div>
+                  <p className="px-2 pb-1.5 text-xs font-bold text-fg-muted">{t("Create")}</p>
+                  <CreateList actions={createActions} onPick={go} />
+                </div>
+              )}
               <InstallAppButton variant="card" />
               {sections.map((sec) => (
                 <div key={sec.id}>
@@ -572,6 +521,7 @@ export function TopNav({
               ))}
               <div className="border-t border-line pt-3">
                 <AccountMenu
+                  links={account}
                   authed={isAuthed}
                   user={navUser}
                   onNavigate={go}
@@ -604,154 +554,45 @@ export function TopNav({
   );
 }
 
-interface NavPage {
-  label: string;
-  href: string;
-  match: (pathname: string) => boolean;
-}
+/** A section from lib/nav with its icon. */
+type NavSection = MenuSection & { icon: LucideIcon };
 
-interface NavSection {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  href: string;
-  tour?: string;
-  pages: NavPage[];
-}
+const SECTION_ICONS: Record<MenuSectionId, LucideIcon> = {
+  clients: Briefcase,
+  today: House,
+  books: BookOpen,
+  equity: PieChart,
+  people: Users,
+  docs: FileSignature,
+  comply: ShieldCheck,
+  autopilot: Bot,
+  plan: CreditCard,
+};
 
-const exact = (path: string) => (p: string) => p === path;
+const CREATE_LOOK: Record<CreateLink["id"], { icon: LucideIcon; tone: string }> = {
+  money: { icon: Landmark, tone: "bg-pos-soft text-pos" },
+  hire: { icon: UserPlus, tone: "bg-chart-2/10 text-chart-2" },
+  round: { icon: PieChart, tone: "bg-chart-3/12 text-chart-3" },
+  document: { icon: FileText, tone: "bg-chart-4/15 text-due" },
+  clients: { icon: UserPlus, tone: "bg-pos-soft text-pos" },
+  requests: { icon: FileText, tone: "bg-chart-2/10 text-chart-2" },
+  resolution: { icon: FileSignature, tone: "bg-chart-3/12 text-chart-3" },
+  certificate: { icon: BookOpenCheck, tone: "bg-chart-4/15 text-due" },
+};
 
-/** Screens whose address is /<area>/<company slug>. */
-const COMPANY_PATHS = new Set(["startups", "founder", "books", "capital", "portal"]);
+const ACCOUNT_ICONS: Record<ReturnType<typeof accountLinks>[number]["id"], LucideIcon> = {
+  account: Settings,
+  team: Users,
+  billing: CreditCard,
+  deadlines: CalendarClock,
+  audit: BookOpenCheck,
+  help: HelpCircle,
+};
 
 /** Placeholder slug used while the person has no cap table; links that carry it go to setup. */
 const NO_STARTUP = "__no-company__";
 function setupIfNoStartup(href: string): string {
   return href.includes(NO_STARTUP) ? "/onboarding" : href;
-}
-
-function buildSections(slug: string, ctx: NavContext | null): NavSection[] {
-  // Other feature groups add pages through src/lib/nav-extra.ts instead of editing this file.
-  if (ctx?.companyOnly) {
-    // Employees and investors invited to one company see only their own screens ("member" entries).
-    return baseSections(slug)
-      .map((sec) => {
-        const pages = extraPagesFor(sec.id as NavSectionId, slug, ctx);
-        // One page (e.g. an investor's "Investments"): name the tab after it, not after the company section.
-        return { ...sec, label: pages.length === 1 ? pages[0]!.label : sec.label, href: pages[0]?.href ?? sec.href, pages };
-      })
-      .filter((sec) => sec.pages.length > 0);
-  }
-  const all = baseSections(slug).map((sec) => ({ ...sec, pages: [...sec.pages, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)] }))
-    // Books has no pages of its own unless they are switched on for this company.
-    .filter((sec) => sec.pages.length > 0);
-  if (ctx?.orgKind === "practice") {
-    // CA/CS firms: their own portal starts from Clients, then deadlines and filings across clients.
-    // "Today" is a single company's view, so for a firm it is replaced by the client list.
-    const today = all.find((sec) => sec.id === "today");
-    const clients: NavSection = {
-      id: "clients",
-      label: "Clients",
-      icon: Briefcase,
-      href: "/practice",
-      tour: "nav:/practice",
-      pages: [
-        { label: "Clients", href: "/practice", match: (p) => p === "/practice" || p.startsWith("/practice/") },
-        ...(today?.pages.filter((pg) => pg.href !== "/dashboard") ?? []),
-        { label: "Partner programme", href: "/partners/dashboard", match: exact("/partners/dashboard") },
-      ],
-    };
-    const order = ["comply", "equity", "books", "docs", "capital", "people", "autopilot"];
-    return [clients, ...order.map((id) => all.find((sec) => sec.id === id)).filter((sec): sec is NavSection => Boolean(sec))];
-  }
-  return all;
-}
-
-function baseSections(slug: string): NavSection[] {
-  return [
-    {
-      id: "today",
-      label: "Today",
-      icon: House,
-      href: "/dashboard",
-      tour: "nav:/dashboard",
-      pages: [{ label: "Today", href: "/dashboard", match: exact("/dashboard") }],
-    },
-    {
-      id: "equity",
-      label: "Equity",
-      icon: PieChart,
-      href: `/startups/${slug}`,
-      tour: "nav:equity",
-      pages: [
-        { label: "Cap table", href: `/startups/${slug}`, match: (p) => p.startsWith("/startups/") },
-        { label: "Founder view", href: `/founder/${slug}`, match: (p) => p.startsWith("/founder/") },
-        { label: "Import", href: "/import", match: exact("/import") },
-      ],
-    },
-    {
-      // Shown only when books are switched on: its pages come from nav-extra.
-      id: "books",
-      label: "Books",
-      icon: BookOpen,
-      href: `/books/${slug}`,
-      pages: [],
-    },
-    {
-      id: "people",
-      label: "People",
-      icon: Users,
-      href: "/hr",
-      tour: "nav:/hr",
-      pages: [
-        { label: "Team", href: "/hr", match: exact("/hr") },
-        { label: "Contractors", href: "/contractors", match: exact("/contractors") },
-      ],
-    },
-    {
-      // Money as company secretaries see it: rounds, share capital, valuations. Bookkeeping lives in the accounting app.
-      id: "capital",
-      label: "Capital",
-      icon: Landmark,
-      href: `/capital/${slug}`,
-      tour: "nav:capital",
-      pages: [{ label: "Rounds & capital", href: `/capital/${slug}`, match: (p) => p.startsWith("/capital") }],
-    },
-    {
-      id: "docs",
-      label: "Docs",
-      icon: FileSignature,
-      href: "/studio",
-      tour: "nav:/studio",
-      pages: [
-        { label: "Templates", href: "/templates", match: exact("/templates") },
-        { label: "Documents", href: "/studio", match: exact("/studio") },
-        { label: "Org chart", href: "/org", match: exact("/org") },
-        { label: "Board meetings", href: "/boardroom", match: exact("/boardroom") },
-        { label: "Letterhead", href: "/letterhead", match: exact("/letterhead") },
-      ],
-    },
-    {
-      id: "comply",
-      label: "Comply",
-      icon: ShieldCheck,
-      href: "/calendar",
-      tour: "nav:/compliance",
-      pages: [
-        { label: "Deadlines", href: "/calendar", match: exact("/calendar") },
-        { label: "Filings", href: "/filings", match: exact("/filings") },
-        { label: "Checks", href: "/compliance", match: exact("/compliance") },
-        { label: "Audit log", href: "/audit", match: exact("/audit") },
-      ],
-    },
-    {
-      id: "autopilot",
-      label: "Autopilot",
-      icon: Bot,
-      href: "/automations",
-      pages: [{ label: "Autopilot", href: "/automations", match: exact("/automations") }],
-    },
-  ];
 }
 
 /**
@@ -768,7 +609,7 @@ function SectionTitleBar({
 }: {
   title: string;
   section: NavSection | null;
-  activePage: NavPage | null;
+  activePage: MenuPage | null;
   onFitChange: (fits: boolean) => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -847,27 +688,29 @@ function SectionTitleBar({
   );
 }
 
-function MobileTab({ href, label, icon: Icon, active }: { href: string; label: string; icon: LucideIcon; active: boolean; tour?: string }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "relative flex-1 flex flex-col items-center gap-1 py-1 text-[11px] font-semibold leading-none tracking-[0.005em] transition-colors duration-150",
-        active ? "text-fg" : "text-rail-muted",
-      )}
-    >
+function MobileTab({ href, label, icon: Icon, active, onClick }: { href?: string; label: string; icon: LucideIcon; active: boolean; onClick?: () => void }) {
+  const className = cn(
+    "relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 py-1 text-xs font-semibold leading-none transition-colors duration-150 cursor-pointer",
+    active ? "text-fg" : "text-rail-muted",
+  );
+  const body = (
+    <>
       {active && (
         <motion.span
           layoutId="tab-active"
           aria-hidden
-          className="absolute inset-x-1.5 -inset-y-1 rounded-[20px] bg-rail-raised shadow-[inset_0_1px_0_var(--glass-edge)]"
+          className="absolute inset-x-1.5 -inset-y-1 rounded-[20px] bg-surface-subtle"
           transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
         />
       )}
       <Icon className={cn("relative h-[22px] w-[22px]", active ? "text-brand" : "")} strokeWidth={active ? 2.1 : 1.75} />
-      <span className="relative">{label}</span>
-    </Link>
+      <span className="relative max-w-full truncate px-1">{label}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} aria-current={active ? "page" : undefined} className={className}>{body}</Link>
+  ) : (
+    <button type="button" onClick={onClick} aria-haspopup="dialog" className={className}>{body}</button>
   );
 }
 
@@ -918,12 +761,14 @@ function MenuRow({ icon: Icon, label, onClick, danger }: { icon: LucideIcon; lab
 }
 
 function AccountMenu({
+  links,
   user,
   authed,
   onNavigate,
   onSignOut,
   extra,
 }: {
+  links: ReturnType<typeof accountLinks>;
   user: NavUser | null;
   authed: boolean;
   onNavigate: (href: string) => void;
@@ -939,12 +784,9 @@ function AccountMenu({
           <p className="text-xs text-fg-muted truncate">{user.email}</p>
         </div>
       )}
-      <MenuRow icon={Settings} label={t("Account & security")} onClick={() => onNavigate("/account")} />
-      <MenuRow icon={Users} label={t("Team & roles")} onClick={() => onNavigate("/settings/team")} />
-      <MenuRow icon={CreditCard} label={t("Plan & billing")} onClick={() => onNavigate("/billing")} />
-      <MenuRow icon={CalendarClock} label={t("All deadlines")} onClick={() => onNavigate("/calendar")} />
-      <MenuRow icon={BookOpenCheck} label={t("Audit log")} onClick={() => onNavigate("/audit")} />
-      <MenuRow icon={HelpCircle} label={t("Help & glossary")} onClick={() => onNavigate("/help")} />
+      {links.map((l) => (
+        <MenuRow key={l.id} icon={ACCOUNT_ICONS[l.id]} label={t(l.label)} onClick={() => onNavigate(l.href)} />
+      ))}
       {extra}
       {/* Shown in its own script so a Hindi reader finds it even in English mode. */}
       <MenuRow icon={Languages} label={lang === "hi" ? "English" : "हिंदी (Hindi)"} onClick={() => setLang(lang === "hi" ? "en" : "hi")} />

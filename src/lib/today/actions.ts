@@ -1,3 +1,4 @@
+import { plainTitle } from "@/lib/books/returns";
 import type { FinanceTxRecord, OpsDocumentRecord } from "@/lib/ops/store";
 import type {
   OpsBoardMeetingRecord,
@@ -5,15 +6,6 @@ import type {
   OpsContractorRecord,
   OpsInvoiceRecord,
 } from "@/lib/ops/extended-store";
-
-/** What a one-tap button on the Today screen does. Every kind maps to an existing PATCH route. */
-export type TodayActionCall =
-  | { kind: "file-deadline"; id: string }
-  | { kind: "mark-invoice-paid"; invoiceId: string }
-  | { kind: "settle-commission"; txId: string }
-  | { kind: "sign-document"; id: string }
-  | { kind: "sign-minutes"; id: string }
-  | { kind: "open"; href: string };
 
 export type TodayTone = "late" | "due" | "info";
 export type TodayCategory = "pay" | "collect" | "approve" | "sign" | "fix";
@@ -28,28 +20,16 @@ export interface TodayItem {
   tone: TodayTone;
   /** "3 days late", "Due in 4 days", "Today" */
   when: string;
-  cta: string;
-  call: TodayActionCall;
-  /** Where "Open" goes for the full record */
+  /** The page where it gets done. Every row says "Review" and opens it. */
   href: string;
   /** Lower sorts first */
   priority: number;
-  /** ISO due date, when the item has one (drives the 30-day timeline) */
+  /** ISO due date, when the item has one */
   dueDate: string | null;
   /** What waiting costs, in plain words: "₹100/day per form" */
   costNote: string | null;
   /** Estimated fines already accrued, in rupees (0 when not late or not per-day) */
   fineSoFar: number;
-}
-
-/** Which compliance bucket a statutory deadline belongs to. */
-export function complianceArea(authority: string): string {
-  const a = authority.toLowerCase();
-  if (a.includes("mca") || a.includes("roc")) return "ROC / MCA";
-  if (a.includes("gst")) return "GST";
-  if (a.includes("income tax") || a.includes("tds")) return "TDS";
-  if (a.includes("epf") || a.includes("esic") || a.includes("pf")) return "Payroll";
-  return "Other";
 }
 
 /** Per-day late fee written in the penalty text, e.g. "₹100/day per form" -> 100. */
@@ -124,12 +104,10 @@ export function buildTodayQueue(
     items.push({
       id: `deadline:${d.id}`,
       category: "pay",
-      title: shortDeadlineTitle(d.title),
+      title: plainTitle(d.title) === d.title ? shortDeadlineTitle(d.title) : plainTitle(d.title),
       detail: d.authority,
       amount: null,
       ...w,
-      cta: "Mark filed",
-      call: { kind: "file-deadline", id: d.id },
       href: `/calendar${q}`,
       priority: days,
       dueDate: d.dueDate,
@@ -150,8 +128,6 @@ export function buildTodayQueue(
       amount: inv.totalAmount,
       when: days < 0 ? w.when : days === 0 ? "Due today" : w.when,
       tone: w.tone,
-      cta: "Mark paid",
-      call: { kind: "mark-invoice-paid", invoiceId: inv.id },
       href: `/invoices${q}`,
       priority: days - 1,
       dueDate: inv.dueDate,
@@ -170,8 +146,6 @@ export function buildTodayQueue(
       amount: tx.commissionAmountInr,
       tone: "info",
       when: "Waiting on you",
-      cta: "Settle",
-      call: { kind: "settle-commission", txId: tx.id },
       href: `/finance${q}`,
       priority: 20,
       dueDate: null,
@@ -190,8 +164,6 @@ export function buildTodayQueue(
       amount: null,
       tone: doc.status === "review" ? "due" : "info",
       when: doc.status === "review" ? "Ready to sign" : "Draft",
-      cta: "Sign",
-      call: { kind: "sign-document", id: doc.id },
       href: `/studio${q}`,
       priority: doc.status === "review" ? 15 : 25,
       dueDate: null,
@@ -210,8 +182,6 @@ export function buildTodayQueue(
       amount: null,
       tone: "due",
       when: "Minutes pending",
-      cta: "Sign minutes",
-      call: { kind: "sign-minutes", id: m.id },
       href: `/boardroom${q}`,
       priority: 18,
       dueDate: null,
@@ -230,8 +200,6 @@ export function buildTodayQueue(
       amount: null,
       tone: "due",
       when: "Investors check this",
-      cta: "Fix",
-      call: { kind: "open", href: `/contractors${q}` },
       href: `/contractors${q}`,
       priority: 22,
       dueDate: null,

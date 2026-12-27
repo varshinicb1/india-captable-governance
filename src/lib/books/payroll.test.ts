@@ -52,7 +52,7 @@ describe("payroll for companies with books", () => {
   it("keeps the estimate register but posts nothing to the old Finance page", async () => {
     const res = await payroll(withBooks);
     expect(res.status).toBe(201);
-    expect(await res.json()).toMatchObject({ ok: true, estimate: true, headcount: 1, financeTx: null });
+    expect(await res.json()).toMatchObject({ ok: true, estimate: true, headcount: 1 });
     expect(await listFinanceTransactions(withBooks)).toEqual([]);
     const register = (await listOpsDocuments(withBooks)).find((d) => d.docType === "hr-payroll-register")!;
     expect(register.title).toMatch(/estimate/i);
@@ -66,13 +66,11 @@ describe("payroll for companies with books", () => {
     expect(await listFinanceTransactions(withBooks)).toEqual([]);
   });
 
-  it("posts as before for a company without books, or one that hasn't connected them yet", async () => {
+  it("still closes the month for a company without books, or one that hasn't connected them yet", async () => {
     for (const id of [plain, switched]) {
-      const res = await payroll(id);
-      expect(res.status).toBe(201);
-      expect((await res.json()).financeTx).toMatchObject({ category: "Payroll", txType: "pay_out" });
-      expect(await listFinanceTransactions(id)).toHaveLength(1);
+      expect((await payroll(id)).status).toBe(201);
+      expect(await listFinanceTransactions(id)).toEqual([]);
+      expect((await close(id)).status).toBe(200);
     }
-    expect((await close(plain)).status).toBe(200);
   });
 });

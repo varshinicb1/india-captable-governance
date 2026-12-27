@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
@@ -346,7 +347,7 @@ export async function GET(req: Request) {
 
 // ------------------------------------------------------------------ POST
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = realDate();
 const signer = z.object({ name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(200), role: z.string().trim().max(60).optional() });
 
 const schema = z.discriminatedUnion("action", [

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarClock, CheckCircle2, UserRoundCheck } from "lucide-react";
 import type { CompanyTasksPayload } from "@/components/cacs/assign-dialog";
 import type { CompanyLetterhead } from "@/lib/ops/store";
-import type { OpsComplianceItem } from "@/lib/ops/extended-store";
+import type { CalendarRow } from "@/lib/books/dates";
 import { CompanySwitcher } from "./company-switcher";
 import { fmtDay } from "@/lib/format";
 
@@ -25,11 +26,13 @@ function taskLabel(t: CompanyTasksPayload["tasks"][number]): string {
 interface ComplianceCalendarProps {
   activeCompany: CompanyLetterhead;
   companies: CompanyLetterhead[];
-  initialDeadlines: OpsComplianceItem[];
+  initialDeadlines: CalendarRow[];
+  /** Said in place of the GST dates while the books' own aren't here. */
+  gstNote?: string | null;
 }
 
-export function ComplianceCalendar({ activeCompany, companies, initialDeadlines }: ComplianceCalendarProps) {
-  const [deadlines, setDeadlines] = useState<OpsComplianceItem[]>(initialDeadlines);
+export function ComplianceCalendar({ activeCompany, companies, initialDeadlines, gstNote = null }: ComplianceCalendarProps) {
+  const [deadlines, setDeadlines] = useState<CalendarRow[]>(initialDeadlines);
   const [filter, setFilter] = useState<"all" | "due_soon" | "upcoming" | "filed">("all");
   const isUs = activeCompany.jurisdiction === "US";
   const [cacs, setCacs] = useState<CompanyTasksPayload | null>(null);
@@ -144,6 +147,8 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
           </h2>
         </div>
 
+        {gstNote && <p role="status" className="text-[13px] text-fg-secondary">{gstNote}</p>}
+
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -173,10 +178,12 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                     {fmtDay(item.dueDate)}
                   </td>
                   <td className="hidden lg:table-cell py-3.5 px-3 text-fg-muted max-w-xs">
-                    <span className="inline-flex items-start gap-1">
-                      <AlertTriangle className="h-3 w-3 text-due shrink-0 mt-0.5" aria-hidden />
-                      <span>{item.penaltyRisk}</span>
-                    </span>
+                    {item.penaltyRisk && (
+                      <span className="inline-flex items-start gap-1">
+                        <AlertTriangle className="h-3 w-3 text-due shrink-0 mt-0.5" aria-hidden />
+                        <span>{item.penaltyRisk}</span>
+                      </span>
+                    )}
                   </td>
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap">
                     {item.status === "filed" ? (
@@ -184,6 +191,8 @@ export function ComplianceCalendar({ activeCompany, companies, initialDeadlines 
                         <CheckCircle2 className="h-3 w-3" />
                         Filed
                       </span>
+                    ) : item.href ? (
+                      <Link href={item.href} className="btn btn-secondary btn-sm">Review</Link>
                     ) : (
                       <span className="inline-flex flex-col items-end gap-1.5">
                         <span className="inline-flex items-center gap-2">

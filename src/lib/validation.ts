@@ -1,29 +1,52 @@
+import { moneyAmount, realDate, wholeCount } from "@/lib/input";
 import { z } from "zod";
 
-export const instrumentInputSchema = z.object({
+/** An empty date box means "no date". */
+const dateOrNone = z.preprocess((v) => (v === "" ? null : v), realDate().nullable().optional());
+
+const instrumentFields = {
   holder: z.string().trim().min(1, "Stakeholder name is required").max(160),
   holderType: z.enum(["founder", "investor", "employee", "advisor", "pool"]),
   kind: z.enum(["equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share", "warrant", "sar"]),
   series: z.string().trim().min(1, "Series or class label is required").max(80),
-  shares: z.coerce.number().finite().min(0).default(0),
-  vestedShares: z.coerce.number().finite().min(0).default(0),
-  investedInr: z.coerce.number().finite().min(0).default(0),
-  conversionRatio: z.coerce.number().finite().min(0).default(1),
-  liqMultiple: z.coerce.number().finite().min(0).default(1),
-  participating: z.boolean().default(false),
-  participationCapMultiple: z.coerce.number().finite().min(0).default(0),
-  seniority: z.coerce.number().int().min(1).max(20).default(1),
-  strikeInr: z.coerce.number().finite().min(0).default(0),
-  interestPct: z.coerce.number().finite().min(0).max(100).default(0),
-  discountPct: z.coerce.number().finite().min(0).max(99).default(0),
-  capInr: z.coerce.number().finite().min(0).default(0),
-  paidToDateInr: z.coerce.number().finite().min(0).default(0),
-  accruedYears: z.coerce.number().finite().min(0).max(50).default(0),
-  issueDate: z.string().trim().max(32).nullable().optional(),
+  shares: wholeCount("Shares"),
+  vestedShares: wholeCount("Vested shares"),
+  investedInr: moneyAmount("Amount invested"),
+  conversionRatio: moneyAmount("Conversion ratio", 1e6),
+  liqMultiple: moneyAmount("Liquidation multiple", 1000),
+  participating: z.boolean(),
+  participationCapMultiple: moneyAmount("Participation cap", 1000),
+  seniority: z.coerce.number().int().min(1).max(20),
+  strikeInr: moneyAmount("Exercise price"),
+  interestPct: moneyAmount("Interest", 100),
+  discountPct: moneyAmount("Discount", 99),
+  capInr: moneyAmount("Valuation cap"),
+  paidToDateInr: moneyAmount("Paid to date"),
+  accruedYears: moneyAmount("Years accrued", 50),
+  issueDate: dateOrNone,
   notes: z.string().trim().max(500).nullable().optional(),
+};
+
+export const instrumentInputSchema = z.object({
+  ...instrumentFields,
+  shares: instrumentFields.shares.default(0),
+  vestedShares: instrumentFields.vestedShares.default(0),
+  investedInr: instrumentFields.investedInr.default(0),
+  conversionRatio: instrumentFields.conversionRatio.default(1),
+  liqMultiple: instrumentFields.liqMultiple.default(1),
+  participating: instrumentFields.participating.default(false),
+  participationCapMultiple: instrumentFields.participationCapMultiple.default(0),
+  seniority: instrumentFields.seniority.default(1),
+  strikeInr: instrumentFields.strikeInr.default(0),
+  interestPct: instrumentFields.interestPct.default(0),
+  discountPct: instrumentFields.discountPct.default(0),
+  capInr: instrumentFields.capInr.default(0),
+  paidToDateInr: instrumentFields.paidToDateInr.default(0),
+  accruedYears: instrumentFields.accruedYears.default(0),
 });
 
-export const instrumentPatchSchema = instrumentInputSchema.partial();
+/** An edit changes only the fields it sends. It has no defaults: those would reset every field left out. */
+export const instrumentPatchSchema = z.object(instrumentFields).partial();
 
 export const createDraftSchema = z.object({
   type: z.enum(["board_notice", "board_resolution", "shareholder_resolution", "minutes", "filing_checklist"]),
@@ -80,17 +103,15 @@ export const importRowSchema = z.object({
   holderType: z.enum(["founder", "investor", "employee", "advisor", "pool"]),
   kind: z.enum(["equity", "ccps", "ccd", "isafe", "esop_pool", "esop_grant", "phantom", "rev_share", "warrant", "sar"]),
   series: z.string().trim().min(1).max(80),
-  shares: z.coerce.number().finite().min(0).default(0),
-  vestedShares: z.coerce.number().finite().min(0).default(0),
-  investedInr: z.coerce.number().finite().min(0).default(0),
-  strikeInr: z.coerce.number().finite().min(0).default(0),
+  shares: wholeCount("Shares").default(0),
+  vestedShares: wholeCount("Vested shares").default(0),
+  investedInr: moneyAmount("Amount invested").default(0),
+  strikeInr: moneyAmount("Exercise price").default(0),
   conversionRatio: z.coerce.number().finite().min(0).default(1),
   capInr: z.coerce.number().finite().min(0).default(0),
   discountPct: z.coerce.number().finite().min(0).max(99).default(0),
   interestPct: z.coerce.number().finite().min(0).max(100).default(0),
-  issueDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  issueDate: realDate()
     .nullable()
     .optional()
     .transform((v) => v ?? null),
@@ -153,7 +174,7 @@ export const transferSchema = z.object({
   toHolder: z.string().trim().min(1, "Transferee name is required").max(160),
   toHolderType: z.enum(["founder", "investor", "employee", "advisor"]).default("investor"),
   quantity: z.coerce.number().int("Transfer whole shares").positive("Quantity must be more than zero"),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-01"),
+  date: realDate(),
   pricePerShare: z.coerce.number().finite().min(0).default(0),
   toResidentStatus: z.enum(["resident", "non_resident", "unknown"]).default("unknown"),
   toPan: optionalText(20),
@@ -165,9 +186,7 @@ export const filingStatusSchema = z.object({
   form: z.enum(["PAS-3", "MGT-14", "FC-GPR", "FC-TRS", "SH-7", "FLA"]),
   status: z.enum(["to_prepare", "prepared", "filed"]),
   srn: optionalText(40),
-  filedOn: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  filedOn: realDate()
     .nullable()
     .optional()
     .transform((v) => v ?? null),

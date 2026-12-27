@@ -25,7 +25,7 @@ export interface FakeDraft {
   postedBy: string | null; postedAt: string | null; droppedReason: string;
 }
 type Example = { preview: { summary: string; effects: string[]; figures: Record<string, unknown> }; reply: string };
-export type FakeMode = "up" | "down" | "slow" | "bad-pass-once" | "bad-pass" | "busy";
+export type FakeMode = "up" | "down" | "slow" | "bad-pass-once" | "bad-pass" | "busy" | "two-step" | "forbidden";
 
 export class FakeMyca {
   mode: FakeMode = "up";
@@ -261,6 +261,8 @@ export class FakeMyca {
       if (this.mode === "bad-pass-once") this.mode = "up";
       return fail("BAD_PASS");
     }
+    if (this.mode === "forbidden") return send(403, { code: "NOT_ALLOWED" });
+    if (this.mode === "two-step" && !pass.amr.includes("mfa")) return fail("PASS_NEEDS_TWO_STEP");
     if (path === "/v1/link/revoke") {
       this.revoked.push({ sub: pass.sub, company: pass.company, role: pass.role });
       return send(200, { ok: true });

@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import { z } from "zod";
 
 /**
@@ -8,7 +9,7 @@ import { z } from "zod";
  * Shared by the browser and the server, so it imports nothing server-only.
  */
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-03");
+const isoDate = realDate();
 const optDate = z.union([isoDate, z.literal("")]).optional().transform((v) => (v ? v : null));
 const text = (max = 160) => z.string().trim().min(1, "Required").max(max);
 const optText = (max = 160) => z.string().trim().max(max).optional().transform((v) => (v ? v : null));
@@ -80,7 +81,7 @@ export const KIND_SCHEMAS = {
   }),
   sweat_equity: z.object({
     allottee: text(),
-    shares: money,
+    shares: money.refine(Number.isInteger, "Shares must be a whole number."),
     pricePerShareInr: money,
     specialResolutionOn: isoDate,
     allottedOn: optDate,
@@ -89,7 +90,7 @@ export const KIND_SCHEMAS = {
   buyback: z.object({
     resolutionType: z.enum(["board", "special"]).default("special"),
     resolutionOn: isoDate,
-    shares: money,
+    shares: money.refine(Number.isInteger, "Shares must be a whole number."),
     pricePerShareInr: money,
     offerClosedOn: optDate,
     extinguishedOn: optDate,

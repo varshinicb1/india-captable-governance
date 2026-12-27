@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { booksHrefFor } from "@/lib/books/ops";
-import { ACCOUNTING_APP } from "@/lib/site";
+import { doorForProfile } from "@/lib/books/door";
 import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
 import { listInvoices } from "@/lib/ops/extended-store";
 import { fmtMoney } from "@/lib/ops/templates";
@@ -14,23 +13,21 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** The old invoicing screen, kept read-only. Invoicing now lives in the accounting app. */
+/** The old invoicing screen, kept read-only. New invoices go in Books. */
 export default async function InvoicesArchivePage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/invoices", "finance");
-  const [invoices, visible, booksHref] = await Promise.all([
+  const [invoices, visible, door] = await Promise.all([
     listInvoices(access.companyId),
     listAccessibleStartupIds(access.ctx.user.id),
-    booksHrefFor(access.ctx.user.id, access.companyId, "/sales"),
+    doorForProfile(access.ctx.user.id, access.companyId, "/sales"),
   ]);
   const slug = (await listStartups([...visible]))[0]?.slug;
   return (
     <RetiredBooks
       title="Earlier invoices"
       capitalHref={slug ? `/capital/${slug}` : "/capital"}
-      accountingUrl={ACCOUNTING_APP.url}
-      accountingName={ACCOUNTING_APP.name}
-      booksHref={booksHref}
+      door={door}
       rows={invoices.map((i) => ({
         id: i.id,
         date: i.issueDate,

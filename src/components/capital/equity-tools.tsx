@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AlarmClock,
@@ -181,7 +182,7 @@ function useApply(slug: string, onDone?: () => void) {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await fetch(`/api/startups/${slug}/equity`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const res = await postOnce(`/api/startups/${slug}/equity`, body);
       const j = (await res.json().catch(() => ({}))) as { error?: string; result?: Record<string, unknown> };
       if (!res.ok) setMsg({ ok: false, text: res.status === 403 ? "Your role can view the cap table but not change it." : (j.error ?? "That didn't work. Try again.") });
       else {

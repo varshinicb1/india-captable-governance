@@ -18,7 +18,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
   const after = one(q.after);
   const nav = <Parts base={base} parts={SALES_PARTS} open={part} />;
   return (
-    <Suspense key={`${part}:${after}`} fallback={<BooksLoading />}>
+    <Suspense key={`${part}:${after}`} fallback={<BooksLoading access={books.access} title="Sales" />}>
       <DailyPage
         books={books}
         href={part === "invoices" ? base : `${base}?show=${part}`}

@@ -24,7 +24,7 @@ export function Bills({ slug, bills, next, dues }: { slug: string; dues: Answer<
       {late && (
         <p className="text-[14px] text-fg-secondary">
           {plural(late.overdue, "bill")} from small suppliers (MSME) {late.overdue === 1 ? "is" : "are"} past the time the law allows: {rupees(late.overdueOutstanding)}.
-          {late.unreviewed && " A CA hasn't reviewed this rule in MyCA yet."}
+          {late.unreviewed && " A CA hasn't reviewed this rule yet."}
         </p>
       )}
       <List empty="No bills yet. Add the first one from a supplier." foot={<More href={next && `/books/${slug}/purchases?after=${encodeURIComponent(next)}`} />}>

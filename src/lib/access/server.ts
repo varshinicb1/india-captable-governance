@@ -6,8 +6,9 @@ import type { CompanyLetterhead } from "@/lib/ops/store";
 import { getDataScope, listAccessibleStartupIds, pickActiveFirmId } from "./accounts";
 import { requirePermission, requireSession, type AccessContext } from "./guard";
 import { companySeatHome } from "./landing";
-import { listCompaniesForUser, requireOpsAccess } from "./ops-guard";
-import type { OpsArea, Permission } from "./rbac";
+import { listCompaniesForUser, listOpsCompanyIdsForUser, requireOpsAccess } from "./ops-guard";
+import { applyMemberAccess, getMemberAccess } from "./member-access";
+import { ANY_OPS_READ, hasAnyPermission, type OpsArea, type Permission } from "./rbac";
 
 /**
  * Server components can't receive a Request, so we rebuild a minimal one from the incoming cookies and
@@ -82,9 +83,15 @@ export async function requirePageOpsAccess(
       const activeFirmId = pickActiveFirmId(user, memberships);
       const home = memberships.orgs.some((o) => o.firmId === activeFirmId) ? null : companySeatHome(user.role, memberships, activeFirmId);
       if (home) redirect(home);
+      // Someone who only looks after the bill has no company pages at all, so their start is billing.
+      const org = memberships.orgs.find((o) => o.firmId === activeFirmId);
+      const perms = org ? applyMemberAccess(org.role, org.role === "owner" ? null : await getMemberAccess(org.firmId, user.id)) : null;
+      if (perms?.has("billing:read") && !hasAnyPermission(perms, ANY_OPS_READ)) redirect("/billing");
     }
     // In the organisation but the role doesn't cover this area (a Viewer opening payroll): say so, not "page not found".
-    if (s.ok && s.ctx.memberships.orgs.length > 0 && area && g.response.status === 403) redirect(`/no-access?area=${area}`);
+    // The same goes for a company named in the address, as long as it is one they can open.
+    const theirs = s.ok && company && area ? (await listOpsCompanyIdsForUser(s.ctx)).has(company) : false;
+    if (s.ok && s.ctx.memberships.orgs.length > 0 && area && (g.response.status === 403 || theirs)) redirect(`/no-access?area=${area}`);
     notFound();
   }
   return { ctx: g.ctx, companyId: g.ctx.companyId, companies: await listCompaniesForUser(g.ctx) };

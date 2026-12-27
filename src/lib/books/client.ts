@@ -1,17 +1,18 @@
 import { z } from "zod";
 import { logger } from "@/lib/logger";
-import { booksConfigured, mycaBaseUrl, MYCA_TIMEOUT_MS } from "./config";
+import { booksConfigured, mycaBaseUrl, MYCA_SAVE_TIMEOUT_MS, MYCA_TIMEOUT_MS } from "./config";
 import { forgetSessions } from "./sessions";
 import { signPass, type PassPerson } from "./pass";
 import type { PassRole } from "./roles";
 
 /**
- * Server-only client for MyCA's books link. Every call signs its own pass, waits at most 8 seconds, and answers with
+ * Server-only client for MyCA's books link. Every call signs its own pass, waits at most 4 seconds (8 when saving), and answers with
  * a result rather than throwing, so a page can say "Books can't open right now" and load the rest. Passes and MyCA's
  * session tokens stay inside this module's callers: they are never logged, saved or returned to the browser.
  */
 
-export type BooksError = "CONSENT_REQUIRED" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "REFUSED" | "BUSY" | "UNAVAILABLE";
+export type BooksError = "CONSENT_REQUIRED" | "NEEDS_TWO_STEP" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "REFUSED" | "DENIED" | "BUSY" | "UNAVAILABLE";
+/** REFUSED: an answer in the form is wrong. DENIED: this person may not come in. UNAVAILABLE: nothing (usable) came back. */
 /** `code` and `message` are MyCA's own words for what is wrong with an answer. Only with REFUSED. */
 export interface BooksFailure {
   error: BooksError;
@@ -100,19 +101,20 @@ const asMessage = (v: unknown): string | undefined => {
 function readFailure(status: number, code: string | undefined): Failure {
   if (status === 401) return "BAD_PASS";
   if (status === 403 && code === "CONSENT_REQUIRED") return "CONSENT_REQUIRED";
+  if (status === 403 && code === "PASS_NEEDS_TWO_STEP") return "NEEDS_TWO_STEP";
   if (status === 404 && code === "COMPANY_NOT_LINKED") return "COMPANY_NOT_LINKED";
   if (status === 409 && code === "ALREADY_LINKED") return "ALREADY_LINKED";
   if (status === 400 || status === 422) return "REFUSED";
   if (status === 429) return "BUSY";
-  return "UNAVAILABLE";
+  return status > 400 && status < 500 ? "DENIED" : "UNAVAILABLE";
 }
 
 /** Inside a company's books, MyCA refuses for many reasons (a closed month, a role) and says which. */
 function readBusinessFailure(status: number, code: string | undefined): Failure {
   const known = readFailure(status, code);
   // Asking for something outside the linked session is our mistake, not the person's.
-  if (known !== "UNAVAILABLE" || code === "LINKED_SESSION_SCOPE") return known;
-  return status >= 400 && status < 500 ? "REFUSED" : "UNAVAILABLE";
+  if (code === "LINKED_SESSION_SCOPE") return "UNAVAILABLE";
+  return known === "DENIED" ? "REFUSED" : known;
 }
 
 /** One HTTP call with a session token, inside one company's books. */
@@ -130,7 +132,7 @@ async function call<T>(what: string, method: string, path: string, authorization
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(opts.timeoutMs ?? MYCA_TIMEOUT_MS),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? MYCA_SAVE_TIMEOUT_MS),
     });
     status = res.status;
     const json: unknown = await res.json().catch(() => null);
@@ -139,7 +141,7 @@ async function call<T>(what: string, method: string, path: string, authorization
       const code = asCode(json) ?? asCode(nested);
       const message = asMessage(json) ?? asMessage(nested);
       const error = read(status, code);
-      if (error === "UNAVAILABLE" || error === "BAD_PASS" || error === "REFUSED") logger.warn("books.call_failed", { call: what, status, code });
+      if (error === "UNAVAILABLE" || error === "BAD_PASS" || error === "REFUSED" || error === "DENIED") logger.warn("books.call_failed", { call: what, status, code });
       return { ok: false as const, error, ...(error === "REFUSED" ? { ...(code ? { code } : {}), ...(message ? { message } : {}), ...(read === readBusinessFailure ? { status } : {}) } : {}) };
     }
     const parsed = schema.safeParse(json);
@@ -161,6 +163,7 @@ async function withPass<T>(
   opts: Opts = {},
 ): Promise<BooksResult<T>> {
   if (!booksConfigured()) return { ok: false, error: "UNAVAILABLE" };
+  const until = Date.now() + (opts.timeoutMs ?? (req.method === "GET" ? MYCA_TIMEOUT_MS : MYCA_SAVE_TIMEOUT_MS));
   for (let attempt = 0; attempt < 2; attempt++) {
     let pass: string;
     try {
@@ -169,9 +172,10 @@ async function withPass<T>(
       logger.error("books.pass_not_signed", { call: req.what });
       break;
     }
-    const r = await call(req.what, req.method, req.path, `Link ${pass}`, req.body, schema, opts);
+    const r = await call(req.what, req.method, req.path, `Link ${pass}`, req.body, schema, { timeoutMs: Math.max(1, until - Date.now()) });
     if (r.ok) return r;
     if (r.error !== "BAD_PASS") return { ...r, error: r.error };
+    if (attempt === 1) return { ok: false, error: "DENIED" };
   }
   return { ok: false, error: "UNAVAILABLE" };
 }
@@ -228,7 +232,7 @@ export async function giveConsent(who: PassFor, consent: { document: string; ver
   if (!session.ok) return session;
   const r = await call("consent", "POST", "/v1/me/consent", `Bearer ${session.data.accessToken}`, consent, z.unknown(), opts);
   if (r.ok) return r;
-  return { ok: false, error: r.error === "BAD_PASS" || r.error === "REFUSED" ? "UNAVAILABLE" : r.error };
+  return { ok: false, error: r.error === "BAD_PASS" ? "DENIED" : r.error === "REFUSED" ? "UNAVAILABLE" : r.error };
 }
 
 /** Ends a person's MyCA sessions for one company, when they are removed or lose access here. */
