@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ConnectForm } from "@/components/books/connect-form";
-import { TestModeLine } from "@/components/books/test-mode-line";
 import { mycaNotice } from "@/lib/books/config";
 import { requirePageBooks } from "@/lib/books/page";
 import { opsCompanyForStartup } from "@/lib/ops/company-link";
@@ -23,15 +22,12 @@ export default async function ConnectBooksPage({ params }: { params: Promise<{ s
   const gstin = opsId ? (await getLetterhead(opsId)).gstin : "";
   return (
     <div className="page space-y-6">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-        <div className="min-w-0 max-w-2xl">
-          <p className="eyebrow">{access.name}</p>
-          <h1 className="page-title mt-1 text-fg">{access.linked ? "Books setup" : "Add books"}</h1>
-          <p className="mt-2 text-[15px] text-fg-secondary">
-            These answers pick the right returns and dates. Check them with your CA if you aren&apos;t sure.
-          </p>
-        </div>
-        <TestModeLine className="lg:pb-1" />
+      <header className="max-w-2xl">
+        <p className="eyebrow">{access.name}</p>
+        <h1 className="page-title mt-1 text-fg">{access.linked ? "Books setup" : "Add books"}</h1>
+        <p className="mt-2 text-[15px] text-fg-secondary">
+          These answers pick the right returns and dates. Check them with your CA if you aren&apos;t sure.
+        </p>
       </header>
       {notice ? (
         <ConnectForm

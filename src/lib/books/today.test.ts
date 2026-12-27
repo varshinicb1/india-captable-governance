@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { OpsComplianceItem } from "@/lib/ops/extended-store";
-import { complianceArea, dueLabel } from "@/lib/today/actions";
+import { dueLabel } from "@/lib/today/actions";
 import { statutoryDeadlines } from "@/lib/filings/statutory-calendar";
 import type { BooksOverview } from "./client";
 import overview from "./contract/overview.json";
-import { booksQueueItems, fineUnknown, monthName, openDates, taxKind, withBooksDates } from "./today";
+import { monthName, taxKind } from "./returns";
+import { booksQueueItems, fineUnknown, openDates, withBooksDates } from "./today";
 
-const books = overview as BooksOverview;
+const books = { ...(overview as BooksOverview), receivable: null };
 const row = (title: string, authority: string, dueDate: string, status = "upcoming") =>
   ({ id: title, title, authority, dueDate, status, penaltyRisk: "" }) as unknown as OpsComplianceItem;
 
@@ -65,18 +66,18 @@ describe("MyCA's dates on Today", () => {
     expect(withBooksDates(own, { ...books, setupComplete: false }, "2026-12-20")).toEqual(own);
     expect(booksQueueItems({ ...books, setupComplete: false }, "acme", new Date("2026-12-26T06:00:00Z"))).toEqual([]);
   });
-  it("adds rows that open Books, with MyCA's amount only on the return it belongs to", () => {
+  it("adds rows that open Books, and leaves the money there", () => {
     const items = booksQueueItems(books, "acme", new Date("2026-12-26T06:00:00Z"));
-    expect(items.map((i) => [i.title, i.amount, i.dueDate, i.cta, i.fineSoFar])).toEqual([
-      ["GSTR-1 for December", null, "2027-01-11", "Review", 0],
-      ["GSTR-3B for December", 151380, "2027-01-20", "Review", 0],
+    expect(items.map((i) => [i.title, i.amount, i.dueDate, i.fineSoFar])).toEqual([
+      ["Sales return for December (GSTR-1)", null, "2027-01-11", 0],
+      ["GST summary and payment for December (GSTR-3B)", null, "2027-01-20", 0],
     ]);
-    expect(items[0]!.call).toEqual({ kind: "open", href: "/books/acme/gst" });
+    expect(items[0]!.href).toBe("/books/acme/gst");
   });
   it("shows a late return once when both sides have it from before the link", () => {
     const late = { ...books, deadlines: [{ returnType: "GSTR-1", period: "2026-11", dueDate: "2026-12-11", level: "overdue" }, ...books.deadlines] };
     expect(withBooksDates(own, late, "2026-12-20").map((d) => d.title)).not.toContain("GSTR-1 for November 2026");
-    expect(booksQueueItems(late, "acme", new Date("2026-12-26T06:00:00Z"))[0]).toMatchObject({ title: "GSTR-1 for November", tone: "late" });
+    expect(booksQueueItems(late, "acme", new Date("2026-12-26T06:00:00Z"))[0]).toMatchObject({ title: "Sales return for November (GSTR-1)", tone: "late" });
   });
   it("says a fine is unknown only when one of MyCA's returns is late", () => {
     const now = new Date("2026-12-26T06:00:00Z");
@@ -84,14 +85,13 @@ describe("MyCA's dates on Today", () => {
     expect(fineUnknown(booksQueueItems(books, "acme", now))).toBe(false);
     expect(fineUnknown(booksQueueItems(late, "acme", now))).toBe(true);
   });
-  it("uses MyCA's own label for a return when it sends one", () => {
-    const labelled = { ...books, deadlines: [{ ...books.deadlines[1]!, returnType: "GSTR3B", returnLabel: "GSTR-3B" }] };
-    expect(booksQueueItems(labelled, "acme", new Date("2026-12-26T06:00:00Z")).map((i) => [i.title, i.amount])).toEqual([["GSTR-3B for December", 151380]]);
+  it("uses MyCA's own label for a return it doesn't know", () => {
+    const labelled = { ...books, deadlines: [{ ...books.deadlines[1]!, returnType: "XYZ1", returnLabel: "Form XYZ" }] };
+    expect(booksQueueItems(labelled, "acme", new Date("2026-12-26T06:00:00Z")).map((i) => i.title)).toEqual(["Form XYZ for December"]);
   });
   it("shows a period it can't read as MyCA wrote it", () => {
     expect(monthName("2026-12")).toBe("December");
     expect(monthName("Q3 2026-27")).toBe("Q3 2026-27");
-    expect(complianceArea("GSTN")).toBe("GST");
   });
   it("leaves filed returns and months with nothing due out of every list, and drops our date for them too", () => {
     const tds = { returnType: "TDS_PAYMENT", period: "2026-10", dueDate: "2026-11-07", level: "nothing_due" };
@@ -113,7 +113,7 @@ describe("MyCA's dates on Today", () => {
     const cmp = { ...books, deadlines: [{ returnType: "CMP-08", period: "2026-Q3", dueDate: "2027-01-18", level: "on_track" }] };
     expect(withBooksDates(own, cmp, "2026-12-20").map((d) => d.title)).toEqual(["Deposit TDS deducted in December 2026", "AOC-4", "FC-GPR for the seed round"]);
     expect(withBooksDates(own, { ...books, deadlines: [] }, "2026-12-20")).toEqual(own);
-    expect(booksQueueItems(cmp, "acme", new Date("2026-12-26T06:00:00Z"))[0]!.call).toEqual({ kind: "open", href: "/books/acme/gst" });
+    expect(booksQueueItems(cmp, "acme", new Date("2026-12-26T06:00:00Z"))[0]!.href).toBe("/books/acme/gst");
   });
   it("drops our coming GST dates for a company MyCA has as not registered, and keeps older ones", () => {
     const none = { ...books, gstin: null, gst: null, deadlines: [] };

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { BooksLoading, BooksNotReady, BooksOverviewScreen } from "@/components/books/books-screens";
 import { mycaNotice } from "@/lib/books/config";
 import { loadBooks } from "@/lib/books/load";
-import { requirePageBooks } from "@/lib/books/page";
+import { deadlinesHref, requirePageBooks } from "@/lib/books/page";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Books" };
@@ -20,8 +20,8 @@ export default async function BooksOverviewPage({ params }: { params: Promise<{ 
   );
 }
 
-async function Overview({ access, person }: Books) {
-  const books = await loadBooks(access, person);
-  if (books.state === "ready") return <BooksOverviewScreen access={access} books={books.overview} />;
+async function Overview({ ctx, access, person }: Books) {
+  const [books, datesHref] = await Promise.all([loadBooks(access, person), deadlinesHref(ctx)]);
+  if (books.state === "ready") return <BooksOverviewScreen access={access} books={books.overview} datesHref={datesHref} />;
   return <BooksNotReady access={access} state={books.state} notice={mycaNotice()} retryHref={`/books/${access.slug}`} />;
 }

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { BooksLoading, BooksNotReady, BooksGstScreen } from "@/components/books/books-screens";
 import { mycaNotice } from "@/lib/books/config";
 import { loadBooks } from "@/lib/books/load";
-import { requirePageBooks } from "@/lib/books/page";
+import { deadlinesHref, requirePageBooks } from "@/lib/books/page";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "GST from your books" };
@@ -20,8 +20,8 @@ export default async function BooksGstPage({ params }: { params: Promise<{ slug:
   );
 }
 
-async function Gst({ access, person }: Books) {
-  const books = await loadBooks(access, person);
-  if (books.state === "ready") return <BooksGstScreen access={access} books={books.overview} />;
+async function Gst({ ctx, access, person }: Books) {
+  const [books, datesHref] = await Promise.all([loadBooks(access, person), deadlinesHref(ctx)]);
+  if (books.state === "ready") return <BooksGstScreen access={access} books={books.overview} datesHref={datesHref} />;
   return <BooksNotReady access={access} state={books.state} notice={mycaNotice()} retryHref={`/books/${access.slug}/gst`} />;
 }

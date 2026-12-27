@@ -13,7 +13,11 @@ const show = (deadlines: BooksOverview["deadlines"]) => showDates(own, { state: 
 
 describe("the dates on Deadlines", () => {
   it("are ours for a company without books", () => {
-    expect(showDates(own, { state: "own" }, now)).toEqual(own);
+    expect(showDates(own, { state: "own" }, now).map((d) => [d.title, d.dueDate])).toEqual([
+      ["Sales return for December (GSTR-1)", "2027-01-11"],
+      ["GST summary and payment for December (GSTR-3B)", "2027-01-20"],
+      ["AOC-4", "2026-12-30"],
+    ]);
   });
   it("are the books' 13 and 24 January for a quarterly GST firm, once each", () => {
     const rows = show([

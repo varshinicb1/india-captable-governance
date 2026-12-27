@@ -1,7 +1,8 @@
 import type { OpsComplianceItem } from "@/lib/ops/extended-store";
 import { dueLabel } from "@/lib/today/actions";
 import type { BooksOverview } from "./client";
-import { AREA, booksHref, isGst, isSettled, returnTitle, taxKind, withBooksDates } from "./today";
+import { plainReturn, plainTitle, taxKind } from "./returns";
+import { AREA, booksHref, isGst, isSettled, withBooksDates } from "./today";
 
 /**
  * Which dates a page may show. Our own GST dates assume a monthly filer, so they are right only for a company without
@@ -33,7 +34,7 @@ export function ownDates(own: OpsComplianceItem[], source: DateSource): OpsCompl
 
 /** Every date for the Deadlines page: ours, with the books' in place of the ones they cover. */
 export function showDates(own: OpsComplianceItem[], source: DateSource, now = new Date()): CalendarRow[] {
-  const ours = ownDates(own, source);
+  const ours = ownDates(own, source).map((d) => ({ ...d, title: plainTitle(d.title) }));
   if (source.state !== "books" || !source.books.setupComplete) return ours;
   const theirs = source.books.deadlines
     .filter((d) => d.level.toLowerCase() !== "nothing_due")
@@ -42,7 +43,7 @@ export function showDates(own: OpsComplianceItem[], source: DateSource, now = ne
       return {
         id: `books:${d.returnType}:${d.period}`,
         companyId: own[0]?.companyId ?? "",
-        title: returnTitle(d),
+        title: plainReturn(d),
         authority: kind ? AREA[kind] : "Tax",
         frequency: "From your books",
         dueDate: d.dueDate,

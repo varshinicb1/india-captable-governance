@@ -3,10 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { BooksOverview } from "@/lib/books/client";
 import overview from "@/lib/books/contract/overview.json";
-import { BooksNotReady, BooksOverviewScreen } from "./books-screens";
+import { BooksGstScreen, BooksNotReady, BooksOverviewScreen } from "./books-screens";
 
 const access = { startupId: "s", slug: "acme", name: "Acme", role: "owner" as const, linked: true, linkedOn: "2026-12-01" };
-const show = (over: Partial<BooksOverview>) => renderToStaticMarkup(createElement(BooksOverviewScreen, { access, books: { ...(overview as unknown as BooksOverview), ...over } }));
+const props = (over: Partial<BooksOverview>, datesHref: string | null) => ({ access, datesHref, books: { ...(overview as unknown as BooksOverview), ...over } });
+const show = (over: Partial<BooksOverview>, datesHref: string | null = null) => renderToStaticMarkup(createElement(BooksOverviewScreen, props(over, datesHref)));
+const showGst = (over: Partial<BooksOverview>, datesHref: string | null = null) => renderToStaticMarkup(createElement(BooksGstScreen, props(over, datesHref)));
+const count = (html: string, text: string) => html.split(text).length - 1;
+const noGst = { gstin: null, gst: null, deadlines: [] };
 
 describe("Books overview", () => {
   it("shows the GST to pay, and hides the GST box when MyCA sends none", () => {
@@ -15,6 +19,33 @@ describe("Books overview", () => {
     expect(none).not.toContain('href="/books/acme/gst"');
     expect(none).not.toContain("Not worked out");
     expect(none).toContain("You owe");
+  });
+  it("shows one first step to a new company, not a row of zeros", () => {
+    const zero = { total: 0, count: 0, overdueTotal: 0, overdueCount: 0 };
+    const html = show({ bank: null, receivable: zero, payable: { total: 0, count: 0 }, gst: null });
+    expect(html).toContain("Record your first sale");
+    expect(html).not.toContain("₹0");
+    expect(html).not.toContain("Customers owe you");
+    expect(show({})).not.toContain("Record your first sale");
+  });
+  it("leaves the dates to Deadlines, and lists them only for someone who can't open it", () => {
+    expect(show({}, "/calendar?company=a")).toContain('href="/calendar?company=a"');
+    expect(show({}, "/calendar?company=a")).not.toContain("Sales return for December");
+    expect(show({})).toContain("Sales return for December (GSTR-1)");
+    expect(showGst({}, "/calendar?company=a")).not.toContain("Sales return for December");
+  });
+  it("says test mode once, as a label by the title", () => {
+    for (const html of [show({}), showGst({})]) expect(count(html, "Test mode")).toBe(1);
+    expect(show({ providerMode: "live" })).not.toContain("Test mode");
+  });
+});
+
+describe("the GST page of a company with no GST number", () => {
+  it("says so in plain words, with no figures or return dates", () => {
+    const html = showGst(noGst);
+    expect(html).toContain("No GST number");
+    expect(html).not.toContain("What you owe");
+    expect(html).not.toContain("Return dates");
   });
 });
 
