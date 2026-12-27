@@ -74,7 +74,7 @@ export function More({ href, label = "Show more" }: { href: string | null; label
 export const parts = (...bits: Array<string | false | null | undefined>): string => bits.filter(Boolean).join(", ");
 
 const WORDS: Record<string, string> = {
-  partial: "Part paid", paid: "Paid", unpaid: "Not paid", open: "Open", overdue: "Late", cancelled: "Cancelled", credited: "Credited", invoiced: "Turned into an invoice", expired: "Expired",
+  posted: "Posted", partial: "Part paid", paid: "Paid", unpaid: "Not paid", open: "Open", overdue: "Late", cancelled: "Cancelled", credited: "Credited", invoiced: "Turned into an invoice", expired: "Expired",
   unmatched: "Not matched", matched: "Matched", booked: "Booked", ignored: "Set aside", active: "Running", stopped: "Stopped",
 };
 /** MyCA's word for a state, in ours. One we don't know is shown the way MyCA wrote it. */

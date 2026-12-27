@@ -85,6 +85,35 @@ behind, so the button waits until MyCA can reconnect the old books. The route is
 | The GST picture splits IGST, CGST and SGST | The overview has one total, so one total is shown. |
 | The error body isn't shown | `{ "code": "..." }` or `{ "error": { "code": "..." } }` are both read. |
 
+## Release 2: daily work and "Needs you"
+
+Pages under `/books/<slug>`: `sales`, `purchases`, `bank`, `reports`, `needs-you`, `entry/<change>` (the three-step form)
+and `draft/<id>`. All sit behind the same switch and the same role table.
+
+- `names.ts` lists the MyCA names each page may read or propose. Any other name is refused before a call is made.
+- `answers.ts` checks every answer against the shape in `contract/release-2.json` and drops fields we don't know.
+- `change.ts` and `daily.ts` do preview, confirm and drafts. MyCA's preview token never reaches the browser: the page gets
+  a sealed copy tied to the company and the person.
+- "Posted" is shown only when MyCA says `posted: true`. A 200 with `blocked: true` shows MyCA's reasons.
+- A draft is checked again when it is opened and again just before posting. If it is no longer open, the page says it is
+  finished. If MyCA's figures changed, the new ones are shown and nothing is posted.
+- "Needs you" loads one client's rows when that client is opened. The counts in the client list come from `needsYou` on
+  `POST /v1/link/overview`, and are hidden when MyCA doesn't send them.
+- MyCA allows 30 new sessions for each person in 10 minutes. `readyBooks` opens one before several calls go out together.
+- Payroll here is labelled an estimate, and no longer posts to the old Finance page for a company with books.
+
+Differences and gaps in the release 2 contract:
+
+| Contract | What was built |
+| --- | --- |
+| Release 1 errors use `code` and `message`, release 2 uses `error` and `hint` | Both are read. |
+| `collection_drafts` customer rows and `supplier_dues` bill rows have no example | Only the fields we are sure of are shown. |
+| `list_invoices` has no amount still to pay | The list shows MyCA's status. The amount is on the invoice page. |
+| Uploads take text only | A statement CSV works. A bill as a PDF or photo can't be added yet. |
+| A reminder's `createdBy` is only an id, and `complete_reminder` isn't in the list | Reminders show without a name and can't be ticked off here. |
+| The list around `POST /v1/link/overview` isn't shown | A plain list is assumed. |
+| `attach_document` and `exception_decide` examples show faults | Built to their arguments. |
+
 Payroll is not part of this. The PF ceiling here is ₹25,000 and MyCA's is still ₹15,000, so no salary figure crosses over.
 
 ## Trying it without MyCA
