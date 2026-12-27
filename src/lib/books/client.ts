@@ -193,7 +193,7 @@ export async function fetchOverview(who: PassFor, opts?: Opts): Promise<BooksRes
 
 const needsCountSchema = z.object({ drafts: z.number(), exceptions: z.number(), remindersDue: z.number(), oldestAt: z.string().nullish() });
 export type NeedsCount = z.infer<typeof needsCountSchema>;
-const manySchema = z.array(z.object({ companyId: z.string(), needsYou: needsCountSchema.nullish().catch(null) }));
+const manySchema = z.object({ overviews: z.array(z.object({ companyId: z.string(), needsYou: needsCountSchema.nullish().catch(null) })) });
 const MANY = 50;
 
 /**
@@ -204,7 +204,7 @@ export async function fetchNeedsCounts(person: PassPerson, companies: Array<{ id
   const asked = new Set(companies.map((c) => c.id));
   const chunks = Array.from({ length: Math.ceil(companies.length / MANY) }, (_, i) => companies.slice(i * MANY, (i + 1) * MANY));
   const answers = await Promise.all(chunks.map((c) => withPass({ person, companies: c }, { what: "overview of many", method: "POST", path: "/v1/link/overview" }, manySchema, opts)));
-  return new Map(answers.flatMap((r) => (r.ok ? r.data.flatMap((c) => (c.needsYou && asked.has(c.companyId) ? [[c.companyId, c.needsYou] as const] : [])) : [])));
+  return new Map(answers.flatMap((r) => (r.ok ? r.data.overviews.flatMap((c) => (c.needsYou && asked.has(c.companyId) ? [[c.companyId, c.needsYou] as const] : [])) : [])));
 }
 
 const linkSchema = z.object({
@@ -236,7 +236,7 @@ export async function giveConsent(who: PassFor, consent: { document: string; ver
 }
 
 /** Ends a person's MyCA sessions for one company, when they are removed or lose access here. */
-export function revokePerson(p: { person: PassPerson; company: string }, opts?: Opts): Promise<BooksResult<unknown>> {
-  forgetSessions(p.person.userId, p.company);
+export async function revokePerson(p: { person: PassPerson; company: string }, opts?: Opts): Promise<BooksResult<unknown>> {
+  await forgetSessions(p.person.userId, p.company);
   return withPass({ ...p, role: "none" }, { what: "revoke", method: "POST", path: "/v1/link/revoke" }, z.unknown(), opts);
 }

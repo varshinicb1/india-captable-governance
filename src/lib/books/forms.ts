@@ -1,4 +1,5 @@
 import { pageOfChange, type BooksPage } from "./names";
+import { STATES } from "./setup";
 
 /**
  * The form for each change: what to ask, and MyCA's name for it. Safe in the browser. Nothing is added up or worked
@@ -14,6 +15,14 @@ export interface FormField {
   choices?: ReadonlyArray<{ value: string; label: string }>;
   hint?: string;
   max?: number;
+  /** Asked only while another answer is this one. */
+  when?: { field: string; is: string };
+}
+/** One answer to choose. `also` holds what MyCA needs beside it, such as the invoice's customer. */
+export interface Choice {
+  value: string;
+  label: string;
+  also?: Record<string, unknown>;
 }
 export interface Line {
   description: string;
@@ -32,8 +41,8 @@ export interface ChangeForm {
   confirm: string;
   fields: FormField[];
   lines?: boolean;
-  /** A text file to add. `into` is where its mark goes. */
-  file?: { label: string; hint: string; optional?: boolean };
+  /** A file to add. `papers`: a PDF or photo, and otherwise a text file. */
+  file?: { label: string; hint: string; optional?: boolean; papers?: boolean };
   always?: Record<string, unknown>;
   /** Opened from a row, never empty. */
   needsRow?: boolean;
@@ -64,12 +73,25 @@ const customer: FormField[] = [
   { name: "partyName", label: "Customer", kind: "text", max: 160 },
   { name: "partyGstin", label: "Customer's GSTIN (if registered)", kind: "text", optional: true, max: 15 },
 ];
-const PDF_LATER = "A text or CSV file, up to 1 MB. PDFs and photos can't be added here yet.";
+/** The place of supply decides which GST MyCA charges. A GSTIN already carries the state. */
+const stateOf = (whose: string): FormField => ({ name: "partyState", label: `${whose} state`, kind: "choice", choices: STATES, when: { field: "partyGstin", is: "" }, hint: "Asked because there is no GSTIN. It decides which GST applies." });
+const PAPER = "A PDF, JPG or PNG, up to 5 MB.";
+/** The ways to settle a bank line, in MyCA's names. `side`: which way the money went. */
+export const SETTLE = [
+  { value: "receipt", label: "A customer paid an invoice", side: "in" },
+  { value: "payment", label: "We paid a supplier's bill", side: "out" },
+  { value: "expense", label: "An expense with no bill entered", side: "out" },
+  { value: "charge", label: "A bank charge", side: "out" },
+  { value: "interest", label: "Bank interest", side: "both" },
+  { value: "transfer", label: "A move between our own accounts", side: "both" },
+  { value: "ignore", label: "Leave it out of the books", side: "both" },
+] as const;
+const only = (is: string) => ({ when: { field: "kind", is } });
 
 export const CHANGE_FORMS = {
   create_invoice: {
     page: "sales", label: "Invoice", title: "New invoice", confirm: "Post invoice", lines: true,
-    fields: [...customer, date("Invoice date"), { name: "paymentTermsDays", label: "Days to pay (optional)", kind: "number", optional: true }],
+    fields: [...customer, stateOf("Customer's"), date("Invoice date"), { name: "paymentTermsDays", label: "Days to pay (optional)", kind: "number", optional: true }],
   },
   create_quote: { page: "sales", label: "Quote", title: "New quote", confirm: "Save quote", lines: true, always: { kind: "quote" }, fields: [...customer, date("Quote date"), { name: "validDays", label: "Valid for how many days", kind: "number" }] },
   convert_quote: { page: "sales", label: "Invoice from a quote", title: "Turn the quote into an invoice", confirm: "Post invoice", needsRow: true, fields: [date("Invoice date")] },
@@ -84,10 +106,11 @@ export const CHANGE_FORMS = {
   set_payment_terms: { page: "sales", label: "Payment terms", title: "Set payment terms", confirm: "Set payment terms", needsRow: true, fields: [{ name: "days", label: "Days to pay", kind: "number" }] },
   create_purchase: {
     page: "purchases", label: "Bill", title: "New bill", confirm: "Post bill", lines: true,
-    file: { label: "The supplier's bill (optional)", hint: PDF_LATER, optional: true },
+    file: { label: "The supplier's bill (optional)", hint: PAPER, optional: true, papers: true },
     fields: [
       { name: "partyName", label: "Supplier", kind: "text", max: 160 },
       { name: "partyGstin", label: "Supplier's GSTIN (if registered)", kind: "text", optional: true, max: 15 },
+      stateOf("Supplier's"),
       { name: "supplierInvoiceNo", label: "Supplier's bill number", kind: "text", max: 40 },
       date("Bill date"),
     ],
@@ -100,12 +123,22 @@ export const CHANGE_FORMS = {
       { name: "gstRate", label: "GST rate on the bill, %", kind: "number", hint: "0 if there was no GST" }, { name: "head", label: "Kind of expense", kind: "choice" }, mode("Paid from"), date(),
     ],
   },
-  attach_document: { page: "purchases", label: "Paper for a bill", title: "Attach the supplier's bill", confirm: "Attach file", needsRow: true, file: { label: "The supplier's bill", hint: PDF_LATER }, fields: [] },
+  attach_document: { page: "purchases", label: "Paper for a bill", title: "Attach the supplier's bill", confirm: "Attach file", needsRow: true, file: { label: "The supplier's bill", hint: PAPER, papers: true }, fields: [] },
   import_bank: {
     page: "bank", label: "Bank statement", title: "Add a bank statement", confirm: "Add statement", always: { type: "csv", post: "hold" },
     file: { label: "Statement file", hint: "The CSV file from your bank's website, up to 1 MB. Books holds each line until you match it." }, fields: [],
   },
-  match_bank_line: { page: "bank", label: "Bank match", title: "Match the bank line", confirm: "Match line", needsRow: true, always: { kind: "receipt" }, fields: [] },
+  match_bank_line: {
+    page: "bank", label: "Bank match", title: "Match the bank line", confirm: "Match line", needsRow: true,
+    fields: [
+      { name: "kind", label: "What was it?", kind: "choice", choices: SETTLE },
+      { name: "invoiceId", label: "Which invoice", kind: "choice", ...only("receipt") },
+      { name: "billId", label: "Which bill", kind: "choice", ...only("payment") },
+      { name: "head", label: "Kind of expense", kind: "choice", ...only("expense") },
+      { name: "otherAccount", label: "The other account", kind: "choice", ...only("transfer") },
+      { name: "note", label: "Why it stays out", kind: "text", max: 200, ...only("ignore") },
+    ],
+  },
   unmatch_bank_line: { page: "bank", label: "Undone bank match", title: "Undo the match", confirm: "Undo match", needsRow: true, fields: [] },
   book_bank_charges: { page: "bank", label: "Bank charges", title: "Book the bank charge", confirm: "Book charge", needsRow: true, fields: [] },
   record_transfer: {
@@ -136,12 +169,16 @@ function asNumber(text: string): number | null {
 /** A label without its "(optional)" and similar, for a sentence. */
 const plain = (label: string) => label.replace(/\s*\(.*\)$/, "");
 
+/** The questions to ask now: not what the row already decides, and not what another answer rules out. */
+export const fieldsNow = (form: ChangeForm, values: Record<string, string>, fixed: Record<string, unknown> = {}): FormField[] =>
+  form.fields.filter((f) => !(f.name in fixed) && (!f.when || (values[f.when.field] ?? "").trim() === f.when.is));
+
 /** Puts the filled-in form into MyCA's own field names. `fixed` is what the row it was opened from decides. */
 export function buildArgs(name: ChangeName, values: Record<string, string>, lines: Line[] = [], fixed: Record<string, unknown> = {}): Built {
   const form = formOf(name);
   const args: Record<string, unknown> = { ...fixed };
   if (form.file && !form.file.optional && !fixed.documentSha256) return { ok: false, error: "Add the file first." };
-  for (const f of form.fields) {
+  for (const f of fieldsNow(form, values, fixed)) {
     const text = (values[f.name] ?? "").trim();
     if (text === "") {
       if (!f.optional) return { ok: false, field: f.name, error: f.kind === "choice" ? `Choose an answer for "${plain(f.label)}".` : `Fill in "${plain(f.label)}".` };

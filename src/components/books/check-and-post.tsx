@@ -90,7 +90,7 @@ export function CheckAndPost({ slug, confirmLabel, preview, onPreview, onCheckAg
       return onPreview(r.data.preview);
     }
     if (r.data.state === "blocked") return onPreview(r.data);
-    setError("This wasn't posted, because the check is out of date. Check it again, then confirm.");
+    setError(r.data.newer ? "You checked another entry since, so check this one again. Nothing was posted." : "This wasn't posted, because the check is out of date. Check it again, then confirm.");
   };
 
   if (done?.state === "finished") return <Finished how={done.how} backHref={backHref} backLabel={backLabel} />;

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { requirePermission, type AccessContext } from "@/lib/access/guard";
-import { enforceBillingMutationGuard } from "@/lib/billing/core";
+import { enforceSameOrigin } from "@/lib/billing/core";
+import { checkRateLimit, rateLimitHeaders } from "@/lib/security/rate-limit";
 import { getBooksAccess, passPerson, type BooksAccess } from "./access";
 import type { BooksError, BooksFailure, PassFor } from "./client";
 import { refusedField, refusedReason } from "./setup";
+
+const PER_MINUTE = 120;
 
 /** Who may call a books route. Switched off, no pass for this role, or another firm's company all read "not found". */
 export async function requireBooks(
@@ -11,10 +14,13 @@ export async function requireBooks(
   slug: string,
   perm: "company:read" | "ops:write" = "company:read",
 ): Promise<{ ok: true; ctx: AccessContext; access: BooksAccess; who: PassFor } | { ok: false; response: NextResponse }> {
-  const guard = enforceBillingMutationGuard(req);
+  const guard = enforceSameOrigin(req);
   if (!guard.ok) return { ok: false, response: NextResponse.json({ error: guard.error }, { status: guard.status }) };
   const read = await requirePermission(req, "company:read", { startupSlug: slug });
   if (!read.ok) return read;
+  // By person, not by internet address: everyone in one office shares an address.
+  const rate = checkRateLimit(`books:${read.ctx.userId}`, { limit: PER_MINUTE, windowMs: 60_000 });
+  if (!rate.allowed) return { ok: false, response: NextResponse.json({ error: "That's a lot at once for Books. Wait a minute and try again.", code: "BUSY" }, { status: 429, headers: rateLimitHeaders(rate) }) };
   const access = await getBooksAccess(read.ctx.userId, read.ctx.startup!.id);
   if (!access) return { ok: false, response: NextResponse.json({ error: "Not found." }, { status: 404 }) };
   if (perm !== "company:read") {

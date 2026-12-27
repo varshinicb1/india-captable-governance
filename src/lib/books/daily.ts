@@ -6,7 +6,7 @@ import { ANSWERS, type Answer } from "./answers";
 import { callBusiness, oneLine, openSession, type BooksFailure, type BooksResult, type Opts, type PassFor } from "./client";
 import type { Checked, Confirmed, DraftDetails, DraftState, Preview } from "./change";
 import { mayChange, mayRead, pageOfChange, type BooksPage, type ReadName } from "./names";
-import { forgetSessions, heldSession, holdSession } from "./sessions";
+import { dropSession, heldSession, holdSession } from "./sessions";
 
 export { forgetSessions } from "./sessions";
 
@@ -17,13 +17,15 @@ export { forgetSessions } from "./sessions";
 
 type Args = Record<string, unknown>;
 
+const sessionKey = (who: PassFor) => ({ userId: who.person.userId, company: who.company, role: who.role, mfa: who.person.mfa });
+
 /** The person's session for this company: the one held, or a new one. */
 async function session(who: PassFor, opts?: Opts): Promise<BooksResult<{ accessToken: string; businessId: string }>> {
-  const key = { userId: who.person.userId, company: who.company, role: who.role, mfa: who.person.mfa };
-  const s = heldSession(key);
+  const key = sessionKey(who);
+  const s = await heldSession(key);
   if (s) return { ok: true, data: s };
   const opened = await openSession(who, opts);
-  if (opened.ok) holdSession(key, opened.data);
+  if (opened.ok) await holdSession(key, opened.data);
   return opened;
 }
 
@@ -41,7 +43,7 @@ async function inBooks<T>(who: PassFor, req: { what: string; method: string; pat
     const r = await callBusiness(req.what, req.method, `/v1/businesses/${encodeURIComponent(s.data.businessId)}/${req.path}`, s.data.accessToken, req.body, schema, opts);
     if (r.ok) return r;
     if (r.error !== "BAD_PASS") return { ...r, error: r.error };
-    forgetSessions(who.person.userId, who.company);
+    await dropSession(sessionKey(who), s.data.accessToken);
   }
   return { ok: false, error: "UNAVAILABLE" };
 }
@@ -74,11 +76,14 @@ const FIGURES = ["taxable", "tax", "total", "amount", "charges", "interest"] as 
 /** Only amounts a person can check. The rest is already in MyCA's sentence. */
 const figuresOf = (f: Record<string, unknown>) => Object.fromEntries(FIGURES.flatMap((k) => (typeof f[k] === "number" ? [[k, f[k]]] : []))) as Record<string, number>;
 
+/** MyCA's sentence without what to type into its own chat, such as 'Say "match bank" to go through them.' */
+const inOurWords = (reply: string) => oneLine(reply.replace(/\b(Say|Reply) "[^"]*"[^.\n]*\.?/g, ""));
+
 /** MyCA's reasons. Its `reply` is used only when there is no token, because a reply to a good preview carries the code. */
 function reasonsOf(a: MycaAnswer): string[] {
-  const reasons = (a.preview?.blockers ?? []).flatMap((b) => oneLine(b) ?? []);
+  const reasons = (a.preview?.blockers ?? []).flatMap((b) => inOurWords(b) ?? []);
   if (reasons.length > 0) return reasons;
-  const said = a.preview?.token ? undefined : oneLine(a.reply);
+  const said = a.preview?.token ? undefined : inOurWords(a.reply);
   return [said ?? "Books didn't accept this. Check the details and try again."];
 }
 
@@ -118,8 +123,9 @@ const post = (who: PassFor, name: string, token: string) => inBooks(who, { what:
 
 /** "Posted" only when MyCA says so. */
 function toConfirmed(a: MycaAnswer): Confirmed & { replayed?: boolean } {
-  if (a.posted === true) return { state: "posted", text: oneLine(a.reply) ?? "Posted.", ...(a.replayed ? { replayed: true } : {}) };
-  return a.error === "TOKEN_REQUIRED" ? { state: "expired" } : { state: "blocked", reasons: reasonsOf(a) };
+  if (a.posted === true) return { state: "posted", text: inOurWords(a.reply) ?? "Posted.", ...(a.replayed ? { replayed: true } : {}) };
+  // MyCA keeps one waiting preview for each person, so checking another entry ends the one before it.
+  return a.error === "TOKEN_REQUIRED" || a.error === "TOKEN_MISMATCH" ? { state: "expired", newer: a.error === "TOKEN_MISMATCH" } : { state: "blocked", reasons: reasonsOf(a) };
 }
 
 /**
@@ -228,7 +234,10 @@ export async function dropDraft(who: PassFor, id: string, reason: string): Promi
   return ended(r) ? { ok: true, data: { state: "finished" } } : r;
 }
 
+/** A 5 MB photo takes longer to pass on than an entry. */
+const UPLOAD_TIMEOUT_MS = 20_000;
+
 /** Puts a file in MyCA. A later change points to it by its mark (sha256). Nothing is kept here. */
 export function uploadFile(who: PassFor, file: { name: string; content: string }): Promise<BooksResult<{ sha256: string }>> {
-  return inBooks(who, { what: "upload", method: "POST", path: "uploads", body: file }, z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/) }));
+  return inBooks(who, { what: "upload", method: "POST", path: "uploads", body: file }, z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/) }), { timeoutMs: UPLOAD_TIMEOUT_MS });
 }

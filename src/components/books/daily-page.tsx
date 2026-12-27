@@ -15,7 +15,7 @@ export interface Opened {
 export function Refused({ access, title, failed, backHref }: { access: BooksAccess; title: string; failed: BooksFailure; backHref: string }) {
   return (
     <Message access={access} title={title}>
-      <p className="text-[15px] text-fg-secondary">{failed.message ? `Books says: ${failed.message}` : "Books didn't open this for you. An owner or your accountant may be able to."}</p>
+      <p className="text-[15px] text-fg-secondary">{failed.message ? `Books says: ${failed.message}` : failed.status === 403 ? "Books didn't open this for you. An owner or your accountant may be able to." : "It isn't in these books. It may have been removed, or the link may be wrong."}</p>
       <a href={backHref} className="btn btn-secondary mt-5">Back to Books</a>
     </Message>
   );

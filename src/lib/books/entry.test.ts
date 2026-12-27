@@ -16,9 +16,9 @@ afterAll(async () => {
   vi.unstubAllEnvs();
   await fake.stop();
 });
-beforeEach(() => {
+beforeEach(async () => {
   fake.reset();
-  forgetSessions();
+  await forgetSessions();
   fake.links.set("c1", "33333333-3333-4333-8333-333333333333");
   fake.consented.add("u1");
 });
@@ -32,7 +32,7 @@ describe("opening a change from a row", () => {
   it("fills in what the row decides, from MyCA and not from the address", async () => {
     expect(await ready("record_receipt", "INV-0001")).toMatchObject({ about: "INV-0001 to Kaveri Stationers, ₹11,800", fixed: { invoiceId: "INV-0001" }, values: { amount: "6210" } });
     expect(await ready("record_payment", "BILL-0001")).toMatchObject({ about: "Bill 118 from Kaveri Papers, ₹11,800", fixed: { billId: "BILL-0001" }, values: { amount: "6800" } });
-    expect(await ready("match_bank_line", "BL-000006", "INV-0002")).toMatchObject({ fixed: { lineId: "BL-000006", partyName: "Kiran Stores", invoiceId: "INV-0002" } });
+    expect(await ready("match_bank_line", "BL-000006", "INV-0002")).toMatchObject({ fixed: { lineId: "BL-000006", kind: "receipt", partyName: "Kiran Stores", invoiceId: "INV-0002" } });
     expect((await ready("exception_decide", "EXC-000001")).fixed).toEqual({ id: "EXC-000001" });
     expect((await ready("post_expense")).choices.head).toHaveLength(20);
     expect((await ready("record_transfer")).choices.fromAccount).toHaveLength(2);
@@ -42,6 +42,33 @@ describe("opening a change from a row", () => {
     expect(await prepareEntry(who, "record_payment", "BILL-9999")).toMatchObject({ ok: false, code: "NOT_FOUND" });
     expect(await prepareEntry(who, "match_bank_line", "BL-000006", "INV-0009")).toMatchObject({ ok: false, code: "NOT_FOUND" });
     expect(await prepareEntry(who, "record_receipt")).toMatchObject({ ok: false, code: "NOT_FOUND" });
+  });
+
+  it("offers every way to settle money that went out, with the choices from the books", async () => {
+    const e = await ready("match_bank_line", "BL-000005");
+    expect(e.about).toContain("₹118 out");
+    expect(e.fixed).toEqual({ lineId: "BL-000005" });
+    expect(e.choices.kind!.map((c) => c.value)).toEqual(["payment", "expense", "charge", "interest", "transfer", "ignore"]);
+    expect(e.choices.billId).toEqual([{ value: "BILL-0001", label: "Bill 118 from Kaveri Papers, ₹6,800 left to pay" }]);
+    expect(e.choices.head).toHaveLength(20);
+    // The line's own account can't be the other side of a transfer.
+    expect(e.choices.otherAccount!.map((c) => c.value)).toEqual(["1001"]);
+  });
+
+  it("offers the open invoices for money that came in, each with its customer", async () => {
+    const e = await ready("match_bank_line", "BL-000001");
+    expect(e.choices.kind!.map((c) => c.value)).toEqual(["receipt", "interest", "transfer", "ignore"]);
+    const first = e.choices.invoiceId!.find((c) => c.value === "INV-0001");
+    expect(first).toMatchObject({ also: { partyName: "Kaveri Stationers" } });
+    expect(e.choices.invoiceId!.map((c) => c.value)).not.toContain("INV-0002"); // paid
+    expect(e.choices.invoiceId!.map((c) => c.value)).not.toContain("INV-0003"); // cancelled
+  });
+
+  it("leaves out a way whose choices this person can't see, instead of failing", async () => {
+    fake.answers.set("list_bills", { nonsense: true });
+    const e = await ready("match_bank_line", "BL-000005");
+    expect(e.choices.kind!.map((c) => c.value)).not.toContain("payment");
+    expect(e.choices.kind!.map((c) => c.value)).toContain("ignore");
   });
 
   it("asks MyCA for nothing when a blank form needs nothing", async () => {

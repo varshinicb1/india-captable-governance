@@ -7,11 +7,13 @@ import type { NeedsRow, NeedsYou } from "@/lib/books/needs-you";
 import { countLine } from "@/components/firm/client-books";
 import { RetiredBooks } from "@/components/capital/retired-books";
 import { Accounts, Statement } from "./bank-screens";
+import { Refused } from "./daily-page";
 import { NeedsYouToday } from "./needs-list";
 import { Bills } from "./purchase-screens";
 import { ProfitAndLoss, TrialBalance } from "./report-screens";
 import { Invoices, PaperScreen, ReminderWording } from "./sales-screens";
 
+const access = { startupId: "s", slug: "acme", name: "Acme", role: "owner" as const, linked: true, linkedOn: null };
 const show = (el: ReactElement) => renderToStaticMarkup(el);
 const read = <N extends keyof typeof ANSWERS>(name: N) => ANSWERS[name].parse(examples.reads[name]) as ReturnType<(typeof ANSWERS)[N]["parse"]>;
 
@@ -28,12 +30,31 @@ describe("the daily pages", () => {
     for (const href of html.match(/href="[^"]*"/g) ?? []) expect(decodeURIComponent(href)).not.toMatch(/Kaveri|Kiran|₹|6800|11800/);
   });
 
-  it("offer a match only where MyCA suggested one, and a charge only for a charge", () => {
+  it("offer MyCA's suggestion first, then something else, on every line that isn't matched", () => {
     const html = show(createElement(Statement, { slug: "acme", bank: read("bank_reconciliation"), more: null }));
-    expect(html.match(/\/match_bank_line\?/g)).toHaveLength(1);
     expect(html).toContain("match_bank_line?for=BL-000006&amp;to=INV-0002");
+    for (const id of ["BL-000006", "BL-000005", "BL-000002", "BL-000001"]) expect(html).toContain(`match_bank_line?for=${id}"`);
+    for (const id of ["BL-000004", "BL-000003"]) expect(html).not.toContain(`/match_bank_line?for=${id}`);
+    expect(html.match(/>Something else</g)).toHaveLength(2);
+    expect(html.match(/>Say what this is</g)).toHaveLength(2);
+    expect(html.indexOf("Match to INV-0002")).toBeLessThan(html.indexOf("Something else"));
     expect(html.match(/book_bank_charges\?for=BL-000005/g)).toHaveLength(1);
     expect(html.match(/unmatch_bank_line\?/g)).toHaveLength(2);
+  });
+
+  it("offer the bill MyCA suggests for money that went out", () => {
+    const bank = read("bank_reconciliation");
+    const [line] = ANSWERS.bank_reconciliation.parse({ ...examples.reads.bank_reconciliation, lines: [{ ...examples.reads.bank_reconciliation.lines[0], id: "BL-9", in: 0, out: 6800, suggestions: [{ kind: "payment", partyName: "Kaveri Papers", billIds: ["BILL-0001"], amount: 6800, why: "One open bill." }] }] }).lines;
+    const html = show(createElement(Statement, { slug: "acme", bank: { ...bank, lines: [line!] }, more: null }));
+    expect(html).toContain("match_bank_line?for=BL-9&amp;to=BILL-0001");
+    expect(html).toContain("Match to BILL-0001");
+  });
+
+  it("say why something didn't open, without sending the person to an owner for a page that isn't there", () => {
+    const refused = (failed: object) => show(createElement(Refused, { access, title: "Invoice", backHref: "/books/acme", failed: { error: "REFUSED", ...failed } as never }));
+    expect(refused({ status: 404, code: "NOT_FOUND" })).toContain("It isn&#x27;t in these books");
+    expect(refused({ status: 400 })).not.toContain("owner");
+    expect(refused({ status: 403 })).toContain("An owner or your accountant");
   });
 
   it("say 'not known yet' instead of ₹0 when MyCA has no balance", () => {

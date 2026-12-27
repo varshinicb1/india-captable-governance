@@ -7,6 +7,8 @@ import { cronToken } from "../src/lib/notifications/cron-token";
 import { handleBackupRequest, runBackup, type BackupEnv } from "./backup";
 import { runWatchdog, WATCHDOG_CRON, type WatchdogEnv } from "./watchdog";
 
+export { BooksSessions } from "./books-sessions";
+
 interface Env extends BackupEnv, WatchdogEnv {
   CANONICAL_HOST?: string;
   SESSION_SECRET?: string;

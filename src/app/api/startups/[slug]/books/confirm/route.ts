@@ -20,7 +20,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const r = await confirmChange(g.who, sealed);
     if (!r.ok) {
       if (r.error !== "UNAVAILABLE") return changeErrorResponse(r);
-      return NextResponse.json({ error: "We can't tell whether this was posted, because MyCA didn't answer. Confirm again: it can't be posted twice.", code: "UNSURE" }, { status: 502 });
+      return NextResponse.json({ error: "We can't tell whether this was posted, because Books didn't answer. Confirm again: it can't be posted twice.", code: "UNSURE" }, { status: 502 });
     }
     // Which kind of change and who, never the details: those stay in MyCA's own change history.
     const { replayed, ...done } = r.data;

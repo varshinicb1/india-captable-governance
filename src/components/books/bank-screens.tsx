@@ -34,7 +34,7 @@ export function Statement({ slug, bank, more }: { slug: string; bank: Answer<"ba
       </div>
       <List title="Bank lines" empty="No bank lines yet. Add a statement to start." foot={<More href={more} />}>
         {lines.map((l) => {
-          const invoices = l.status === "unmatched" ? l.suggestions.filter((s) => s.kind === "receipt").flatMap((s) => s.invoiceIds) : [];
+          const matches = l.status === "unmatched" ? l.suggestions.flatMap((s) => (s.kind === "receipt" ? s.invoiceIds : s.kind === "payment" ? s.billIds : [])) : [];
           const charge = l.status === "unmatched" && l.suggestions.some((s) => s.kind === "charge");
           const why = l.status === "unmatched" ? l.suggestions.map((s) => s.why).filter(Boolean).join(" ") : "";
           return (
@@ -45,10 +45,11 @@ export function Statement({ slug, bank, more }: { slug: string; bank: Answer<"ba
               amount={rupees(l.in > 0 ? l.in : l.out)}
               amountNote={l.in > 0 ? "In" : "Out"}
               actions={
-                (invoices.length > 0 || charge || l.status === "matched") && (
+                (l.status === "unmatched" || l.status === "matched") && (
                   <>
-                    {[...new Set(invoices)].map((id) => <Link key={id} href={entry(slug, "match_bank_line", l.id, id)} className={textLink}>Match to {id}</Link>)}
+                    {[...new Set(matches)].map((id) => <Link key={id} href={entry(slug, "match_bank_line", l.id, id)} className={textLink}>Match to {id}</Link>)}
                     {charge && <Link href={entry(slug, "book_bank_charges", l.id)} className={textLink}>Book as a bank charge</Link>}
+                    {l.status === "unmatched" && <Link href={entry(slug, "match_bank_line", l.id)} className={textLink}>{matches.length > 0 || charge ? "Something else" : "Say what this is"}</Link>}
                     {l.status === "matched" && <Link href={entry(slug, "unmatch_bank_line", l.id)} className={textLink}>Undo the match</Link>}
                   </>
                 )

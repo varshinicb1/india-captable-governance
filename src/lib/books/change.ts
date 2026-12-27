@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { uploadProblem } from "./files";
 import { BOOKS_PAGES, mayChange } from "./names";
 
 /** What a change looks like between the browser and our server. MyCA checks the details; here only names and sizes are. */
@@ -17,7 +18,8 @@ export type DraftState = "posted" | "dropped" | null;
 export type Confirmed =
   | { state: "posted"; text: string }
   | { state: "blocked"; reasons: string[] }
-  | { state: "expired" }
+  /** `newer`: the person checked another entry since. */
+  | { state: "expired"; newer: boolean }
   | { state: "changed"; preview: ReadyPreview }
   | { state: "finished"; how: DraftState };
 
@@ -52,13 +54,13 @@ export const draftSchema = z
 export const confirmSchema = z.object({ seal: z.string().min(1).max(8_000) });
 export const dropSchema = z.object({ reason: z.string().trim().min(1, { message: "Say why you are dropping it." }).max(300, { message: "Keep the reason under 300 characters." }) });
 
-export const UPLOAD_MOST = 1_000_000;
 export const uploadSchema = z.object({
   name: z.string().trim().min(1).max(160),
   content: z
     .string()
     .min(1, { message: "That file is empty." })
-    .max(UPLOAD_MOST, { message: "That file is over 1 MB. Split it into shorter periods." })
-    // MyCA's upload takes the text of a file, so a PDF or a photo would arrive as rubbish.
-    .refine((c) => !/[\u0000\uFFFD]/.test(c), { message: "That file isn't text. Use a CSV or text file. PDFs and photos can't be added here yet." }),
+    .superRefine((c, ctx) => {
+      const problem = uploadProblem(c);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
 });

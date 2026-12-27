@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeMyca, newLinkKeyPem } from "@/test/fake-myca";
-import { fetchOverview, linkBooks, openSession, unlinkBooks } from "./client";
+import many from "./contract/overview-many.json";
+import { fetchNeedsCounts, fetchOverview, linkBooks, openSession, unlinkBooks } from "./client";
 import { publicJwks } from "./pass";
 
 const fake = new FakeMyca(publicJwks);
@@ -33,6 +34,14 @@ describe("MyCA client", () => {
     expect(r.ok && r.data.gst?.toPay).toBe(151380);
     expect((await unlinkBooks(who)).ok).toBe(true);
     expect(new Set(fake.passes.map((p) => p.jti)).size).toBe(3);
+  });
+
+  it("reads the counts out of MyCA's own answer for many companies", async () => {
+    const answer = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(many));
+    const id = many.overviews[0]!.companyId;
+    const counts = await fetchNeedsCounts(who.person, [{ id, role: "accountant" }]);
+    answer.mockRestore();
+    expect(counts.get(id)).toEqual({ drafts: 2, exceptions: 0, remindersDue: 0, oldestAt: "2026-12-26T23:23:35.541Z" });
   });
 
   it("maps each contract error", async () => {

@@ -1,7 +1,7 @@
 import type { BooksResult, PassFor } from "./client";
 import { askBooks } from "./daily";
-import { findBill, findParty, NOT_FOUND } from "./find";
-import { formOf, type ChangeName } from "./forms";
+import { findBill, findParty, NOT_FOUND, openBills } from "./find";
+import { formOf, SETTLE, type ChangeName, type Choice } from "./forms";
 import { day, rupees, todayIso } from "./format";
 
 /** What a form starts with: looked up from MyCA by the row's id, so the address carries no name or amount. */
@@ -12,12 +12,35 @@ export interface Entry {
   detail: string | null;
   fixed: Record<string, unknown>;
   values: Record<string, string>;
-  choices: Record<string, Array<{ value: string; label: string }>>;
+  choices: Record<string, Choice[]>;
 }
 const entry = (e: Partial<Entry> = {}): BooksResult<Entry> => ({
   ok: true,
   data: { about: null, detail: null, fixed: {}, choices: {}, ...e, values: { date: todayIso(), startDate: todayIso(), mode: "bank", side: "out", ...e.values } },
 });
+
+const accountChoice = (a: { id: string; label: string; maskedNumber: string }): Choice => ({ value: a.id, label: [a.label, a.maskedNumber].filter(Boolean).join(" ") });
+const headChoice = (h: { code: string; name: string }): Choice => ({ value: h.code, label: h.name });
+const SETTLED = ["paid", "cancelled", "credited"];
+
+/** Every way to settle a bank line that went this way, each with its choices. One with nothing to choose is left out. */
+async function waysToSettle(who: PassFor, side: "in" | "out", account: string): Promise<Entry["choices"]> {
+  const [invoices, bills, heads, accounts] = await Promise.all([
+    side === "in" ? askBooks(who, "sales", "list_invoices") : null,
+    side === "out" ? openBills(who) : null,
+    side === "out" ? askBooks(who, "purchases", "expense_heads") : null,
+    askBooks(who, "bank", "list_bank_accounts"),
+  ]);
+  const lists: Record<string, Choice[]> = {
+    invoiceId: invoices?.ok ? invoices.data.filter((i) => !SETTLED.includes(i.status)).map((i) => ({ value: i.id, label: `${i.id} to ${i.partyName}, ${rupees(i.total)}`, also: { partyName: i.partyName } })) : [],
+    billId: bills?.ok ? bills.data.map((b) => ({ value: b.id, label: `Bill ${b.supplierInvoiceNo || b.id} from ${b.partyName}, ${rupees(b.outstanding)} left to pay` })) : [],
+    head: heads?.ok ? heads.data.map(headChoice) : [],
+    otherAccount: accounts.ok ? accounts.data.accounts.filter((a) => a.id !== account).map(accountChoice) : [],
+  };
+  const needs: Record<string, string> = { receipt: "invoiceId", payment: "billId", expense: "head", transfer: "otherAccount" };
+  const kind = SETTLE.filter((w) => (w.side === side || w.side === "both") && (!needs[w.value] || lists[needs[w.value]!]!.length > 0));
+  return { kind: kind.map(({ value, label }) => ({ value, label })), ...lists };
+}
 
 export async function prepareEntry(who: PassFor, name: ChangeName, id?: string, to?: string): Promise<BooksResult<Entry>> {
   if (formOf(name).needsRow && !id) return NOT_FOUND;
@@ -68,7 +91,7 @@ export async function prepareEntry(who: PassFor, name: ChangeName, id?: string, 
     }
     case "post_expense": {
       const r = await askBooks(who, "purchases", "expense_heads");
-      return r.ok ? entry({ choices: { head: r.data.map((h) => ({ value: h.code, label: h.name })) } }) : r;
+      return r.ok ? entry({ choices: { head: r.data.map(headChoice) } }) : r;
     }
     case "import_bank":
     case "add_bank_rule":
@@ -83,13 +106,20 @@ export async function prepareEntry(who: PassFor, name: ChangeName, id?: string, 
       const about = `${l.narration}, ${l.in > 0 ? `${rupees(l.in)} in` : `${rupees(l.out)} out`} on ${day(l.date, true)}`;
       if (name === "unmatch_bank_line") return entry({ about, fixed: { lineId: l.id } });
       if (name === "book_bank_charges") return entry({ about, fixed: { lineIds: [l.id] } });
-      const s = l.suggestions.find((x) => x.kind === "receipt" && !!to && x.invoiceIds.includes(to));
-      return s ? entry({ about, detail: `With ${to} to ${s.partyName}. ${s.why}`, fixed: { lineId: l.id, partyName: s.partyName, invoiceId: to } }) : NOT_FOUND;
+      if (!to) return entry({ about, fixed: { lineId: l.id }, choices: await waysToSettle(who, l.in > 0 ? "in" : "out", r.data.account.id) });
+      const s = l.suggestions.find((x) => (x.kind === "receipt" && x.invoiceIds.includes(to)) || (x.kind === "payment" && x.billIds.includes(to)));
+      if (!s) return NOT_FOUND;
+      const party = s.partyName && ` ${s.kind === "receipt" ? "to" : "from"} ${s.partyName}`;
+      return entry({
+        about,
+        detail: [`With ${to}${party}.`, s.why].filter(Boolean).join(" "),
+        fixed: { lineId: l.id, kind: s.kind, ...(s.kind === "receipt" ? { partyName: s.partyName, invoiceId: to } : { billId: to }) },
+      });
     }
     case "record_transfer": {
       const r = await askBooks(who, "bank", "list_bank_accounts");
       if (!r.ok) return r;
-      const accounts = r.data.accounts.map((a) => ({ value: a.id, label: [a.label, a.maskedNumber].filter(Boolean).join(" ") }));
+      const accounts = r.data.accounts.map(accountChoice);
       return entry({ choices: { fromAccount: accounts, toAccount: accounts } });
     }
     case "remove_bank_rule": {

@@ -14,6 +14,7 @@ import { GET as downloadRoute } from "@/app/api/startups/[slug]/books/download/r
 import { GET as needsRoute } from "@/app/api/startups/[slug]/books/needs-you/route";
 import { POST as uploadRoute } from "@/app/api/startups/[slug]/books/upload/route";
 import { GET as countsRoute } from "@/app/api/firm/books/route";
+import { resetRateLimits } from "@/lib/security/rate-limit";
 import { FakeMyca, newLinkKeyPem } from "@/test/fake-myca";
 import { makeFirm, makePerson, makeStartup, type Person } from "@/test/people";
 import { revokePerson } from "./client";
@@ -56,9 +57,10 @@ afterAll(async () => {
   await fake.stop();
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
-beforeEach(() => {
+beforeEach(async () => {
+  resetRateLimits();
   fake.reset();
-  forgetSessions();
+  await forgetSessions();
   fake.links.set(acme.id, BUSINESS);
   for (const p of [owner, second, clerk, noFinance, stranger]) fake.consented.add(p.id);
 });
@@ -172,7 +174,7 @@ describe("a change in three steps", () => {
     const seal = await sealOf(await preview(owner));
     await preview(owner); // MyCA keeps one waiting preview for each person, so the first is gone.
     const res = await confirm(owner, seal);
-    expect(await res.json()).toEqual({ state: "expired" });
+    expect(await res.json()).toEqual({ state: "expired", newer: true });
     expect(fake.posted).toEqual([]);
   });
 
@@ -181,6 +183,21 @@ describe("a change in three steps", () => {
     expect((await confirm(second, seal)).status).toBe(400);
     expect((await confirm(owner, `${seal.slice(0, -4)}AAAA`)).status).toBe(400);
     expect(fake.posted).toEqual([]);
+  });
+
+  it("tells a preview nobody replaced from one that is simply unknown to MyCA", async () => {
+    const seal = await sealOf(await preview(owner));
+    fake.reset();
+    fake.links.set(acme.id, BUSINESS);
+    fake.consented.add(owner.id);
+    expect(await (await confirm(owner, seal)).json()).toEqual({ state: "expired", newer: false });
+  });
+
+  it("says a statement came in without telling the person to type anything", async () => {
+    fake.confirmSays = 'Bank statement brought in: 6 rows read, 0 posted to your books. 2 lines were already in the books and are linked, 4 wait for you to match. Say "match bank" to go through them.';
+    const args = { documentSha256: "a".repeat(64), type: "csv", fileName: "december-statement.csv", post: "hold" };
+    const done = await (await confirm(owner, await sealOf(await preview(owner, { page: "bank", name: "import_bank", args })))).json();
+    expect(done).toEqual({ state: "posted", text: "Bank statement brought in: 6 rows read, 0 posted to your books. 2 lines were already in the books and are linked, 4 wait for you to match." });
   });
 
   it("says it can't tell when the answer to a confirm is lost, and a second try posts nothing more", async () => {
@@ -337,8 +354,37 @@ describe("files", () => {
     expect((await preview(owner, { page: "bank", name: "import_bank", args: { ...args, documentSha256: "" } })).status).toBe(400);
   });
 
-  it("refuses a file that isn't text, before calling MyCA", async () => {
-    expect((await post(uploadRoute, "upload", owner, { name: "bill.pdf", content: "%PDF\u0000\uFFFD" })).status).toBe(400);
+  const asUrl = (type: string, bytes: Buffer) => `data:${type};base64,${bytes.toString("base64")}`;
+  const PDF = Buffer.from("%PDF-1.7\n%\u00e2\u00e3\n");
+  const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
+  const send = (name: string, content: string) => post(uploadRoute, "upload", owner, { name, content });
+
+  it("passes a PDF, JPG or PNG bill on the way MyCA takes it", async () => {
+    for (const [name, type, bytes] of [["bill.pdf", "application/pdf", PDF], ["bill.jpg", "image/jpeg", JPG], ["bill.png", "image/png", PNG]] as const) {
+      expect((await send(name, asUrl(type, bytes))).status).toBe(200);
+      expect(fake.uploads.at(-1)).toMatchObject({ name, content: asUrl(type, bytes) });
+    }
+  });
+
+  it("goes by the file's first bytes, not its name or what it says it is", async () => {
+    for (const [name, content] of [
+      ["bill.pdf", asUrl("application/pdf", Buffer.from("MZ not a pdf at all"))],
+      ["bill.png", asUrl("image/png", JPG)],
+      ["bill.html", asUrl("text/html", Buffer.from("<script>"))],
+      ["bill.pdf", "data:application/pdf;base64,%%%%"],
+      ["bill.pdf", "%PDF\u0000\uFFFD"],
+    ] as const) expect((await send(name, content)).status).toBe(400);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("takes a bill of 5 MB and refuses a bigger one", async () => {
+    const pdf = (size: number) => asUrl("application/pdf", Buffer.concat([PDF, Buffer.alloc(size - PDF.length, 65)]));
+    expect((await send("bill.pdf", pdf(5_000_000))).status).toBe(200);
+    fake.calls = [];
+    const big = await send("bill.pdf", pdf(5_000_001));
+    expect(big.status).toBe(400);
+    expect((await big.json()).error).toContain("5 MB");
     expect(fake.calls).toEqual([]);
   });
 
@@ -351,6 +397,31 @@ describe("files", () => {
     expect(Buffer.from(await xlsx.arrayBuffer()).toString("base64")).toBe("UEsDBA==");
     expect((await get(downloadRoute, "download?file=everything", owner)).status).toBe(400);
     expect((await get(downloadRoute, "download?file=profit-and-loss&from=yesterday", owner)).status).toBe(400);
+  });
+});
+
+describe("how much one person may ask for", () => {
+  const read = (p: Person) => needsRoute(p.req(`http://localhost/api/startups/${acme.slug}/books/needs-you`, { headers: { "x-forwarded-for": "10.7.7.7" } }), { params: Promise.resolve({ slug: acme.slug }) });
+
+  it("counts by person, so two people in one office don't stop each other", async () => {
+    resetRateLimits();
+    const statuses = [];
+    for (let i = 0; i < 120; i++) statuses.push((await read(owner)).status);
+    expect(new Set(statuses)).toEqual(new Set([200]));
+    const over = await read(owner);
+    expect(over.status).toBe(429);
+    expect(Number(over.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await read(second)).status).toBe(200);
+    resetRateLimits();
+  });
+
+  it("still refuses a request from another site", async () => {
+    const res = await previewRoute(
+      owner.req(`http://localhost/api/startups/${acme.slug}/books/preview`, { method: "POST", headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" }, body: JSON.stringify(change) }),
+      { params: Promise.resolve({ slug: acme.slug }) },
+    );
+    expect(res.status).toBe(403);
+    expect(fake.calls).toEqual([]);
   });
 });
 

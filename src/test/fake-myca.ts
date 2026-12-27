@@ -55,6 +55,8 @@ export class FakeMyca {
   blockers: string[] | null = null;
   /** What the next previews say, when it isn't the contract's example. */
   previewSays: { summary: string; effects: string[]; figures: Record<string, unknown> } | null = null;
+  /** What the next confirms answer, when it isn't the contract's example. */
+  confirmSays: string | null = null;
   /** Post the next confirm, then lose the answer, like a dropped connection. */
   dropConfirmAnswer = false;
   posted: Array<{ name: string; args: unknown; by: string }> = [];
@@ -64,6 +66,8 @@ export class FakeMyca {
   needsYou = new Map<string, unknown>();
   /** The one waiting preview each person has, and those already posted. */
   private previews = new Map<string, FakePreview>();
+  /** Codes of previews that a newer one took the place of. */
+  private replaced = new Set<string>();
   private jtis = new Set<string>();
   private server: http.Server;
   url = "";
@@ -103,6 +107,7 @@ export class FakeMyca {
     this.needsYou.clear();
     this.refuseBusiness = null;
     this.dropConfirmAnswer = false;
+    this.confirmSays = null;
     this.posted = [];
     this.drafts = [];
     this.previews.clear();
@@ -123,7 +128,10 @@ export class FakeMyca {
       if (this.blockers) return { reply: `I did not post anything, because:\n· ${this.blockers.join("\n· ")}`, tools: [], posted: false, blocked: true, preview: { blockers: this.blockers, summary: "", effects: [], figures: {} } };
       const token = crypto.randomBytes(6).toString("hex");
       // One waiting preview for each person: a new one takes the place of the last.
-      for (const [key, p] of this.previews) if (p.sub === pass.sub && !p.done) this.previews.delete(key);
+      for (const [key, p] of this.previews) if (p.sub === pass.sub && !p.done) {
+        this.previews.delete(key);
+        this.replaced.add(key);
+      }
       this.previews.set(token, { token, sub: pass.sub, businessId, name, args, draftId });
       const p = says(name);
       return { reply: `${p.summary}${release2.awaitingReplyEnd.replace("{token}", token)}`, tools: [], posted: false, awaitingConfirmation: true, preview: { token, tool: name, ...p } };
@@ -150,8 +158,11 @@ export class FakeMyca {
     }
     if (rest === "confirm") {
       const p = this.previews.get(String(body.token));
-      if (!p || p.sub !== pass.sub || p.businessId !== businessId) return [200, { reply: "A confirmation needs the code from its preview.", tools: [], posted: false, error: "TOKEN_REQUIRED" }];
-      const reply = (release2.changes as Record<string, Example>)[p.name]?.reply ?? `Posted ${p.name}.`;
+      if (!p || p.sub !== pass.sub || p.businessId !== businessId) {
+        const older = this.replaced.has(String(body.token));
+        return [200, { reply: older ? "That code is for an older preview." : "A confirmation needs the code from its preview.", tools: [], posted: false, error: older ? "TOKEN_MISMATCH" : "TOKEN_REQUIRED" }];
+      }
+      const reply = this.confirmSays ?? (release2.changes as Record<string, Example>)[p.name]?.reply ?? `Posted ${p.name}.`;
       if (p.done) return [200, { reply, tools: [], posted: true, confirmed: true, replayed: true }];
       const draft = this.drafts.find((d) => d.id === p.draftId);
       if (draft && draft.state !== "open") return [200, { reply: "That draft is no longer open.", tools: [], posted: false, blocked: true }];
@@ -269,10 +280,10 @@ export class FakeMyca {
     }
     if (path === "/v1/link/overview") {
       if (!pass.companies || pass.company || pass.role) return fail("BAD_PASS");
-      return send(200, pass.companies.map((c) => {
+      return send(200, { ok: true, overviews: pass.companies.map((c) => {
         const businessId = this.links.get(c.id);
         return businessId ? { ...this.overview, companyId: c.id, businessId, ...(this.needsYou.has(c.id) ? { needsYou: this.needsYou.get(c.id) } : {}) } : { companyId: c.id, error: "COMPANY_NOT_LINKED" };
-      }));
+      }) });
     }
     if (!["owner", "accountant", "staff"].includes(pass.role)) return fail("BAD_PASS");
     if (path === "/v1/link/session") {

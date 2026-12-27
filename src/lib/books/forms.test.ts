@@ -16,9 +16,9 @@ describe("the forms for a change", () => {
   });
 
   it("sends MyCA's own field names, numbers as numbers, and works out nothing", () => {
-    expect(buildArgs("create_invoice", { partyName: " Kiran Stores ", partyGstin: "", date: "2026-12-27", paymentTermsDays: "" }, [line])).toEqual({
+    expect(buildArgs("create_invoice", { partyName: " Kiran Stores ", partyGstin: "", partyState: "36", date: "2026-12-27", paymentTermsDays: "" }, [line])).toEqual({
       ok: true,
-      args: { partyName: "Kiran Stores", partyGstin: "", date: "2026-12-27", lines: [{ description: "Files", hsn: "4802", qty: 10, unit: "NOS", rate: 45.5, gstRate: 18 }] },
+      args: { partyName: "Kiran Stores", partyGstin: "", partyState: "36", date: "2026-12-27", lines: [{ description: "Files", hsn: "4802", qty: 10, unit: "NOS", rate: 45.5, gstRate: 18 }] },
     });
     expect(buildArgs("create_quote", { partyName: "A", partyGstin: "", date: "2026-12-27", validDays: "15" }, [line])).toMatchObject({ args: { kind: "quote", validDays: 15 } });
     expect(buildArgs("record_receipt", { amount: "₹1,20,000.50", mode: "bank", date: "2026-12-27" }, [], { invoiceId: "INV-0001" })).toEqual({ ok: true, args: { invoiceId: "INV-0001", amount: 120000.5, mode: "bank", date: "2026-12-27" } });
@@ -29,8 +29,8 @@ describe("the forms for a change", () => {
   it("says which box needs attention", () => {
     expect(buildArgs("record_payment", { amount: "lots", mode: "bank", date: "2026-12-27" }, [], { billId: "B" })).toEqual({ ok: false, field: "amount", error: "Amount paid must be a number." });
     expect(buildArgs("record_payment", { amount: "", mode: "bank", date: "2026-12-27" }, [], { billId: "B" })).toMatchObject({ ok: false, field: "amount" });
-    expect(buildArgs("create_invoice", { partyName: "A", date: "2026-12-27" }, [{ ...line, qty: "" }])).toMatchObject({ ok: false, error: "Line 1 needs a quantity." });
-    expect(buildArgs("create_invoice", { partyName: "A", date: "2026-12-27" }, [])).toMatchObject({ ok: false });
+    expect(buildArgs("create_invoice", { partyName: "A", partyState: "36", date: "2026-12-27" }, [{ ...line, qty: "" }])).toMatchObject({ ok: false, error: "Line 1 needs a quantity." });
+    expect(buildArgs("create_invoice", { partyName: "A", partyState: "36", date: "2026-12-27" }, [])).toMatchObject({ ok: false });
     expect(buildArgs("attach_document", {}, [], { id: "BILL-1" })).toMatchObject({ ok: false, error: "Add the file first." });
   });
 });
@@ -39,5 +39,34 @@ describe("figures and dates", () => {
   it("keeps paise and groups the Indian way", () => {
     expect([rupees(1234567), rupees(40.5), rupees(-590), rupees(0)]).toEqual(["₹12,34,567", "₹40.50", "−₹590", "₹0"]);
     expect([yearStart("2026-12-27"), yearStart("2026-03-31")]).toEqual(["2026-04-01", "2025-04-01"]);
+  });
+
+  const bill = { partyName: "Ravi", date: "2026-12-27", supplierInvoiceNo: "7" };
+  it("asks for the other side's state only when there is no GSTIN, on an invoice and a bill", () => {
+    for (const name of ["create_invoice", "create_purchase"] as const) {
+      expect(buildArgs(name, { ...bill, partyGstin: "", partyState: "27" }, [line])).toMatchObject({ ok: true, args: { partyGstin: "", partyState: "27" } });
+      expect(buildArgs(name, { ...bill, partyGstin: "" }, [line])).toMatchObject({ ok: false, field: "partyState" });
+      const registered = buildArgs(name, { ...bill, partyGstin: "29AAACT9087Q1Z9", partyState: "27" }, [line]);
+      expect(registered.ok && registered.args).not.toHaveProperty("partyState");
+    }
+  });
+  it("leaves the state out where MyCA doesn't take it yet", () => {
+    expect(CHANGE_FORMS.create_quote.fields.map((f) => f.name)).not.toContain("partyState");
+    expect(CHANGE_FORMS.add_recurring.fields.map((f) => f.name)).not.toContain("partyState");
+  });
+
+  it("sends only what the chosen way to settle a bank line needs", () => {
+    const fixed = { lineId: "BL-1" };
+    const all = { billId: "BILL-1", head: "5100", otherAccount: "1001", note: "Personal" };
+    const args = (kind: string) => buildArgs("match_bank_line", { ...all, kind }, [], fixed);
+    expect(args("payment")).toEqual({ ok: true, args: { lineId: "BL-1", kind: "payment", billId: "BILL-1" } });
+    expect(args("expense")).toEqual({ ok: true, args: { lineId: "BL-1", kind: "expense", head: "5100" } });
+    expect(args("charge")).toEqual({ ok: true, args: { lineId: "BL-1", kind: "charge" } });
+    expect(args("interest")).toEqual({ ok: true, args: { lineId: "BL-1", kind: "interest" } });
+    expect(args("transfer")).toEqual({ ok: true, args: { lineId: "BL-1", kind: "transfer", otherAccount: "1001" } });
+    expect(args("ignore")).toEqual({ ok: true, args: { lineId: "BL-1", kind: "ignore", note: "Personal" } });
+    expect(buildArgs("match_bank_line", { kind: "ignore" }, [], fixed)).toMatchObject({ ok: false, field: "note" });
+    expect(buildArgs("match_bank_line", {}, [], fixed)).toMatchObject({ ok: false, field: "kind" });
+    expect(buildArgs("match_bank_line", {}, [], { lineId: "BL-1", kind: "receipt", partyName: "Kiran", invoiceId: "INV-2" })).toEqual({ ok: true, args: { lineId: "BL-1", kind: "receipt", partyName: "Kiran", invoiceId: "INV-2" } });
   });
 });

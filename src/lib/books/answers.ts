@@ -9,6 +9,7 @@ import type { BooksPage, ReadName } from "./names";
 const text = z.string().nullish().transform((v) => v ?? "");
 const money = z.number();
 const maybe = z.number().nullish().transform((v) => v ?? null);
+const ids = z.array(z.string()).nullish().transform((v) => v ?? []);
 const next = z.string().nullish().transform((v) => v ?? null);
 
 const line = z.object({ description: text, hsn: text, qty: z.number(), rate: money, gstRate: z.number(), taxable: money, amount: money });
@@ -47,11 +48,11 @@ export const ANSWERS = {
   list_expenses: z.array(z.object({ id: z.string(), date: text, headName: text, description: text, payee: text, mode: text, amount: money })),
   expense_heads: z.array(z.object({ code: z.string(), name: text, blockedCredit: z.boolean().nullish() })),
   bank_reconciliation: z.object({
-    account: z.object({ label: text }),
+    account: z.object({ id: text, label: text }),
     lines: z.array(z.object({
       id: z.string(), date: text, narration: text, in: money, out: money, status: text,
       match: z.object({ id: text }).nullish(),
-      suggestions: z.array(z.object({ kind: text, partyName: text, invoiceIds: z.array(z.string()).nullish().transform((v) => v ?? []), why: text })).default([]),
+      suggestions: z.array(z.object({ kind: text, partyName: text, invoiceIds: ids, billIds: ids, why: text })).default([]),
     })),
     totals: z.object({ statementBalance: maybe, statementOn: text, booksBalance: maybe, difference: maybe, lines: z.object({ unmatched: z.number() }) }),
   }),

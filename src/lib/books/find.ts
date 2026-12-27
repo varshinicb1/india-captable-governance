@@ -36,3 +36,17 @@ export const findBill = (who: PassFor, id: string): Promise<BooksResult<Bill>> =
     const r = await askBooks(who, "purchases", "list_bills", cursor ? { cursor } : {});
     return r.ok ? { ok: true, data: { rows: r.data.bills, next: r.data.next } } : r;
   }, (b) => b.id === id);
+
+/** The bills with something left to pay. */
+export async function openBills(who: PassFor): Promise<BooksResult<Bill[]>> {
+  const open: Bill[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < MOST_PAGES; i++) {
+    const r = await askBooks(who, "purchases", "list_bills", cursor ? { cursor } : {});
+    if (!r.ok) return r;
+    open.push(...r.data.bills.filter((b) => b.outstanding > 0));
+    if (!r.data.next) break;
+    cursor = r.data.next;
+  }
+  return { ok: true, data: open };
+}
