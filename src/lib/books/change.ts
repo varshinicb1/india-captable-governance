@@ -30,6 +30,8 @@ export interface DraftDetails {
   preparedBy: string;
   byAgent: boolean;
   sources: string[];
+  /** The ones MyCA keeps a file for. */
+  papers: Array<{ sha256: string; label: string }>;
   note: string;
   createdAt: string;
 }

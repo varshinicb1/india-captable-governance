@@ -69,12 +69,13 @@ export const emptyLine = (): Line => ({ description: "", hsn: "", qty: "1", unit
 const date = (label = "Date"): FormField => ({ name: "date", label, kind: "date" });
 const amount = (label: string): FormField => ({ name: "amount", label, kind: "money" });
 const mode = (label: string): FormField => ({ name: "mode", label, kind: "choice", choices: PAID_BY });
+/** The place of supply decides which GST MyCA charges. A GSTIN already carries the state. */
+const stateOf = (whose: string): FormField => ({ name: "partyState", label: `${whose} state`, kind: "choice", choices: STATES, when: { field: "partyGstin", is: "" }, hint: "Asked because there is no GSTIN. It decides which GST applies." });
 const customer: FormField[] = [
   { name: "partyName", label: "Customer", kind: "text", max: 160 },
   { name: "partyGstin", label: "Customer's GSTIN (if registered)", kind: "text", optional: true, max: 15 },
+  stateOf("Customer's"),
 ];
-/** The place of supply decides which GST MyCA charges. A GSTIN already carries the state. */
-const stateOf = (whose: string): FormField => ({ name: "partyState", label: `${whose} state`, kind: "choice", choices: STATES, when: { field: "partyGstin", is: "" }, hint: "Asked because there is no GSTIN. It decides which GST applies." });
 const PAPER = "A PDF, JPG or PNG, up to 5 MB.";
 /** The ways to settle a bank line, in MyCA's names. `side`: which way the money went. */
 export const SETTLE = [
@@ -91,10 +92,10 @@ const only = (is: string) => ({ when: { field: "kind", is } });
 export const CHANGE_FORMS = {
   create_invoice: {
     page: "sales", label: "Invoice", title: "New invoice", confirm: "Post invoice", lines: true,
-    fields: [...customer, stateOf("Customer's"), date("Invoice date"), { name: "paymentTermsDays", label: "Days to pay (optional)", kind: "number", optional: true }],
+    fields: [...customer, date("Invoice date"), { name: "paymentTermsDays", label: "Days to pay (optional)", kind: "number", optional: true }],
   },
   create_quote: { page: "sales", label: "Quote", title: "New quote", confirm: "Save quote", lines: true, always: { kind: "quote" }, fields: [...customer, date("Quote date"), { name: "validDays", label: "Valid for how many days", kind: "number" }] },
-  convert_quote: { page: "sales", label: "Invoice from a quote", title: "Turn the quote into an invoice", confirm: "Post invoice", needsRow: true, fields: [date("Invoice date")] },
+  convert_quote: { page: "sales", label: "Invoice from a quote", title: "Turn the quote into an invoice", confirm: "Post invoice", needsRow: true, fields: [{ ...stateOf("Customer's"), when: { field: "gstin", is: "none" } }, date("Invoice date")] },
   create_credit_note: {
     page: "sales", label: "Credit note", title: "New credit note", confirm: "Post credit note", needsRow: true,
     fields: [amount("Amount, with GST"), date("Credit note date"), { name: "reason", label: "Reason", kind: "text", max: 200 }],
@@ -151,6 +152,7 @@ export const CHANGE_FORMS = {
   },
   remove_bank_rule: { page: "bank", label: "Removed bank rule", title: "Remove the bank rule", confirm: "Remove rule", needsRow: true, fields: [] },
   exception_decide: { page: "needs-you", label: "Sorted out", title: "Mark as sorted out", confirm: "Mark as sorted out", needsRow: true, always: { decision: "resolve" }, fields: [{ name: "note", label: "What you found", kind: "long", max: 300 }] },
+  complete_reminder: { page: "needs-you", label: "Reminder done", title: "Mark the reminder as done", confirm: "Mark as done", needsRow: true, fields: [] },
 } as const satisfies Record<string, ChangeForm>;
 
 export type ChangeName = keyof typeof CHANGE_FORMS;

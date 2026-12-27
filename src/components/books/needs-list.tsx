@@ -14,7 +14,7 @@ export function NeedsList({ rows, check = true }: { rows: NeedsRow[]; check?: bo
             <p className="mt-0.5 break-words text-[13px] text-fg-secondary">{r.who}. {r.source}.</p>
             {r.note && <p className="mt-0.5 break-words text-[13px] text-fg-secondary">{r.note}</p>}
           </div>
-          {check && r.kind !== "reminder" && <Link href={r.href} className="btn btn-secondary btn-sm shrink-0 self-start sm:self-auto">{r.cta}</Link>}
+          {check && r.href && <Link href={r.href} className="btn btn-secondary btn-sm shrink-0 self-start sm:self-auto">{r.cta}</Link>}
         </li>
       ))}
     </ul>
@@ -36,7 +36,7 @@ export function NeedsYouToday({ slug, needs }: { slug: string; needs: NeedsYou }
       <h2 className="section-title pt-1">Needs you in the books</h2>
       <NeedsList rows={needs.rows.slice(0, ON_TODAY)} />
       {missing && <p className="py-2 text-[13px] text-fg-muted">{missing}</p>}
-      {(all || needs.rows.some((r) => r.kind === "reminder")) && <Link href={`/books/${slug}/needs-you`} className={textLink}>{all ? "See everything" : "Open the list"}</Link>}
+      {all && <Link href={`/books/${slug}/needs-you`} className={textLink}>See everything</Link>}
     </section>
   );
 }

@@ -47,6 +47,13 @@ export class FakeMyca {
   tokens = new Map<string, FakePass>();
   /** Query name -> `data`, in place of the contract's example. */
   answers = new Map<string, unknown>();
+  /** Stored papers, by company and mark. */
+  papers = new Map<string, Buffer>();
+  keepPaper(businessId: string, bytes: Buffer): string {
+    const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+    this.papers.set(`${businessId}/${sha256}`, bytes);
+    return sha256;
+  }
   /** Every query's name and args, in order. */
   queries: Array<{ name: string; args: unknown }> = [];
   /** Refuse the next business calls this way. */
@@ -100,6 +107,7 @@ export class FakeMyca {
     this.calls = [];
     this.tokens.clear();
     this.answers.clear();
+    this.papers.clear();
     this.queries = [];
     this.blockers = null;
     this.previewSays = null;
@@ -263,6 +271,13 @@ export class FakeMyca {
     if (b) {
       const holder = this.tokens.get((req.headers.authorization ?? "").replace("Bearer ", ""));
       if (!holder) return fail("BAD_PASS");
+      const doc = /^documents\/([0-9a-f]{64})$/.exec(b[2]!);
+      if (doc) {
+        const bytes = this.links.get(holder.company) === b[1] ? this.papers.get(`${b[1]}/${doc[1]}`) : undefined;
+        if (!bytes) return send(404, { code: "NOT_FOUND" });
+        res.writeHead(200, { "content-type": "application/octet-stream", "content-disposition": "attachment" });
+        return void res.end(bytes);
+      }
       const answer = this.business(req.method ?? "", b[1]!, b[2]!, holder, body);
       return answer === "lost" ? void req.socket.destroy() : send(...answer);
     }

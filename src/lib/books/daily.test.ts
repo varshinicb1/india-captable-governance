@@ -110,7 +110,7 @@ describe("the list of MyCA names", () => {
     expect(mayChange("reports", "create_invoice")).toBe(false);
     expect(mayChange("needs-you", "exception_decide")).toBe(true);
     expect(mayChange("bank", "import_bank")).toBe(true);
-    expect(mayChange("needs-you", "complete_reminder")).toBe(false);
+    expect(mayChange("needs-you", "complete_reminder")).toBe(true);
     for (const name of ["constructor", "__proto__", "toString", ""]) expect(mayRead("sales", name) || mayChange("sales", name)).toBe(false);
   });
 
@@ -325,6 +325,8 @@ describe("Needs you", () => {
     ]);
     expect(r.rows[1]!.href).toBe(`/books/${acme.slug}/draft/${d.id}`);
     expect(r.later.map((x) => x.title)).toEqual(["Later one"]);
+    expect(r.rows[3]).toMatchObject({ href: `/books/${acme.slug}/entry/complete_reminder?for=REM-1`, cta: "Mark as done" });
+    expect(r.rows.slice(0, 3).map((x) => x.cta)).toEqual(["Review", "Review", "Review"]);
   });
 
   it("still shows the rest when one of the three doesn't answer, and says so", async () => {
@@ -397,6 +399,33 @@ describe("files", () => {
     expect(Buffer.from(await xlsx.arrayBuffer()).toString("base64")).toBe("UEsDBA==");
     expect((await get(downloadRoute, "download?file=everything", owner)).status).toBe(400);
     expect((await get(downloadRoute, "download?file=profit-and-loss&from=yesterday", owner)).status).toBe(400);
+  });
+});
+
+describe("a stored paper", () => {
+  const get1 = (sha: string, p: Person) => get(downloadRoute, `download?file=paper&for=${sha}`, p);
+  it("comes back as the file that was stored, named and typed by what it is", async () => {
+    const content = "%PDF-1.4 made up";
+    const sha = fake.keepPaper(BUSINESS, Buffer.from(content));
+    const r = await get1(sha, owner);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(content);
+    expect(r.headers.get("content-type")).toBe("application/pdf");
+    expect(r.headers.get("content-disposition")).toBe(`attachment; filename="paper-${sha.slice(0, 8)}.pdf"`);
+    expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+  it("is never served as a web page, whatever it holds", async () => {
+    const r = await get1(fake.keepPaper(BUSINESS, Buffer.from("<script>alert(1)</script>")), owner);
+    expect(r.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(r.headers.get("content-disposition")).toContain("attachment");
+  });
+  it("isn't found for another company's paper, and a made-up mark is refused before MyCA is asked", async () => {
+    const r = await get1(fake.keepPaper("44444444-4444-4444-8444-444444444444", Buffer.from("%PDF- theirs")), owner);
+    expect(r.status).toBe(404);
+    expect((await r.json()).error).toContain("isn't in these books");
+    fake.calls.length = 0;
+    expect((await get1("../../me", owner)).status).toBe(400);
+    expect(fake.calls).toEqual([]);
   });
 });
 

@@ -1,14 +1,15 @@
 import type { BooksResult, PassFor } from "./client";
-import { askBooks } from "./daily";
+import { askBooks, fetchPaper } from "./daily";
+import { paperType } from "./files";
 import { findParty } from "./find";
 
 /** The files a person can take away. Each is MyCA's own, passed on untouched. */
-export const DOWNLOADS = ["profit-and-loss", "balance-sheet", "cash-flow", "customer-statement", "trial-balance", "tally"] as const;
+export const DOWNLOADS = ["profit-and-loss", "balance-sheet", "cash-flow", "customer-statement", "trial-balance", "tally", "paper"] as const;
 export interface DownloadAsk {
   file: (typeof DOWNLOADS)[number];
   from?: string;
   to?: string;
-  /** The customer's account id, for a statement. */
+  /** The customer's account id, for a statement, or a paper's mark. */
   for?: string;
 }
 export interface BooksFile {
@@ -17,6 +18,7 @@ export interface BooksFile {
   body: string | Uint8Array<ArrayBuffer>;
 }
 
+const ENDS = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" } as const;
 /** A name that can't break out of the header it is sent in. */
 const safeName = (name: string) => name.replace(/[^\w.-]+/g, "_").slice(0, 120) || "books";
 const csv = (r: BooksResult<{ fileName: string; csv: string }>): BooksResult<BooksFile> =>
@@ -35,6 +37,13 @@ export async function fetchDownload(who: PassFor, ask: DownloadAsk): Promise<Boo
     case "customer-statement": {
       const party = await findParty(who, "sales", "customer", ask.for ?? "");
       return party.ok ? csv(await askBooks(who, "sales", "customer_statement", { party: party.data.name })) : party;
+    }
+    case "paper": {
+      const r = await fetchPaper(who, ask.for ?? "");
+      if (!r.ok) return r;
+      // Typed by its own first bytes, so nothing stored can come back as a web page.
+      const type = paperType(r.data);
+      return { ok: true, data: { name: `paper-${ask.for!.slice(0, 8)}.${type ? ENDS[type] : "txt"}`, type: type ?? "text/plain; charset=utf-8", body: r.data } };
     }
     case "trial-balance": {
       const r = await askBooks(who, "reports", "export_xlsx", { report: "trial_balance" });

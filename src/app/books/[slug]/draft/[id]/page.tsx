@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BooksLoading } from "@/components/books/books-screens";
+import { textLink } from "@/components/books/daily-parts";
+import { DownloadButton } from "@/components/books/download-button";
 import { DailyPage } from "@/components/books/daily-page";
 import { DraftCheck } from "@/components/books/draft-check";
 import { Finished } from "@/components/books/check-and-post";
@@ -27,6 +29,7 @@ export default async function DraftPage({ params }: { params: Promise<{ slug: st
               <div className="max-w-2xl space-y-1 text-[14px] text-fg-secondary">
                 <p className="text-[15px] font-medium text-fg">{labelOf(d.draft.name)}</p>
                 <p>{preparedBy(d.draft)} on {day(d.draft.createdAt, true)}. {fromPaper(d.draft.sources)}.</p>
+                {d.draft.papers.map((p) => <DownloadButton key={p.sha256} slug={slug} query={`file=paper&for=${p.sha256}`} className={textLink}>{`Get ${p.label}`}</DownloadButton>)}
                 {d.draft.note && <p className="break-words">Note: {d.draft.note}</p>}
               </div>
             )}

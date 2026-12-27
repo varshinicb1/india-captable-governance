@@ -60,6 +60,10 @@ export async function askBooks<N extends ReadName<BooksPage>>(who: PassFor, page
   return r.ok ? { ok: true, data: r.data.data } : r;
 }
 
+const bytesSchema = z.custom<Uint8Array<ArrayBuffer>>((v) => v instanceof Uint8Array);
+/** A paper MyCA keeps for this company, by its mark. */
+export const fetchPaper = (who: PassFor, sha256: string) => inBooks(who, { what: "document", method: "GET", path: `documents/${encodeURIComponent(sha256)}` }, bytesSchema, { file: true, timeoutMs: 20_000 });
+
 /** An answer to a proposal, a draft's preview or a confirm. A 200 can still mean "no". */
 const answerSchema = z.object({
   reply: z.string().default(""),
@@ -161,7 +165,7 @@ const draftSchema = z.object({
   summary: z.string().nullish().transform((v) => v ?? ""),
   blockers: z.array(z.string()).nullish().transform((v) => v ?? []),
   preparedBy: z.object({ kind: z.string(), name: z.string().nullish() }),
-  sources: z.array(z.object({ label: z.string().nullish() })).nullish().transform((v) => v ?? []),
+  sources: z.array(z.object({ label: z.string().nullish(), sha256: z.string().nullish() })).nullish().transform((v) => v ?? []),
   note: z.string().nullish().transform((v) => v ?? ""),
   createdAt: z.string(),
 });
@@ -175,6 +179,7 @@ export const detailsOf = (d: OpenDraft): DraftDetails => ({
   preparedBy: d.preparedBy.name || (d.preparedBy.kind === "agent" ? "an agent" : "a colleague"),
   byAgent: d.preparedBy.kind === "agent",
   sources: d.sources.flatMap((s) => (s.label ? [s.label] : [])),
+  papers: d.sources.flatMap((s) => (s.sha256 ? [{ sha256: s.sha256, label: s.label || "the paper" }] : [])),
   note: d.note,
   createdAt: d.createdAt,
 });

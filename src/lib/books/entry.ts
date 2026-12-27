@@ -59,7 +59,9 @@ export async function prepareEntry(who: PassFor, name: ChangeName, id?: string, 
     }
     case "convert_quote": {
       const r = await askBooks(who, "sales", "quote_document", { id });
-      return r.ok ? entry({ about: `${r.data.id} to ${r.data.buyer.name}, ${rupees(r.data.total)}`, fixed: { id: r.data.id } }) : r;
+      if (!r.ok) return r;
+      const q = r.data;
+      return entry({ about: `${q.id} to ${q.buyer.name}, ${rupees(q.total)}`, fixed: { id: q.id }, values: q.buyer.gstin ? {} : { gstin: "none", partyState: q.placeOfSupply.code } });
     }
     case "stop_recurring": {
       const r = await askBooks(who, "sales", "list_recurring");
@@ -127,6 +129,12 @@ export async function prepareEntry(who: PassFor, name: ChangeName, id?: string, 
       if (!r.ok) return r;
       const rule = r.data.rules.find((x) => x.id === id);
       return rule ? entry({ about: `Text containing "${rule.contains}"`, fixed: { id: rule.id } }) : NOT_FOUND;
+    }
+    case "complete_reminder": {
+      const r = await askBooks(who, "needs-you", "list_reminders");
+      if (!r.ok) return r;
+      const m = r.data.reminders.find((x) => x.id === id && !x.done);
+      return m ? entry({ about: m.text, detail: `Due ${day(m.due, true)}.`, fixed: { id: m.id } }) : NOT_FOUND;
     }
     case "exception_decide": {
       const r = await askBooks(who, "needs-you", "exceptions", { scope: "client" });

@@ -8,7 +8,8 @@ import { booksErrorResponse, requireBooks } from "@/lib/books/route-access";
 export const dynamic = "force-dynamic";
 
 const day = z.iso.date();
-const querySchema = z.object({ file: z.enum(DOWNLOADS), from: day.optional(), to: day.optional(), for: z.string().max(60).optional() });
+const querySchema = z.object({ file: z.enum(DOWNLOADS), from: day.optional(), to: day.optional(), for: z.string().max(64).optional() })
+  .refine((q) => q.file !== "paper" || /^[0-9a-f]{64}$/.test(q.for ?? ""));
 
 /** One of MyCA's own files, passed on as it came. */
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -19,6 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const q = querySchema.safeParse(Object.fromEntries(new URL(req.url).searchParams));
     if (!q.success) return NextResponse.json({ error: "That file can't be downloaded. Check the dates and try again." }, { status: 400 });
     const r = await fetchDownload(g.who, q.data);
+    if (!r.ok && q.data.file === "paper" && r.status === 404) return NextResponse.json({ error: "That paper isn't in these books." }, { status: 404 });
     if (!r.ok) return booksErrorResponse(r);
     await recordAudit(req, g.ctx, {
       action: "books.file_downloaded",

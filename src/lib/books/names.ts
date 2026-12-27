@@ -21,7 +21,7 @@ const NAMES = {
   },
   "needs-you": {
     reads: ["exceptions", "list_reminders", "automation_status"],
-    changes: ["exception_decide"],
+    changes: ["exception_decide", "complete_reminder"],
   },
 } as const;
 

@@ -16,7 +16,8 @@ export interface NeedsRow {
   who: string;
   source: string;
   note: string;
-  href: string;
+  /** Null when this person has nothing to do there. */
+  href: string | null;
   cta: string;
 }
 export type NeedsYou =
@@ -40,7 +41,7 @@ export const fromPaper = (sources: string[]): string => (sources.length > 0 ? `F
 
 function draftRow(d: OpenDraft, slug: string): NeedsRow {
   const s = detailsOf(d);
-  return { id: s.id, kind: "draft", what: labelOf(s.name), title: s.summary || labelOf(s.name), who: preparedBy(s), source: fromPaper(s.sources), note: s.note, href: `/books/${slug}/draft/${encodeURIComponent(s.id)}`, cta: "Check it" };
+  return { id: s.id, kind: "draft", what: labelOf(s.name), title: s.summary || labelOf(s.name), who: preparedBy(s), source: fromPaper(s.sources), note: s.note, href: `/books/${slug}/draft/${encodeURIComponent(s.id)}`, cta: "Review" };
 }
 
 export async function loadNeedsYou(who: PassFor, slug: string, after?: string): Promise<NeedsYou> {
@@ -59,7 +60,8 @@ export async function loadNeedsYou(who: PassFor, slug: string, after?: string): 
           due: r.inDays <= 0,
           row: {
             id: r.id, kind: "reminder", what: r.inDays <= 0 ? `Reminder, due ${day(r.due)}` : `Reminder for ${day(r.due)}`, title: r.text, who: `Set on ${day(r.createdOn)}`, source: "A reminder in Books", note: "",
-            href: `/books/${slug}/needs-you`, cta: "See it",
+            // MyCA lets staff see a reminder but not tick it off.
+            href: who.role === "staff" ? null : `/books/${slug}/entry/complete_reminder?for=${encodeURIComponent(r.id)}`, cta: "Mark as done",
           } satisfies NeedsRow,
         }))
     : [];
@@ -72,7 +74,7 @@ export async function loadNeedsYou(who: PassFor, slug: string, after?: string): 
             .filter((e) => e.status === "open")
             .map((e): NeedsRow => ({
               id: e.id, kind: "exception", what: "To sort out", title: e.title, who: "Found in your books", source: e.source === "bank" ? "From the bank statement" : "From your books", note: e.why,
-              href: `/books/${slug}/entry/exception_decide?for=${encodeURIComponent(e.id)}`, cta: "Check it",
+              href: `/books/${slug}/entry/exception_decide?for=${encodeURIComponent(e.id)}`, cta: "Review",
             }))
         : []),
       ...reminderRows.filter((r) => r.due).map((r) => r.row),

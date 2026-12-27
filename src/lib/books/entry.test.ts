@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeMyca, newLinkKeyPem } from "@/test/fake-myca";
 import { forgetSessions } from "./daily";
+import release2 from "./contract/release-2.json";
 import { prepareEntry } from "./entry";
+import { buildArgs } from "./forms";
 import { publicJwks } from "./pass";
 
 const fake = new FakeMyca(publicJwks);
@@ -69,6 +71,27 @@ describe("opening a change from a row", () => {
     const e = await ready("match_bank_line", "BL-000005");
     expect(e.choices.kind!.map((c) => c.value)).not.toContain("payment");
     expect(e.choices.kind!.map((c) => c.value)).toContain("ignore");
+  });
+
+  it("ticks off a reminder by its own words", async () => {
+    expect(await ready("complete_reminder", "REM-0001")).toMatchObject({ about: "Send December bills to Dev", fixed: { id: "REM-0001" } });
+    expect(await prepareEntry(who, "complete_reminder", "REM-9999")).toMatchObject({ ok: false, code: "NOT_FOUND" });
+  });
+
+  it("asks for the state again when a quote for a buyer with no GSTIN becomes an invoice", async () => {
+    const quote = (gstin: string) => {
+      const q = structuredClone((release2.reads as { quote_document: { buyer: { gstin: string }; placeOfSupply: { code: string } } }).quote_document);
+      q.buyer.gstin = gstin;
+      q.placeOfSupply.code = "27";
+      fake.answers.set("quote_document", q);
+    };
+    quote("");
+    const open = await ready("convert_quote", "QT-0001");
+    expect(buildArgs("convert_quote", { ...open.values, date: "2026-12-27" }, [], open.fixed)).toMatchObject({ ok: true, args: { partyState: "27" } });
+    quote("29AAACT9087Q1Z9");
+    const known = await ready("convert_quote", "QT-0001");
+    const built = buildArgs("convert_quote", { ...known.values, date: "2026-12-27" }, [], known.fixed);
+    expect(built.ok && built.args).not.toHaveProperty("partyState");
   });
 
   it("asks MyCA for nothing when a blank form needs nothing", async () => {

@@ -75,12 +75,12 @@ describe("the daily pages", () => {
 });
 
 describe("Needs you", () => {
-  const row = (id: string): NeedsRow => ({ id, kind: "draft", what: "Bill", title: `Bill ${id}`, who: "Prepared by Farah Ali", source: "From Bill 119", note: "", href: `/books/acme/draft/${id}`, cta: "Check it" });
+  const row = (id: string): NeedsRow => ({ id, kind: "draft", what: "Bill", title: `Bill ${id}`, who: "Prepared by Farah Ali", source: "From Bill 119", note: "", href: `/books/acme/draft/${id}`, cta: "Review" });
   const today = (needs: NeedsYou) => show(createElement(NeedsYouToday, { slug: "acme", needs }));
 
   it("shows a few on Today and the rest behind a link, and nothing at all when it can't", () => {
     const html = today({ state: "ready", rows: ["1", "2", "3", "4", "5"].map(row), later: [], missing: [], next: null });
-    expect(html.match(/Check it/g)).toHaveLength(4);
+    expect(html.match(/Review/g)).toHaveLength(4);
     expect(html).toContain("See everything");
     expect(html).toContain("Prepared by Farah Ali. From Bill 119.");
     expect(today({ state: "down" }) + today({ state: "ready", rows: [], later: [], missing: [], next: null })).toBe("");
@@ -90,6 +90,15 @@ describe("Needs you", () => {
     expect(countLine(null)).not.toMatch(/\d/);
     expect(countLine({ drafts: 2, exceptions: 1, remindersDue: 0 })).toBe("Books: 2 drafts, 1 to sort out");
     expect(countLine({ drafts: 0, exceptions: 0, remindersDue: 0 })).toBe("Books: nothing waiting");
+  });
+});
+
+describe("a bill's paper", () => {
+  it("can be opened from the bill it belongs to", () => {
+    const bill = read("list_bills").bills[0]!;
+    const page = (documentSha256: string | null) => show(createElement(Bills, { slug: "acme", bills: [{ ...bill, documentSha256 } as typeof bill], next: null, dues: null }));
+    expect(page("ab".repeat(32))).toContain("Get the paper");
+    expect(page(null)).not.toContain("Get the paper");
   });
 });
 

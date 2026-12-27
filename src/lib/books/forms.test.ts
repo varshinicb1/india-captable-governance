@@ -10,7 +10,7 @@ describe("the forms for a change", () => {
     for (const [name, form] of Object.entries(CHANGE_FORMS)) expect(mayChange(form.page, name)).toBe(true);
     expect(Object.keys(CHANGE_FORMS).every((n) => pageOfChange(n) !== null)).toBe(true);
     expect(BOOKS_PAGES.every((p) => ["reports"].includes(p) || Object.values(CHANGE_FORMS).some((f) => f.page === p))).toBe(true);
-    expect(Object.keys(CHANGE_FORMS)).toHaveLength(21);
+    expect(Object.keys(CHANGE_FORMS)).toHaveLength(22);
     for (const name of ["lock_period", "constructor", "__proto__"]) expect(isChange(name)).toBe(false);
     expect(labelOf("lock_period")).toBe("Entry");
   });
@@ -20,7 +20,7 @@ describe("the forms for a change", () => {
       ok: true,
       args: { partyName: "Kiran Stores", partyGstin: "", partyState: "36", date: "2026-12-27", lines: [{ description: "Files", hsn: "4802", qty: 10, unit: "NOS", rate: 45.5, gstRate: 18 }] },
     });
-    expect(buildArgs("create_quote", { partyName: "A", partyGstin: "", date: "2026-12-27", validDays: "15" }, [line])).toMatchObject({ args: { kind: "quote", validDays: 15 } });
+    expect(buildArgs("create_quote", { partyName: "A", partyGstin: "", partyState: "36", date: "2026-12-27", validDays: "15" }, [line])).toMatchObject({ args: { kind: "quote", validDays: 15 } });
     expect(buildArgs("record_receipt", { amount: "₹1,20,000.50", mode: "bank", date: "2026-12-27" }, [], { invoiceId: "INV-0001" })).toEqual({ ok: true, args: { invoiceId: "INV-0001", amount: 120000.5, mode: "bank", date: "2026-12-27" } });
     expect(buildArgs("exception_decide", { note: "It was cash" }, [], { id: "EXC-1" })).toEqual({ ok: true, args: { id: "EXC-1", decision: "resolve", note: "It was cash" } });
     expect(buildArgs("import_bank", { fileName: "dec.csv" }, [], { documentSha256: "ab" })).toEqual({ ok: true, args: { documentSha256: "ab", type: "csv", fileName: "dec.csv", post: "hold" } });
@@ -41,20 +41,15 @@ describe("figures and dates", () => {
     expect([yearStart("2026-12-27"), yearStart("2026-03-31")]).toEqual(["2026-04-01", "2025-04-01"]);
   });
 
-  const bill = { partyName: "Ravi", date: "2026-12-27", supplierInvoiceNo: "7" };
-  it("asks for the other side's state only when there is no GSTIN, on an invoice and a bill", () => {
-    for (const name of ["create_invoice", "create_purchase"] as const) {
+  const bill = { partyName: "Ravi", date: "2026-12-27", startDate: "2026-12-27", validDays: "15", supplierInvoiceNo: "7" };
+  it("asks for the other side's state only when there is no GSTIN, on every sale and bill", () => {
+    for (const name of ["create_invoice", "create_purchase", "create_quote", "add_recurring"] as const) {
       expect(buildArgs(name, { ...bill, partyGstin: "", partyState: "27" }, [line])).toMatchObject({ ok: true, args: { partyGstin: "", partyState: "27" } });
       expect(buildArgs(name, { ...bill, partyGstin: "" }, [line])).toMatchObject({ ok: false, field: "partyState" });
       const registered = buildArgs(name, { ...bill, partyGstin: "29AAACT9087Q1Z9", partyState: "27" }, [line]);
       expect(registered.ok && registered.args).not.toHaveProperty("partyState");
     }
   });
-  it("leaves the state out where MyCA doesn't take it yet", () => {
-    expect(CHANGE_FORMS.create_quote.fields.map((f) => f.name)).not.toContain("partyState");
-    expect(CHANGE_FORMS.add_recurring.fields.map((f) => f.name)).not.toContain("partyState");
-  });
-
   it("sends only what the chosen way to settle a bank line needs", () => {
     const fixed = { lineId: "BL-1" };
     const all = { billId: "BILL-1", head: "5100", otherAccount: "1001", note: "Personal" };

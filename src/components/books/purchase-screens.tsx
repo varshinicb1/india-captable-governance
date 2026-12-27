@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Answer } from "@/lib/books/answers";
 import { day, plural, rupees } from "@/lib/books/format";
 import { inWords, List, More, parts, Row, textLink } from "./daily-parts";
+import { DownloadButton } from "./download-button";
 
 export const PURCHASE_PARTS = [
   { key: "bills", label: "Bills" },
@@ -36,12 +37,11 @@ export function Bills({ slug, bills, next, dues }: { slug: string; dues: Answer<
             amount={rupees(b.total)}
             amountNote={b.outstanding > 0 ? `${rupees(b.outstanding)} left to pay` : inWords(b.state)}
             actions={
-              (b.outstanding > 0 || !b.documentSha256) && (
                 <>
                   {b.outstanding > 0 && <Link href={entry(slug, "record_payment", b.id)} className={textLink}>Record a payment</Link>}
                   {!b.documentSha256 && <Link href={entry(slug, "attach_document", b.id)} className={textLink}>Attach the bill</Link>}
+                  {b.documentSha256 && <DownloadButton slug={slug} query={`file=paper&for=${b.documentSha256}`} className={textLink}>Get the paper</DownloadButton>}
                 </>
-              )
             }
           />
         ))}

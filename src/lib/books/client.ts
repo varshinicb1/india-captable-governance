@@ -80,6 +80,8 @@ export interface BooksSetup {
 
 export interface Opts {
   timeoutMs?: number;
+  /** The answer is a file, not JSON. The schema then gets its bytes. */
+  file?: boolean;
 }
 export type Failure = BooksError | "BAD_PASS";
 
@@ -135,7 +137,7 @@ async function call<T>(what: string, method: string, path: string, authorization
       signal: AbortSignal.timeout(opts.timeoutMs ?? MYCA_SAVE_TIMEOUT_MS),
     });
     status = res.status;
-    const json: unknown = await res.json().catch(() => null);
+    const json: unknown = res.ok && opts.file ? new Uint8Array(await res.arrayBuffer()) : await res.json().catch(() => null);
     if (!res.ok) {
       const nested = (json as { error?: unknown } | null)?.error;
       const code = asCode(json) ?? asCode(nested);
