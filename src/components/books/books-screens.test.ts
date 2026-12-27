@@ -60,7 +60,7 @@ describe("the GST page of a company with no GST number", () => {
 describe("when Books can't open", () => {
   const screen = (state: "two_step" | "refused" | "down") => renderToStaticMarkup(createElement(BooksNotReady, { access, state, notice: null, retryHref: "/books/acme/gst" }));
   it("sends the person to two-step sign-in, with the way back", () => {
-    expect(screen("two_step")).toContain("Set up two-step sign-in to open Books");
+    expect(screen("two_step").replace(/<[^>]+>/g, "")).toContain("Set up two-step sign-in to open Books");
     expect(screen("two_step")).toContain('href="/account?back=%2Fbooks%2Facme%2Fgst#two-step"');
   });
   it("says a refusal is a refusal, and only silence is 'not answering'", () => {

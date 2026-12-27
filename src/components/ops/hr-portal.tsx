@@ -300,6 +300,9 @@ export function HrPortal({
               })}
             </tbody>
           </table>
+          {visibleEmployees.length === 0 && (
+            <p className="py-4 text-sm text-fg-muted">{employees.length === 0 ? "No one is on the team yet." : "No one matches that filter."}</p>
+          )}
         </div>
       </section>
 
