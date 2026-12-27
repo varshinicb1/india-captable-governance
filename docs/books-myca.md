@@ -26,7 +26,8 @@ To change keys: set the new key as `MYCA_LINK_NEXT_KEY`, deploy, wait a day, mov
 
 - `src/lib/books/pass.ts` signs the pass (RS256, 60 seconds, one use). Public keys: `/.well-known/jwks.json`.
 - `src/lib/books/roles.ts` is the contract's role table. `access.ts` works out who may open which books, every time.
-- `src/lib/books/client.ts` is the only code that talks to MyCA. Server only, 8-second limit, never logs a pass or token.
+- `src/lib/books/client.ts` is the only code that talks to MyCA. Server only, never logs a pass or token.
+  Pages wait 4 seconds, saves 8, and papers going up or down 20.
 - `src/lib/books/store.ts` holds `books_links`: company, MyCA business id, status, and the day it was linked.
 - `src/lib/books/today.ts` swaps our GST, TDS and PF dates for MyCA's on Today.
 - `src/lib/ops/company-link.ts` ties a company profile to its cap table by id (`company_letterheads.startup_id`).
@@ -99,7 +100,18 @@ and `draft/<id>`. All sit behind the same switch and the same role table.
   finished. If MyCA's figures changed, the new ones are shown and nothing is posted.
 - "Needs you" loads one client's rows when that client is opened. The counts in the client list come from `needsYou` on
   `POST /v1/link/overview`, and are hidden when MyCA doesn't send them.
-- MyCA allows 30 new sessions for each person in 10 minutes. `readyBooks` opens one before several calls go out together.
+- MyCA allows 30 new sessions for each person in 10 minutes, and Cloudflare may send each request to another server. So
+  sessions are kept in one Durable Object for each person (`cloudflare/books-sessions.ts`), in memory only, never in its
+  storage. `readyBooks` opens one before several calls go out together. A CA who opens more than 30 different clients
+  within 10 minutes still meets MyCA's limit.
+- Books counts 120 requests a minute for each person, not for each internet address. The count is kept by each server.
+- An unmatched bank line offers MyCA's suggestions first, then "Something else" with every way `match_bank_line` takes.
+- A customer or supplier with no GSTIN needs a state (`partyState`), because the place of supply decides IGST or CGST and SGST.
+- Bills go up as PDF, JPG or PNG to 5 MB, checked by their first bytes in the browser and again on the server. A stored
+  paper comes back as a download, typed by its first bytes and never as a web page.
+- Refusals are said in Books' words: an older preview, a finished draft, a missing entry. 'Say "…"' lines meant for MyCA's
+  own chat are left out.
+- Reminders can be ticked off by an owner or accountant. Staff see them without the button.
 - Payroll here is labelled an estimate, and no longer posts to the old Finance page for a company with books.
 
 Differences and gaps in the release 2 contract:
@@ -109,10 +121,12 @@ Differences and gaps in the release 2 contract:
 | Release 1 errors use `code` and `message`, release 2 uses `error` and `hint` | Both are read. |
 | `collection_drafts` customer rows and `supplier_dues` bill rows have no example | Only the fields we are sure of are shown. |
 | `list_invoices` has no amount still to pay | The list shows MyCA's status. The amount is on the invoice page. |
-| Uploads take text only | A statement CSV works. A bill as a PDF or photo can't be added yet. |
-| A reminder's `createdBy` is only an id, and `complete_reminder` isn't in the list | Reminders show without a name and can't be ticked off here. |
-| The list around `POST /v1/link/overview` isn't shown | A plain list is assumed. |
-| `attach_document` and `exception_decide` examples show faults | Built to their arguments. |
+| A reminder's `createdBy` is only an id | Reminders show without a name. |
+| The contract gives `complete_reminder` to everyone with a session, MyCA's side reports 403 for staff | The button is hidden for staff. |
+| A bank line's `payment` suggestion has no example | `billIds` is read. |
+
+Going live: the Worker migration `v3` adds the session object. Cloudflare can't roll back to a version from before a
+Durable Object migration. To undo, switch the company off, or deploy older code with the migrations in `wrangler.jsonc` kept.
 
 Payroll is not part of this. The PF ceiling here is ₹25,000 and MyCA's is still ₹15,000, so no salary figure crosses over.
 
