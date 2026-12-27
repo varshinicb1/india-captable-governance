@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 /**
  * Pure rules for the CA/CS firm automations: recurring document requests, chasers and escalation for
  * overdue requests, client fee reminders, auto-balancing of client leads, and the staff digest.
@@ -256,13 +257,6 @@ export function digestDueToday(mode: DigestMode, today: string): boolean {
 }
 
 // ---------- Practice status report (CSV) ----------
-
-const csvCell = (v: string | number) => {
-  const s = String(v);
-  // Neutralise spreadsheet formulas in names a client typed.
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
 
 export function toCsv(rows: Array<Array<string | number>>): string {
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";

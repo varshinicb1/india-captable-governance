@@ -1,5 +1,6 @@
 "use client";
 
+import { csvCell } from "@/lib/csv";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Download, Plus } from "lucide-react";
@@ -19,9 +20,8 @@ export function UdinPanel({ data, reload }: { data: Overview; reload: () => Prom
 
   const exportCsv = async () => {
     const head = ["UDIN", "Body", "Certificate", "Issued on", "Signed by", "Membership no", "Client", "Description", "Status"];
-    const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
     const lines = [head, ...data.udins.map((u) => [u.udin, u.body.toUpperCase(), u.certType, u.issuedOn, u.memberName, u.membershipNo, nameOf.get(u.startupId ?? "") ?? "", u.description, u.status])];
-    const blob = new Blob([lines.map((l) => l.map((v) => cell(String(v))).join(",")).join("\n")], { type: "text/csv" });
+    const blob = new Blob([lines.map((l) => l.map((v) => csvCell(v)).join(",")).join("\n")], { type: "text/csv" });
     try {
       await logGeneratedDocument({ kind: "udin_log", title: `UDIN log ${todayIso()}`, format: "csv", content: blob });
     } catch (e) {

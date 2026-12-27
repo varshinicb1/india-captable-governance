@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 /**
  * Statutory registers derived from the securities ledger. Pure functions, so the same code renders the registers
  * in the browser, exports them, and is unit tested.
@@ -507,11 +508,6 @@ export function buildRegisters(input: {
     gaps: members.filter((m) => !m.ceasedOn && m.missing.length > 0).map((m) => ({ holder: m.name, missing: m.missing })),
   };
 }
-
-const csvCell = (v: unknown) => {
-  const s = v === null || v === undefined ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-};
 
 export function toCsv(header: string[], rows: unknown[][], title?: string): string {
   return [title ? csvCell(title) : null, header.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))]

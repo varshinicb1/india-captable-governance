@@ -1,25 +1,27 @@
 import { NextResponse } from "next/server";
 import { listVisibleAuditEntries } from "@/lib/access/audit-scope";
-import { requireSession } from "@/lib/access/guard";
-import { verifyAuditChain } from "./audit-chain";
+import { requireDataSession } from "@/lib/access/guard";
+import { getDataScope } from "@/lib/access/accounts";
+import { verifyScopedAuditChain } from "./audit-chain";
 import { toCsv } from "./company-export";
 import { consumeRateLimit } from "./throttle";
 import { readTrail } from "@/lib/audit/trail";
 
 /**
  * GET /api/audit?export=csv|json: the audit entries the caller may see, with each entry's previous and own
- * SHA-256 hash, plus the result of verifying the whole chain right now. Anyone can recompute the hashes to
+ * SHA-256 hash, plus the result of verifying the chain for their companies right now. Anyone can recompute the hashes to
  * prove nothing was changed after the fact.
  */
 export async function auditExport(req: Request): Promise<Response> {
   {
-    const g = await requireSession(req);
+    const g = await requireDataSession(req);
     if (!g.ok) return g.response;
     if (!(await consumeRateLimit(`audit-export:${g.ctx.user.id}`, 20, 60 * 60_000)).allowed) {
       return NextResponse.json({ error: "Too many exports. Try again later." }, { status: 429 });
     }
     const format = new URL(req.url).searchParams.get("export") === "json" ? "json" : "csv";
-    const [entries, verification] = await Promise.all([listVisibleAuditEntries(g.ctx.user, g.ctx.memberships, 1000), verifyAuditChain()]);
+    const scope = await getDataScope(g.ctx.user.id, "audit:read", g.ctx.blockedFirms);
+    const [entries, verification] = await Promise.all([listVisibleAuditEntries(g.ctx.user, g.ctx.memberships, 1000, g.ctx.blockedFirms), verifyScopedAuditChain(scope.startupIds)]);
     const rows = entries.map((e) => {
       const t = readTrail(e.metadata);
       return {

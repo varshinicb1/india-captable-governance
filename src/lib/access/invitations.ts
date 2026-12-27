@@ -161,7 +161,8 @@ export async function acceptInvitation(
   }
   await db
     .update(schema.workspaceUsers)
-    .set({ activeFirmId: inv.firmId, emailVerifiedAt: new Date(), updatedAt: new Date() })
+    // The inviter can hold this link too, so using it doesn't prove the mailbox: verification stays separate.
+    .set({ activeFirmId: inv.firmId, updatedAt: new Date() })
     .where(eq(schema.workspaceUsers.id, user.id));
   return { ok: true, firmId: inv.firmId, startupId: inv.startupId };
 }

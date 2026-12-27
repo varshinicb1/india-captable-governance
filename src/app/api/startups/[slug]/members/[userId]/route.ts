@@ -4,7 +4,8 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
-import { canAssignCompanyRole, COMPANY_ROLES, isCompanyRole } from "@/lib/access/rbac";
+import { permissionsNotTheirs } from "@/lib/access/member-access-rules";
+import { canAssignCompanyRole, COMPANY_ROLES, companyPermissions, isCompanyRole } from "@/lib/access/rbac";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const patchSchema = z.object({ role: z.enum(COMPANY_ROLES), holderName: z.string().trim().max(160).optional().nullable() });
@@ -33,6 +34,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
     const actor = { orgRole: g.ctx.orgRole, companyRole: g.ctx.companyRole };
     if (!canAssignCompanyRole(actor, target.m.role) || !canAssignCompanyRole(actor, parsed.data.role)) {
       return NextResponse.json({ error: "Your role can't make this change." }, { status: 403 });
+    }
+    if (permissionsNotTheirs(g.ctx.orgRole, g.ctx.permissions, companyPermissions(parsed.data.role)).length > 0) {
+      return NextResponse.json({ error: "That role includes access you don't have yourself." }, { status: 403 });
     }
     const db = await getDb();
     await db

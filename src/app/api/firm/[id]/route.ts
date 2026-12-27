@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { getRequestForFirm, setUdinStatus, updateRequestStatus } from "@/lib/firm/store";
+import { getRequestForFirm, listUdins, setUdinStatus, updateRequestStatus } from "@/lib/firm/store";
 import { notifyClientUsers } from "@/lib/firm/notify";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +26,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const firmId = g.ctx.firmId!;
     const notFound = NextResponse.json({ error: "Not found.", code: "not_found" }, { status: 404 });
 
+    // Checked before anything changes: a member limited to some clients can't touch the others' records.
+    const allowed = g.ctx.allowedStartupIds;
+    const mayTouch = (startupId: string | null) => !allowed || (startupId !== null && allowed.has(startupId));
+
     if (isUdin) {
       if (action !== "revoke" && action !== "restore") return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+      const existing = allowed ? (await listUdins(firmId)).find((u) => u.id === id) : null;
+      if (allowed && (!existing || !mayTouch(existing.startupId))) return notFound;
       const row = await setUdinStatus(firmId, id, action === "revoke" ? "revoked" : "active");
       if (!row) return notFound;
       await appendAuditEntry({
@@ -44,7 +50,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
     if (!["accept", "reopen", "cancel", "remind"].includes(action)) return NextResponse.json({ error: "Unknown action." }, { status: 400 });
     const current = await getRequestForFirm(firmId, id);
-    if (!current) return notFound;
+    if (!current || !mayTouch(current.startupId)) return notFound;
     if (action === "remind") {
       if (current.status !== "open") return NextResponse.json({ error: "Only open requests can be chased." }, { status: 409 });
       const sent = await notifyClientUsers(current.startupId, {

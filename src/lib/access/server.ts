@@ -3,8 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/security/auth";
 import { POLICY_HEADER } from "@/lib/security/org-policy";
 import type { CompanyLetterhead } from "@/lib/ops/store";
-import { getDataScope, listAccessibleStartupIds } from "./accounts";
-import { requirePermission, requireSession, type AccessContext } from "./guard";
+import { getDataScope, listAccessibleStartupIds as listStartupIds } from "./accounts";
+import { requireDataSession, requirePermission, requireSession, type AccessContext } from "./guard";
 import { listCompaniesForUser, requireOpsAccess } from "./ops-guard";
 import type { OpsArea, Permission } from "./rbac";
 
@@ -89,8 +89,16 @@ export async function requirePageOpsAccess(
 
 /** Scope for portfolio-wide pages (compliance, portal, filings, import). */
 export async function requirePageDataScope(path: string, perm: Permission = "company:read") {
-  const ctx = await requirePageSession(path);
-  return { ctx, scope: await getDataScope(ctx.user.id, perm) };
+  const g = await requireDataSession(await internalRequest());
+  if (!g.ok) {
+    policyRedirect(g.response);
+    toAuth(path);
+  }
+  return { ctx: g.ctx, scope: await getDataScope(g.ctx.user.id, perm, g.ctx.blockedFirms) };
 }
 
-export { listAccessibleStartupIds };
+/** Companies the signed-in user can open, leaving out organisations whose sign-in rules this visit doesn't meet. */
+export async function listVisibleStartupIds(perm: Permission = "company:read"): Promise<Set<string>> {
+  const g = await requireDataSession(await internalRequest());
+  return g.ok ? listStartupIds(g.ctx.user.id, perm, g.ctx.blockedFirms) : new Set();
+}

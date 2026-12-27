@@ -14,7 +14,7 @@ import { PwaClient } from "@/components/pwa/pwa-client";
 import { ErrorReporter } from "@/components/pwa/error-reporter";
 import { LangProvider } from "@/lib/i18n/lang";
 import { listStartups } from "@/lib/queries";
-import { getPageSession, listAccessibleStartupIds } from "@/lib/access/server";
+import { getPageSession, listVisibleStartupIds } from "@/lib/access/server";
 import { SITE, SITE_URL } from "@/lib/site";
 
 const body = Inter({
@@ -93,7 +93,7 @@ const AVAILABLE_RIVE = availableRiveNames(RIVE_FILES, process.env.RIVE_ENABLED, 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Navigation only lists companies the signed-in user can open; signed-out visitors see none.
   const access = await getPageSession().catch(() => null);
-  const visibleIds = access ? await listAccessibleStartupIds(access.user.id) : new Set<string>();
+  const visibleIds = access ? await listVisibleStartupIds() : new Set<string>();
   const startups = access ? await listStartups([...visibleIds]) : [];
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
   const initialAuthenticated = Boolean(access);

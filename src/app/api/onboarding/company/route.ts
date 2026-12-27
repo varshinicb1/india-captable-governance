@@ -36,8 +36,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Only an owner or admin can set up the company." }, { status: 403 });
     }
 
+    const existing = await findStartupByName(g.ctx.firmId, d.name);
+    if (existing && g.ctx.allowedStartupIds && !g.ctx.allowedStartupIds.has(existing.id)) {
+      return NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 });
+    }
+
     let startup: { slug: string; name: string } | null = null;
-    const blocked = (await findStartupByName(g.ctx.firmId, d.name)) ? null : await gateNewCompany(g.ctx.firmId);
+    const blocked = existing ? null : await gateNewCompany(g.ctx.firmId);
     // A plan limit never blocks onboarding itself: the documents and calendar still get made.
     if (!blocked) {
       const r = await ensureStartupRecord(g.ctx.firmId, d, "Set up during onboarding.");

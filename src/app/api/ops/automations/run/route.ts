@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
+import { canUseArea, type OpsArea } from "@/lib/access/rbac";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
 import {
   createFinanceTransaction,
@@ -19,6 +20,14 @@ import { DOC_TEMPLATES, fmtMoney } from "@/lib/ops/templates";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 export const dynamic = "force-dynamic";
+
+/** The areas each workflow reads from and writes to. */
+const WORKFLOW_AREAS: Record<string, OpsArea[]> = {
+  new_hire_autopilot: ["hr", "secretarial"],
+  intercompany_ip_shield: ["hr", "finance", "legal"],
+  month_end_close: ["hr", "finance", "secretarial"],
+  diligence_autofix: ["hr", "finance", "legal", "secretarial"],
+};
 
 export async function POST(req: Request) {
   const guard = enforceBillingMutationGuard(req);
@@ -39,6 +48,9 @@ export async function POST(req: Request) {
       // This workflow also books an invoice on the India subsidiary, so the caller needs access to it too.
       const sub = await requireOpsAccess(req, "write", "mldynamic");
       if (!sub.ok) return sub.response;
+    }
+    if ((WORKFLOW_AREAS[workflow ?? ""] ?? []).some((area) => !canUseArea(g.ctx.permissions, area, "write"))) {
+      return NextResponse.json({ error: "This workflow uses areas your role can't change.", code: "forbidden" }, { status: 403, headers: BILLING_NO_STORE_HEADERS });
     }
     const company = await getLetterhead(g.ctx.companyId);
     const isUs = company.jurisdiction === "US";

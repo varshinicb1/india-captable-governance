@@ -1,5 +1,6 @@
 "use client";
 
+import { csvCell } from "@/lib/csv";
 import { useMemo, useState } from "react";
 import { BASIS_LABEL, ownershipOnBasis, type OwnershipBasis } from "@/lib/domain/basis";
 import Link from "next/link";
@@ -308,20 +309,20 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
   const exportCsv = async () => {
     const header = ["Stakeholder", "Role", "Instrument", "Series", "Shares/Units", "Vested", "Invested (INR)", "Issue Date", "Notes"];
     const rows = instruments.map((i) => [
-      `"${i.holder.replaceAll('"', '""')}"`,
+      i.holder,
       i.holderType,
       i.kind,
-      `"${i.series.replaceAll('"', '""')}"`,
+      i.series,
       i.shares,
       i.vestedShares,
       i.investedInr,
       i.issueDate ?? "",
-      `"${(i.notes ?? "").replaceAll('"', '""')}"`,
+      i.notes,
     ]);
     const csv = [
-      `"# Cap table export: ${startup.name} (${startup.cin}). Not a statutory register."`,
+      csvCell(`# Cap table export: ${startup.name} (${startup.cin}). Not a statutory register.`),
       header.join(","),
-      ...rows.map((r) => r.join(",")),
+      ...rows.map((r) => r.map(csvCell).join(",")),
     ].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     try {
