@@ -27,6 +27,8 @@ export function EntryForm({ slug, name, entry, backHref, backLabel, againHref }:
   const [lines, setLines] = useState<Line[]>([emptyLine()]);
   const [file, setFile] = useState<File | null>(null);
   const [uploaded, setUploaded] = useState<{ file: File; sha256: string } | null>(null);
+  /** The last photo taken here. The file button above only names files chosen with it. */
+  const [photo, setPhoto] = useState<File | null>(null);
   const [checked, setChecked] = useState<{ args: Record<string, unknown>; key: string; preview: Preview } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,13 +154,13 @@ export function EntryForm({ slug, name, entry, backHref, backLabel, againHref }:
         {form.file && (
           <Field label={form.file.label} name="file">
             <input type="file" accept={form.file.papers ? "application/pdf,image/jpeg,image/png" : ".csv,.txt,text/csv,text/plain"} required={!form.file.optional && !file} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full min-w-0 text-[14px] text-fg-secondary file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-surface-solid file:px-4 file:text-[14px] file:font-medium file:text-fg" />
-            <span className="mt-1.5 block text-[13px] font-normal text-fg-muted">{file ? `${file.name}. ` : ""}{form.file.hint}</span>
+            <span className="mt-1.5 block text-[13px] font-normal text-fg-muted">{form.file.hint}</span>
           </Field>
         )}
         {form.file?.papers && (
           <label className={`${textLink} hidden cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 pointer-coarse:inline-flex`}>
-            Take a photo of it
-            <input type="file" accept="image/jpeg,image/png" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            {photo && photo === file ? "Photo added. Take it again" : "Take a photo of it"}
+            <input type="file" accept="image/jpeg,image/png" capture="environment" className="sr-only" onChange={(e) => { const shot = e.target.files?.[0]; if (shot) { setFile(shot); setPhoto(shot); } }} />
           </label>
         )}
         {asked.length > 0 && (
