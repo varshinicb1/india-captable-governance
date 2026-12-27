@@ -253,11 +253,14 @@ export function BooksGstScreen({ access, books }: { access: BooksAccess; books: 
   );
 }
 
-export function BooksLoading() {
+/** The page's frame, up at once: whose books and which page. Only the figures wait. */
+export function BooksLoading({ access, title }: { access: Pick<BooksAccess, "name">; title: string }) {
   return (
-    <div className="page space-y-6" role="status">
-      <p className="text-[15px] text-fg-muted">Opening the books…</p>
-      <TestModeLine />
+    <div className="page space-y-6">
+      <Header context={access.name} title={title} />
+      <section className="surface-card p-5 sm:p-6" role="status">
+        <p className="text-[15px] text-fg-muted">Opening the books…</p>
+      </section>
     </div>
   );
 }

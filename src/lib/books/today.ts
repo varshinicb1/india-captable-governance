@@ -28,10 +28,11 @@ export function taxKind(text: string): TaxKind | null {
 
 /** MyCA also lists returns already filed and months with nothing to file. Those are neither due nor late. */
 const SETTLED = new Set(["filed", "nothing_due"]);
+export const isSettled = (d: BooksDeadline): boolean => SETTLED.has(d.level.toLowerCase());
 
 /** MyCA's dates that still need doing, soonest first. */
 export const openDates = (books: BooksOverview): BooksDeadline[] =>
-  books.deadlines.filter((d) => !SETTLED.has(d.level.toLowerCase())).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  books.deadlines.filter((d) => !isSettled(d)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
 /**
  * Our dates, without those MyCA now covers. Dates from before the books were linked stay: MyCA leaves those rows
@@ -56,7 +57,7 @@ export function withBooksDates(own: OpsComplianceItem[], books: BooksOverview, l
   });
 }
 
-const AREA: Record<TaxKind, string> = { gstr1: "GST", gstr3b: "GST", gstr4: "GST", gstr9: "GST", cmp08: "GST", pmt06: "GST", "tds-pay": "TDS", "tds-return": "TDS", "pf-esi": "PF and ESI" };
+export const AREA: Record<TaxKind, string> = { gstr1: "GST", gstr3b: "GST", gstr4: "GST", gstr9: "GST", cmp08: "GST", pmt06: "GST", "tds-pay": "TDS", "tds-return": "TDS", "pf-esi": "PF and ESI" };
 
 export const isGst = (kind: TaxKind | null): boolean => kind !== null && AREA[kind] === "GST";
 
@@ -66,18 +67,23 @@ export function monthName(period: string): string {
   return new Date(`${period}-15T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" });
 }
 
+/** The page in Books that a date opens. */
+export const booksHref = (slug: string, kind: TaxKind | null): string => (isGst(kind) ? `/books/${slug}/gst` : `/books/${slug}`);
+
+export const returnTitle = (d: Pick<BooksDeadline, "returnType" | "returnLabel" | "period">): string => `${d.returnLabel || d.returnType} for ${monthName(d.period)}`;
+
 export function booksQueueItems(books: BooksOverview, slug: string, now = new Date()): TodayItem[] {
   if (!books.setupComplete) return [];
   return openDates(books).flatMap((d) => {
     const label = dueLabel(d.dueDate, now);
     if (label.days > 30) return [];
     const kind = taxKind(d.returnType);
-    const href = isGst(kind) ? `/books/${slug}/gst` : `/books/${slug}`;
+    const href = booksHref(slug, kind);
     return [
       {
         id: `books:${d.returnType}:${d.period}`,
         category: "pay",
-        title: `${d.returnLabel || d.returnType} for ${monthName(d.period)}`,
+        title: returnTitle(d),
         detail: `${kind ? AREA[kind] : "Tax"}, from your books`,
         amount: kind === "gstr3b" && books.gst?.period === d.period ? books.gst.toPay : null,
         tone: label.tone,

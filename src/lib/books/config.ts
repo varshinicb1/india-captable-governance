@@ -7,7 +7,10 @@
 export const PASS_ISSUER = "https://stakethread.mldynamic.com";
 export const PASS_AUDIENCE = "myca-link";
 export const PASS_TTL_SEC = 60;
-export const MYCA_TIMEOUT_MS = 8_000;
+/** The longest a page waits for the books, second try included. */
+export const MYCA_TIMEOUT_MS = 4_000;
+/** Saving setup or consent may take longer: giving up halfway would leave the person guessing. */
+export const MYCA_SAVE_TIMEOUT_MS = 8_000;
 
 const env = (name: string) => process.env[name]?.trim() ?? "";
 

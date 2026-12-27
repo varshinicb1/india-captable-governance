@@ -75,11 +75,17 @@ describe("MyCA client", () => {
     expect(Date.now() - t).toBeLessThan(2000);
   });
 
-  it("waits 8 seconds by default", async () => {
+  it("gives a page 4 seconds in all, and a save 8", async () => {
     const spy = vi.spyOn(AbortSignal, "timeout");
+    fake.mode = "bad-pass";
     await fetchOverview(who);
-    expect(spy).toHaveBeenCalledWith(8000);
+    await openSession(who);
+    const waits = spy.mock.calls.map(([ms]) => ms);
     spy.mockRestore();
+    expect(waits).toHaveLength(4);
+    expect(Math.max(...waits.slice(0, 2))).toBeLessThanOrEqual(4000);
+    expect(waits[2]).toBeGreaterThan(4000);
+    expect(waits[2]).toBeLessThanOrEqual(8000);
   });
 
   it("treats an unreadable company, a wrong company or an unexpected answer as unavailable", async () => {

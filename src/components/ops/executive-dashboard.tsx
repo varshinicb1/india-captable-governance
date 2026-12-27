@@ -50,6 +50,8 @@ interface ExecutiveDashboardProps {
   whichCapTable: CapTableChoice[];
   /** MyCA's figures for a linked company, as MyCA sent them. Null when books are off, not linked or can't open. */
   books: TodayBooks | null;
+  /** Said in place of the GST dates while the books' own aren't here. */
+  gstNote?: string | null;
 }
 
 export interface TodayBooks {
@@ -134,6 +136,7 @@ export function ExecutiveDashboard({
   areas,
   whichCapTable,
   books,
+  gstNote = null,
 }: ExecutiveDashboardProps) {
   const router = useRouter();
   const cur = activeCompany.currency;
@@ -181,7 +184,9 @@ export function ExecutiveDashboard({
   const shown = open.slice(0, 6);
 
   const verdict =
-    open.length === 0
+    open.length === 0 && gstNote
+      ? { tone: "due" as const, title: `Hello, ${firstName}`, line: "Nothing else needs you today." }
+      : open.length === 0
       ? { tone: "ok" as const, title: `All clear, ${firstName}`, line: `${activeCompany.companyName} is fully compliant. Nothing needs you today.` }
       : late.length > 0
         ? {
@@ -272,6 +277,7 @@ export function ExecutiveDashboard({
             <h2 className="text-[14px] font-semibold text-fg">Do next</h2>
             <span className="text-[12px] text-fg-muted">Sorted by cost of waiting</span>
           </header>
+          {gstNote && <p role="status" className="border-b border-line px-5 py-3 text-[13px] text-fg-secondary sm:px-6">{gstNote}</p>}
           {shown.length === 0 ? (
             <div className="px-6 py-14 text-center">
               <PartyPopper className="mx-auto h-7 w-7 text-pos" />

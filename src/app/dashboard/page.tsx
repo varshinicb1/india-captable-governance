@@ -5,10 +5,10 @@ import { areaFilter } from "@/lib/access/ops-scope";
 import { getLetterhead, listHrEmployees, listOpsDocuments } from "@/lib/ops/store";
 import { listBoardMeetings, listComplianceDeadlines, listContractors } from "@/lib/ops/extended-store";
 import { ExecutiveDashboard } from "@/components/ops/executive-dashboard";
-import { getBooksAccess, listBooksAccess, passPerson } from "@/lib/books/access";
-import { loadBooks } from "@/lib/books/load";
-import { booksQueueItems, monthName, withBooksDates } from "@/lib/books/today";
-import type { BooksOverview } from "@/lib/books/client";
+import { listBooksAccess } from "@/lib/books/access";
+import { booksDates } from "@/lib/books/date-source";
+import { gstNoteFor, ownDates, type DateSource } from "@/lib/books/dates";
+import { booksQueueItems, monthName } from "@/lib/books/today";
 import { resolveCompany } from "@/lib/ops/company-link";
 import { buildTodayQueue, complianceArea, sortToday } from "@/lib/today/actions";
 import { getInstruments, listStartups } from "@/lib/queries";
@@ -89,10 +89,11 @@ export default async function DashboardPage({
   };
 
   // Books, when they are switched on, linked and this person's role may see them. Never without a certain match.
-  const booksAccess = linked ? await getBooksAccess(access.ctx.user.id, linked.id) : null;
+  const { access: booksAccess, first, load } = await booksDates(access.ctx, linked?.id ?? null);
 
-  const screen = (books: BooksOverview | null) => {
-    const dates = books && booksAccess ? withBooksDates(deadlines, books, booksAccess.linkedOn) : deadlines;
+  const screen = (source: DateSource) => {
+    const books = source.state === "books" ? source.books : null;
+    const dates = ownDates(deadlines, source);
     const own = buildTodayQueue({ companyQuery: q, deadlines: dates, invoices: [], transactions: [], documents, meetings, contractors });
     return (
       <ExecutiveDashboard
@@ -114,6 +115,7 @@ export default async function DashboardPage({
         readiness={readinessFor(dates)}
         capTableHref={primary ? `/startups/${primary.slug}` : askWhich || match.several ? null : "/onboarding"}
         areas={areasFor(dates)}
+        gstNote={gstNoteFor(source.state)}
         whichCapTable={askWhich ? candidates.map((c) => ({ id: c.id, name: c.name, cin: c.cin })) : []}
         books={
           books && booksAccess
@@ -131,17 +133,13 @@ export default async function DashboardPage({
     );
   };
 
-  if (!booksAccess?.linked) return <Suspense fallback={LOADING}>{screen(null)}</Suspense>;
-  // Today never waits for MyCA: it shows with its own dates at once, and stays that way if MyCA doesn't answer.
-  const load = async () => {
-    const r = await loadBooks(booksAccess, passPerson(access.ctx));
-    return r.state === "ready" ? r.overview : null;
-  };
-  return <Suspense fallback={screen(null)}><WithBooks load={load()} screen={screen} /></Suspense>;
+  if (!load) return <Suspense fallback={LOADING}>{screen(first)}</Suspense>;
+  // Today never waits for the books: it shows at once, and says that the GST dates are still on their way.
+  return <Suspense fallback={screen(first)}><WithBooks load={load()} screen={screen} /></Suspense>;
 }
 
 const LOADING = <div className="p-8 text-xs text-fg-muted">Loading workspace…</div>;
 
-async function WithBooks({ load, screen }: { load: Promise<BooksOverview | null>; screen: (books: BooksOverview | null) => ReactNode }) {
+async function WithBooks({ load, screen }: { load: Promise<DateSource>; screen: (source: DateSource) => ReactNode }) {
   return screen(await load);
 }

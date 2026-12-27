@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { logger } from "@/lib/logger";
-import { booksConfigured, mycaBaseUrl, MYCA_TIMEOUT_MS } from "./config";
+import { booksConfigured, mycaBaseUrl, MYCA_SAVE_TIMEOUT_MS, MYCA_TIMEOUT_MS } from "./config";
 import { signPass, type PassPerson } from "./pass";
 import type { PassRole } from "./roles";
 
 /**
- * Server-only client for MyCA's books link. Every call signs its own pass, waits at most 8 seconds, and answers with
+ * Server-only client for MyCA's books link. Every call signs its own pass, waits at most 4 seconds (8 when saving), and answers with
  * a result rather than throwing, so a page can say "Books can't open right now" and load the rest. Passes and MyCA's
  * session tokens stay inside this module's callers: they are never logged, saved or returned to the browser.
  */
@@ -106,7 +106,7 @@ async function call<T>(what: string, method: string, path: string, authorization
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(opts.timeoutMs ?? MYCA_TIMEOUT_MS),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? MYCA_SAVE_TIMEOUT_MS),
     });
     status = res.status;
     const json: unknown = await res.json().catch(() => null);
@@ -135,6 +135,7 @@ async function withPass<T>(
   opts: Opts = {},
 ): Promise<BooksResult<T>> {
   if (!booksConfigured()) return { ok: false, error: "UNAVAILABLE" };
+  const until = Date.now() + (opts.timeoutMs ?? (req.method === "GET" ? MYCA_TIMEOUT_MS : MYCA_SAVE_TIMEOUT_MS));
   for (let attempt = 0; attempt < 2; attempt++) {
     let pass: string;
     try {
@@ -143,7 +144,7 @@ async function withPass<T>(
       logger.error("books.pass_not_signed", { call: req.what });
       break;
     }
-    const r = await call(req.what, req.method, req.path, `Link ${pass}`, req.body, schema, opts);
+    const r = await call(req.what, req.method, req.path, `Link ${pass}`, req.body, schema, { timeoutMs: Math.max(1, until - Date.now()) });
     if (r.ok) return r;
     if (r.error !== "BAD_PASS") return { ...r, error: r.error };
   }

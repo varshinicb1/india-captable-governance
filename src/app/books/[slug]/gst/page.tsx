@@ -14,7 +14,7 @@ export default async function BooksGstPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const books = await requirePageBooks(slug, `/books/${slug}/gst`);
   return (
-    <Suspense fallback={<BooksLoading />}>
+    <Suspense fallback={<BooksLoading access={books.access} title="GST" />}>
       <Gst {...books} />
     </Suspense>
   );
