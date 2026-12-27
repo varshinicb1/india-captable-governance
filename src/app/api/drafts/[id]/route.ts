@@ -9,6 +9,9 @@ import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypt
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 
+const reviewedLocked = () =>
+  NextResponse.json({ error: "This draft was reviewed. Move it back to draft to change it; it will need a new review.", code: "draft_reviewed" }, { status: 409 });
+
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
@@ -27,6 +30,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
     const g = await requirePermission(req, parsed.data.status === "reviewed_by_human" ? "drafts:review" : "drafts:write", { startupId: existing.startupId });
     if (!g.ok) return g.response;
+
+    // A reviewed draft carries a professional's name. Without review rights it can only be reopened, which
+    // takes that name off; it can't be changed while it still says "reviewed".
+    const reopened = existing.status === "reviewed_by_human" && parsed.data.status !== undefined && parsed.data.status !== "reviewed_by_human";
+    if (existing.status === "reviewed_by_human" && !reopened && !g.ctx.permissions.has("drafts:review")) return reviewedLocked();
 
     const nextStatus = parsed.data.status ?? existing.status;
     if (nextStatus === "reviewed_by_human") {
@@ -54,11 +62,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       .update(schema.drafts)
       .set({
         status: nextStatus,
-        reviewer: parsed.data.reviewer !== undefined ? parsed.data.reviewer : existing.reviewer,
+        reviewer: reopened ? null : parsed.data.reviewer !== undefined ? parsed.data.reviewer : existing.reviewer,
         reviewNotes: nextReviewNotes,
         title: parsed.data.title ?? existing.title,
         body: nextBody,
-        reviewedAt: nextStatus === "reviewed_by_human" ? new Date() : existing.reviewedAt,
+        reviewedAt: reopened ? null : parsed.data.status === "reviewed_by_human" ? new Date() : existing.reviewedAt,
       })
       .where(eq(schema.drafts.id, id))
       .returning();
@@ -101,6 +109,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     if (!target) return NextResponse.json({ error: "Draft not found" }, { status: 404 });
     const g = await requirePermission(req, "drafts:write", { startupId: target.startupId });
     if (!g.ok) return g.response;
+    if (target.status === "reviewed_by_human" && !g.ctx.permissions.has("drafts:review")) return reviewedLocked();
     const [deleted] = await db.delete(schema.drafts).where(eq(schema.drafts.id, id)).returning();
     if (!deleted) return NextResponse.json({ error: "Draft not found" }, { status: 404 });
 

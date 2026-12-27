@@ -9,6 +9,7 @@
  * the information asked for rather than exact field ids.
  */
 
+import { csvCell } from "@/lib/csv";
 import type { Registers } from "@/lib/registers/registers";
 import { DESIGNATIONS, type G2Data, type G2Record } from "@/lib/registers/g2-schema";
 import { isSmallCompany, profileOf } from "./secretarial";
@@ -203,10 +204,7 @@ export function fieldSheets(input: AnnualInput): FieldSheet[] {
 
 /** Register CSVs for the records-based registers (directors and KMP, charges, MBP-2, MBP-4, SH-3, SH-10). */
 export function g2RegisterCsv(kind: G2Record["kind"], records: G2Record[], columns: { key: string; label: string }[], title: string): string {
-  const esc = (v: unknown) => {
-    const s = v === null || v === undefined ? "" : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
-    return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s;
-  };
+  const esc = (v: unknown) => csvCell(typeof v === "boolean" ? (v ? "Yes" : "No") : v);
   const rows = records.filter((r) => r.kind === kind).map((r) => columns.map((c) => esc((r.data as Record<string, unknown>)[c.key])).join(","));
   return [esc(title), columns.map((c) => esc(c.label)).join(","), ...rows].join("\n");
 }

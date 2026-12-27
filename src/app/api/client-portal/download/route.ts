@@ -3,7 +3,7 @@ import { getPortalSession } from "@/lib/client-portal/auth";
 import { portalDownloadHeaders, readPortalFile, verifyDownload } from "@/lib/client-portal/files";
 import { auditPortal, json, portalErrorResponse, portalGuest } from "@/lib/client-portal/http";
 import type { AuditActor, AuditGuest } from "@/lib/audit/trail";
-import { getClientById, logAccess } from "@/lib/client-portal/store";
+import { getClientById, logAccess, staffMayOpenPortal } from "@/lib/client-portal/store";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     let actorKind: "client" | "staff";
     if (claim.s.startsWith("staff:")) {
       const g = await requirePermission(req, "documents:read", { firmId: client.firmId });
-      if (!g.ok || g.ctx.userId !== claim.s.slice(6)) return json({ error: "This download link isn't yours." }, 403);
+      if (!g.ok || g.ctx.userId !== claim.s.slice(6) || !staffMayOpenPortal(g.ctx.allowedStartupIds, client.startupId)) return json({ error: "This download link isn't yours." }, 403);
       actor = g.ctx.actor;
       who = g.ctx;
       actorKind = "staff";

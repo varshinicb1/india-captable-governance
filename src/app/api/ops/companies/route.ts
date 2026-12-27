@@ -32,6 +32,10 @@ export async function POST(req: Request) {
   try {
     const g = await requirePermission(req, "ops:write");
     if (!g.ok) return g.response;
+    // Someone limited to a few companies couldn't open the one they add.
+    if (g.ctx.allowedStartupIds) {
+      return NextResponse.json({ error: "Only people who work on every company can add one." }, { status: 403, headers: BILLING_NO_STORE_HEADERS });
+    }
     const body = (await req.json()) as Record<string, unknown>;
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     const domain = typeof body.domain === "string" ? body.domain.trim() : "";

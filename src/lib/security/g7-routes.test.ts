@@ -2,7 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getDb } from "@/db";
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
 import { readCookie, requester, signIn } from "@/test/session";
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import * as SEC from "@/app/api/security/[...path]/route";
@@ -52,6 +53,8 @@ beforeAll(async () => {
   );
   expect(reg.status).toBe(201);
   outsider = requester(readCookie(reg, "stakethread_session")!);
+  // Keys need a proven email address.
+  await (await getDb()).update(schema.workspaceUsers).set({ emailVerifiedAt: new Date() }).where(eq(schema.workspaceUsers.email, "g7-outsider@example.com"));
 }, 90_000);
 
 afterAll(() => {

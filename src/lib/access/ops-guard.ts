@@ -1,4 +1,4 @@
-import { applyMemberAccess, listMemberAccessForUser } from "./member-access";
+import { applyMemberAccess, getMemberAccess, listMemberAccessForUser, memberMayOpenCompany } from "./member-access";
 import { sql } from "drizzle-orm";
 import { POLICY_HEADER } from "@/lib/security/org-policy";
 import { NextResponse } from "next/server";
@@ -6,8 +6,8 @@ import { getDb } from "@/db";
 import { DEMO_SEED_EMAIL } from "@/db/access-ddl";
 import { createCompany, ensureOpsTables, listCompanies, type CompanyLetterhead } from "@/lib/ops/store";
 import { ensureExtendedOpsTables } from "@/lib/ops/extended-store";
-import { requirePermission, type AccessContext, type GuardResult } from "./guard";
-import { ANY_OPS_READ, docCategoryArea, hasAnyPermission, opsAreaPermissions, orgPermissions, type OpsArea } from "./rbac";
+import { requirePermission, requireSession, type AccessContext, type GuardResult } from "./guard";
+import { ANY_OPS_READ, companyPermissions, docCategoryArea, hasAnyPermission, opsAreaPermissions, type OpsArea, type Permission } from "./rbac";
 
 /**
  * Tenant isolation for the company-operations workspace (letterheads, HR, finance, invoices, contractors,
@@ -41,21 +41,69 @@ export async function ensureOpsTenancy(): Promise<void> {
   return ready;
 }
 
-/** Ops company ids (with names) the user may see with ops:read, across their organisations. */
-export async function listOpsCompanyIdsForUser(ctx: Pick<AccessContext, "memberships"> & Partial<Pick<AccessContext, "userId">>): Promise<Map<string, string>> {
+/**
+ * An ops company and the cap-table company it stands for are the same business in two tables: same
+ * organisation, same name. Member limits and company roles are kept on the cap-table side, so every check
+ * on an ops company goes through these ids. Empty for an organisation's own profile with no cap table.
+ */
+async function linkedStartupIds(opsCompanyId: string): Promise<string[]> {
+  const db = await getDb();
+  return rowsOf(
+    await db.execute(sql`
+      SELECT s."id" FROM "startups" s JOIN "company_letterheads" c
+        ON c."firm_id" = s."firm_id" AND lower(trim(c."company_name")) = lower(trim(s."name"))
+      WHERE c."id" = ${opsCompanyId}`),
+  ).map((r) => String(r.id));
+}
+
+type OpsReader = Pick<AccessContext, "memberships" | "userId">;
+
+/** Every ops company where the user holds one of `anyOf` (and `also`, if given), in id order. */
+async function reachableOpsCompanies(ctx: OpsReader, anyOf: Permission[], also?: Permission): Promise<Array<{ id: string; firmId: string; byCompanyRole: boolean }>> {
   await ensureOpsTenancy();
-  const overrides = ctx.memberships.orgs.length > 0 && "userId" in ctx ? await listMemberAccessForUser(String((ctx as { userId: string }).userId)) : new Map();
-  const firmIds = ctx.memberships.orgs
-    .filter((o) => hasAnyPermission(applyMemberAccess(o.role, overrides.get(o.firmId)), ANY_OPS_READ))
-    .map((o) => o.firmId);
-  const out = new Map<string, string>();
-  if (firmIds.length === 0) return out;
+  const { orgs, companies } = ctx.memberships;
+  const firmIds = [...new Set([...orgs, ...companies].map((m) => m.firmId))];
+  if (firmIds.length === 0) return [];
+  const overrides = orgs.length > 0 ? await listMemberAccessForUser(ctx.userId) : new Map();
+  const orgRole = new Map(orgs.map((o) => [o.firmId, o.role]));
+  const companyRole = new Map(companies.map((c) => [c.startupId, c.role]));
   const db = await getDb();
   const rows = rowsOf(
-    await db.execute(sql`SELECT "id", "firm_id" FROM "company_letterheads" WHERE "firm_id" IN (${sql.join(firmIds.map((f) => sql`${f}::uuid`), sql`, `)})`),
+    await db.execute(sql`
+      SELECT c."id", c."firm_id", s."id" AS "startup_id" FROM "company_letterheads" c
+      LEFT JOIN "startups" s ON s."firm_id" = c."firm_id" AND lower(trim(s."name")) = lower(trim(c."company_name"))
+      WHERE c."firm_id" IN (${sql.join(firmIds.map((f) => sql`${f}::uuid`), sql`, `)}) ORDER BY c."id" ASC`),
   );
-  for (const r of rows) out.set(String(r.id), String(r.firm_id));
+  const byOps = new Map<string, { firmId: string; startups: string[] }>();
+  for (const r of rows) {
+    const entry = byOps.get(String(r.id)) ?? { firmId: String(r.firm_id), startups: [] };
+    if (r.startup_id) entry.startups.push(String(r.startup_id));
+    byOps.set(String(r.id), entry);
+  }
+  const enough = (perms: ReadonlySet<Permission>) => hasAnyPermission(perms, anyOf) && (!also || perms.has(also));
+  const out: Array<{ id: string; firmId: string; byCompanyRole: boolean }> = [];
+  for (const [id, { firmId, startups }] of byOps) {
+    const role = orgRole.get(firmId) ?? null;
+    const access = overrides.get(firmId) ?? null;
+    const unlimited = role === "owner" || (role !== null && !access?.companyIds);
+    const ok = startups.length
+      ? startups.every((sid) => {
+          const perms = memberMayOpenCompany(role, access, sid) ? applyMemberAccess(role, access) : new Set<Permission>();
+          for (const p of companyPermissions(companyRole.get(sid))) perms.add(p);
+          return enough(perms);
+        })
+      : unlimited && enough(applyMemberAccess(role, access));
+    if (ok) out.push({ id, firmId, byCompanyRole: startups.some((sid) => companyRole.has(sid)) });
+  }
   return out;
+}
+
+/**
+ * Ops companies the user may open, mapped to their organisation: by organisation role (within the member's
+ * chosen companies) or by a role on the company itself. `also` narrows it to people with that permission too.
+ */
+export async function listOpsCompanyIdsForUser(ctx: OpsReader, also?: Permission): Promise<Map<string, string>> {
+  return new Map((await reachableOpsCompanies(ctx, ANY_OPS_READ, also)).map((c) => [c.id, c.firmId]));
 }
 
 export interface OpsContext extends AccessContext {
@@ -71,9 +119,38 @@ export interface OpsContext extends AccessContext {
  */
 export type { OpsArea };
 
+const companyNotFound = () =>
+  ({ ok: false, response: NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 }) }) as const;
+
+/** The access check for one known ops company, through the cap-table company it stands for. */
+async function checkOpsCompany(req: Request, perm: Permission[], opsCompanyId: string, firmId: string): Promise<GuardResult<OpsContext>> {
+  const linked = await linkedStartupIds(opsCompanyId);
+  const scopes = linked.length ? linked.map((startupId) => ({ startupId })) : [{ firmId }];
+  let ctx: AccessContext | null = null;
+  for (const scope of scopes) {
+    const g = await requirePermission(req, perm, scope, { anyOf: true });
+    if (!g.ok) {
+      // Not signed in, blocked by the organisation's sign-in rules, or read-only plan: say so. Otherwise don't
+      // reveal that the company exists.
+      return g.response.status === 401 || g.response.status === 402 || g.response.headers.get(POLICY_HEADER) ? g : companyNotFound();
+    }
+    ctx ??= g.ctx;
+  }
+  if (!ctx) return companyNotFound();
+  // Without a cap-table company there is nothing to match a member's chosen companies against.
+  if (linked.length === 0 && ctx.allowedStartupIds) return companyNotFound();
+  let allowedStartupIds = ctx.allowedStartupIds;
+  if (linked.length && ctx.orgRole !== "owner") {
+    const limit = ctx.orgRole ? (await getMemberAccess(firmId, ctx.userId))?.companyIds : linked;
+    allowedStartupIds = limit ? new Set(limit) : null;
+  }
+  return { ok: true, ctx: { ...ctx, allowedStartupIds, companyId: opsCompanyId } };
+}
+
 /**
- * Checks access to an ops company. With no companyId, falls back to the first ops company in the caller's
- * active organisation. Companies outside the caller's organisations are reported as not found.
+ * Checks access to an ops company. With no companyId, falls back to the first ops company the caller may open
+ * in their active organisation, or else one they hold a company role on. Companies the caller may not open
+ * are reported as not found.
  */
 export async function requireOpsAccess(
   req: Request,
@@ -84,36 +161,37 @@ export async function requireOpsAccess(
   await ensureOpsTenancy();
   // Reading a page without a specific area (dashboard, letterhead) is open to anyone in any area;
   // writing without an area needs the all-areas permission.
-  const perm = area ? opsAreaPermissions(mode, area) : mode === "read" ? ANY_OPS_READ : opsAreaPermissions("write");
+  const perm = !area && mode === "read" ? ANY_OPS_READ : opsAreaPermissions(mode, area);
+  const wanted = companyId?.trim();
+  if (wanted) {
+    const db = await getDb();
+    const [row] = rowsOf(await db.execute(sql`SELECT "firm_id" FROM "company_letterheads" WHERE "id" = ${wanted} LIMIT 1`));
+    if (row?.firm_id) return checkOpsCompany(req, perm, wanted, String(row.firm_id));
+    const base = await requirePermission(req, perm, {}, { anyOf: true });
+    return base.ok ? companyNotFound() : base;
+  }
+
   const base = await requirePermission(req, perm, {}, { anyOf: true });
+  if (base.ok) {
+    const { ctx } = base;
+    const first = (await reachableOpsCompanies(ctx, perm)).find((c) => c.firmId === ctx.firmId);
+    if (first) return checkOpsCompany(req, perm, first.id, first.firmId);
+    const mayProvision = ctx.allowedStartupIds === null && (ctx.permissions.has("ops:write") || ctx.permissions.has("secretarial:write"));
+    if (!mayProvision || !ctx.firmId || (await firmHasOpsCompany(ctx.firmId))) return companyNotFound();
+    const id = await provisionOpsCompany(ctx.firmId);
+    return checkOpsCompany(req, perm, id, ctx.firmId);
+  }
+  if (base.response.status !== 403 || base.response.headers.get(POLICY_HEADER)) return base;
+  const session = await requireSession(req);
+  if (!session.ok) return session;
+  const reader = { memberships: session.ctx.memberships, userId: session.ctx.user.id };
+  const own = (await reachableOpsCompanies(reader, perm)).find((c) => c.byCompanyRole);
+  return own ? checkOpsCompany(req, perm, own.id, own.firmId) : base;
+}
+
+async function firmHasOpsCompany(firmId: string): Promise<boolean> {
   const db = await getDb();
-  let targetId = companyId?.trim() || null;
-  let firmId: string | null = null;
-  if (targetId) {
-    const rows = rowsOf(await db.execute(sql`SELECT "firm_id" FROM "company_letterheads" WHERE "id" = ${targetId} LIMIT 1`));
-    firmId = rows[0]?.firm_id ? String(rows[0].firm_id) : null;
-  } else if (base.ok) {
-    const rows = rowsOf(
-      await db.execute(
-        sql`SELECT "id" FROM "company_letterheads" WHERE "firm_id" = ${base.ctx.firmId}::uuid ORDER BY "id" ASC LIMIT 1`,
-      ),
-    );
-    targetId = rows[0]?.id ? String(rows[0].id) : null;
-    firmId = base.ctx.firmId;
-    if (!targetId && firmId && (base.ctx.permissions.has("ops:write") || base.ctx.permissions.has("secretarial:write"))) {
-      targetId = await provisionOpsCompany(firmId);
-    }
-  }
-  if (!targetId || !firmId) {
-    if (!base.ok) return base;
-    return { ok: false, response: NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 }) };
-  }
-  const scoped = await requirePermission(req, perm, { firmId }, { anyOf: true });
-  if (!scoped.ok) {
-    if (scoped.response.headers.get(POLICY_HEADER)) return scoped;
-    return { ok: false, response: NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 }) };
-  }
-  return { ok: true, ctx: { ...scoped.ctx, companyId: targetId } };
+  return rowsOf(await db.execute(sql`SELECT 1 FROM "company_letterheads" WHERE "firm_id" = ${firmId}::uuid LIMIT 1`)).length > 0;
 }
 
 const RECORD_TABLES = {
@@ -162,7 +240,7 @@ export async function assignOpsCompanyToFirm(companyId: string, firmId: string):
 }
 
 /** The ops companies (letterheads) visible to this user. */
-export async function listCompaniesForUser(ctx: Pick<AccessContext, "memberships">): Promise<CompanyLetterhead[]> {
+export async function listCompaniesForUser(ctx: OpsReader): Promise<CompanyLetterhead[]> {
   const allowed = await listOpsCompanyIdsForUser(ctx);
   return (await listCompanies()).filter((c) => allowed.has(c.id));
 }

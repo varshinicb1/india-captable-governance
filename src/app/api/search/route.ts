@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, ilike, inArray, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { listAccessibleStartupIds } from "@/lib/access/accounts";
-import { requireSession } from "@/lib/access/guard";
+import { requireDataSession } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 
 export const dynamic = "force-dynamic";
@@ -22,16 +22,16 @@ function likePattern(q: string): string {
  */
 export async function GET(req: Request) {
   try {
-    const g = await requireSession(req);
+    const g = await requireDataSession(req);
     if (!g.ok) return g.response;
     const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 60);
     if (q.length < 2) return NextResponse.json({ results: [] }, { headers: noStore });
 
     const userId = g.ctx.user.id;
     const [companyIds, capIds, docIds] = await Promise.all([
-      listAccessibleStartupIds(userId, "company:read"),
-      listAccessibleStartupIds(userId, "captable:read"),
-      listAccessibleStartupIds(userId, "documents:read"),
+      listAccessibleStartupIds(userId, "company:read", g.ctx.blockedFirms),
+      listAccessibleStartupIds(userId, "captable:read", g.ctx.blockedFirms),
+      listAccessibleStartupIds(userId, "documents:read", g.ctx.blockedFirms),
     ]);
     if (companyIds.size === 0) return NextResponse.json({ results: [] }, { headers: noStore });
 

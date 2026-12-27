@@ -190,6 +190,8 @@ export async function getLinkByToken(token: string) {
     const [doc] = l.documentId
       ? await db.select().from(schema.documents).where(eq(schema.documents.id, l.documentId)).limit(1)
       : [];
+    // A link to one document opens that document and nothing else about the company.
+    if (l.documentId) return { link: l, startup: s, document: doc ?? null, documents: doc ? [doc] : [], instruments: [] };
     const allDocs = await db
       .select()
       .from(schema.documents)
@@ -200,7 +202,7 @@ export async function getLinkByToken(token: string) {
       .from(schema.instruments)
       .where(eq(schema.instruments.startupId, s.id))
       .orderBy(asc(schema.instruments.kind), asc(schema.instruments.holder));
-    return { link: l, startup: s, document: doc ?? null, documents: allDocs, instruments: inst.map(decryptInstrumentRow) };
+    return { link: l, startup: s, document: null, documents: allDocs, instruments: inst.map(decryptInstrumentRow) };
   });
 }
 

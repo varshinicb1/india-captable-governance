@@ -6,18 +6,18 @@ import { getFirmOverview } from "@/lib/queries";
 import { createStartupSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { listAccessibleStartupIds, pickActiveFirmId } from "@/lib/access/accounts";
-import { requirePermission, requireSession } from "@/lib/access/guard";
+import { requirePermission, requireDataSession } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { jurisdictionColumns } from "@/jurisdictions/registry";
 
 export async function GET(req: Request) {
   try {
-    const g = await requireSession(req);
+    const g = await requireDataSession(req);
     if (!g.ok) return g.response;
     const [startupIds, statsFor] = await Promise.all([
-      listAccessibleStartupIds(g.ctx.user.id),
-      listAccessibleStartupIds(g.ctx.user.id, "captable:read"),
+      listAccessibleStartupIds(g.ctx.user.id, "company:read", g.ctx.blockedFirms),
+      listAccessibleStartupIds(g.ctx.user.id, "captable:read", g.ctx.blockedFirms),
     ]);
     // Only an organisation the caller belongs to: a holder or investor never gets the company's organisation record.
     const active = pickActiveFirmId(g.ctx.user, g.ctx.memberships);

@@ -1,6 +1,6 @@
 import { desc, inArray, or, eq, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { getDataScope, type UserMemberships } from "./accounts";
+import { getDataScope, listFirmIdsWithPermission, type UserMemberships } from "./accounts";
 
 /**
  * Audit entries a user may see: entries for companies where they hold audit:read, entries about
@@ -9,9 +9,10 @@ import { getDataScope, type UserMemberships } from "./accounts";
  *
  * Filtered in SQL so a busy ledger never hides a tenant's entries behind other tenants' newer ones.
  */
-export async function listVisibleAuditEntries(user: { id: string }, memberships: UserMemberships, limit: number) {
-  const scope = await getDataScope(user.id, "audit:read");
-  const firmIds = [...new Set(memberships.orgs.filter((o) => o.role === "owner" || o.role === "admin").map((o) => o.firmId))];
+export async function listVisibleAuditEntries(user: { id: string }, memberships: UserMemberships, limit: number, blockedFirms: ReadonlySet<string> = new Set()) {
+  const scope = await getDataScope(user.id, "audit:read", blockedFirms);
+  const mayAudit = new Set(await listFirmIdsWithPermission(user.id, "audit:read"));
+  const firmIds = [...new Set(memberships.orgs.filter((o) => (o.role === "owner" || o.role === "admin") && mayAudit.has(o.firmId) && !blockedFirms.has(o.firmId)).map((o) => o.firmId))];
   const startupIds = [...scope.startupIds];
   const t = schema.auditLogs;
   // Own account activity only where it isn't filed under a company (company entries follow company access).

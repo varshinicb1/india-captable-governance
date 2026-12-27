@@ -63,6 +63,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     let fileName: string | null = null;
     const fileId = body.fileId ?? null;
     if (fileId) {
+      if (data.link.documentId) return NextResponse.json({ error: "This link covers one document only." }, { status: 403 });
       const found = await getFile(fileId);
       if (!found || found.file.deletedAt || found.file.startupId !== data.startup.id) {
         return NextResponse.json({ error: "File not found." }, { status: 404 });

@@ -234,6 +234,8 @@ describe("MCP server", () => {
     );
     expect(reg.status).toBe(201);
     const outsider = requester(readCookie(reg, "stakethread_session")!);
+    // Keys need a proven email address.
+    await (await getDb()).update(schema.workspaceUsers).set({ emailVerifiedAt: new Date() }).where(eq(schema.workspaceUsers.email, "agent-outsider@example.com"));
     const key = await SEC.POST(
       outsider(`${BASE}/api/security/api-keys`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Outsider key", scopes: ["companies:read", "captable:read"] }) }),
       pp(["api-keys"]),
