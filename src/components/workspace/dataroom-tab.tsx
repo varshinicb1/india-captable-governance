@@ -1,5 +1,7 @@
 "use client";
 
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
 import { postOnce } from "@/lib/client/post-once";
 import { useState } from "react";
 import { EmptyState } from "@/components/brand/RiveAsset";
@@ -42,8 +44,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
 
   const docsById = new Map(documents.map((d) => [d.id, d]));
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCreate = async (): Promise<Refusal | void> => {
     setCreating(true);
     try {
       const res = await postOnce(`/api/startups/${startup.slug}/links`, {
@@ -54,14 +55,11 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
           watermark: watermark.trim() || undefined,
           allowDownload,
         });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Could not create the link.");
+      if (!res.ok) return (await res.json().catch(() => ({}))) as Refusal;
       setRecipientLabel("");
       setWatermark("");
       await Promise.all([onRefresh(), insights.reload()]);
       toast.success("Share link created and added to the audit log.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not create the link.");
     } finally {
       setCreating(false);
     }
@@ -125,8 +123,8 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
             </p>
           </div>
 
-          <form onSubmit={handleCreate} className="space-y-3.5">
-            <Field label="Recipient">
+          <CheckedForm onSend={handleCreate} className="space-y-3.5">
+            <Field label="Recipient" name="recipientLabel">
               <Input
                 required
                 value={recipientLabel}
@@ -135,7 +133,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
               />
             </Field>
 
-            <Field label="Access level" hint={ROLE_META[role].permissions}>
+            <Field label="Access level" name="role" hint={ROLE_META[role].permissions}>
               <Select value={role} onChange={(e) => setRole(e.target.value as DataRoomRole)}>
                 <option value="founder">Founder: full data room</option>
                 <option value="ca_cs">CA / CS: registers and compliance pack</option>
@@ -145,7 +143,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
             </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Scope">
+              <Field label="Scope" name="documentId">
                 <Select value={documentId} onChange={(e) => setDocumentId(e.target.value)}>
                   <option value="all">Entire data room</option>
                   {documents.map((doc) => (
@@ -155,7 +153,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
                   ))}
                 </Select>
               </Field>
-              <Field label="Expires in">
+              <Field label="Expires in" name="expiresInDays">
                 <Select value={expiresInDays} onChange={(e) => setExpiresInDays(e.target.value)}>
                   <option value="1">24 hours</option>
                   <option value="7">7 days</option>
@@ -165,7 +163,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
               </Field>
             </div>
 
-            <Field label="Watermark text (optional)">
+            <Field label="Watermark text (optional)" name="watermark">
               <Input
                 value={watermark}
                 onChange={(e) => setWatermark(e.target.value)}
@@ -183,7 +181,7 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
             <Button type="submit" disabled={creating} className="w-full">
               {creating ? "Creating link…" : "Create share link"}
             </Button>
-          </form>
+          </CheckedForm>
         </Card>
 
         <Card className="lg:col-span-7 overflow-hidden">

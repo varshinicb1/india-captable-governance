@@ -68,6 +68,9 @@ const REASONS: Record<string, string> = {
   INVALID_TAN: "This TAN isn't right. Check it on a TDS challan or certificate.",
   GST_SCHEME_CONFLICT: "These books already have a GSTIN, so “Not registered for GST” can't be right. Choose how the company files GST.",
 };
+const FIELD: Record<string, string> = { INVALID_STATE_CODE: "state", INVALID_GSTIN: "gstin", INVALID_TAN: "tan", GST_SCHEME_CONFLICT: "gstScheme" };
+/** The same reason at the answer it is about, when the code says which one. */
+export const refusedField = (code?: string): Record<string, string[]> | undefined => (FIELD[code ?? ""] ? { [FIELD[code!]!]: [REASONS[code!]!] } : undefined);
 export const refusedReason = (code?: string, message?: string): string =>
   REASONS[code ?? ""] ??
   (message ? `One of these answers wasn't accepted: ${message}` : "One of these answers wasn't accepted. Check the state, GSTIN and TAN, then try again.");

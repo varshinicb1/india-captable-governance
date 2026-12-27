@@ -3,6 +3,7 @@ import {
   addWorkingDays,
   buildPayslip,
   buildSalaryStructure,
+  deductionsNote,
   fullAndFinal,
   gratuity,
   incomeTax,
@@ -207,5 +208,17 @@ describe("full and final", () => {
     });
     expect(r.lines.find((l) => /in lieu of notice/.test(l.label))!.amount).toBe(60_000);
     expect(r.gratuity.eligible).toBe(false);
+  });
+});
+
+describe("the deductions line for a company", () => {
+  it("names the company's own state, never another one", () => {
+    expect(deductionsNote("Telangana")).toBe("PF, Telangana profession tax and estimated TDS");
+    expect(deductionsNote("Karnataka")).toContain("Karnataka");
+  });
+  it("says when a state has none, when it isn't worked out, and when the state isn't known", () => {
+    expect(deductionsNote("Delhi")).toBe("PF and estimated TDS. Delhi has no profession tax.");
+    expect(deductionsNote("Kerala")).toBe("PF and estimated TDS. Profession tax for Kerala isn't worked out here.");
+    expect(deductionsNote("")).toBe("PF and estimated TDS. Add the company's address for profession tax.");
   });
 });

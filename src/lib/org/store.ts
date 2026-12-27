@@ -89,16 +89,19 @@ function mapRow(r: Record<string, unknown>): OrgMember {
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** Validate and normalise untrusted input. Returns an error string or the clean record. */
-export function sanitizeMemberInput(body: Record<string, unknown>): OrgMemberInput | string {
+/** The person to save, or what is wrong by field. */
+export function sanitizeMemberInput(body: Record<string, unknown>): OrgMemberInput | { refused: Record<string, string[]> } {
+  const refused: Record<string, string[]> = {};
   const fullName = clip(body.fullName, 120);
-  if (fullName.length < 2) return "Enter the person's full name.";
+  if (fullName.length < 2) refused.fullName = ["Enter the person's full name."];
   const role = ROLES.includes(body.role as OrgRole) ? (body.role as OrgRole) : "employee";
   const din = clip(body.din, 8).replace(/\D/g, "");
-  if (din && din.length !== 8) return "A DIN has 8 digits.";
+  if (din && din.length !== 8) refused.din = ["A DIN has 8 digits."];
   const pan = clip(body.pan, 10).toUpperCase();
-  if (pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) return "That PAN doesn't look right (e.g. ABCDE1234F).";
+  if (pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) refused.pan = ["Check the PAN. It looks like ABCDE1234F."];
   const email = clip(body.email, 160);
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "That email doesn't look right.";
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) refused.email = ["Enter a full email address, like name@company.in."];
+  if (Object.keys(refused).length > 0) return { refused };
   const scopesIn = Array.isArray(body.signingScopes) ? body.signingScopes : [];
   const signingScopes = scopesIn.filter((s): s is SigningScope => SCOPES.includes(s as SigningScope));
   const isSignatory = body.isSignatory === true;

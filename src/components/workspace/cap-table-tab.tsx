@@ -1,5 +1,7 @@
 "use client";
 
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
 import { postOnce } from "@/lib/client/post-once";
 import { useMemo, useState } from "react";
 import { BASIS_LABEL, ownershipOnBasis, type OwnershipBasis } from "@/lib/domain/basis";
@@ -242,8 +244,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
     setModalOpen(true);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (): Promise<Refusal | void> => {
     setSaving(true);
     try {
       const payload = {
@@ -271,13 +272,10 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
       const res = editingId
         ? await fetch(`/api/instruments/${editingId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
         : await postOnce(`/api/startups/${startup.slug}/instruments`, payload);
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Failed to save instrument");
+      if (!res.ok) return (await res.json().catch(() => ({}))) as Refusal;
       await onRefresh();
       setModalOpen(false);
       toast.success(editingId ? "Instrument updated and logged to SHA-256 audit chain." : "Instrument recorded in cap table.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save instrument");
     } finally {
       setSaving(false);
     }
@@ -960,9 +958,9 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         title={editingId ? "Edit security or instrument" : "Add security or instrument"}
         description="Persists to DB, updates the SHA-256 audit chain, and immediately recomputes dilution and exit waterfalls."
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <CheckedForm onSend={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Field label="Stakeholder name">
+            <Field label="Stakeholder name" name="holder">
               <Input
                 required
                 value={form.holder}
@@ -970,7 +968,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 placeholder="e.g. Sahyadri Seed Fund"
               />
             </Field>
-            <Field label="Stakeholder type">
+            <Field label="Stakeholder type" name="holderType">
               <Select
                 value={form.holderType}
                 onChange={(e) => setForm({ ...form, holderType: e.target.value as Instrument["holderType"] })}
@@ -982,7 +980,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <option value="pool">ESOP Pool</option>
               </Select>
             </Field>
-            <Field label="Instrument kind">
+            <Field label="Instrument kind" name="kind">
               <Select
                 value={form.kind}
                 onChange={(e) => setForm({ ...form, kind: e.target.value as InstrumentKind })}
@@ -999,7 +997,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
                 <option value="sar">SARs (Cash-settled)</option>
               </Select>
             </Field>
-            <Field label="Series / class label">
+            <Field label="Series / class label" name="series">
               <Input
                 required
                 value={form.series}
@@ -1011,23 +1009,23 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {form.kind !== "ccd" && form.kind !== "isafe" && form.kind !== "rev_share" && (
-              <Field label={form.kind === "phantom" || form.kind === "sar" ? "Units" : form.kind === "warrant" ? "Shares under the warrant" : "Number of shares or options"}>
+              <Field label={form.kind === "phantom" || form.kind === "sar" ? "Units" : form.kind === "warrant" ? "Shares under the warrant" : "Number of shares or options"} name="shares">
                 <Input type="number" min={0} step="1" value={form.shares} onChange={(e) => setForm({ ...form, shares: e.target.value })} />
               </Field>
             )}
             {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar") && (
-              <Field label="Vested options / units" hint="Must not exceed total granted shares">
+              <Field label="Vested options / units" name="vestedShares" hint="Must not exceed total granted shares">
                 <Input type="number" min={0} step="1" value={form.vestedShares} onChange={(e) => setForm({ ...form, vestedShares: e.target.value })} />
               </Field>
             )}
             {(form.kind === "ccps" || form.kind === "ccd" || form.kind === "isafe" || form.kind === "rev_share" || form.kind === "equity" || form.kind === "warrant") && (
-              <Field label={form.kind === "warrant" ? "Paid upfront for the warrant (INR)" : "Invested or principal amount (INR)"}>
-                <Input type="number" min={0} step="1000" value={form.investedInr} onChange={(e) => setForm({ ...form, investedInr: e.target.value })} />
+              <Field label={form.kind === "warrant" ? "Paid upfront for the warrant (INR)" : "Invested or principal amount (INR)"} name="investedInr">
+                <Input type="number" min={0} step="any" value={form.investedInr} onChange={(e) => setForm({ ...form, investedInr: e.target.value })} />
               </Field>
             )}
             {(form.kind === "esop_grant" || form.kind === "phantom" || form.kind === "sar" || form.kind === "warrant") && (
-              <Field label={form.kind === "warrant" ? "Exercise price per share (INR)" : "Strike or base price (INR)"}>
-                <Input type="number" min={0} step="0.5" value={form.strikeInr} onChange={(e) => setForm({ ...form, strikeInr: e.target.value })} />
+              <Field label={form.kind === "warrant" ? "Exercise price per share (INR)" : "Strike or base price (INR)"} name="strikeInr">
+                <Input type="number" min={0} step="any" value={form.strikeInr} onChange={(e) => setForm({ ...form, strikeInr: e.target.value })} />
               </Field>
             )}
           </div>
@@ -1036,17 +1034,17 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
             <div className="rounded-xl bg-surface-subtle border border-line p-4 space-y-3">
               <p className="text-xs font-semibold">CCPS Preference &amp; Conversion Terms</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <Field label="Conv. Ratio">
+                <Field label="Conv. Ratio" name="conversionRatio">
                   <Input type="number" min={0.1} step="0.1" value={form.conversionRatio} onChange={(e) => setForm({ ...form, conversionRatio: e.target.value })} />
                 </Field>
-                <Field label="Liq. Multiple (x)">
+                <Field label="Liq. Multiple (x)" name="liqMultiple">
                   <Input type="number" min={0} step="0.25" value={form.liqMultiple} onChange={(e) => setForm({ ...form, liqMultiple: e.target.value })} />
                 </Field>
-                <Field label="Seniority rank" hint="1 = most senior">
+                <Field label="Seniority rank" name="seniority" hint="1 = most senior">
                   <Input type="number" min={1} max={10} step="1" value={form.seniority} onChange={(e) => setForm({ ...form, seniority: e.target.value })} />
                 </Field>
-                <Field label="Part. Cap (x)" hint="0 = uncapped">
-                  <Input type="number" min={0} step="0.5" value={form.participationCapMultiple} onChange={(e) => setForm({ ...form, participationCapMultiple: e.target.value })} />
+                <Field label="Part. Cap (x)" name="participationCapMultiple" hint="0 = uncapped">
+                  <Input type="number" min={0} step="any" value={form.participationCapMultiple} onChange={(e) => setForm({ ...form, participationCapMultiple: e.target.value })} />
                 </Field>
               </div>
               <label className="inline-flex items-center gap-2 text-xs text-fg-secondary cursor-pointer">
@@ -1063,18 +1061,18 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
           {(form.kind === "ccd" || form.kind === "isafe") && (
             <div className="rounded-xl bg-surface-subtle border border-line p-4 grid grid-cols-2 gap-4">
-              <Field label="Valuation Cap (INR)" hint="0 = uncapped">
-                <Input type="number" min={0} step="100000" value={form.capInr} onChange={(e) => setForm({ ...form, capInr: e.target.value })} />
+              <Field label="Valuation Cap (INR)" name="capInr" hint="0 = uncapped">
+                <Input type="number" min={0} step="any" value={form.capInr} onChange={(e) => setForm({ ...form, capInr: e.target.value })} />
               </Field>
-              <Field label="Conversion Discount (%)">
+              <Field label="Conversion Discount (%)" name="discountPct">
                 <Input type="number" min={0} max={90} step="1" value={form.discountPct} onChange={(e) => setForm({ ...form, discountPct: e.target.value })} />
               </Field>
               {form.kind === "ccd" && (
                 <>
-                  <Field label="Annual simple interest (%)">
-                    <Input type="number" min={0} max={50} step="0.5" value={form.interestPct} onChange={(e) => setForm({ ...form, interestPct: e.target.value })} />
+                  <Field label="Annual simple interest (%)" name="interestPct">
+                    <Input type="number" min={0} max={50} step="any" value={form.interestPct} onChange={(e) => setForm({ ...form, interestPct: e.target.value })} />
                   </Field>
-                  <Field label="Accrued years">
+                  <Field label="Accrued years" name="accruedYears">
                     <Input type="number" min={0} max={20} step="0.25" value={form.accruedYears} onChange={(e) => setForm({ ...form, accruedYears: e.target.value })} />
                   </Field>
                 </>
@@ -1084,20 +1082,20 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
 
           {form.kind === "rev_share" && (
             <div className="rounded-xl bg-surface-subtle border border-line p-4 grid grid-cols-2 gap-4">
-              <Field label="Repayment cap multiple (x)">
+              <Field label="Repayment cap multiple (x)" name="liqMultiple">
                 <Input type="number" min={1} step="0.1" value={form.liqMultiple} onChange={(e) => setForm({ ...form, liqMultiple: e.target.value })} />
               </Field>
-              <Field label="Repaid to date (INR)">
-                <Input type="number" min={0} step="100000" value={form.paidToDateInr} onChange={(e) => setForm({ ...form, paidToDateInr: e.target.value })} />
+              <Field label="Repaid to date (INR)" name="paidToDateInr">
+                <Input type="number" min={0} step="any" value={form.paidToDateInr} onChange={(e) => setForm({ ...form, paidToDateInr: e.target.value })} />
               </Field>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Field label="Issue date">
+            <Field label="Issue date" name="issueDate">
               <Input type="date" value={form.issueDate} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} />
             </Field>
-            <Field label="Confidential Notes (AES-256-GCM encrypted)">
+            <Field label="Confidential Notes (AES-256-GCM encrypted)" name="notes">
               <Textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional terms or register notes" />
             </Field>
           </div>
@@ -1110,7 +1108,7 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
               {saving ? "Saving…" : editingId ? "Save Changes" : "Add Instrument"}
             </Button>
           </div>
-        </form>
+        </CheckedForm>
       </Modal>
     </div>
   );

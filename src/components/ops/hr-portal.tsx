@@ -1,49 +1,57 @@
 "use client";
 
 import { postOnce } from "@/lib/client/post-once";
-import { useMemo, useState, type FormEvent } from "react";
-import { useEscapeToClose } from "@/components/ui/primitives";
+import { useMemo, useState } from "react";
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
+import { Field, Input, Modal, Select, useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
   FileText,
-  Lock,
-  Play,
   Plus,
   ReceiptIndianRupee,
   Search,
-  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
 import type { CompanyLetterhead, HrEmployeeRecord, HrPortalRole } from "@/lib/ops/store";
 import { computeIndianMonthlyPayroll, computeUsMonthlyPayroll, fmtMoney } from "@/lib/ops/templates";
+import { deductionsNote } from "@/lib/payroll/india";
 import { cityFromAddress, stateFromAddress } from "@/lib/templates/context";
 import { CompanySwitcher } from "./company-switcher";
 
-const ROLES: Array<{ role: HrPortalRole; badge: string; scope: string }> = [
-  { role: "Founder / Admin", badge: "Full access", scope: "All salaries, ESOPs, onboarding & payroll" },
-  { role: "HR Manager", badge: "People and payroll", scope: "Add employees, issue offers & monthly slips" },
-  { role: "CA / CS", badge: "Statutory audit", scope: "Read-only payroll TDS/PF & ESOP register" },
-  { role: "Employee", badge: "Self-service", scope: "Own payslip & ESOP only (peer salaries masked)" },
-];
+/** This month and the eleven before it. A native month picker isn't offered by every browser. */
+function lastMonths(thisMonth: string): { value: string; label: string }[] {
+  const [year, month] = thisMonth.split("-").map(Number) as [number, number];
+  return Array.from({ length: 12 }, (_, i) => {
+    const day = new Date(Date.UTC(year, month - 1 - i, 1));
+    return { value: day.toISOString().slice(0, 7), label: day.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }) };
+  });
+}
 
 export function HrPortal({
   activeCompany,
   companies,
   initialEmployees,
+  canEdit,
+  thisMonth,
 }: {
   activeCompany: CompanyLetterhead;
   companies: CompanyLetterhead[];
   initialEmployees: HrEmployeeRecord[];
+  /** Adding people and saving payroll estimates need more than reading the page. */
+  canEdit: boolean;
+  /** This month in India, like 2026-12. */
+  thisMonth: string;
 }) {
   const [employees, setEmployees] = useState<HrEmployeeRecord[]>(initialEmployees);
-  const [activeRole, setActiveRole] = useState<HrPortalRole>("Founder / Admin");
   const [searchQuery, setSearchQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   useEscapeToClose(modalOpen, () => setModalOpen(false));
   const [submitting, setSubmitting] = useState(false);
-  const [runningPayroll, setRunningPayroll] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const [payMonth, setPayMonth] = useState(thisMonth);
   const isUs = activeCompany.jurisdiction === "US";
   const cur = activeCompany.currency;
 
@@ -51,24 +59,16 @@ export function HrPortal({
   const calcPay = (annual: number) =>
     isUs ? computeUsMonthlyPayroll(annual) : computeIndianMonthlyPayroll(annual, place);
 
-  const handleRunMonthlyPayroll = async () => {
-    setRunningPayroll(true);
+  const savePayrollEstimate = async (): Promise<Refusal | void> => {
+    setSubmitting(true);
     try {
-      const res = await postOnce("/api/ops/hr/run-payroll", { companyId: activeCompany.id });
-      const data = (await res.json()) as {
-        payMonth?: string;
-        totalGross?: number;
-        headcount?: number;
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "Could not run payroll.");
-      toast.success(
-        `Posted ${data.payMonth} payroll (${fmtMoney(data.totalGross ?? 0, cur)} across ${data.headcount} employees) for ${activeCompany.companyName} to Finance Ledger & Vault.`,
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to run payroll.");
+      const res = await postOnce("/api/ops/hr/run-payroll", { companyId: activeCompany.id, payMonth });
+      const data = (await res.json().catch(() => ({}))) as Refusal & { payMonth?: string };
+      if (!res.ok) return data;
+      setPayOpen(false);
+      toast.success(`${data.payMonth} payroll estimate saved in documents.`);
     } finally {
-      setRunningPayroll(false);
+      setSubmitting(false);
     }
   };
 
@@ -82,24 +82,17 @@ export function HrPortal({
   const [esopOptions, setEsopOptions] = useState("10000");
   const [joiningDate, setJoiningDate] = useState(new Date().toISOString().slice(0, 10));
 
-  const canAddEmployee = activeRole === "Founder / Admin" || activeRole === "HR Manager";
-  const canViewAllComp = activeRole !== "Employee";
-
   const visibleEmployees = useMemo(() => {
-    const base =
-      activeRole !== "Employee"
-        ? employees
-        : employees.filter((e) => e.portalRole === "Employee").slice(0, 1);
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(
+    if (!q) return employees;
+    return employees.filter(
       (e) =>
         e.fullName.toLowerCase().includes(q) ||
         e.department.toLowerCase().includes(q) ||
         e.designation.toLowerCase().includes(q) ||
         e.employeeCode.toLowerCase().includes(q),
     );
-  }, [employees, activeRole, searchQuery]);
+  }, [employees, searchQuery]);
 
   const totals = useMemo(() => {
     const pays = visibleEmployees.map((e) => calcPay(e.annualCtcInr));
@@ -112,8 +105,7 @@ export function HrPortal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleEmployees, isUs, activeCompany.registeredAddress]);
 
-  const handleAddEmployee = async (e: FormEvent) => {
-    e.preventDefault();
+  const addEmployee = async (): Promise<Refusal | void> => {
     setSubmitting(true);
     try {
       const res = await postOnce("/api/ops/hr", {
@@ -127,98 +119,53 @@ export function HrPortal({
           esopOptions: Number(esopOptions),
           joiningDate,
         });
-      const data = (await res.json()) as { employee?: HrEmployeeRecord; error?: string };
-      if (!res.ok || !data.employee) throw new Error(data.error || "Could not add employee.");
-      setEmployees((prev) => [...prev, data.employee!]);
+      const data = (await res.json().catch(() => ({}))) as Refusal & { employee?: HrEmployeeRecord };
+      const added = data.employee;
+      if (!res.ok || !added) return data;
+      setEmployees((prev) => [...prev, added]);
       setModalOpen(false);
       setFullName("");
       setEmail("");
       setDesignation("");
-      toast.success(`Added ${data.employee.fullName} (${data.employee.employeeCode}) to HR directory.`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add employee.");
+      toast.success(`${added.fullName} added as ${added.employeeCode}.`);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const activeRoleMeta = ROLES.find((r) => r.role === activeRole) ?? ROLES[0]!;
-
   return (
     <div className="page space-y-10">
       <CompanySwitcher companies={companies} activeCompany={activeCompany} />
 
-      {/* Compact Command Header + Inline RBAC Persona Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1
-            className="page-title text-fg"
-          >
-            Team &amp; payroll
-          </h1>
-          <p className="text-xs text-fg-muted mt-0.5 flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-brand shrink-0" />
-            <span>
-              <strong className="text-fg">{activeRole}:</strong> {activeRoleMeta.scope}
-            </span>
-          </p>
+          <h1 className="page-title text-fg">Team &amp; payroll</h1>
+          <p className="mt-1 text-[13px] text-fg-muted">Pay figures here are estimates, not a payroll run.</p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {/* Preview what each role sees on this page. */}
-          <span className="text-xs text-fg-muted" id="hr-preview-as">Preview as</span>
-          <div role="group" aria-labelledby="hr-preview-as" className="inline-flex rounded-md bg-black/[0.045] dark:bg-white/[0.06] p-0.5 border border-black/[0.05] dark:border-white/[0.07] text-xs">
-            {ROLES.map((r) => {
-              const active = activeRole === r.role;
-              return (
-                <button
-                  key={r.role}
-                  type="button"
-                  onClick={() => setActiveRole(r.role)}
-                  aria-pressed={active}
-                  className={`rounded-lg px-2.5 py-1 font-medium transition cursor-pointer ${
-                    active
-                      ? "bg-surface dark:bg-surface text-fg dark:text-white shadow-2xs"
-                      : "text-fg-secondary hover:text-fg"
-                  }`}
-                >
-                  {r.role.replace(" / Admin", "")}
-                </button>
-              );
-            })}
+        {canEdit && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!isUs && (
+              <button type="button" onClick={() => setPayOpen(true)} className="btn btn-secondary btn-sm">Save a payroll estimate</button>
+            )}
+            <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary btn-sm">
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              <span>Add employee</span>
+            </button>
           </div>
-
-          {canAddEmployee ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                className="btn btn-primary btn-sm"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden />
-                <span>Add employee</span>
-              </button>
-            </>
-          ) : (
-            <span className="btn btn-secondary btn-sm">
-              <Lock className="h-3 w-3" />
-              Read-only
-            </span>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Executive Payroll & ESOP KPI Strip */}
       <div className="kpi-strip grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-fg-muted">
-            {canViewAllComp ? "Headcount" : "My profile"}
+            Headcount
           </p>
           <p className="text-2xl font-semibold font-num text-fg mt-2">
             {visibleEmployees.length}
           </p>
           <p className="text-xs text-fg-muted mt-1">
-            {canViewAllComp ? "On the payroll" : "Self-service employee view"}
+            On the payroll
           </p>
         </div>
 
@@ -242,7 +189,7 @@ export function HrPortal({
             {fmtMoney(totals.monthlyStatutory, cur)}
           </p>
           <p className="text-xs text-fg-muted mt-1">
-            {isUs ? "US W-2 Federal · FICA · State · 401(k)" : "EPF ₹1,800 cap · Karnataka PT · Est. TDS"}
+            {isUs ? "US W-2 Federal · FICA · State · 401(k)" : deductionsNote(place.state)}
           </p>
         </div>
 
@@ -263,11 +210,10 @@ export function HrPortal({
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-brand" />
             <h2 className="text-base font-semibold text-fg">
-              {activeRole === "Employee" ? "My employment and pay" : "Team and payroll"}
+              Team and payroll
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {activeRole !== "Employee" && (
               <div className="relative">
                 <Search className="h-3.5 w-3.5 text-fg-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -278,7 +224,6 @@ export function HrPortal({
                   className="rounded-md border border-line bg-surface pl-8 pr-3 py-1.5 text-xs w-48 max-w-full"
                 />
               </div>
-            )}
             <Link
               href={`/studio?company=${encodeURIComponent(activeCompany.id)}`}
               className="text-xs font-semibold text-accent hover:underline shrink-0"
@@ -306,7 +251,6 @@ export function HrPortal({
                 const pay = calcPay(emp.annualCtcInr);
                 const slipTpl = isUs ? "hr-us-paystub" : "hr-payslip";
                 const offerTpl = isUs ? "hr-us-offer-letter" : "hr-offer-letter";
-                const eqTpl = isUs ? "cs-us-83b-election" : "cs-board-esop";
                 return (
                   <tr key={emp.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
                     <td className="py-3.5 pr-4">
@@ -341,22 +285,13 @@ export function HrPortal({
                         <ReceiptIndianRupee className="h-3 w-3" />
                         {isUs ? "Paystub" : "Payslip"}
                       </Link>
-                      {canAddEmployee && (
+                      {canEdit && (
                         <Link
                           href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${offerTpl}&empId=${encodeURIComponent(emp.id)}`}
                           className="btn btn-secondary btn-sm"
                         >
                           <FileText className="h-3 w-3" />
                           Offer
-                        </Link>
-                      )}
-                      {activeRole === "CA / CS" && (
-                        <Link
-                          href={`/studio?company=${encodeURIComponent(activeCompany.id)}&template=${eqTpl}&empId=${encodeURIComponent(emp.id)}`}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          <FileText className="h-3 w-3" />
-                          {isUs ? "83(b)" : "ESOP Res."}
                         </Link>
                       )}
                     </td>
@@ -367,6 +302,17 @@ export function HrPortal({
           </table>
         </div>
       </section>
+
+      <Modal open={payOpen} onOpenChange={setPayOpen} title="Save a payroll estimate" description="Saves one register for the month in your documents. Nothing is paid or posted.">
+        <CheckedForm onSend={savePayrollEstimate} className="space-y-4">
+          <Field label="Month" name="payMonth">
+            <Select value={payMonth} onChange={(e) => setPayMonth(e.target.value)}>
+              {lastMonths(thisMonth).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </Select>
+          </Field>
+          <button type="submit" disabled={submitting} className="btn btn-primary">{submitting ? "Saving…" : "Save estimate"}</button>
+        </CheckedForm>
+      </Modal>
 
       {/* Add Employee Modal */}
       {modalOpen && (
@@ -395,106 +341,36 @@ export function HrPortal({
               </button>
             </div>
 
-            <form onSubmit={handleAddEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Full name
-                </label>
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Kavya Subramanian"
-                  className="field"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Work email
-                </label>
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="kavya@company.in"
-                  className="field"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Portal access role
-                </label>
-                <select
-                  value={portalRole}
-                  onChange={(e) => setPortalRole(e.target.value as HrPortalRole)}
-                  className="field"
-                >
+            <CheckedForm onSend={addEmployee} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Field label="Full name" name="fullName" className="sm:col-span-2">
+                <Input required minLength={2} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Kavya Subramanian" />
+              </Field>
+              <Field label="Work email" name="email">
+                <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kavya@company.in" />
+              </Field>
+              <Field label="Portal access role" name="portalRole">
+                <Select value={portalRole} onChange={(e) => setPortalRole(e.target.value as HrPortalRole)}>
                   <option value="Employee">Employee</option>
                   <option value="HR Manager">HR Manager</option>
                   <option value="CA / CS">CA / CS</option>
                   <option value="Founder / Admin">Founder / admin</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Department
-                </label>
-                <input
-                  required
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  className="field"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Designation
-                </label>
-                <input
-                  required
-                  value={designation}
-                  onChange={(e) => setDesignation(e.target.value)}
-                  placeholder="Product Engineer"
-                  className="field"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Annual CTC (INR)
-                </label>
-                <input
-                  required
-                  type="number"
-                  min={0}
-                  value={annualCtcInr}
-                  onChange={(e) => setAnnualCtcInr(e.target.value)}
-                  className="field font-num"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  ESOP Options
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={esopOptions}
-                  onChange={(e) => setEsopOptions(e.target.value)}
-                  className="field font-num"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-fg-secondary mb-1">
-                  Joining date
-                </label>
-                <input
-                  type="date"
-                  value={joiningDate}
-                  onChange={(e) => setJoiningDate(e.target.value)}
-                  className="field font-num"
-                />
-              </div>
+                </Select>
+              </Field>
+              <Field label="Department" name="department">
+                <Input required value={department} onChange={(e) => setDepartment(e.target.value)} />
+              </Field>
+              <Field label="Designation" name="designation">
+                <Input required value={designation} onChange={(e) => setDesignation(e.target.value)} placeholder="Product Engineer" />
+              </Field>
+              <Field label={`Annual CTC (${cur})`} name="annualCtcInr">
+                <Input required type="number" min={0} step="any" value={annualCtcInr} onChange={(e) => setAnnualCtcInr(e.target.value)} className="font-num" />
+              </Field>
+              <Field label="ESOP options" name="esopOptions">
+                <Input type="number" min={0} step="1" value={esopOptions} onChange={(e) => setEsopOptions(e.target.value)} className="font-num" />
+              </Field>
+              <Field label="Joining date" name="joiningDate" className="sm:col-span-2">
+                <Input type="date" value={joiningDate} onChange={(e) => setJoiningDate(e.target.value)} className="font-num" />
+              </Field>
 
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
                 <button
@@ -512,7 +388,7 @@ export function HrPortal({
                   {submitting ? "Adding…" : "Add to roster"}
                 </button>
               </div>
-            </form>
+            </CheckedForm>
           </div>
         </div>
       )}

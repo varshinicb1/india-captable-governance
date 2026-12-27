@@ -1,8 +1,10 @@
 "use client";
 
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
 import { postOnce } from "@/lib/client/post-once";
-import { useMemo, useState, type FormEvent } from "react";
-import { useEscapeToClose } from "@/components/ui/primitives";
+import { useMemo, useState } from "react";
+import { Field, Input, Select, useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
 import { toast } from "sonner";
 import { BriefcaseBusiness, CheckCircle2, FileText, Plus, Send, ShieldAlert, X } from "lucide-react";
@@ -42,8 +44,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
     return { monthlySpend, ipSigned };
   }, [contractors]);
 
-  const handleAdd = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleAdd = async (): Promise<Refusal | void> => {
     setSubmitting(true);
     try {
       const res = await postOnce("/api/ops/contractors", {
@@ -56,8 +57,8 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
           monthlyRate: Number(monthlyRate),
           ipAssigned: true,
         });
-      const data = (await res.json()) as { contractors?: OpsContractorRecord[]; error?: string };
-      if (!res.ok || !data.contractors) throw new Error(data.error || "Could not add contractor.");
+      const data = (await res.json().catch(() => ({}))) as Refusal & { contractors?: OpsContractorRecord[] };
+      if (!res.ok || !data.contractors) return data;
       setContractors(data.contractors);
       setModalOpen(false);
       setFullName("");
@@ -65,8 +66,6 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
       setRoleScope("");
       setTaxId("");
       toast.success("Contractor added with tax & IP compliance tracking.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add contractor.");
     } finally {
       setSubmitting(false);
     }
@@ -218,45 +217,39 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
               <h3 className="text-base font-semibold">Add contractor / vendor</h3>
               <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-fg-muted cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
-            <form onSubmit={handleAdd} className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium mb-1">Full name / agency</label>
-                <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="field" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Email</label>
-                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Scope / deliverables</label>
-                <input required value={roleScope} onChange={(e) => setRoleScope(e.target.value)} placeholder="Frontend Architecture / Legal Counsel" className="field" />
-              </div>
+            <CheckedForm onSend={handleAdd} className="space-y-3">
+              <Field label="Full name / agency" name="fullName">
+                <Input required minLength={2} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              </Field>
+              <Field label="Email" name="email">
+                <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </Field>
+              <Field label="Scope / deliverables" name="roleScope">
+                <Input required value={roleScope} onChange={(e) => setRoleScope(e.target.value)} placeholder="Frontend architecture or legal counsel" />
+              </Field>
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium mb-1">Tax Regime</label>
-                  <select value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)} className="field">
+                <Field label="Tax regime" name="taxRegime">
+                  <Select value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)}>
                     <option value="India Sec 194J (10% TDS)">India 194J (10% TDS)</option>
                     <option value="India Sec 194C (2% TDS)">India 194C (2% TDS)</option>
                     <option value="US Form W-9 / 1099-NEC">US W-9 / 1099-NEC</option>
                     <option value="Foreign W-8BEN">Foreign W-8BEN</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1">Monthly Rate ({cur})</label>
-                  <input required type="number" min={0} value={monthlyRate} onChange={(e) => setMonthlyRate(e.target.value)} className="field font-num" />
-                </div>
+                  </Select>
+                </Field>
+                <Field label={`Monthly rate (${cur})`} name="monthlyRate">
+                  <Input required type="number" min={0} step="any" value={monthlyRate} onChange={(e) => setMonthlyRate(e.target.value)} className="font-num" />
+                </Field>
               </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">{isUs ? "W-9 / EIN Reference" : "PAN / GSTIN"}</label>
-                <input value={taxId} onChange={(e) => setTaxId(e.target.value)} className="field font-mono" />
-              </div>
+              <Field label={isUs ? "W-9 / EIN reference" : "PAN / GSTIN"} name="taxId">
+                <Input value={taxId} onChange={(e) => setTaxId(e.target.value)} className="font-mono" />
+              </Field>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary btn-sm">Cancel</button>
                 <button type="submit" disabled={submitting} className="btn btn-primary btn-sm">
                   {submitting ? "Adding…" : "Add contractor"}
                 </button>
               </div>
-            </form>
+            </CheckedForm>
           </div>
         </div>
       )}

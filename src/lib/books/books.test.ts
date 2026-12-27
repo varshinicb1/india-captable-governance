@@ -175,6 +175,7 @@ describe("linking", () => {
     expect(fake.calls).toEqual([]);
     fake.refuse = { code: "INVALID_GSTIN", message: "ours is clearer" };
     expect(await said(answers)).toEqual([400, expect.stringMatching(/last character/)]);
+    expect(((await (await link(owner, acme.slug)).json()) as { details: unknown }).details).toEqual({ gstin: [expect.stringMatching(/last character/)] });
     fake.refuse = { code: "SOMETHING_NEW" };
     expect(await said(answers)).toEqual([400, expect.stringMatching(/wasn't accepted/)]);
     fake.refuse = { code: "SOMETHING_NEW", message: "The TAN belongs to\n another business." };
@@ -185,7 +186,7 @@ describe("linking", () => {
     fake.unfinished = "GST_SCHEME_CONFLICT";
     const res = await link(owner, acme.slug);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ linked: true, consent: true, setupProblem: expect.stringMatching(/Not registered for GST/) });
+    expect(await res.json()).toEqual({ linked: true, consent: true, setupProblem: expect.stringMatching(/Not registered for GST/), details: { gstScheme: [expect.stringMatching(/Not registered for GST/)] } });
     expect((await getBooksLink(acme.id)).status).toBe("linked");
   });
   it("tells MyCA the GSTIN is gone when a company gives up its registration", async () => {

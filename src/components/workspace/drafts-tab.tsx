@@ -1,5 +1,7 @@
 "use client";
 
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
 import { postOnce } from "@/lib/client/post-once";
 import { useState } from "react";
 import { EmptyState } from "@/components/brand/RiveAsset";
@@ -66,8 +68,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
     setReviewNotes(d.reviewNotes ?? "");
   };
 
-  const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGenerate = async (): Promise<Refusal | void> => {
     setGenerating(true);
     try {
       const res = await postOnce(`/api/startups/${startup.slug}/drafts`, {
@@ -89,13 +90,11 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             resolutionKind,
           },
         });
-      const json = (await res.json()) as { draft?: DraftRow; error?: string };
-      if (!res.ok || !json.draft) throw new Error(json.error ?? "Failed to generate draft");
+      const json = (await res.json().catch(() => ({}))) as Refusal & { draft?: DraftRow };
+      if (!res.ok || !json.draft) return json;
       await onRefresh();
       selectDraft(json.draft);
       toast.success(`Draft "${json.draft.title}" generated (${json.draft.generator}).`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Generation failed");
     } finally {
       setGenerating(false);
     }
@@ -188,8 +187,8 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             </p>
           </div>
 
-          <form onSubmit={handleGenerate} className="space-y-3.5">
-            <Field label="Draft document type">
+          <CheckedForm onSend={handleGenerate} className="space-y-3.5">
+            <Field label="Draft document type" name="draftType">
               <Select value={draftType} onChange={(e) => setDraftType(e.target.value as DraftType)}>
                 {DRAFT_TYPES.map((dt) => (
                   <option key={dt.value} value={dt.value}>
@@ -200,29 +199,29 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Meeting date">
+              <Field label="Meeting date" name="meetingDate">
                 <Input type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
               </Field>
-              <Field label="Time (IST)">
+              <Field label="Time (IST)" name="meetingTime">
                 <Input value={meetingTime} onChange={(e) => setMeetingTime(e.target.value)} />
               </Field>
             </div>
 
-            <Field label="Venue or video conference">
+            <Field label="Venue or video conference" name="venue">
               <Input value={venue} onChange={(e) => setVenue(e.target.value)} />
             </Field>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Proposed chairperson">
+              <Field label="Proposed chairperson" name="chair">
                 <Input value={chair} onChange={(e) => setChair(e.target.value)} />
               </Field>
-              <Field label="Authorised signatory">
+              <Field label="Authorised signatory" name="signatory">
                 <Input value={signatory} onChange={(e) => setSignatory(e.target.value)} />
               </Field>
             </div>
 
             {draftType === "shareholder_resolution" && (
-              <Field label="Resolution type">
+              <Field label="Resolution type" name="resolutionKind">
                 <Select value={resolutionKind} onChange={(e) => setResolutionKind(e.target.value as "Special" | "Ordinary")}>
                   <option value="Special">Special Resolution (75% · MGT-14)</option>
                   <option value="Ordinary">Ordinary Resolution (simple majority)</option>
@@ -231,24 +230,24 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             )}
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Instrument / action">
+              <Field label="Instrument / action" name="instrument">
                 <Input value={instrument} onChange={(e) => setInstrument(e.target.value)} />
               </Field>
-              <Field label="Quantity / amount">
+              <Field label="Quantity / amount" name="sharesOrAmount">
                 <Input value={sharesOrAmount} onChange={(e) => setSharesOrAmount(e.target.value)} />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Allottee / counterparty">
+              <Field label="Allottee / counterparty" name="allottee">
                 <Input value={allottee} onChange={(e) => setAllottee(e.target.value)} />
               </Field>
-              <Field label="Issue / transfer price">
+              <Field label="Issue / transfer price" name="issuePrice">
                 <Input value={issuePrice} onChange={(e) => setIssuePrice(e.target.value)} />
               </Field>
             </div>
 
-            <Field label="Agenda Items (one per line)">
+            <Field label="Agenda Items (one per line)" name="agenda">
               <Textarea rows={3} value={agenda} onChange={(e) => setAgenda(e.target.value)} />
             </Field>
 
@@ -269,7 +268,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             <Button type="submit" disabled={generating} className="w-full">
               {generating ? "Generating Draft…" : "Generate draft for review"}
             </Button>
-          </form>
+          </CheckedForm>
         </Card>
 
         <div className="lg:col-span-7 space-y-5">

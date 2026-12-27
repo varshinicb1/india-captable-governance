@@ -872,6 +872,9 @@
     background-color: var(--field-bg-focus);
     box-shadow: var(--field-inset), 0 0 0 4px var(--focus-halo);
   }
+  .field[aria-invalid="true"] {
+    border-color: var(--late);
+  }
   .field:disabled {
     opacity: 0.55;
     cursor: not-allowed;

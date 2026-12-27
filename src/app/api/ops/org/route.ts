@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     return await saveOnce(req, g.ctx.userId, "org member", read.body, async () => {
       const companyId = g.ctx.companyId;
       const input = sanitizeMemberInput(body);
-      if (typeof input === "string") return fail(input, 400);
+      if ("refused" in input) return NextResponse.json({ error: Object.values(input.refused)[0]![0], details: input.refused }, { status: 400, headers: H });
       const member = await createOrgMember(companyId, input);
       if (typeof member === "string") return fail(member, 400);
       await appendAuditEntry({
@@ -74,7 +74,7 @@ export async function PATCH(req: Request) {
     const id = typeof body.id === "string" ? body.id.slice(0, 40) : "";
     if (!id) return fail("Missing id.", 400);
     const input = sanitizeMemberInput(body);
-    if (typeof input === "string") return fail(input, 400);
+    if ("refused" in input) return NextResponse.json({ error: Object.values(input.refused)[0]![0], details: input.refused }, { status: 400, headers: H });
     const member = await updateOrgMember(companyId, id, input);
     if (typeof member === "string") return fail(member, member === "Not found." ? 404 : 400);
     await appendAuditEntry({

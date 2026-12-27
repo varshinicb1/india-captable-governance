@@ -1,5 +1,7 @@
 "use client";
 
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
 import { postOnce } from "@/lib/client/post-once";
 import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -603,8 +605,7 @@ function ProfileForm({
     folio: stakeholder?.folio ?? member.folio,
   });
   const [saving, setSaving] = useState(false);
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async (): Promise<Refusal | void> => {
     setSaving(true);
     try {
       const res = await fetch(`/api/startups/${startup.slug}/stakeholders`, {
@@ -612,54 +613,51 @@ function ProfileForm({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name: member.name, ...f }),
       });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Couldn't save");
+      if (!res.ok) return (await res.json().catch(() => ({}))) as Refusal;
       await onSaved();
       onClose();
       toast.success(`Saved details for ${member.name}.`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't save");
     } finally {
       setSaving(false);
     }
   };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   return (
-    <form onSubmit={save} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <Field label="PAN">
+    <CheckedForm onSend={save} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Field label="PAN" name="pan">
         <Input value={f.pan} onChange={(e) => setF({ ...f, pan: e.target.value.toUpperCase() })} placeholder="ABCDE1234F" maxLength={10} />
       </Field>
-      <Field label="Category">
+      <Field label="Category" name="category">
         <Select value={f.category} onChange={set("category")}>
           <option value="individual">Individual</option>
           <option value="body_corporate">Body corporate / fund</option>
         </Select>
       </Field>
       <div className="sm:col-span-2">
-        <Field label="Address">
+        <Field label="Address" name="address">
           <Textarea rows={2} value={f.address} onChange={set("address")} />
         </Field>
       </div>
-      <Field label="Residential status" hint="Non-resident allotments need FC-GPR">
+      <Field label="Residential status" name="residentStatus" hint="Non-resident allotments need FC-GPR">
         <Select value={f.residentStatus} onChange={set("residentStatus")}>
           <option value="resident">Resident in India</option>
           <option value="non_resident">Person resident outside India</option>
           <option value="unknown">Unknown</option>
         </Select>
       </Field>
-      <Field label="Nationality / country">
+      <Field label="Nationality / country" name="nationality">
         <Input value={f.nationality} onChange={set("nationality")} />
       </Field>
-      <Field label="Father's / spouse's name" hint="Individuals only">
+      <Field label="Father's / spouse's name" name="fatherOrSpouseName" hint="Individuals only">
         <Input value={f.fatherOrSpouseName} onChange={set("fatherOrSpouseName")} />
       </Field>
-      <Field label="Occupation">
+      <Field label="Occupation" name="occupation">
         <Input value={f.occupation} onChange={set("occupation")} />
       </Field>
-      <Field label="Email">
+      <Field label="Email" name="email">
         <Input type="email" value={f.email} onChange={set("email")} />
       </Field>
-      <Field label="Folio no.">
+      <Field label="Folio no." name="folio">
         <Input value={f.folio} onChange={set("folio")} />
       </Field>
       <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
@@ -670,7 +668,7 @@ function ProfileForm({
           {saving ? "Saving…" : "Save details"}
         </Button>
       </div>
-    </form>
+    </CheckedForm>
   );
 }
 
@@ -709,18 +707,14 @@ function TransferModal({
   const fromResidency = from ? stakeholders.find((s) => s.name === from.holder)?.residentStatus ?? "unknown" : "unknown";
   const crossBorder = fromResidency !== "unknown" && (fromResidency === "non_resident") !== (f.toResidentStatus === "non_resident");
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async (): Promise<Refusal | void> => {
     setSaving(true);
     try {
       const res = await postOnce(`/api/startups/${startup.slug}/transfers`, { ...f, fromInstrumentId: fromId, quantity: qty, pricePerShare: Number(f.pricePerShare) || 0 });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Transfer failed");
+      if (!res.ok) return (await res.json().catch(() => ({}))) as Refusal;
       await onSaved();
       onOpenChange(false);
       toast.success("Transfer recorded. Registers and filings updated.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Transfer failed");
     } finally {
       setSaving(false);
     }
@@ -731,9 +725,9 @@ function TransferModal({
       {holdings.length === 0 ? (
         <p className="text-[13px] text-fg-secondary">There are no equity or CCPS holdings to transfer yet.</p>
       ) : (
-        <form onSubmit={save} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <CheckedForm onSend={save} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Field label="From">
+            <Field label="From" name="fromInstrumentId">
               <Select value={fromId} onChange={(e) => setF({ ...f, fromInstrumentId: e.target.value })}>
                 {holdings.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -743,7 +737,7 @@ function TransferModal({
               </Select>
             </Field>
           </div>
-          <Field label="To (transferee)">
+          <Field label="To (transferee)" name="toHolder">
             <Input list="transferee-names" value={f.toHolder} onChange={(e) => setF({ ...f, toHolder: e.target.value })} required />
             <datalist id="transferee-names">
               {stakeholders.map((s) => (
@@ -751,7 +745,7 @@ function TransferModal({
               ))}
             </datalist>
           </Field>
-          <Field label="Transferee role">
+          <Field label="Transferee role" name="toHolderType">
             <Select value={f.toHolderType} onChange={(e) => setF({ ...f, toHolderType: e.target.value })}>
               <option value="investor">Investor</option>
               <option value="founder">Founder</option>
@@ -759,22 +753,22 @@ function TransferModal({
               <option value="advisor">Advisor</option>
             </Select>
           </Field>
-          <Field label="Shares" hint={from ? `Up to ${fmtNum(from.shares)}` : undefined}>
+          <Field label="Shares" name="quantity" hint={from ? `Up to ${fmtNum(from.shares)}` : undefined}>
             <Input inputMode="numeric" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value.replace(/[^\d]/g, "") })} required />
           </Field>
-          <Field label="Price per share (₹)">
+          <Field label="Price per share (₹)" name="pricePerShare">
             <Input inputMode="decimal" value={f.pricePerShare} onChange={(e) => setF({ ...f, pricePerShare: e.target.value })} />
           </Field>
-          <Field label="Date of transfer">
+          <Field label="Date of transfer" name="date">
             <Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required />
           </Field>
-          <Field label="Transferee residency">
+          <Field label="Transferee residency" name="toResidentStatus">
             <Select value={f.toResidentStatus} onChange={(e) => setF({ ...f, toResidentStatus: e.target.value })}>
               <option value="resident">Resident in India</option>
               <option value="non_resident">Person resident outside India</option>
             </Select>
           </Field>
-          <Field label="Transferee PAN (optional)">
+          <Field label="Transferee PAN (optional)" name="toPan">
             <Input value={f.toPan} onChange={(e) => setF({ ...f, toPan: e.target.value.toUpperCase() })} maxLength={10} />
           </Field>
           <div className="sm:col-span-2 rounded-xl bg-surface-subtle border border-line px-4 py-3 text-xs text-fg-secondary space-y-1">
@@ -787,11 +781,11 @@ function TransferModal({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving || !f.toHolder || qty <= 0}>
+            <Button type="submit" disabled={saving}>
               {saving ? "Recording…" : "Record transfer"}
             </Button>
           </div>
-        </form>
+        </CheckedForm>
       )}
     </Modal>
   );

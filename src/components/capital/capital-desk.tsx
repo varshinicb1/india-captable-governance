@@ -1,5 +1,7 @@
 "use client";
 
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
 import { postOnce } from "@/lib/client/post-once";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -502,8 +504,7 @@ function EntryForm({
   const set = (k: string) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
   const meta = FORM_TITLE[kind];
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (): Promise<Refusal | void> => {
     const n = (k: string) => Number(v[k] ?? 0);
     const data: Record<string, unknown> =
       kind === "receipt"
@@ -518,25 +519,22 @@ function EntryForm({
     setSaving(true);
     try {
       const res = await postOnce(`/api/startups/${slug}/capital`, { kind, entryDate: v.entryDate, data });
-      const j = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(j.error ?? "Could not save");
+      if (!res.ok) return (await res.json().catch(() => ({}))) as Refusal;
       toast.success("Saved");
       onSaved();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save");
     } finally {
       setSaving(false);
     }
   };
 
   const holderField = (label: string) => (
-    <Field label={label}>
+    <Field label={label} name="holder">
       <Input list="capital-holders" required value={v.holder ?? ""} onChange={set("holder")} />
       <datalist id="capital-holders">{holders.map((h) => <option key={h} value={h} />)}</datalist>
     </Field>
   );
   const seriesField = (label: string) => (
-    <Field label={label}>
+    <Field label={label} name="series">
       <Input list="capital-series" required value={v.series ?? ""} onChange={set("series")} />
       <datalist id="capital-series">{series.map((s) => <option key={s} value={s} />)}</datalist>
     </Field>
@@ -544,30 +542,30 @@ function EntryForm({
 
   return (
     <Modal open onOpenChange={(o) => !o && onClose()} title={meta.title} description={meta.description}>
-      <form onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label={kind === "receipt" ? "Date received" : kind === "valuation" ? "Report date" : kind === "exercise" ? "Exercise date" : kind === "vesting" ? "Vesting starts" : "Declared on"}>
+      <CheckedForm onSend={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label={kind === "receipt" ? "Date received" : kind === "valuation" ? "Report date" : kind === "exercise" ? "Exercise date" : kind === "vesting" ? "Vesting starts" : "Declared on"} name="entryDate">
           <Input type="date" required value={v.entryDate} onChange={set("entryDate")} />
         </Field>
         {kind === "receipt" && (
           <>
             {holderField("From (investor)")}
             {seriesField("Round")}
-            <Field label="Amount (₹)"><Input type="number" min="1" step="any" required value={v.amountInr ?? ""} onChange={set("amountInr")} /></Field>
-            <Field label="How it came in">
+            <Field label="Amount (₹)" name="amountInr"><Input type="number" min="1" step="any" required value={v.amountInr ?? ""} onChange={set("amountInr")} /></Field>
+            <Field label="How it came in" name="mode">
               <Select value={v.mode ?? "bank"} onChange={set("mode")}>
                 <option value="bank">Indian bank transfer</option>
                 <option value="foreign_remittance">Foreign inward remittance (FIRC)</option>
                 <option value="other">Other</option>
               </Select>
             </Field>
-            <Field label="Reference (UTR / FIRC no.)" hint="Optional"><Input value={v.reference ?? ""} onChange={set("reference")} /></Field>
+            <Field label="Reference (UTR / FIRC no.)" name="reference" hint="Optional"><Input value={v.reference ?? ""} onChange={set("reference")} /></Field>
           </>
         )}
         {kind === "valuation" && (
           <>
-            <Field label="FMV per share (₹)"><Input type="number" min="0.01" step="any" required value={v.fmvPerShareInr ?? ""} onChange={set("fmvPerShareInr")} /></Field>
-            <Field label="Valuer"><Input required value={v.valuer ?? ""} onChange={set("valuer")} placeholder="Firm or person who signed" /></Field>
-            <Field label="Valuer type">
+            <Field label="FMV per share (₹)" name="fmvPerShareInr"><Input type="number" min="0.01" step="any" required value={v.fmvPerShareInr ?? ""} onChange={set("fmvPerShareInr")} /></Field>
+            <Field label="Valuer" name="valuer"><Input required value={v.valuer ?? ""} onChange={set("valuer")} placeholder="Firm or person who signed" /></Field>
+            <Field label="Valuer type" name="valuerType">
               <Select value={v.valuerType ?? "merchant_banker"} onChange={set("valuerType")}>
                 <option value="merchant_banker">SEBI merchant banker</option>
                 <option value="registered_valuer">IBBI registered valuer</option>
@@ -575,7 +573,7 @@ function EntryForm({
                 <option value="other">Other</option>
               </Select>
             </Field>
-            <Field label="Method">
+            <Field label="Method" name="method">
               <Select value={v.method ?? "dcf"} onChange={set("method")}>
                 <option value="dcf">Discounted cash flow</option>
                 <option value="nav">Net asset value</option>
@@ -583,7 +581,7 @@ function EntryForm({
                 <option value="other">Other</option>
               </Select>
             </Field>
-            <Field label="Purpose">
+            <Field label="Purpose" name="purpose">
               <Select value={v.purpose ?? "share_issue"} onChange={set("purpose")}>
                 <option value="share_issue">Share issue (income tax, Rule 57)</option>
                 <option value="fema">Foreign investment (FEMA)</option>
@@ -597,33 +595,33 @@ function EntryForm({
           <>
             {holderField("Employee")}
             {seriesField("ESOP plan")}
-            <Field label="Options exercised"><Input type="number" min="1" step="1" required value={v.options ?? ""} onChange={set("options")} /></Field>
-            <Field label="Strike price (₹)"><Input type="number" min="0" step="any" required value={v.strikeInr ?? ""} onChange={set("strikeInr")} /></Field>
-            <Field label="FMV on exercise date (₹)"><Input type="number" min="0" step="any" required value={v.fmvInr ?? ""} onChange={set("fmvInr")} /></Field>
-            <Field label="Amount paid (₹)" hint="Leave blank if paid in full"><Input type="number" min="0" step="any" value={v.paidInr ?? ""} onChange={set("paidInr")} /></Field>
+            <Field label="Options exercised" name="options"><Input type="number" min="1" step="1" required value={v.options ?? ""} onChange={set("options")} /></Field>
+            <Field label="Strike price (₹)" name="strikeInr"><Input type="number" min="0" step="any" required value={v.strikeInr ?? ""} onChange={set("strikeInr")} /></Field>
+            <Field label="FMV on exercise date (₹)" name="fmvInr"><Input type="number" min="0" step="any" required value={v.fmvInr ?? ""} onChange={set("fmvInr")} /></Field>
+            <Field label="Amount paid (₹)" name="paidInr" hint="Leave blank if paid in full"><Input type="number" min="0" step="any" value={v.paidInr ?? ""} onChange={set("paidInr")} /></Field>
           </>
         )}
         {kind === "dividend" && (
           <>
             {seriesField("Share class")}
-            <Field label="Dividend per share (₹)"><Input type="number" min="0.01" step="any" required value={v.perShareInr ?? ""} onChange={set("perShareInr")} /></Field>
-            <Field label="Shares eligible"><Input type="number" min="0" step="1" required value={v.sharesEligible ?? ""} onChange={set("sharesEligible")} /></Field>
-            <Field label="Type">
+            <Field label="Dividend per share (₹)" name="perShareInr"><Input type="number" min="0.01" step="any" required value={v.perShareInr ?? ""} onChange={set("perShareInr")} /></Field>
+            <Field label="Shares eligible" name="sharesEligible"><Input type="number" min="0" step="1" required value={v.sharesEligible ?? ""} onChange={set("sharesEligible")} /></Field>
+            <Field label="Type" name="kind">
               <Select value={v.divKind ?? "final"} onChange={set("divKind")}>
                 <option value="final">Final (AGM)</option>
                 <option value="interim">Interim (board)</option>
               </Select>
             </Field>
-            <Field label="Paid on" hint="Leave blank until paid"><Input type="date" value={v.paidOn ?? ""} onChange={set("paidOn")} /></Field>
+            <Field label="Paid on" name="paidOn" hint="Leave blank until paid"><Input type="date" value={v.paidOn ?? ""} onChange={set("paidOn")} /></Field>
           </>
         )}
         {kind === "vesting" && (
           <>
             {holderField("Employee")}
             {seriesField("ESOP plan")}
-            <Field label="Vests over (months)"><Input type="number" min="1" max="240" step="1" required value={v.totalMonths ?? "48"} onChange={set("totalMonths")} /></Field>
-            <Field label="Cliff (months)" hint="At least 12 under Indian rules"><Input type="number" min="0" max="120" step="1" required value={v.cliffMonths ?? "12"} onChange={set("cliffMonths")} /></Field>
-            <Field label="Vests every">
+            <Field label="Vests over (months)" name="totalMonths"><Input type="number" min="1" max="240" step="1" required value={v.totalMonths ?? "48"} onChange={set("totalMonths")} /></Field>
+            <Field label="Cliff (months)" name="cliffMonths" hint="At least 12 under Indian rules"><Input type="number" min="0" max="120" step="1" required value={v.cliffMonths ?? "12"} onChange={set("cliffMonths")} /></Field>
+            <Field label="Vests every" name="frequencyMonths">
               <Select value={v.frequencyMonths ?? "1"} onChange={set("frequencyMonths")}>
                 <option value="1">Month</option>
                 <option value="3">Quarter</option>
@@ -636,7 +634,7 @@ function EntryForm({
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
         </div>
-      </form>
+      </CheckedForm>
     </Modal>
   );
 }
