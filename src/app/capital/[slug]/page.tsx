@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ACCOUNTING_APP } from "@/lib/site";
+import { doorFor } from "@/lib/books/door";
 import { getBooksAccess } from "@/lib/books/access";
 import { redirect } from "next/navigation";
 import { requirePageStartupAccess } from "@/lib/access/server";
@@ -63,9 +63,7 @@ export default async function CapitalPage({ params }: { params: Promise<{ slug: 
       holders={holders}
       series={series}
       canWrite={ctx.permissions.has("captable:write")}
-      accountingUrl={ACCOUNTING_APP.url}
-      accountingName={ACCOUNTING_APP.name}
-      books={books?.linked ? "linked" : books?.role === "owner" ? "add" : null}
+      startBooks={books?.linked ? null : doorFor(books)}
     />
     </JurisdictionProvider>
   );

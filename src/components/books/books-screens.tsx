@@ -4,6 +4,7 @@ import type { BooksAccess } from "@/lib/books/access";
 import type { BooksDeadline, BooksOverview } from "@/lib/books/client";
 import type { BooksState } from "@/lib/books/load";
 import { isGst, monthName, openDates, taxKind } from "@/lib/books/today";
+import { twoStepHref } from "@/lib/books/two-step";
 import { fmtMoney } from "@/lib/ops/templates";
 import { ConsentForm } from "./consent-form";
 import { TestModeLine } from "./test-mode-line";
@@ -51,8 +52,8 @@ export function BooksNotReady({ access, state, notice, retryHref }: {
     return (
       <Message access={access} title="Add books">
         <p className={text}>
-          Keep the bank, invoices, bills and GST for {access.name} next to its cap table. MyCA keeps the books and works out the tax. You
-          see the result here.
+          Keep the bank, invoices, bills and GST for {access.name} next to its cap table. You see the
+          tax worked out from them, with the dates to pay.
         </p>
         <Link href={`/books/${access.slug}/connect`} className="btn btn-primary mt-5">Add books</Link>
       </Message>
@@ -71,15 +72,31 @@ export function BooksNotReady({ access, state, notice, retryHref }: {
         {notice ? (
           <ConsentForm slug={access.slug} noticeUrl={notice.url} />
         ) : (
-          <p className={text}>MyCA needs you to agree to its privacy notice first, and the notice hasn&apos;t been set up yet.</p>
+          <p className={text}>You need to agree to MyCA&apos;s privacy notice first, and the notice hasn&apos;t been set up yet.</p>
         )}
+      </Message>
+    );
+  }
+  if (state === "two_step") {
+    return (
+      <Message access={access} title="Set up two-step sign-in to open Books">
+        <p className={text}>Books hold bank and tax details, so they ask for a code from your phone as well as your password. You come straight back here after.</p>
+        <Link href={twoStepHref(retryHref)} className="btn btn-primary mt-5">Set up two-step sign-in</Link>
+      </Message>
+    );
+  }
+  if (state === "refused") {
+    return (
+      <Message access={access} title="Books refused access">
+        <p className={text}>You weren&apos;t let in to the books of {access.name}. Ask an owner or admin to check your role. If you are the owner, ask Stakethread support.</p>
+        <a href={retryHref} className="btn btn-secondary mt-5">Try again</a>
       </Message>
     );
   }
   return (
     <Message access={access} title={state === "busy" ? "Try again in a minute" : "Books can't open right now"}>
       <p className={text}>
-        {state === "busy" ? "The books were opened too many times just now." : "MyCA isn't answering. Your books are safe there, and everything else in Stakethread works as usual."}
+        {state === "busy" ? "The books were opened too many times just now." : "Books isn't answering. Your books are safe, and everything else in Stakethread works as usual."}
       </p>
       <a href={retryHref} className="btn btn-secondary mt-5">Try again</a>
     </Message>
@@ -189,9 +206,9 @@ export function BooksOverviewScreen({ access, books }: { access: BooksAccess; bo
         <section className="surface-card p-5 sm:p-6">
           <h2 className="section-title">In your books</h2>
           <p className="mt-2 text-[14px] text-fg-secondary">
-            {books.toSort ? `${plural(books.toSort, "invoice")} held back in the GST review in MyCA. The GST here can change once ${books.toSort === 1 ? "it is" : "they are"} sorted.` : "No invoices are held back in the GST review."}
+            {books.toSort ? `${plural(books.toSort, "invoice")} held back in the GST review. The GST here can change once ${books.toSort === 1 ? "it is" : "they are"} sorted.` : "No invoices are held back in the GST review."}
           </p>
-          {books.unreviewedRules && <p className="mt-3 text-[14px] text-fg-secondary">Some of MyCA&apos;s tax rules are still waiting for a CA&apos;s review.</p>}
+          {books.unreviewedRules && <p className="mt-3 text-[14px] text-fg-secondary">Some of the tax rules are still waiting for a CA&apos;s review.</p>}
           {access.role === "owner" && (
             <Link href={`/books/${access.slug}/connect`} className="mt-4 inline-block text-[14px] font-medium text-fg underline underline-offset-4">Books setup</Link>
           )}

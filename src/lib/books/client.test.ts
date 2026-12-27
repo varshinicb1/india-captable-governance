@@ -64,8 +64,19 @@ describe("MyCA client", () => {
     expect((await fetchOverview(who)).ok).toBe(true);
     fake.calls = [];
     fake.mode = "bad-pass";
-    expect(await fetchOverview(who)).toEqual({ ok: false, error: "UNAVAILABLE" });
+    expect(await fetchOverview(who)).toEqual({ ok: false, error: "DENIED" });
     expect(fake.calls).toHaveLength(2);
+  });
+
+  it("tells two-step sign-in, a refusal and no answer apart, on the overview, link and session", async () => {
+    fake.links.set(COMPANY, "33333333-3333-4333-8333-333333333333");
+    const all = async () => [(await fetchOverview(who, { timeoutMs: 200 })), (await linkBooks(who, setup, { timeoutMs: 200 })), (await openSession(who, { timeoutMs: 200 }))].map((r) => (r.ok ? "ok" : r.error));
+    fake.mode = "two-step";
+    expect(await all()).toEqual(["NEEDS_TWO_STEP", "NEEDS_TWO_STEP", "NEEDS_TWO_STEP"]);
+    fake.mode = "forbidden";
+    expect(await all()).toEqual(["DENIED", "DENIED", "DENIED"]);
+    fake.mode = "slow";
+    expect(await all()).toEqual(["UNAVAILABLE", "UNAVAILABLE", "UNAVAILABLE"]);
   });
 
   it("gives up when MyCA doesn't answer in time", async () => {

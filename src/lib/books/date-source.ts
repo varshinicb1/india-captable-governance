@@ -23,7 +23,7 @@ export async function booksDates(ctx: Pick<AccessContext, "user" | "session">, s
     const r = await loadBooks(access, passPerson(ctx));
     if (r.state === "ready") return { state: "books", books: r.overview, slug: access.slug, linkedOn: access.linkedOn };
     if (r.state === "not_linked") return { state: "own" };
-    return { state: r.state === "consent" ? "consent" : "down" };
+    return { state: r.state === "busy" ? "down" : r.state };
   };
   return { access, first: { state: "loading" }, load };
 }

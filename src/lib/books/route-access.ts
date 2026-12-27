@@ -28,9 +28,11 @@ export async function requireBooks(
 }
 
 const REPLIES: Record<BooksError, { status: number; error: string }> = {
-  ALREADY_LINKED: { status: 409, error: "These books are already connected to another company. Ask the person who set them up in MyCA to disconnect them first." },
+  ALREADY_LINKED: { status: 409, error: "These books are already connected to another company. Ask the person who set them up to disconnect them first." },
   BUSY: { status: 429, error: "Too many tries just now. Try again in a minute." },
   COMPANY_NOT_LINKED: { status: 409, error: "This company's books aren't connected yet." },
+  NEEDS_TWO_STEP: { status: 403, error: "Set up two-step sign-in to open Books." },
+  DENIED: { status: 403, error: "Books refused access, so nothing was changed. Ask Stakethread support to check this company's connection." },
   CONSENT_REQUIRED: { status: 409, error: "Read MyCA's privacy notice and tick the box first." },
   REFUSED: { status: 400, error: refusedReason() },
   UNAVAILABLE: { status: 502, error: "Books can't open right now. Nothing was changed here. Try again in a few minutes." },

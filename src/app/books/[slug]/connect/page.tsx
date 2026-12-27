@@ -28,7 +28,7 @@ export default async function ConnectBooksPage({ params }: { params: Promise<{ s
           <p className="eyebrow">{access.name}</p>
           <h1 className="page-title mt-1 text-fg">{access.linked ? "Books setup" : "Add books"}</h1>
           <p className="mt-2 text-[15px] text-fg-secondary">
-            MyCA uses these answers to pick the right returns and dates. Check them with your CA if you aren&apos;t sure.
+            These answers pick the right returns and dates. Check them with your CA if you aren&apos;t sure.
           </p>
         </div>
         <TestModeLine className="lg:pb-1" />

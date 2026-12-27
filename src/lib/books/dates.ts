@@ -10,7 +10,7 @@ import { AREA, booksHref, isGst, isSettled, returnTitle, taxKind, withBooksDates
 export type DateSource =
   | { state: "own" }
   | { state: "books"; books: BooksOverview; slug: string; linkedOn: string | null }
-  | { state: "loading" | "down" | "consent" | "no_role" };
+  | { state: "loading" | "down" | "consent" | "two_step" | "refused" | "no_role" };
 
 export type CalendarRow = OpsComplianceItem & { href?: string };
 
@@ -18,6 +18,8 @@ const NOTES: Partial<Record<DateSource["state"], string>> = {
   loading: "GST dates are loading",
   down: "GST dates can't load right now",
   consent: "GST dates show here once you agree to open Books",
+  two_step: "GST dates show here once you set up two-step sign-in",
+  refused: "GST dates can't show: Books refused access",
   no_role: "GST dates are in Books, which your role can't open",
 };
 export const gstNoteFor = (state: DateSource["state"]): string | null => NOTES[state] ?? null;

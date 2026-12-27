@@ -176,9 +176,9 @@ describe("linking", () => {
     fake.refuse = { code: "INVALID_GSTIN", message: "ours is clearer" };
     expect(await said(answers)).toEqual([400, expect.stringMatching(/last character/)]);
     fake.refuse = { code: "SOMETHING_NEW" };
-    expect(await said(answers)).toEqual([400, expect.stringMatching(/didn't accept/)]);
+    expect(await said(answers)).toEqual([400, expect.stringMatching(/wasn't accepted/)]);
     fake.refuse = { code: "SOMETHING_NEW", message: "The TAN belongs to\n another business." };
-    expect(await said(answers)).toEqual([400, "MyCA didn't accept one of these answers. It says: The TAN belongs to another business."]);
+    expect(await said(answers)).toEqual([400, "One of these answers wasn't accepted: The TAN belongs to another business."]);
     expect((await getBooksLink(acme.id)).status).toBe("on");
   });
   it("says why setup isn't finished instead of saying it saved", async () => {
@@ -246,6 +246,22 @@ describe("reading the overview", () => {
     expect(await load(owner, acme.id)).toEqual({ state: "down" });
     fake.mode = "busy";
     expect(await load(owner, acme.id)).toEqual({ state: "busy" });
+  });
+});
+
+describe("when MyCA asks for two-step sign-in, or refuses", () => {
+  it("says which, on the page and when adding books", async () => {
+    await connect();
+    fake.mode = "two-step";
+    expect(await load(owner, acme.id)).toEqual({ state: "two_step" });
+    const noCode = await makePerson({ name: "No Code", org: { firmId: firmA.id, role: "owner" } });
+    const asked = await link(noCode, acme.slug);
+    expect([asked.status, await asked.json()]).toEqual([403, { error: "Set up two-step sign-in to open Books.", code: "NEEDS_TWO_STEP" }]);
+    fake.mode = "forbidden";
+    expect(await load(owner, acme.id)).toEqual({ state: "refused" });
+    const no = await link(noCode, acme.slug);
+    expect(no.status).toBe(403);
+    expect((await no.json()).error).toMatch(/refused/);
   });
 });
 

@@ -179,7 +179,7 @@ export const FOUNDER_TOUR: TourStep[] = [
     description: "See what each round raised and what has arrived, the stamp duty and PAS-3 / FC-GPR each issue triggers, and your latest valuation.",
     pose: "point",
     route: "/capital/{slug}",
-    target: '[data-tour="nav:capital"]',
+    target: '[data-tour="nav:equity"]',
   },
   {
     id: "docs",
@@ -227,16 +227,15 @@ export const PRACTICE_TOUR: TourStep[] = [
     description:
       "We made {clients} sample client companies at different stages, with made-up data only you can see. This tour shows how to run all of them from one place.",
     pose: "wave",
-    route: "/dashboard?company={ops}",
+    route: "/practice/today",
   },
   {
     id: "today",
     chapter: "Across clients",
     title: "Today, for every client",
     description: "What's due, late or waiting for sign-off, sorted by what waiting costs your client.",
-    app: "Switch client from the company menu; the list follows.",
     pose: "point",
-    route: "/dashboard?company={ops}",
+    route: "/practice/today",
     target: '[data-tour="nav:/dashboard"]',
   },
   {
@@ -336,7 +335,7 @@ export const PRACTICE_TOUR: TourStep[] = [
     description:
       "Explore the sample clients, then add or import your real ones. Remove the samples whenever you like; your real clients are never touched.",
     pose: "cheer",
-    route: "/dashboard?company={ops}",
+    route: "/practice/today",
   },
 ];
 

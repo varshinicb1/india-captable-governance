@@ -3,13 +3,15 @@ import { requirePageStartupAccess } from "@/lib/access/server";
 import type { Permission } from "@/lib/access/rbac";
 import { getDocuments, getDrafts, getInstruments, getLedgerData, getLinks, linkState } from "@/lib/queries";
 import { activeProvider } from "@/lib/ai";
+import { CAP_TABLE_TABS, hasTab } from "@/lib/tab-groups";
 import { StartupWorkspace } from "@/components/workspace/startup-workspace";
 import { getCompanyFilings } from "@/lib/filings/queue";
 import { auditRequestFromHeaders, recordSensitiveView } from "@/lib/audit/trail";
 
 export const dynamic = "force-dynamic";
 
-const VALID_TABS = new Set(["captable", "registers", "filings", "round", "waterfall", "equity", "drafts", "dataroom", "reports", "privacy"]);
+/** What each screen reads, where that is more than the cap table. */
+const NEEDS: Partial<Record<string, Permission>> = { filings: "filings:read", drafts: "drafts:read", dataroom: "documents:read" };
 
 export default async function StartupPage({
   params,
@@ -46,12 +48,13 @@ export default async function StartupPage({
   );
 
   const now = new Date();
-  const defaultTab = tab && VALID_TABS.has(tab) ? tab : "captable";
+  const defaultTab = tab && hasTab(CAP_TABLE_TABS, tab) ? tab : "captable";
 
   return (
     <StartupWorkspace
       defaultTab={defaultTab}
       canEditCountry={can("company:update")}
+      noAccess={Object.entries(NEEDS).flatMap(([id, p]) => (p && !can(p) ? [id] : []))}
       initial={{
         startup,
         instruments,

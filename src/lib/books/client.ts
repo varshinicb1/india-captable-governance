@@ -10,7 +10,8 @@ import type { PassRole } from "./roles";
  * session tokens stay inside this module's callers: they are never logged, saved or returned to the browser.
  */
 
-export type BooksError = "CONSENT_REQUIRED" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "REFUSED" | "BUSY" | "UNAVAILABLE";
+export type BooksError = "CONSENT_REQUIRED" | "NEEDS_TWO_STEP" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "REFUSED" | "DENIED" | "BUSY" | "UNAVAILABLE";
+/** REFUSED: an answer in the form is wrong. DENIED: this person may not come in. UNAVAILABLE: nothing (usable) came back. */
 /** `code` and `message` are MyCA's own words for what is wrong with an answer. Only with REFUSED. */
 export type BooksResult<T> = { ok: true; data: T } | { ok: false; error: BooksError; code?: string; message?: string };
 
@@ -89,11 +90,12 @@ const asMessage = (v: unknown): string | undefined => {
 function readFailure(status: number, code: string | undefined): Failure {
   if (status === 401) return "BAD_PASS";
   if (status === 403 && code === "CONSENT_REQUIRED") return "CONSENT_REQUIRED";
+  if (status === 403 && code === "PASS_NEEDS_TWO_STEP") return "NEEDS_TWO_STEP";
   if (status === 404 && code === "COMPANY_NOT_LINKED") return "COMPANY_NOT_LINKED";
   if (status === 409 && code === "ALREADY_LINKED") return "ALREADY_LINKED";
   if (status === 400 || status === 422) return "REFUSED";
   if (status === 429) return "BUSY";
-  return "UNAVAILABLE";
+  return status > 400 && status < 500 ? "DENIED" : "UNAVAILABLE";
 }
 
 /** One HTTP call. `what` is the only thing logged about it: never the address, headers, body or person. */
@@ -115,7 +117,7 @@ async function call<T>(what: string, method: string, path: string, authorization
       const code = asCode(json) ?? asCode(nested);
       const message = asMessage(json) ?? asMessage(nested);
       const error = readFailure(status, code);
-      if (error === "UNAVAILABLE" || error === "BAD_PASS" || error === "REFUSED") logger.warn("books.call_failed", { call: what, status, code });
+      if (error === "UNAVAILABLE" || error === "BAD_PASS" || error === "REFUSED" || error === "DENIED") logger.warn("books.call_failed", { call: what, status, code });
       return { ok: false as const, error, ...(error === "REFUSED" ? { ...(code ? { code } : {}), ...(message ? { message } : {}) } : {}) };
     }
     const parsed = schema.safeParse(json);
@@ -147,6 +149,7 @@ async function withPass<T>(
     const r = await call(req.what, req.method, req.path, `Link ${pass}`, req.body, schema, { timeoutMs: Math.max(1, until - Date.now()) });
     if (r.ok) return r;
     if (r.error !== "BAD_PASS") return { ...r, error: r.error };
+    if (attempt === 1) return { ok: false, error: "DENIED" };
   }
   return { ok: false, error: "UNAVAILABLE" };
 }
@@ -187,7 +190,7 @@ export async function giveConsent(who: PassFor, consent: { document: string; ver
   if (!session.ok) return session;
   const r = await call("consent", "POST", "/v1/me/consent", `Bearer ${session.data.accessToken}`, consent, z.unknown(), opts);
   if (r.ok) return r;
-  return { ok: false, error: r.error === "BAD_PASS" || r.error === "REFUSED" ? "UNAVAILABLE" : r.error };
+  return { ok: false, error: r.error === "BAD_PASS" ? "DENIED" : r.error === "REFUSED" ? "UNAVAILABLE" : r.error };
 }
 
 /** Ends a person's MyCA sessions for one company, when they are removed or lose access here. */

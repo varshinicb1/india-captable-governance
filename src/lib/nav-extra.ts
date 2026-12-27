@@ -10,7 +10,7 @@
 //
 // Keep this file plain data: no icon or component imports, so it costs nothing in the bundle.
 
-export type NavSectionId = "today" | "equity" | "books" | "people" | "capital" | "docs" | "comply" | "autopilot";
+export type NavSectionId = "today" | "equity" | "books" | "people" | "docs" | "comply" | "autopilot";
 
 export interface ExtraNavPage {
   section: NavSectionId;
@@ -28,7 +28,7 @@ export interface ExtraNavPage {
    * "investor" = anyone who holds an investor seat (investor account or investor role in a company).
    * "holder" = anyone with an employee/option-holder seat in a company.
    * "books" = books are switched on for the active company and this person's role may open them.
-   * Company-only users see ONLY "member", "investor", "holder" and "books" pages.
+   * What a role may open is checked separately, by mayOpen in src/lib/nav.ts.
    * Leave out to show it to every organisation user.
    */
   when?: NavAudience;
@@ -48,6 +48,10 @@ export interface NavContext {
   holder?: boolean;
   /** Slugs of the companies whose books this person may open (switched on, and their role allows it). */
   books?: string[];
+  /** What this person may do in the organisation they are working in now. Left out: not known, so nothing is hidden for it. */
+  perms?: string[];
+  /** Their seats in single companies. `own` = the company belongs to an organisation they are also in. */
+  seats?: { slug: string; own: boolean; perms: string[] }[];
 }
 
 export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null, slug?: string): boolean {
@@ -55,10 +59,9 @@ export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null,
   if (when === "investor") return Boolean(ctx?.investor);
   if (when === "holder") return Boolean(ctx?.holder);
   if (when === "books") return Boolean(slug && ctx?.books?.includes(slug));
-  if (ctx?.companyOnly) return when === "member";
   if (!when) return true;
   if (!ctx) return false;
-  if (when === "member") return false;
+  if (when === "member") return Boolean(ctx.companyOnly);
   return when === "practice" ? ctx.orgKind === "practice" : ctx.hasCompany;
 }
 

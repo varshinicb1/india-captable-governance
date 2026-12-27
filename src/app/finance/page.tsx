@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ACCOUNTING_APP } from "@/lib/site";
+import { doorForProfile } from "@/lib/books/door";
 import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
 import { listFinanceTransactions } from "@/lib/ops/store";
 import { fmtMoney } from "@/lib/ops/templates";
@@ -13,21 +13,21 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** The old cash & profit ledger, kept read-only. Accounting is not part of this product any more. */
+/** The old cash & profit ledger, kept read-only. New entries go in Books. */
 export default async function FinanceArchivePage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const { company } = await searchParams;
   const access = await requirePageOpsAccess(company, "/finance", "finance");
-  const [transactions, visible] = await Promise.all([
+  const [transactions, visible, door] = await Promise.all([
     listFinanceTransactions(access.companyId),
     listAccessibleStartupIds(access.ctx.user.id),
+    doorForProfile(access.ctx.user.id, access.companyId),
   ]);
   const slug = (await listStartups([...visible]))[0]?.slug;
   return (
     <RetiredBooks
       title="Earlier cash records"
       capitalHref={slug ? `/capital/${slug}` : "/capital"}
-      accountingUrl={ACCOUNTING_APP.url}
-      accountingName={ACCOUNTING_APP.name}
+      door={door}
       rows={transactions.map((t) => ({
         id: t.id,
         date: t.txDate,
