@@ -234,7 +234,7 @@ export function HrPortal({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="stack-table w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b font-medium border-line text-xs text-fg-muted">
                 <th className="py-2.5 pr-4 font-semibold">Employee</th>
@@ -265,16 +265,16 @@ export function HrPortal({
                         {emp.department} · <span className="text-accent">{emp.portalRole}</span>
                       </p>
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num font-medium text-fg">
+                    <td data-label="Annual CTC" className="py-3.5 px-3 text-right font-num font-medium text-fg">
                       {fmtMoney(emp.annualCtcInr, cur)}
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num font-semibold text-accent">
+                    <td data-label="Monthly take-home" className="py-3.5 px-3 text-right font-num font-semibold text-accent">
                       {fmtMoney(pay.netPay, cur)}
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num text-fg-muted">
+                    <td data-label="Statutory deductions" className="py-3.5 px-3 text-right font-num text-fg-muted">
                       {fmtMoney(pay.totalDeductions, cur)}
                     </td>
-                    <td className="py-3.5 px-3 text-right font-num text-fg">
+                    <td data-label="ESOPs" className="py-3.5 px-3 text-right font-num text-fg">
                       {emp.esopOptions.toLocaleString(cur === "USD" ? "en-US" : "en-IN")}
                     </td>
                     <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
@@ -322,7 +322,7 @@ export function HrPortal({
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-lg rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
+          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid max-h-[calc(100dvh-2rem)] overflow-y-auto w-full max-w-lg rounded-2xl p-6 space-y-5 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-semibold text-fg">

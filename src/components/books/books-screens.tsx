@@ -19,7 +19,7 @@ const day = (iso: string, year = false) =>
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const periodTitle = (period: string) => (monthName(period) === period ? period : `${monthName(period)} ${period.slice(0, 4)}`);
 
-function Header({ context, title, line, mode }: { context: string; title: string; line?: string; mode?: string | null }) {
+function Header({ context, title, line, mode }: { context: string; title: ReactNode; line?: string; mode?: string | null }) {
   return (
     <header className="max-w-2xl">
       <p className="eyebrow">{context}</p>
@@ -35,7 +35,7 @@ function Header({ context, title, line, mode }: { context: string; title: string
   );
 }
 
-function Message({ access, title, children }: { access: BooksAccess; title: string; children: ReactNode }) {
+function Message({ access, title, children }: { access: BooksAccess; title: ReactNode; children: ReactNode }) {
   return (
     <div className="page space-y-6">
       <Header context={access.name} title={title} />
@@ -83,7 +83,7 @@ export function BooksNotReady({ access, state, notice, retryHref }: {
   }
   if (state === "two_step") {
     return (
-      <Message access={access} title="Set up two-step sign-in to open Books">
+      <Message access={access} title={<>Set up two-step <span className="whitespace-nowrap">sign-in</span> to open Books</>}>
         <p className={text}>Books hold bank and tax details, so they ask for a code from your phone as well as your password. You come straight back here after.</p>
         <Link href={twoStepHref(retryHref)} className="btn btn-primary mt-5">Set up two-step sign-in</Link>
       </Message>
@@ -136,7 +136,8 @@ function Figure({ label, value, children, href }: { label: string; value: string
 const FIRST_DATES = 5;
 
 /** Dates live in Deadlines. Someone who can't open that page for this company sees them here instead. */
-function ReturnDates({ rows, asOf, href, empty }: { rows: BooksDeadline[]; asOf: string; href: string | null; empty: string }) {
+function ReturnDates({ rows, asOf, href, empty }: { rows: BooksDeadline[]; asOf: string; href: string | null; empty: string | null }) {
+  if (rows.length === 0 && !empty) return null;
   return (
     <section className="surface-card p-5 sm:p-6">
       <h2 className="section-title">Return dates</h2>
@@ -234,13 +235,13 @@ export function BooksOverviewScreen({ access, books, datesHref }: Screen) {
         </div>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <ReturnDates rows={dates} asOf={books.asOf} href={datesHref} empty={books.deadlines.length > 0 ? "Nothing is waiting to be filed." : "No return dates from your books yet."} />
-        {!fresh && (
+        <ReturnDates rows={dates} asOf={books.asOf} href={datesHref} empty={fresh || hasNoGst(books) ? null : books.deadlines.length > 0 ? "Nothing is waiting to be filed." : "No return dates from your books yet."} />
+        {!fresh && (!hasNoGst(books) || books.unreviewedRules) && (
           <section className="surface-card p-5 sm:p-6">
             <h2 className="section-title">In your books</h2>
-            <p className="mt-2 text-[14px] text-fg-secondary">
+            {!hasNoGst(books) && <p className="mt-2 text-[14px] text-fg-secondary">
               {books.toSort ? `${plural(books.toSort, "invoice")} held back in the GST review. The GST here can change once ${books.toSort === 1 ? "it is" : "they are"} sorted.` : "No invoices are held back in the GST review."}
-            </p>
+            </p>}
             {books.unreviewedRules && <p className="mt-3 text-[14px] text-fg-secondary">Some of the tax rules are still waiting for a CA&apos;s review.</p>}
           </section>
         )}

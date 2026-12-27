@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowLeft, Building2, ChevronRight, Lock } from "lucide-react";
 import { Button, Card, Input } from "@/components/ui/primitives";
+import { plainTitle } from "@/lib/books/returns";
 import { api, fmtDate } from "@/components/firm/shared";
 
 type Urgency = "overdue" | "urgent" | "pending";
@@ -208,7 +209,7 @@ export default function FirmHome({ onOpenTab }: { onOpenTab: (tab: string) => vo
               <p className="px-5 pb-5 text-sm text-fg-muted">No open requests from clients.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm min-w-[560px]">
+                <table className="stack-table w-full text-sm min-w-[560px]">
                   <thead>
                     <tr className="text-left text-xs text-fg-muted border-y border-line">
                       <th className="px-5 py-2 font-medium">Company</th>
@@ -325,7 +326,7 @@ function PendingTable({
         <p className="px-5 pb-5 text-sm text-fg-muted">Nothing pending here.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[620px]">
+          <table className="stack-table w-full text-sm min-w-[620px]">
             <thead>
               <tr className="text-left text-xs text-fg-muted border-y border-line">
                 <th className="px-5 py-2 font-medium">Company</th>
@@ -344,7 +345,7 @@ function PendingTable({
                     </button>
                   </td>
                   <td className="px-3 py-3">
-                    <span className="block text-fg">{r.title}</span>
+                    <span className="block text-fg">{plainTitle(r.title)}</span>
                     {r.authority && <span className="block text-xs text-fg-muted">{r.authority}</span>}
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap">

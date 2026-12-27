@@ -23,9 +23,11 @@ interface Props {
   instruments: InstrumentRow[];
   drafts: DraftRow[];
   shareLinks: (ShareLinkRow & { state: LinkState })[];
+  /** False for people the company workspace sends straight back here, so no button leads to it. */
+  canOpenWorkspace: boolean;
 }
 
-export function FounderDashboard({ startup, instruments, drafts, shareLinks: initialLinks }: Props) {
+export function FounderDashboard({ startup, instruments, drafts, shareLinks: initialLinks, canOpenWorkspace }: Props) {
   const { compact: fmtInrCompact, number: fmtNum, unit: U } = useMoney();
   const [links, setLinks] = useState(initialLinks);
   const [revokingId, setRevokingId] = useState<string | null>(null);
@@ -127,13 +129,15 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
           </p>
         </div>
 
-        <Link
-          href={`/startups/${startup.slug}`}
-          className="btn btn-primary shrink-0"
-        >
-          Open company workspace
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
+        {canOpenWorkspace && (
+          <Link
+            href={`/startups/${startup.slug}`}
+            className="btn btn-primary shrink-0"
+          >
+            Open company workspace
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
       </div>
 
       {/* Executive Kinetic Metrics */}
@@ -309,29 +313,31 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/startups/${startup.slug}?tab=round`}
-              className="btn btn-primary btn-sm"
-            >
-              <Calculator className="h-3.5 w-3.5" />
-              Full round modeler
-            </Link>
-            <Link
-              href={`/startups/${startup.slug}?tab=waterfall`}
-              className="btn btn-secondary btn-sm"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Exit payouts
-            </Link>
-            <Link
-              href={`/startups/${startup.slug}?tab=captable`}
-              className="btn btn-secondary btn-sm"
-            >
-              <PieChart className="h-3.5 w-3.5" />
-              Edit cap table
-            </Link>
-          </div>
+          {canOpenWorkspace && (
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/startups/${startup.slug}?tab=round`}
+                className="btn btn-primary btn-sm"
+              >
+                <Calculator className="h-3.5 w-3.5" />
+                Full round modeler
+              </Link>
+              <Link
+                href={`/startups/${startup.slug}?tab=waterfall`}
+                className="btn btn-secondary btn-sm"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Exit payouts
+              </Link>
+              <Link
+                href={`/startups/${startup.slug}?tab=captable`}
+                className="btn btn-secondary btn-sm"
+              >
+                <PieChart className="h-3.5 w-3.5" />
+                Edit cap table
+              </Link>
+            </div>
+          )}
         </Card>
 
         {/* Founders & ESOP Vesting */}
@@ -375,9 +381,11 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               <FileText className="h-4 w-4 text-accent" />
               Secretarial drafts from your CA/CS
             </h3>
-            <Link href={`/startups/${startup.slug}?tab=drafts`} className="text-xs font-medium text-accent hover:underline">
-              Open Drafts →
-            </Link>
+            {canOpenWorkspace && (
+              <Link href={`/startups/${startup.slug}?tab=drafts`} className="text-xs font-medium text-accent hover:underline">
+                Open Drafts →
+              </Link>
+            )}
           </div>
           {drafts.length === 0 ? (
             <EmptyState compact kind="documents" title="No drafts yet">Board notices and resolutions you generate show up here.</EmptyState>
@@ -410,9 +418,11 @@ export function FounderDashboard({ startup, instruments, drafts, shareLinks: ini
               <FolderLock className="h-4 w-4 text-accent" />
               Active Investor &amp; Auditor Links
             </h3>
-            <Link href={`/startups/${startup.slug}?tab=dataroom`} className="text-xs font-medium text-accent hover:underline">
-              Manage Room →
-            </Link>
+            {canOpenWorkspace && (
+              <Link href={`/startups/${startup.slug}?tab=dataroom`} className="text-xs font-medium text-accent hover:underline">
+                Manage Room →
+              </Link>
+            )}
           </div>
           {activeLinks.length === 0 ? (
             <EmptyState compact kind="search" title="No active share links">Create a data-room link when an investor asks for diligence.</EmptyState>

@@ -47,7 +47,7 @@ import { CommandPalette } from "./command-palette";
 import { accountChanged, isLeavingAccount, onAuthChangeElsewhere, signOut } from "@/lib/auth-client/session-switch";
 import { useLang } from "@/lib/i18n/lang";
 import { useUnregistered } from "@/lib/books/gst-tab";
-import { accountLinks, buildMenu, createLinks, phoneTabs, type CreateLink, type MenuPage, type MenuSection, type MenuSectionId } from "@/lib/nav";
+import { accountLinks, buildMenu, createLinks, menuCompany, phoneTabs, type CreateLink, type MenuPage, type MenuSection, type MenuSectionId } from "@/lib/nav";
 import type { NavContext } from "@/lib/nav-extra";
 import { InstallAppButton } from "@/components/pwa/install-app-button";
 
@@ -168,12 +168,12 @@ export function TopNav({
     await signOut({ disablePush: disablePushOnThisDevice });
   };
 
-  const activeStartup =
-    startups.find((s) => COMPANY_PATHS.has(pathname.split("/")[1] ?? "") && pathname.split("/")[2] === s.slug) ??
-    startups[0];
+  const [lastCompany, setLastCompany] = useState<string | null>(null);
+  const company = menuCompany(startups.map((s) => s.slug), pathname, navCtx?.books ?? [], lastCompany);
+  if (company !== lastCompany && company && pathname.split("/")[2] === company) setLastCompany(company);
   // No cap table yet (a new founder who skipped the tour): company-specific pages would 404, so they open
   // setup instead, which creates the company's cap table.
-  const activeSlug = activeStartup?.slug ?? NO_STARTUP;
+  const activeSlug = company ?? NO_STARTUP;
   const noGst = useUnregistered(activeSlug);
 
   // Pure standalone pages (/ has its own full header/footer, /auth is centered sign-in, /share is investor data room)
@@ -229,7 +229,10 @@ export function TopNav({
   // Home of each portal: firms start from their clients, investors and option holders from their own view.
   const homeHref = sections[0]?.href ?? "/dashboard";
   const tabs = phoneTabs(sections) as NavSection[];
-  const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ?? null;
+  const activeSection = sections.find((sec) => sec.pages.some((pg) => pg.match(pathname))) ??
+    // Setup and a hidden GST page have no menu entry of their own but are still Books.
+    sections.find((sec) => sec.id === "books" && pathname.startsWith("/books/")) ??
+    null;
   const activePage = activeSection?.pages.find((pg) => pg.match(pathname)) ?? null;
   const pageTitle =
     activeSection?.label ?? (pathname === "/account" ? t("Account & security") : pathname === "/settings/team" ? t("Team & roles") : pathname === "/pricing" ? t("Plan & billing") : "Stakethread");
@@ -336,7 +339,7 @@ export function TopNav({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold text-fg">{navUser?.name ?? t("Your account")}</span>
               <span className="block truncate text-[12px] text-fg-muted">
-                {companyOnly ? (navCtx?.investor ? t("Investor") : t("My equity")) : (isPractice ? orgName : activeStartup?.name) ?? orgName ?? "Workspace"}
+                {companyOnly ? (navCtx?.investor ? t("Investor") : t("My equity")) : (isPractice ? orgName : startups.find((s) => s.slug === company)?.name) ?? orgName ?? "Workspace"}
               </span>
             </span>
             <span className="sr-only">, account menu</span>
@@ -585,9 +588,6 @@ const ACCOUNT_ICONS: Record<ReturnType<typeof accountLinks>[number]["id"], Lucid
   audit: BookOpenCheck,
   help: HelpCircle,
 };
-
-/** Screens whose address is /<area>/<company slug>. */
-const COMPANY_PATHS = new Set(["startups", "founder", "books", "capital", "portal"]);
 
 /** Placeholder slug used while the person has no cap table; links that carry it go to setup. */
 const NO_STARTUP = "__no-company__";

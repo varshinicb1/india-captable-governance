@@ -143,13 +143,13 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="stack-table w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b font-medium border-line text-xs text-fg-muted">
                 <th className="py-2.5 pr-4 font-semibold">Contractor / vendor</th>
                 <th className="py-2.5 px-3 font-semibold">Tax regime &amp; ID</th>
                 <th className="py-2.5 px-3 font-semibold">IP / PIIA</th>
-                <th className="py-2.5 px-3 text-right font-semibold">Monthly Rate</th>
+                <th className="py-2.5 px-3 text-right font-semibold">Monthly rate</th>
                 <th className="py-2.5 pl-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
@@ -177,7 +177,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
                       </span>
                     )}
                   </td>
-                  <td className="py-3.5 px-3 text-right font-num font-semibold text-fg">
+                  <td data-label="Monthly rate" className="py-3.5 px-3 text-right font-num font-semibold text-fg">
                     {fmtMoney(c.monthlyRate, cur)}
                   </td>
                   <td className="py-3.5 pl-3 text-right whitespace-nowrap space-x-1.5">
@@ -212,7 +212,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
         >
-          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid w-full max-w-md rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
+          <div role="dialog" aria-modal="true" className="dialog-enter glass-solid max-h-[calc(100dvh-2rem)] overflow-y-auto w-full max-w-md rounded-2xl p-6 space-y-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Add contractor / vendor</h3>
               <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-fg-muted cursor-pointer"><X className="h-4 w-4" /></button>

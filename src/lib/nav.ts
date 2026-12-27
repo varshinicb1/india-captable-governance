@@ -130,7 +130,7 @@ export function buildMenu(slug: string, ctx: NavContext | null): MenuSection[] {
   const practice = ctx?.orgKind === "practice";
   const sections = baseSections(slug).flatMap((sec): MenuSection[] => {
     // A firm's day covers all its clients, so its Today is its own page, not one company's.
-    const own = practice && sec.id === "today" ? [{ label: "Today", href: "/practice/today", match: exact("/practice/today") }] : sec.pages;
+    const own = practice && sec.id === "today" ? [{ label: "Today", href: "/practice/today", match: (p: string) => p === "/practice/today" || p === "/dashboard" }] : sec.pages;
     const pages = [...own, ...extraPagesFor(sec.id as NavSectionId, slug, ctx)].filter((p) => mayOpen(p.href, ctx, slug));
     if (pages.length === 0) return [];
     // Someone with one page of a section (an investor's Investments) sees that page's name.
@@ -156,6 +156,16 @@ export function buildMenu(slug: string, ctx: NavContext | null): MenuSection[] {
     { label: "Team and roles", href: "/settings/team", match: under("/settings/team") },
   ].filter((p) => mayOpen(p.href, ctx, slug));
   return plan.length > 0 ? [{ id: "plan", label: "Billing", href: plan[0]!.href, pages: plan }] : [];
+}
+
+/** Screens whose address is /<area>/<company slug>. */
+const COMPANY_PATHS = new Set(["startups", "founder", "books", "capital", "portal"]);
+
+/** The company the menu's links open: the one in the address, then the last one opened, then one with books. */
+export function menuCompany(slugs: string[], pathname: string, books: string[], last: string | null): string | null {
+  const [, area = "", named = ""] = pathname.split("/");
+  const known = (slug: string | null) => (slug && slugs.includes(slug) ? slug : null);
+  return known(COMPANY_PATHS.has(area) ? named : null) ?? known(last) ?? slugs.find((s) => books.includes(s)) ?? slugs[0] ?? null;
 }
 
 const BAR: MenuSectionId[] = ["clients", "today", "books", "equity"];

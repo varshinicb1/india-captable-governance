@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { makeFirm, makePerson, makeStartup, type Person } from "@/test/people";
 import { SESSION_COOKIE_NAME } from "@/lib/security/auth";
-import { accountLinks, buildMenu, createLinks, mayOpen, phoneTabs, type MenuSection } from "@/lib/nav";
+import { accountLinks, buildMenu, createLinks, mayOpen, menuCompany, phoneTabs, type MenuSection } from "@/lib/nav";
 import type { NavContext } from "@/lib/nav-extra";
 import { listCompaniesForUser } from "./ops-guard";
 import { getUserMemberships } from "./accounts";
@@ -149,5 +149,23 @@ describe("invited people", () => {
     const own = await makeFirm("Rao & Co", "practice");
     const p = await makePerson({ name: "CA Rao", org: { firmId: own.id, role: "owner" }, company: { startupId: startup.id, role: "auditor" } });
     expect(hrefs(buildMenu(startup.slug, await ctxOf(p))).filter((h) => h.startsWith("/portal"))).toEqual([]);
+  });
+});
+
+describe("the company the menu is about", () => {
+  const slugs = ["asha", "bela", "chitra"];
+  it("is the one in the address", () => expect(menuCompany(slugs, "/books/bela/gst", ["asha"], "chitra")).toBe("bela"));
+  it("stays the last one opened on a page that names none", () => expect(menuCompany(slugs, "/hr", ["asha"], "chitra")).toBe("chitra"));
+  it("otherwise is one with books, so Books keeps its place in the bar", () => {
+    expect(menuCompany(slugs, "/practice/today", ["chitra"], null)).toBe("chitra");
+    expect(menuCompany(slugs, "/dashboard", [], null)).toBe("asha");
+    expect(menuCompany([], "/dashboard", [], null)).toBeNull();
+  });
+});
+
+describe("the page that lights up", () => {
+  it("is Today for a firm looking at one company's day", () => {
+    const today = buildMenu("asha", { orgKind: "practice", hasCompany: true }).find((s) => s.id === "today")!;
+    expect(["/practice/today", "/dashboard"].map((p) => today.pages.some((x) => x.match(p)))).toEqual([true, true]);
   });
 });

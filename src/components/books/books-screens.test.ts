@@ -40,6 +40,14 @@ describe("Books overview", () => {
   });
 });
 
+describe("the books of a company with no GST number", () => {
+  it("says nothing about GST or empty return dates", () => {
+    const html = show(noGst);
+    expect(html).not.toContain("GST review");
+    expect(html).not.toContain("Return dates");
+  });
+});
+
 describe("the GST page of a company with no GST number", () => {
   it("says so in plain words, with no figures or return dates", () => {
     const html = showGst(noGst);
