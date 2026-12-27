@@ -1,7 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/security/auth";
-import { POLICY_HEADER } from "@/lib/security/org-policy";
+import { enforceOrgPolicy, POLICY_HEADER } from "@/lib/security/org-policy";
+import type { InvestorLink } from "@/lib/investor/access";
+import { openInvestorLinks } from "@/lib/investor/guard";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import { getDataScope, listAccessibleStartupIds as listStartupIds } from "./accounts";
 import { requireDataSession, requirePermission, requireSession, type AccessContext } from "./guard";
@@ -42,6 +44,29 @@ export async function requirePageSession(path: string) {
   const g = await requireSession(await internalRequest());
   if (!g.ok) toAuth(path);
   return g.ctx;
+}
+
+/** Signed-in user who also meets the sign-in rules of the organisation they are working in. For pages about that organisation. */
+export async function requirePageOrgSession(path: string) {
+  const g = await requireDataSession(await internalRequest());
+  if (!g.ok) {
+    policyRedirect(g.response);
+    toAuth(path);
+  }
+  return g.ctx;
+}
+
+/** Sends the visitor to a page that says why when this organisation's sign-in rules block them. */
+export async function enforcePageFirmPolicy(firmId: string, user: { mfaEnabled: boolean }): Promise<void> {
+  const block = await enforceOrgPolicy(firmId, user, await internalRequest());
+  if (block) policyRedirect(block);
+}
+
+/** The investor links this visit may open; says why when the companies' sign-in rules block all of them. */
+export async function openPageInvestorLinks(user: { mfaEnabled: boolean }, links: InvestorLink[]): Promise<InvestorLink[]> {
+  const r = await openInvestorLinks(await internalRequest(), user, links);
+  if (r.block) policyRedirect(r.block);
+  return r.links;
 }
 
 /** Signed-in user, or null for public pages that adapt to sign-in state. */

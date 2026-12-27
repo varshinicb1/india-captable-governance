@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requirePageSession } from "@/lib/access/server";
+import { requirePageOrgSession } from "@/lib/access/server";
 import { PracticeWorkspaceLazy } from "@/components/firm/lazy";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +11,6 @@ export const metadata: Metadata = {
 
 export default async function PracticePage() {
   // Access to the data itself is checked by /api/firm against the active organisation.
-  await requirePageSession("/practice");
+  await requirePageOrgSession("/practice");
   return <PracticeWorkspaceLazy />;
 }

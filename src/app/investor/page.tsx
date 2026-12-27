@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { requirePageSession } from "@/lib/access/server";
+import { openPageInvestorLinks, requirePageSession } from "@/lib/access/server";
 import { claimAutomaticAccess, listInvestorLinks, loadInvestorCompany, type InvestorCompanyView } from "@/lib/investor/access";
 import { CATEGORY_LABELS } from "@/lib/investor/categories";
 import { Card } from "@/components/ui/primitives";
@@ -24,7 +24,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day
 export default async function InvestorHomePage() {
   const ctx = await requirePageSession("/investor");
   await claimAutomaticAccess(ctx.user);
-  const links = await listInvestorLinks(ctx.user.id);
+  const links = await openPageInvestorLinks(ctx.user, await listInvestorLinks(ctx.user.id));
   // A company or firm account with no holdings anywhere has no investor view: send it to its own workspace.
   // (Happens when the last person signed out here and the next one signs in with ?next=/investor.)
   if (links.length === 0 && ctx.user.role !== "investor" && ctx.memberships.orgs.length > 0) redirect("/dashboard");

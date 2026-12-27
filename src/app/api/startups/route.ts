@@ -6,7 +6,7 @@ import { getFirmOverview } from "@/lib/queries";
 import { createStartupSchema } from "@/lib/validation";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { listAccessibleStartupIds, pickActiveFirmId } from "@/lib/access/accounts";
-import { requirePermission, requireDataSession } from "@/lib/access/guard";
+import { blockLimitedCreate, requirePermission, requireDataSession } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { jurisdictionColumns } from "@/jurisdictions/registry";
@@ -45,6 +45,8 @@ export async function POST(req: Request) {
   try {
     const g = await requirePermission(req, "company:create");
     if (!g.ok) return g.response;
+    const limited = blockLimitedCreate(g.ctx);
+    if (limited) return limited;
     const parsed = createStartupSchema.safeParse(await req.json());
     if (!parsed.success) {
       const first = parsed.error.issues[0];

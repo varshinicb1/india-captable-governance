@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requirePageSession } from "@/lib/access/server";
+import { requirePageOrgSession } from "@/lib/access/server";
 import { OrgSecuritySettings } from "@/components/security/org-security-settings";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Security & API" };
 
 export default async function SecuritySettingsPage() {
-  const ctx = await requirePageSession("/settings/security");
+  const ctx = await requirePageOrgSession("/settings/security");
   const orgs = ctx.memberships.orgs
     .filter((o) => o.role === "owner" || o.role === "admin")
     .map((o) => ({ id: o.firmId, name: o.firmName, role: o.role }));

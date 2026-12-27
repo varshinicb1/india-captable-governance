@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Set up", robots: { index: false } };
  */
 export default async function OnboardingPage() {
   const { ctx, companyId } = await requirePageOpsAccess(null, "/onboarding");
-  if (!ctx.permissions.has("ops:write") || !ctx.permissions.has("company:create")) redirect("/dashboard");
+  if (!ctx.permissions.has("ops:write") || !ctx.permissions.has("company:create") || ctx.allowedStartupIds) redirect("/dashboard");
   const firmId = pickActiveFirmId(ctx.user, ctx.memberships);
   const org = ctx.memberships.orgs.find((o) => o.firmId === firmId);
   const [letterhead, members, kit] = await Promise.all([getLetterhead(companyId), listOrgMembers(companyId), listKitDocuments(companyId)]);
