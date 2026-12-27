@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
@@ -26,10 +27,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       );
     }
 
+    const d = parsed.data;
+    const db = await getDb();
+    if (d.documentId) {
+      const [doc] = await db
+        .select({ id: schema.documents.id })
+        .from(schema.documents)
+        .where(and(eq(schema.documents.id, d.documentId), eq(schema.documents.startupId, startup.id)))
+        .limit(1);
+      if (!doc) return NextResponse.json({ error: "Document not found." }, { status: 404 });
+    }
+
     const blocked = await gateNewDataRoomLink(startup);
     if (blocked) return blocked;
 
-    const d = parsed.data;
     // 192 bits of randomness; the token is the only credential a recipient holds.
     const token = crypto.randomBytes(24).toString("base64url");
     const expiresAt = new Date(Date.now() + d.expiresInDays * 86_400_000);
@@ -38,7 +49,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       d.watermark?.trim() ||
       `CONFIDENTIAL · ${roleLabel} · ${d.recipientLabel} · ${startup.name}`;
 
-    const db = await getDb();
     const [created] = await db
       .insert(schema.shareLinks)
       .values({

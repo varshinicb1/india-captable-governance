@@ -57,6 +57,7 @@ import { GET as portalDownload } from "@/app/api/client-portal/download/route";
 import { GET as v1 } from "@/app/api/v1/[...path]/route";
 import { POST as securityPost } from "@/app/api/security/[...path]/route";
 import { PATCH as draftPatch } from "@/app/api/drafts/[id]/route";
+import { POST as linksPost } from "@/app/api/startups/[slug]/links/route";
 import { GET as shareGet } from "@/app/api/share/[token]/route";
 import { POST as roomPost } from "@/app/api/share/[token]/room/route";
 import { createPortalClient } from "@/lib/client-portal/store";
@@ -493,6 +494,45 @@ describe("share links and live updates", () => {
     expect(ask.status).toBe(403);
     const room = (await getLinkByToken(await link(null)))!;
     expect(room.instruments.map((i) => i.holder)).toContain("Holder Hema");
+  });
+
+  describe("a link to one document takes only the company's own document", () => {
+    const addDocument = async (startupId: string, name: string) => {
+      const db = await getDb();
+      const [d] = await db
+        .insert(schema.documents)
+        .values({ startupId, name, category: "Legal", description: "", sizeLabel: "1 MB" } as typeof schema.documents.$inferInsert)
+        .returning();
+      return d!.id;
+    };
+
+    it("when it is made", async () => {
+      const db = await getDb();
+      const make = (documentId: string) =>
+        linksPost(send(owner.req, `/startups/${alpha.slug}/links`, { recipientLabel: "Angel One", role: "investor", expiresInDays: 7, documentId }), at({ slug: alpha.slug }));
+      const count = async () => (await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.startupId, alpha.id))).length;
+      const own = await addDocument(alpha.id, "Alpha pitch");
+      const before = await count();
+      expect((await make(await addDocument(beta.id, "Beta minutes"))).status).toBe(404);
+      const deleted = await addDocument(alpha.id, "Old pitch");
+      await db.delete(schema.documents).where(eq(schema.documents.id, deleted));
+      expect((await make(deleted)).status).toBe(404);
+      expect(await count()).toBe(before);
+      expect((await make(own)).status).toBe(201);
+    });
+
+    it("when an earlier link is opened", async () => {
+      const db = await getDb();
+      const token = crypto.randomBytes(24).toString("base64url");
+      const documentId = await addDocument(beta.id, "Beta register");
+      await db.insert(schema.shareLinks).values({ startupId: alpha.id, documentId, token, recipientLabel: "Angel", role: "investor", watermark: "Angel", expiresAt: new Date(Date.now() + 86_400_000) });
+      const onPage = (await getLinkByToken(token))!;
+      expect(onPage.document).toBeNull();
+      expect(onPage.documents).toEqual([]);
+      expect(onPage.instruments).toEqual([]);
+      const api = await shareGet(new Request(`${base}/share/${token}`), at({ token }));
+      expect(await api.text()).not.toContain("Beta register");
+    });
   });
 
   it("live updates reach only people who may see that kind of record", async () => {
