@@ -107,6 +107,12 @@ export async function requireDataSession(
   return { ok: true, ctx: { ...base.ctx, blockedFirms } };
 }
 
+/** Refusal for someone limited to a few companies: they couldn't open the one they add. Null when they may add one. */
+export function blockLimitedCreate(ctx: Pick<AccessContext, "allowedStartupIds">): NextResponse | null {
+  if (!ctx.allowedStartupIds) return null;
+  return deny(403, "Only people who work on every company can add one. Ask an owner or admin to add it.", "limited_companies").response;
+}
+
 /**
  * Authenticates the request and checks `perm` (one or several) in the given scope.
  *  - `startupId` / `startupSlug`: checks the user's organisation role on the company's organisation plus any

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePermission } from "@/lib/access/guard";
+import { blockLimitedCreate, requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { enforceBillingMutationGuard } from "@/lib/billing/core";
 import { gateNewCompany } from "@/lib/billing/gates";
@@ -42,6 +42,8 @@ export async function POST(req: Request) {
     if (allowed && (existing ? !allowed.has(existing.id) : await opsCompanyNamed(firmId, d.name))) {
       return NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 });
     }
+    const limited = existing ? null : blockLimitedCreate(g.ctx);
+    if (limited) return limited;
     // Re-running an import updates a client already added; only genuinely new clients count against the plan.
     const blocked = existing ? null : await gateNewCompany(firmId);
     if (blocked) return blocked;

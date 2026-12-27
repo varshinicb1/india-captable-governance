@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { blockLimitedCreate } from "@/lib/access/guard";
 import { requireOpsAccess } from "@/lib/access/ops-guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { enforceBillingMutationGuard } from "@/lib/billing/core";
@@ -40,6 +41,9 @@ export async function POST(req: Request) {
     if (existing && g.ctx.allowedStartupIds && !g.ctx.allowedStartupIds.has(existing.id)) {
       return NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 });
     }
+
+    const limited = existing ? null : blockLimitedCreate(g.ctx);
+    if (limited) return limited;
 
     let startup: { slug: string; name: string } | null = null;
     const blocked = existing ? null : await gateNewCompany(g.ctx.firmId);

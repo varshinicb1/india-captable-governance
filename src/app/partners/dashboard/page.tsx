@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requirePageSession } from "@/lib/access/server";
+import { requirePageOrgSession } from "@/lib/access/server";
 import { PartnerDashboard } from "@/components/partners/partner-dashboard";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Partner programme", robots: { index: false } };
 
 export default async function PartnerDashboardPage() {
-  const ctx = await requirePageSession("/partners/dashboard");
+  const ctx = await requirePageOrgSession("/partners/dashboard");
   const orgs = ctx.memberships.orgs
     .filter((o) => o.firmKind === "practice" && (o.role === "owner" || o.role === "admin"))
     .map((o) => ({ id: o.firmId, name: o.firmName }));

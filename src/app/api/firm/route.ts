@@ -77,7 +77,7 @@ export async function GET(req: Request) {
           udinRead: p.has("filings:read"),
           branding: p.has("org:update"),
           refer: p.has("members:invite"),
-          onboard: p.has("company:create"),
+          onboard: p.has("company:create") && !g.ctx.allowedStartupIds,
           filings: p.has("filings:write"),
         },
         clients,

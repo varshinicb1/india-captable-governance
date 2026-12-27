@@ -500,7 +500,7 @@ export async function revokeGrantInFirm(firmId: string, id: string, reason: stri
   return g;
 }
 
-export async function revokeAllGrantsForUser(userId: string, reason: "account_closed" | "password_reset" = "account_closed"): Promise<void> {
+export async function revokeAllGrantsForUser(userId: string, reason: "account_closed" | "password_reset" | "password_changed" = "account_closed"): Promise<void> {
   await ensureOauthTables();
   const db = await getDb();
   const ids = rowsOf(await db.execute(sql`SELECT "id" FROM "sec_oauth_grants" WHERE "user_id" = ${userId}::uuid AND "revoked_at" IS NULL`));

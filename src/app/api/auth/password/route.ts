@@ -5,8 +5,10 @@ import { getDb, schema } from "@/db";
 import { requireSession } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { sendSecurityNotice } from "@/lib/access/tokens";
+import { revokeAllGrantsForUser } from "@/lib/agent/oauth";
 import { hashPassword, passwordPolicyErrors, revokeAllUserSessions, verifyPassword } from "@/lib/security/auth";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
+import { revokeAllTokensForUser } from "@/lib/security/tokens";
 import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
@@ -15,7 +17,10 @@ const bodySchema = z.object({
   newPassword: z.string().min(1, "Choose a password.").max(512, PASSWORD_TOO_LONG_MESSAGE),
 });
 
-/** Changes the password. Other devices are signed out; this one stays signed in. */
+/**
+ * Changes the password. Other devices are signed out; this one stays signed in. API keys, the calendar link and
+ * AI connections end too, since someone who knew the old password could have made them.
+ */
 export async function POST(req: Request) {
   try {
     const g = await requireSession(req);
@@ -56,17 +61,21 @@ export async function POST(req: Request) {
       })
       .where(eq(schema.workspaceUsers.id, user.id));
     await revokeAllUserSessions(user.id, session.sid);
+    if (!neverSetPassword) {
+      await revokeAllTokensForUser(user.id);
+      await revokeAllGrantsForUser(user.id, "password_changed");
+    }
     await sendSecurityNotice(user, neverSetPassword ? "A password was added" : "Your password was changed");
     await appendAuditEntry({
       actor: user.name,
       action: neverSetPassword ? "auth.password_set" : "auth.password_changed",
       resourceType: "workspace_user",
       resourceId: user.id,
-      summary: `${user.name} ${neverSetPassword ? "added a password" : "changed their password"}; other devices were signed out`,
+      summary: `${user.name} ${neverSetPassword ? "added a password" : "changed their password"}; other devices were signed out${neverSetPassword ? "" : ", and API keys and connections were ended"}`,
       metadata: {},
       silentRealtime: true,
     });
-    return NextResponse.json({ ok: true, message: "Password updated. Other devices have been signed out." });
+    return NextResponse.json({ ok: true, message: neverSetPassword ? "Password updated. Other devices have been signed out." : "Password updated. Other devices are signed out, and your API keys, calendar link and AI connections have ended." });
   } catch (err) {
     return serverError(err, "Password change");
   }

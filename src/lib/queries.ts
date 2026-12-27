@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema, withReadFailover } from "@/db";
 import { ensureLedger, loadLedger, loadStakeholders } from "@/lib/registers/ledger";
 import type { Instrument } from "@/lib/domain/types";
@@ -188,7 +188,7 @@ export async function getLinkByToken(token: string) {
     const [s] = await db.select().from(schema.startups).where(eq(schema.startups.id, l.startupId)).limit(1);
     if (!s) return null;
     const [doc] = l.documentId
-      ? await db.select().from(schema.documents).where(eq(schema.documents.id, l.documentId)).limit(1)
+      ? await db.select().from(schema.documents).where(and(eq(schema.documents.id, l.documentId), eq(schema.documents.startupId, l.startupId))).limit(1)
       : [];
     // A link to one document opens that document and nothing else about the company.
     if (l.documentId) return { link: l, startup: s, document: doc ?? null, documents: doc ? [doc] : [], instruments: [] };

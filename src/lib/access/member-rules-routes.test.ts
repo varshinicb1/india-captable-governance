@@ -8,10 +8,28 @@ import { getDb, schema } from "@/db";
 import { requester, readCookie, signIn } from "@/test/session";
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import { GET as meGet } from "@/app/api/auth/me/route";
+import { POST as passwordPost } from "@/app/api/auth/password/route";
 import { POST as resetPost } from "@/app/api/auth/password/reset/route";
 import { POST as invitePost } from "@/app/api/org/invitations/route";
 import { PATCH as rolePatch, PUT as accessPut } from "@/app/api/org/members/[userId]/route";
-import { GET as startupsGet } from "@/app/api/startups/route";
+import { GET as startupsGet, POST as startupsPost } from "@/app/api/startups/route";
+import { POST as companyPost } from "@/app/api/onboarding/company/route";
+import { POST as samplePost } from "@/app/api/onboarding/sample/route";
+import { GET as investorGet } from "@/app/api/investor/route";
+import { GET as investorOneGet } from "@/app/api/investor/[slug]/route";
+import { GET as investorTableGet } from "@/app/api/investor/[slug]/captable/route";
+import { POST as mcpPost } from "@/app/mcp/route";
+import ExtensionsPage from "@/app/filings/extensions/page";
+import InvestorHomePage from "@/app/investor/page";
+import InvestorCompanyPage from "@/app/investor/[slug]/page";
+import MyEquityPage from "@/app/me/page";
+import OnboardingPage from "@/app/onboarding/page";
+import PartnerDashboardPage from "@/app/partners/dashboard/page";
+import PracticePage from "@/app/practice/page";
+import RequestsPage from "@/app/requests/page";
+import RolesPage from "@/app/settings/roles/page";
+import SecuritySettingsPage from "@/app/settings/security/page";
+import TeamPage from "@/app/settings/team/page";
 import { GET as searchGet } from "@/app/api/search/route";
 import { GET as auditGet } from "@/app/api/audit/route";
 import { POST as auditVerify } from "@/app/api/audit/verify/route";
@@ -39,6 +57,7 @@ import { GET as portalDownload } from "@/app/api/client-portal/download/route";
 import { GET as v1 } from "@/app/api/v1/[...path]/route";
 import { POST as securityPost } from "@/app/api/security/[...path]/route";
 import { PATCH as draftPatch } from "@/app/api/drafts/[id]/route";
+import { POST as linksPost } from "@/app/api/startups/[slug]/links/route";
 import { GET as shareGet } from "@/app/api/share/[token]/route";
 import { POST as roomPost } from "@/app/api/share/[token]/room/route";
 import { createPortalClient } from "@/lib/client-portal/store";
@@ -53,6 +72,20 @@ import { issueAuthToken } from "./tokens";
 import { saveMemberAccess } from "./member-access";
 import { ensureOpsTenancy } from "./ops-guard";
 import type { Permission } from "./rbac";
+
+// Pages read the visitor from next/headers; tests sign one in by setting this cookie header.
+const visitor = vi.hoisted(() => ({ cookie: "" }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) => {
+      const hit = visitor.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
+      return hit ? { name, value: decodeURIComponent(hit.slice(name.length + 1)) } : undefined;
+    },
+  }),
+  headers: async () => new Headers(),
+}));
+// The wizard loads next/font, which only exists inside a Next build; these tests stop at the page's own check.
+vi.mock("@/components/onboarding/setup-wizard", () => ({ SetupWizard: () => null }));
 
 /**
  * Member rules (role, removed permissions, chosen companies, organisation sign-in rules) hold on every way in:
@@ -463,6 +496,45 @@ describe("share links and live updates", () => {
     expect(room.instruments.map((i) => i.holder)).toContain("Holder Hema");
   });
 
+  describe("a link to one document takes only the company's own document", () => {
+    const addDocument = async (startupId: string, name: string) => {
+      const db = await getDb();
+      const [d] = await db
+        .insert(schema.documents)
+        .values({ startupId, name, category: "Legal", description: "", sizeLabel: "1 MB" } as typeof schema.documents.$inferInsert)
+        .returning();
+      return d!.id;
+    };
+
+    it("when it is made", async () => {
+      const db = await getDb();
+      const make = (documentId: string) =>
+        linksPost(send(owner.req, `/startups/${alpha.slug}/links`, { recipientLabel: "Angel One", role: "investor", expiresInDays: 7, documentId }), at({ slug: alpha.slug }));
+      const count = async () => (await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.startupId, alpha.id))).length;
+      const own = await addDocument(alpha.id, "Alpha pitch");
+      const before = await count();
+      expect((await make(await addDocument(beta.id, "Beta minutes"))).status).toBe(404);
+      const deleted = await addDocument(alpha.id, "Old pitch");
+      await db.delete(schema.documents).where(eq(schema.documents.id, deleted));
+      expect((await make(deleted)).status).toBe(404);
+      expect(await count()).toBe(before);
+      expect((await make(own)).status).toBe(201);
+    });
+
+    it("when an earlier link is opened", async () => {
+      const db = await getDb();
+      const token = crypto.randomBytes(24).toString("base64url");
+      const documentId = await addDocument(beta.id, "Beta register");
+      await db.insert(schema.shareLinks).values({ startupId: alpha.id, documentId, token, recipientLabel: "Angel", role: "investor", watermark: "Angel", expiresAt: new Date(Date.now() + 86_400_000) });
+      const onPage = (await getLinkByToken(token))!;
+      expect(onPage.document).toBeNull();
+      expect(onPage.documents).toEqual([]);
+      expect(onPage.instruments).toEqual([]);
+      const api = await shareGet(new Request(`${base}/share/${token}`), at({ token }));
+      expect(await api.text()).not.toContain("Beta register");
+    });
+  });
+
   it("live updates reach only people who may see that kind of record", async () => {
     const holder = await join("holder@rules.example", "Hari Holder", "employee", alpha.id);
     const listen = async (p: Person) => {
@@ -500,5 +572,161 @@ describe("calendar links and reminders", () => {
     await setAccess(pro, { revoked: ["compliance:read"] });
     expect(await feedNames(pro)).not.toContain("Alpha Foods");
     expect((await collectDeadlines(pro.id)).filter((d) => d.id.startsWith("ops:"))).toEqual([]);
+  });
+});
+
+describe("pages and the investor view follow the organisation's sign-in rules", () => {
+  /** Where a page sends the visitor, or the page's own output. */
+  async function open(p: Person, page: () => Promise<unknown>): Promise<{ to: string | null; out: unknown }> {
+    visitor.cookie = p.req(`${base}/x`).headers.get("cookie") ?? "";
+    try {
+      return { to: null, out: await page() };
+    } catch (e) {
+      const digest = (e as { digest?: string }).digest ?? "";
+      if (!digest.startsWith("NEXT_REDIRECT")) throw e;
+      return { to: digest.split(";")[2]!, out: null };
+    }
+  }
+  const pages: [string, () => Promise<unknown>][] = [
+    ["extensions", () => ExtensionsPage()],
+    ["team", () => TeamPage()],
+    ["roles", () => RolesPage()],
+    ["partner programme", () => PartnerDashboardPage()],
+    ["security", () => SecuritySettingsPage()],
+    ["practice", () => PracticePage()],
+    ["requests", () => RequestsPage({ searchParams: Promise.resolve({}) })],
+  ];
+
+  it.each(pages)("the %s page opens normally, and says why when two-step sign-in is missing", async (_n, page) => {
+    expect((await open(pro, page)).to).toBeNull();
+    await saveOrgPolicy(firmId, { requireMfa: true, ipAllowlist: [] }, "test");
+    expect((await open(pro, page)).to).toMatch(/^\/account\?policy=/);
+  });
+
+  it("the team page names only the member's chosen companies", async () => {
+    await setAccess(pro, { companyIds: [alpha.id] });
+    const { out } = await open(pro, () => TeamPage());
+    expect((out as { props: { companies: { id: string }[] } }).props.companies.map((c) => c.id)).toEqual([alpha.id]);
+  });
+
+  it("leaves out companies of another organisation whose rules aren't met", async () => {
+    const other = await register("other@rules.example", "Olga Other", { organisationName: "Other Advisors" });
+    await verify(other);
+    const made = await clientPost(send(other.req, "/onboarding/client", { name: "Omega Tools Private Limited" }));
+    const omegaSlug = ((await made.json()) as { client: { slug: string } }).client.slug;
+    const db = await getDb();
+    const [omega] = await db.select().from(schema.startups).where(eq(schema.startups.slug, omegaSlug)).limit(1);
+    const both = await register("both@rules.example", "Bela Both", { accountType: "investor" });
+    const roleIn = async (role: string) => {
+      await db.delete(schema.companyMemberships).where(eq(schema.companyMemberships.userId, both.id));
+      for (const startupId of [alpha.id, omega!.id]) {
+        await db.insert(schema.companyMemberships).values({ startupId, userId: both.id, role, holderName: "Bela Both", invitedBy: owner.id });
+      }
+    };
+    await db.update(schema.workspaceUsers).set({ activeFirmId: omega!.firmId }).where(eq(schema.workspaceUsers.id, both.id));
+    await saveOrgPolicy(firmId, { requireMfa: true, ipAllowlist: [] }, "test");
+    const seen = async (page: () => Promise<unknown>) => {
+      const { to, out } = await open(both, page);
+      expect(to).toBeNull();
+      return JSON.stringify((out as { props: unknown }).props);
+    };
+    await roleIn("founder");
+    const requests = await seen(() => RequestsPage({ searchParams: Promise.resolve({}) }));
+    expect(requests).toContain("Omega Tools");
+    expect(requests).not.toContain("Alpha Foods");
+    await roleIn("employee");
+    const mine = await seen(() => MyEquityPage({ searchParams: Promise.resolve({}) }));
+    expect(mine).toContain("Omega Tools");
+    expect(mine).not.toContain("Alpha Foods");
+    expect((await open(both, () => MyEquityPage({ searchParams: Promise.resolve({ company: alpha.slug }) }))).to).toMatch(/^\/account\?policy=/);
+    await roleIn("investor");
+    const held = JSON.stringify(await (await investorGet(both.req(`${base}/investor`))).json());
+    expect(held).toContain("Omega Tools");
+    expect(held).not.toContain("Alpha Foods");
+  });
+
+  it("an investor needs the company's sign-in rules met, on the page and the API", async () => {
+    const db = await getDb();
+    await db.insert(schema.instruments).values({ startupId: alpha.id, holder: "Ivy Investor", holderType: "investor", kind: "equity", series: "Equity", shares: 10, investedInr: 10 } as typeof schema.instruments.$inferInsert);
+    const ivy = await register("ivy@rules.example", "Ivy Investor", { accountType: "investor" });
+    await db.insert(schema.companyMemberships).values({ startupId: alpha.id, userId: ivy.id, role: "investor", holderName: "Ivy Investor", invitedBy: owner.id });
+    const list = () => investorGet(ivy.req(`${base}/investor`));
+    const one = () => investorOneGet(ivy.req(`${base}/investor/${alpha.slug}`), at({ slug: alpha.slug }));
+    const table = () => investorTableGet(ivy.req(`${base}/investor/${alpha.slug}/captable`), at({ slug: alpha.slug }));
+    const page = () => InvestorHomePage();
+    const companyPage = () => InvestorCompanyPage({ params: Promise.resolve({ slug: alpha.slug }) } as Parameters<typeof InvestorCompanyPage>[0]);
+    expect(JSON.stringify(await (await list()).json())).toContain("Alpha Foods");
+    expect((await one()).status).toBe(200);
+    expect((await open(ivy, page)).to).toBeNull();
+    await saveOrgPolicy(firmId, { requireMfa: true, ipAllowlist: [] }, "test");
+    for (const run of [list, one, table]) {
+      const res = await run();
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { code: string }).code).toBe("org_requires_mfa");
+    }
+    expect((await open(ivy, page)).to).toMatch(/^\/account\?policy=/);
+    expect((await open(ivy, companyPage)).to).toMatch(/^\/account\?policy=/);
+  });
+});
+
+describe("smaller doors", () => {
+  it("an account with an unproven email can't add a webhook", async () => {
+    const p = await register("hook@rules.example", "Hugo Hook", { organisationName: "Hugo Advisors" });
+    const add = () => securityPost(send(p.req, "/security/webhooks", { url: "https://hooks.example.com/in" }), at({ path: ["webhooks"] }));
+    const refused = await add();
+    expect(refused.status).toBe(403);
+    expect(((await refused.json()) as { code: string }).code).toBe("email_unverified");
+    await verify(p);
+    expect((await add()).status).toBe(201);
+  });
+
+  it("an assistant reads drafts only when the person may", async () => {
+    const { token } = await createApiKey({ firmId, userId: admin.id, name: "mcp", scopes: ["companies:read", "compliance:read"] });
+    const db = await getDb();
+    const [d] = await db
+      .insert(schema.drafts)
+      .values({ startupId: beta.id, type: "minutes", title: "Private minutes", inputs: {}, body: "Private minutes body", status: "draft", generator: "test" } as typeof schema.drafts.$inferInsert)
+      .returning();
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const res = await mcpPost(new Request("http://localhost/mcp", { method: "POST", headers: { ...json, accept: "application/json, text/event-stream", authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) }));
+      return res.text();
+    };
+    expect(await call("list_drafts", { company: beta.slug })).toContain("Private minutes");
+    await setAccess(admin, { revoked: ["drafts:read"] });
+    expect(await call("list_drafts", { company: beta.slug })).not.toContain("Private minutes");
+    expect(await call("get_draft", { company: beta.slug, draft_id: d!.id })).not.toContain("Private minutes");
+    expect(await call("list_deadlines", {})).not.toContain("isError");
+  });
+
+  it("changing the password ends keys and the calendar link", async () => {
+    const p = await register("change@rules.example", "Cara Change", { organisationName: "Cara Advisors" });
+    await verify(p);
+    const db = await getDb();
+    const [m] = await db.select().from(schema.orgMemberships).where(eq(schema.orgMemberships.userId, p.id)).limit(1);
+    const key = await createApiKey({ firmId: m!.firmId, userId: p.id, name: "k", scopes: ["companies:read"] });
+    const feed = await rotateCalendarFeed(p.id);
+    const change = (currentPassword: string) => passwordPost(send(p.req, "/auth/password", { currentPassword, newPassword: "Str0ngPassphrase!" }));
+    expect((await change("wrong")).status).toBe(400);
+    expect(await findActiveToken("api", key.token)).not.toBeNull();
+    expect((await change("Str0ngPassphrase!")).status).toBe(200);
+    expect(await findActiveToken("api", key.token)).toBeNull();
+    expect(await findActiveToken("cal", feed.token)).toBeNull();
+  });
+
+  it("someone limited to some companies can't add one they couldn't open", async () => {
+    await setAccess(pro, { granted: ["company:create"], companyIds: [alpha.id] });
+    expect((await startupsPost(send(pro.req, "/startups", { name: "Delta Dairy Private Limited", authorisedShares: 100000 }))).status).toBe(403);
+    expect((await clientPost(send(pro.req, "/onboarding/client", { name: "Delta Dairy Private Limited" }))).status).toBe(403);
+    expect((await samplePost(send(pro.req, "/onboarding/sample", {}))).status).toBe(403);
+    const db = await getDb();
+    const before = (await db.select().from(schema.startups)).length;
+    expect((await companyPost(send(pro.req, "/onboarding/company", { companyId: alpha.ops, name: "Delta Dairy Private Limited" }))).status).toBe(403);
+    expect((await db.select().from(schema.startups)).length).toBe(before);
+    expect(((await (await firmGet(pro.req(`${base}/firm`))).json()) as { can: { onboard: boolean } }).can.onboard).toBe(false);
+    visitor.cookie = pro.req(`${base}/x`).headers.get("cookie") ?? "";
+    await expect(OnboardingPage()).rejects.toMatchObject({ digest: expect.stringContaining("/dashboard") });
+    expect(await db.select().from(schema.startups).where(eq(schema.startups.name, "Delta Dairy Private Limited"))).toEqual([]);
+    await setAccess(pro, { granted: ["company:create"] });
+    expect((await clientPost(send(pro.req, "/onboarding/client", { name: "Delta Dairy Private Limited" }))).status).toBe(201);
   });
 });

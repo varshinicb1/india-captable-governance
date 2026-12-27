@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requirePermission } from "@/lib/access/guard";
+import { blockLimitedCreate, requirePermission } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import {
   deleteSampleCompanies,
@@ -38,6 +38,8 @@ export async function POST(req: Request) {
   try {
     const g = await requirePermission(req, "company:create");
     if (!g.ok) return g.response;
+    const limited = blockLimitedCreate(g.ctx);
+    if (limited) return limited;
     const firmId = g.ctx.firmId;
     if (!firmId) return NextResponse.json({ error: "No organisation to add a sample to." }, { status: 400 });
     const kind = firmKind(g.ctx);
