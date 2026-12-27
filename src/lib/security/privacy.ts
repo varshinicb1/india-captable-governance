@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -42,7 +43,7 @@ export const REQUEST_LABEL: Record<(typeof REQUEST_KINDS)[number], string> = {
 };
 export const REQUEST_STATUSES = ["open", "in_progress", "done", "rejected"] as const;
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-03");
+const isoDate = realDate();
 const email = z.string().trim().toLowerCase().email().max(200).nullable().optional();
 const name = z.string().trim().min(2).max(160);
 

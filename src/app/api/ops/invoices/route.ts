@@ -1,4 +1,7 @@
+import { invoiceSchema } from "@/lib/ops/input";
+import { saveOnce } from "@/lib/save-once";
 import { NextResponse } from "next/server";
+import { refuseFields, readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { requireOpsAccess, requireOpsRecordAccess } from "@/lib/access/ops-guard";
 import { BILLING_NO_STORE_HEADERS, enforceBillingMutationGuard } from "@/lib/billing/core";
@@ -28,40 +31,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
   }
   try {
-    const body = (await req.json()) as Record<string, unknown>;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null, "finance");
     if (!g.ok) return g.response;
-    const clientName = typeof body.clientName === "string" ? body.clientName.trim() : "";
-    const subtotal = Number(body.subtotal ?? 0);
-    if (clientName.length < 2 || subtotal <= 0) {
-      return NextResponse.json(
-        { error: "Client name and positive subtotal are required." },
-        { status: 400, headers: BILLING_NO_STORE_HEADERS },
-      );
-    }
-    const invoice = await createInvoice({
-      companyId: g.ctx.companyId,
-      clientName,
-      clientTaxId: typeof body.clientTaxId === "string" ? body.clientTaxId : "",
-      description: typeof body.description === "string" ? body.description : "Professional Services / SaaS License",
-      subtotal,
-      taxRatePct: Number(body.taxRatePct ?? 0),
-      commissionRatePct: Number(body.commissionRatePct ?? 0),
-      commissionAgent: typeof body.commissionAgent === "string" ? body.commissionAgent : null,
-      dueDate: typeof body.dueDate === "string" ? body.dueDate : new Date(Date.now() + 15 * 86400_000).toISOString().slice(0, 10),
+    return await saveOnce(req, g.ctx.userId, "invoice", read.body, async () => {
+      const parsed = invoiceSchema.safeParse(body);
+      if (!parsed.success) return refuseFields(parsed.error);
+      const invoice = await createInvoice({ companyId: g.ctx.companyId, ...parsed.data });
+
+      await appendAuditEntry({
+        actor: g.ctx.actor,
+        action: "CLIENT_INVOICE_ISSUED",
+        resourceType: "ops_invoice",
+        resourceId: invoice.id,
+        summary: `Issued invoice ${invoice.invoiceNumber} to ${invoice.clientName} (${invoice.totalAmount.toLocaleString("en-US")})`,
+        metadata: { companyId: invoice.companyId, invoiceNumber: invoice.invoiceNumber, totalAmount: invoice.totalAmount },
+      }).catch(() => {});
+
+      const invoices = await listInvoices(invoice.companyId);
+      return NextResponse.json({ invoice, invoices }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
     });
-
-    await appendAuditEntry({
-      actor: g.ctx.actor,
-      action: "CLIENT_INVOICE_ISSUED",
-      resourceType: "ops_invoice",
-      resourceId: invoice.id,
-      summary: `Issued invoice ${invoice.invoiceNumber} to ${invoice.clientName} (${invoice.totalAmount.toLocaleString("en-US")})`,
-      metadata: { companyId: invoice.companyId, invoiceNumber: invoice.invoiceNumber, totalAmount: invoice.totalAmount },
-    }).catch(() => {});
-
-    const invoices = await listInvoices(invoice.companyId);
-    return NextResponse.json({ invoice, invoices }, { status: 201, headers: BILLING_NO_STORE_HEADERS });
   } catch (err) {
     return NextResponse.json(
       { error: (logger.error("Failed to issue invoice", { error: err instanceof Error ? err.message : String(err) }), "Failed to issue invoice") },
@@ -76,8 +67,10 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: guard.error }, { status: guard.status, headers: BILLING_NO_STORE_HEADERS });
   }
   try {
-    const body = (await req.json()) as { invoiceId?: string };
-    const invoiceId = body.invoiceId?.trim() ?? "";
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body;
+    const invoiceId = typeof body.invoiceId === "string" ? body.invoiceId.trim() : "";
     if (!invoiceId) {
       return NextResponse.json({ error: "Missing invoiceId." }, { status: 400, headers: BILLING_NO_STORE_HEADERS });
     }

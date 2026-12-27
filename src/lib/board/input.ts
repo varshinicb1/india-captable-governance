@@ -1,3 +1,4 @@
+import { isRealDate } from "@/lib/input";
 import { EMAIL_RE } from "@/lib/esign/input";
 import type { BoardCommittee, BoardDirector } from "./store";
 
@@ -6,7 +7,7 @@ export function cleanText(v: unknown, max: number): string {
 }
 
 export function cleanDate(v: unknown): string | null {
-  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
+  return typeof v === "string" && isRealDate(v) ? v : null;
 }
 
 export function parseDirector(b: Record<string, unknown>): Omit<BoardDirector, "id"> | string {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
@@ -130,7 +131,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     if (!rl.allowed) return NextResponse.json({ error: "Too many attempts. Try again in a minute." }, { status: 429, headers: NO_STORE });
     const s = await findByToken(token);
     if (!s) return notFound();
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
 
     if (s.envelope.status !== "sent") {
       return NextResponse.json({ error: "This document is no longer open for signing." }, { status: 409, headers: NO_STORE });

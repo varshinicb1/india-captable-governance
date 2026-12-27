@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -517,11 +518,7 @@ function EntryForm({
               : { series: v.series, perShareInr: n("perShareInr"), sharesEligible: n("sharesEligible"), kind: v.divKind ?? "final", paidOn: v.paidOn || null };
     setSaving(true);
     try {
-      const res = await fetch(`/api/startups/${slug}/capital`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, entryDate: v.entryDate, data }),
-      });
+      const res = await postOnce(`/api/startups/${slug}/capital`, { kind, entryDate: v.entryDate, data });
       const j = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(j.error ?? "Could not save");
       toast.success("Saved");

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { requireOpsAccess } from "@/lib/access/ops-guard";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
@@ -39,7 +40,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const b = read.body as Record<string, unknown>;
     const g = await requireOpsAccess(req, "write", typeof b.companyId === "string" ? b.companyId : null, "secretarial");
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;

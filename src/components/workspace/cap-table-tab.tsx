@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useMemo, useState } from "react";
 import { BASIS_LABEL, ownershipOnBasis, type OwnershipBasis } from "@/lib/domain/basis";
 import Link from "next/link";
@@ -250,9 +251,9 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         holderType: form.holderType,
         kind: form.kind,
         series: form.series.trim(),
-        shares: Number(form.shares) || 0,
-        vestedShares: Number(form.vestedShares) || 0,
-        investedInr: Number(form.investedInr) || 0,
+        shares: form.shares || 0,
+        vestedShares: form.vestedShares || 0,
+        investedInr: form.investedInr || 0,
         conversionRatio: Number(form.conversionRatio) || 1,
         liqMultiple: Number(form.liqMultiple) || 1,
         participating: form.participating,
@@ -267,13 +268,9 @@ export function CapTableTab({ startup, instruments, onRefresh }: Props) {
         issueDate: form.issueDate || null,
         notes: form.notes || null,
       };
-      const url = editingId ? `/api/instruments/${editingId}` : `/api/startups/${startup.slug}/instruments`;
-      const method = editingId ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = editingId
+        ? await fetch(`/api/instruments/${editingId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
+        : await postOnce(`/api/startups/${startup.slug}/instruments`, payload);
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Failed to save instrument");
       await onRefresh();

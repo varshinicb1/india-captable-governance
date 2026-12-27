@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useState } from "react";
 import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
@@ -45,18 +46,14 @@ export function DataRoomTab({ startup, documents, shareLinks, onRefresh }: Props
     e.preventDefault();
     setCreating(true);
     try {
-      const res = await fetch(`/api/startups/${startup.slug}/links`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const res = await postOnce(`/api/startups/${startup.slug}/links`, {
           recipientLabel: recipientLabel.trim(),
           role,
           documentId: documentId === "all" ? null : documentId,
           expiresInDays: Number(expiresInDays) || 7,
           watermark: watermark.trim() || undefined,
           allowDownload,
-        }),
-      });
+        });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Could not create the link.");
       setRecipientLabel("");

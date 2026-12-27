@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { assignOpsCompanyToFirm, listCompaniesForUser, requireOpsAccess } from "@/lib/access/ops-guard";
 import { requirePermission } from "@/lib/access/guard";
@@ -38,7 +39,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = (await req.json()) as Record<string, unknown>;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const g = await requireOpsAccess(
       req,
       "write",

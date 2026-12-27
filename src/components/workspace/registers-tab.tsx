@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, ArrowLeftRight, ChevronDown, ChevronRight, Download, PenLine, Printer } from "lucide-react";
@@ -712,11 +713,7 @@ function TransferModal({
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch(`/api/startups/${startup.slug}/transfers`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...f, fromInstrumentId: fromId, quantity: qty, pricePerShare: Number(f.pricePerShare) || 0 }),
-      });
+      const res = await postOnce(`/api/startups/${startup.slug}/transfers`, { ...f, fromInstrumentId: fromId, quantity: qty, pricePerShare: Number(f.pricePerShare) || 0 });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Transfer failed");
       await onSaved();

@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useMemo, useState, type FormEvent } from "react";
 import { useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
@@ -45,10 +46,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await fetch("/api/ops/contractors", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await postOnce("/api/ops/contractors", {
           companyId: activeCompany.id,
           fullName,
           email,
@@ -57,8 +55,7 @@ export function ContractorsHub({ activeCompany, companies, initialContractors }:
           taxId,
           monthlyRate: Number(monthlyRate),
           ipAssigned: true,
-        }),
-      });
+        });
       const data = (await res.json()) as { contractors?: OpsContractorRecord[]; error?: string };
       if (!res.ok || !data.contractors) throw new Error(data.error || "Could not add contractor.");
       setContractors(data.contractors);

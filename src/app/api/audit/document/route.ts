@@ -1,7 +1,8 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { recordAuditStrict } from "@/lib/audit/trail";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { DOCUMENT_FORMATS, DOCUMENT_KINDS, isDocumentKind } from "@/lib/audit/documents";
@@ -13,7 +14,7 @@ const bodySchema = z.object({
   title: z.string().trim().min(1).max(200),
   format: z.enum(DOCUMENT_FORMATS),
   startupSlug: z.string().trim().min(1).max(120).optional(),
-  asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  asOf: realDate().optional(),
   sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
@@ -24,7 +25,9 @@ const bodySchema = z.object({
  */
 export async function POST(req: Request) {
   try {
-    const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = bodySchema.safeParse(read.body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
     const body = parsed.data;
     const kind = DOCUMENT_KINDS[body.kind as keyof typeof DOCUMENT_KINDS];

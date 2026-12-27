@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { getDb, schema } from "@/db";
 import { listFiles } from "@/lib/files/vault";
 import { listCapitalEntries } from "@/lib/capital/store";
@@ -71,7 +71,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     const g = await requirePermission(req, "links:manage", { startupSlug: slug });
     if (!g.ok) return g.response;
     const startup = g.ctx.startup!;
-    const parsed = actionSchema.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = actionSchema.safeParse(read.body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
     const body = parsed.data;
 

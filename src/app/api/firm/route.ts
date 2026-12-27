@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission, type AccessContext } from "@/lib/access/guard";
@@ -105,7 +106,7 @@ function onlyAllowed(ids: Set<string>, ctx: Pick<AccessContext, "allowedStartupI
 }
 
 const ids = z.array(z.string().uuid()).min(1).max(200);
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-31");
+const isoDate = realDate();
 const userIdOrNull = z.string().uuid().nullable().optional();
 
 const actionSchema = z.discriminatedUnion("action", [

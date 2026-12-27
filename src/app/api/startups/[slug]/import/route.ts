@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { importCommitSchema } from "@/lib/validation";
@@ -23,7 +23,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     if (!g.ok) return g.response;
     const startup = g.ctx.startup!;
 
-    const parsed = importCommitSchema.safeParse(await req.json());
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = importCommitSchema.safeParse(read.body);
     if (!parsed.success) {
       const first = parsed.error.issues[0];
       return NextResponse.json(

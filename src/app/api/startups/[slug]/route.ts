@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { getDocuments, getDrafts, getInstruments, getLedgerData, getLinks, linkState, toDomain } from "@/lib/queries";
 import { buildCapTable } from "@/lib/domain/captable";
 import { activeProvider } from "@/lib/ai";
@@ -81,7 +81,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ slug: string 
     const g = await requirePermission(req, "company:update", { startupSlug: slug });
     if (!g.ok) return g.response;
     if (!globalPacksEnabled()) return NextResponse.json({ error: "Country settings are not available yet." }, { status: 404 });
-    const parsed = placeSchema.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = placeSchema.safeParse(read.body);
     if (!parsed.success || !isCountryCode(parsed.data.country)) {
       return NextResponse.json({ error: "Choose a country from the list and confirm the change." }, { status: 400 });
     }

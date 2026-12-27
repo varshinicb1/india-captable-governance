@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { requireBoardRecordAccess, type BoardRecordKind } from "@/lib/board/guard";
@@ -136,7 +137,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const g = await requireBoardRecordAccess(req, "write", type, id);
     if (!g.ok) return g.response;
     const companyId = g.ctx.companyId;
-    const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const b = read.body as Record<string, unknown>;
 
     if (type === "director") {
       const d = parseDirector(b);

@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useMemo, useState, type FormEvent } from "react";
 import { useEscapeToClose } from "@/components/ui/primitives";
 import Link from "next/link";
@@ -53,11 +54,7 @@ export function HrPortal({
   const handleRunMonthlyPayroll = async () => {
     setRunningPayroll(true);
     try {
-      const res = await fetch("/api/ops/hr/run-payroll", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId: activeCompany.id }),
-      });
+      const res = await postOnce("/api/ops/hr/run-payroll", { companyId: activeCompany.id });
       const data = (await res.json()) as {
         payMonth?: string;
         totalGross?: number;
@@ -119,10 +116,7 @@ export function HrPortal({
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await fetch("/api/ops/hr", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await postOnce("/api/ops/hr", {
           companyId: activeCompany.id,
           fullName,
           email,
@@ -132,8 +126,7 @@ export function HrPortal({
           annualCtcInr: Number(annualCtcInr),
           esopOptions: Number(esopOptions),
           joiningDate,
-        }),
-      });
+        });
       const data = (await res.json()) as { employee?: HrEmployeeRecord; error?: string };
       if (!res.ok || !data.employee) throw new Error(data.error || "Could not add employee.");
       setEmployees((prev) => [...prev, data.employee!]);

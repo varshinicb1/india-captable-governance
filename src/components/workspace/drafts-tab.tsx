@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useState } from "react";
 import { EmptyState } from "@/components/brand/RiveAsset";
 import { motion } from "motion/react";
@@ -69,10 +70,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
     e.preventDefault();
     setGenerating(true);
     try {
-      const res = await fetch(`/api/startups/${startup.slug}/drafts`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const res = await postOnce(`/api/startups/${startup.slug}/drafts`, {
           type: draftType,
           useAiPolish,
           inputs: {
@@ -90,8 +88,7 @@ export function DraftsTab({ startup, drafts, aiProvider, onRefresh }: Props) {
             signatory,
             resolutionKind,
           },
-        }),
-      });
+        });
       const json = (await res.json()) as { draft?: DraftRow; error?: string };
       if (!res.ok || !json.draft) throw new Error(json.error ?? "Failed to generate draft");
       await onRefresh();

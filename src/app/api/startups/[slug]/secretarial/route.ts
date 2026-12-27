@@ -1,7 +1,8 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { archiveG2Record, createDisclosureLink, listDisclosures, listG2Records, saveG2Record } from "@/lib/registers/g2-store";
 import { executeBuyback } from "@/lib/registers/buyback";
@@ -30,7 +31,7 @@ const disclosureBody = z.object({
 const buybackBody = z.object({
   action: z.literal("buyback-execute"),
   buybackId: z.string().max(40),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-03"),
+  date: realDate(),
   lines: z.array(z.object({ instrumentId: z.string().uuid(), quantity: z.number().positive().max(1e12) })).min(1).max(500),
 });
 
@@ -45,7 +46,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     const { slug } = await ctx.params;
     const g = await requirePermission(req, "filings:write", { startupSlug: slug });
     if (!g.ok) return g.response;
-    const raw = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const raw = read.body as Record<string, unknown> | null;
     const startup0 = g.ctx.startup!;
     if (raw?.action === "disclosure-link") {
       const p = disclosureBody.safeParse(raw);

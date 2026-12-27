@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/brand/RiveAsset";
 import Link from "next/link";
@@ -202,18 +203,14 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
         letterhead.companyName;
 
       const title = `${template.name} — ${counterparty}`;
-      const res = await fetch("/api/ops/documents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await postOnce("/api/ops/documents", {
           companyId: letterhead.id,
           category: template.category,
           docType: template.id,
           title,
           counterparty,
           bodyText: renderedBody,
-        }),
-      });
+        });
       const data = (await res.json()) as { document?: OpsDocumentRecord; error?: string };
       if (!res.ok || !data.document) throw new Error(data.error || "Could not save document.");
       setDocuments((prev) => [data.document!, ...prev]);
@@ -260,10 +257,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
       action: {
         label: "Undo",
         onClick: async () => {
-          const restoreRes = await fetch("/api/ops/documents", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+          const restoreRes = await postOnce("/api/ops/documents", {
               companyId: doc.companyId,
               category: doc.category,
               docType: doc.docType,
@@ -272,8 +266,7 @@ export function DocumentStudio({ letterhead, companies, initialDocuments, employ
               bodyText: doc.bodyText,
               status: doc.status,
               createdBy: doc.createdBy,
-            }),
-          });
+            });
           const restored = (await restoreRes.json()) as { document?: OpsDocumentRecord };
           if (restoreRes.ok && restored.document) {
             setDocuments((prev) => [restored.document!, ...prev]);
