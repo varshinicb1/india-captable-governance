@@ -13,6 +13,7 @@ import {
   listContacts,
   logAccess,
   removeContact,
+  staffMayOpenPortal,
   updatePortalClient,
 } from "@/lib/client-portal/store";
 
@@ -27,7 +28,7 @@ async function load(req: Request, ctx: Ctx, perm: "documents:read" | "documents:
   if (!g.ok) return { ok: false as const, response: g.response };
   if (!g.ctx.firmId || !g.ctx.orgRole) return { ok: false as const, response: json({ error: "Client not found." }, 404) };
   const client = await getClientForFirm(g.ctx.firmId, (await ctx.params).id);
-  if (!client) return { ok: false as const, response: json({ error: "Client not found." }, 404) };
+  if (!client || !staffMayOpenPortal(g.ctx.allowedStartupIds, client.startupId)) return { ok: false as const, response: json({ error: "Client not found." }, 404) };
   return { ok: true as const, g: g.ctx, client };
 }
 

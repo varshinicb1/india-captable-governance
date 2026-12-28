@@ -1,10 +1,12 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/security/auth";
-import { POLICY_HEADER } from "@/lib/security/org-policy";
+import { enforceOrgPolicy, POLICY_HEADER } from "@/lib/security/org-policy";
+import type { InvestorLink } from "@/lib/investor/access";
+import { openInvestorLinks } from "@/lib/investor/guard";
 import type { CompanyLetterhead } from "@/lib/ops/store";
-import { getDataScope, listAccessibleStartupIds, pickActiveFirmId } from "./accounts";
-import { requirePermission, requireSession, type AccessContext } from "./guard";
+import { getDataScope, listAccessibleStartupIds as listStartupIds, pickActiveFirmId } from "./accounts";
+import { requireDataSession, requirePermission, requireSession, type AccessContext } from "./guard";
 import { companySeatHome } from "./landing";
 import { listCompaniesForUser, listOpsCompanyIdsForUser, requireOpsAccess } from "./ops-guard";
 import { applyMemberAccess, getMemberAccess } from "./member-access";
@@ -44,6 +46,29 @@ export async function requirePageSession(path: string) {
   const g = await requireSession(await internalRequest());
   if (!g.ok) toAuth(path);
   return g.ctx;
+}
+
+/** Signed-in user who also meets the sign-in rules of the organisation they are working in. For pages about that organisation. */
+export async function requirePageOrgSession(path: string) {
+  const g = await requireDataSession(await internalRequest());
+  if (!g.ok) {
+    policyRedirect(g.response);
+    toAuth(path);
+  }
+  return g.ctx;
+}
+
+/** Sends the visitor to a page that says why when this organisation's sign-in rules block them. */
+export async function enforcePageFirmPolicy(firmId: string, user: { mfaEnabled: boolean }): Promise<void> {
+  const block = await enforceOrgPolicy(firmId, user, await internalRequest());
+  if (block) policyRedirect(block);
+}
+
+/** The investor links this visit may open; says why when the companies' sign-in rules block all of them. */
+export async function openPageInvestorLinks(user: { mfaEnabled: boolean }, links: InvestorLink[]): Promise<InvestorLink[]> {
+  const r = await openInvestorLinks(await internalRequest(), user, links);
+  if (r.block) policyRedirect(r.block);
+  return r.links;
 }
 
 /** Signed-in user, or null for public pages that adapt to sign-in state. */
@@ -90,7 +115,7 @@ export async function requirePageOpsAccess(
     }
     // In the organisation but the role doesn't cover this area (a Viewer opening payroll): say so, not "page not found".
     // The same goes for a company named in the address, as long as it is one they can open.
-    const theirs = s.ok && company && area ? (await listOpsCompanyIdsForUser(s.ctx)).has(company) : false;
+    const theirs = s.ok && company && area ? (await listOpsCompanyIdsForUser({ memberships: s.ctx.memberships, userId: s.ctx.user.id })).has(company) : false;
     if (s.ok && s.ctx.memberships.orgs.length > 0 && area && (g.response.status === 403 || theirs)) redirect(`/no-access?area=${area}`);
     notFound();
   }
@@ -99,8 +124,16 @@ export async function requirePageOpsAccess(
 
 /** Scope for portfolio-wide pages (compliance, portal, filings, import). */
 export async function requirePageDataScope(path: string, perm: Permission = "company:read") {
-  const ctx = await requirePageSession(path);
-  return { ctx, scope: await getDataScope(ctx.user.id, perm) };
+  const g = await requireDataSession(await internalRequest());
+  if (!g.ok) {
+    policyRedirect(g.response);
+    toAuth(path);
+  }
+  return { ctx: g.ctx, scope: await getDataScope(g.ctx.user.id, perm, g.ctx.blockedFirms) };
 }
 
-export { listAccessibleStartupIds };
+/** Companies the signed-in user can open, leaving out organisations whose sign-in rules this visit doesn't meet. */
+export async function listVisibleStartupIds(perm: Permission = "company:read"): Promise<Set<string>> {
+  const g = await requireDataSession(await internalRequest());
+  return g.ok ? listStartupIds(g.ctx.user.id, perm, g.ctx.blockedFirms) : new Set();
+}

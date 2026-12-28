@@ -146,7 +146,7 @@ const ROUTES: Record<string, Partial<Record<"GET" | "POST" | "PUT" | "DELETE", H
     /** The full key is in this response only. */
     POST: async (req, id) => {
       if (id) return notFound();
-      const g = await requireOrgSecurityAdmin(req);
+      const g = await requireOrgSecurityAdmin(req, { requireVerifiedEmail: true });
       if (!g.ok) return g.response;
       const parsed = await parseJson(req, keyBody);
       if (!parsed.ok) return parsed.response;
@@ -216,7 +216,7 @@ const ROUTES: Record<string, Partial<Record<"GET" | "POST" | "PUT" | "DELETE", H
     },
     /** POST (no id) {url}: add a webhook; the signing secret is in this response only. POST /{id} {action}: test or resume. */
     POST: async (req, id) => {
-      const g = await requireOrgSecurityAdmin(req);
+      const g = await requireOrgSecurityAdmin(req, { requireVerifiedEmail: true });
       if (!g.ok) return g.response;
       if (id) {
         const parsed = await parseJson(req, z.object({ action: z.enum(["test", "enable"]) }));

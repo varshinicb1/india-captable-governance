@@ -18,10 +18,9 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
   const data = await getLinkByToken(token);
   if (!data) notFound();
 
-  const { link, startup, document: singleDoc, documents, instruments } = data;
+  const { link, startup, documents: visibleDocs, instruments } = data;
   const state = linkState(link);
   const roleMeta = ROLE_META[link.role as DataRoomRole] ?? ROLE_META.investor;
-  const visibleDocs = singleDoc ? [singleDoc] : documents;
   const cap = buildCapTable(instruments.map(toDomain));
   const vaultFiles = state === "active" && !link.documentId ? await listFiles(startup.id) : [];
   const allowDownload = state === "active" ? await getAllowDownload(link.id) : false;
@@ -157,30 +156,32 @@ export default async function SharePreviewPage({ params }: { params: Promise<{ t
                 </div>
               </div>
 
-              {/* Read-Only Watermarked Cap-Table Snapshot */}
-              <div className="space-y-3">
-                <h2 className="text-sm font-semibold tracking-tight">Cap table (read only)</h2>
-                <div className="overflow-x-auto rounded-2xl border border-line/70 dark:border-line/70">
-                  <table className="w-full text-left text-xs tabular-nums">
-                    <thead className="bg-surface-subtle text-xs text-fg-muted">
-                      <tr>
-                        <th className="px-4 py-2.5 font-medium">Stakeholder</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Fully diluted shares</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Ownership</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line/60 dark:divide-line/60">
-                      {cap.holdings.map((h) => (
-                        <tr key={`${h.holder}-${h.holderType}`}>
-                          <td className="px-4 py-2.5 font-medium">{h.holder}</td>
-                          <td className="px-4 py-2.5 text-right">{fmtNum(h.fdShares)}</td>
-                          <td className="px-4 py-2.5 text-right font-semibold">{fmtPct(h.fdPct)}</td>
+              {/* Read-only cap table, for data-room links only: a link to one document never shows it. */}
+              {!link.documentId && (
+                <div className="space-y-3">
+                  <h2 className="text-sm font-semibold tracking-tight">Cap table (read only)</h2>
+                  <div className="overflow-x-auto rounded-2xl border border-line/70 dark:border-line/70">
+                    <table className="w-full text-left text-xs tabular-nums">
+                      <thead className="bg-surface-subtle text-xs text-fg-muted">
+                        <tr>
+                          <th className="px-4 py-2.5 font-medium">Stakeholder</th>
+                          <th className="px-4 py-2.5 font-medium text-right">Fully diluted shares</th>
+                          <th className="px-4 py-2.5 font-medium text-right">Ownership</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-line/60 dark:divide-line/60">
+                        {cap.holdings.map((h) => (
+                          <tr key={`${h.holder}-${h.holderType}`}>
+                            <td className="px-4 py-2.5 font-medium">{h.holder}</td>
+                            <td className="px-4 py-2.5 text-right">{fmtNum(h.fdShares)}</td>
+                            <td className="px-4 py-2.5 text-right font-semibold">{fmtPct(h.fdPct)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <ShareQuestions token={token} files={vaultFiles.map((f) => ({ id: f.id, name: f.name }))} />
             </div>

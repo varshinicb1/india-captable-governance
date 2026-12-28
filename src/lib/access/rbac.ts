@@ -267,13 +267,26 @@ export function isPermission(v: unknown): v is Permission {
   return typeof v === "string" && (PERMISSIONS as readonly string[]).includes(v);
 }
 
+/**
+ * The all-areas permission stands for every area's own permission. Each area is then checked by its own
+ * permission alone, so taking one area away from a member works whatever their role.
+ */
+export function expandOpsPermissions(perms: Iterable<Permission>): Set<Permission> {
+  const out = new Set(perms);
+  for (const area of OPS_AREAS) {
+    if (out.has("ops:read")) out.add(`${area}:read`);
+    if (out.has("ops:write")) out.add(`${area}:write`);
+  }
+  return out;
+}
+
 export function orgPermissions(role: OrgRole | null | undefined): Set<Permission> {
-  return role && isOrgRole(role) ? new Set(ORG_MATRIX[role]) : new Set();
+  return role && isOrgRole(role) ? expandOpsPermissions(ORG_MATRIX[role]) : new Set();
 }
 
 export function companyPermissions(role: CompanyRole | null | undefined): Set<Permission> {
   if (!role || !isCompanyRole(role)) return new Set();
-  return new Set([...COMPANY_MATRIX[role]].filter((p) => !ORG_ONLY.has(p)));
+  return expandOpsPermissions([...COMPANY_MATRIX[role]].filter((p) => !ORG_ONLY.has(p)));
 }
 
 /** Effective permissions on one company = organisation role (if the company belongs to that org) ∪ company role. */
@@ -295,11 +308,9 @@ export function hasAnyPermission(perms: ReadonlySet<Permission>, options: Permis
 export const OPS_AREAS = ["hr", "finance", "legal", "secretarial"] as const;
 export type OpsArea = (typeof OPS_AREAS)[number];
 
-/** Permissions that open an operations area in a mode: the all-areas ops permission or the area's own. */
+/** The permission that opens an operations area in a mode; with no area, the all-areas permission. */
 export function opsAreaPermissions(mode: "read" | "write", area?: OpsArea | null): Permission[] {
-  const all: Permission = mode === "write" ? "ops:write" : "ops:read";
-  if (!area) return [all];
-  return [all, `${area}:${mode}` as Permission];
+  return [area ? `${area}:${mode}` : `ops:${mode}`];
 }
 
 /** Vault documents are filed as HR, company-secretarial or legal papers; each belongs to one area. */

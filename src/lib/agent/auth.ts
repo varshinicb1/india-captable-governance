@@ -63,6 +63,7 @@ export async function authenticateAgent(req: Request): Promise<AgentAuth> {
   const [firm] = await db.select({ id: schema.firms.id, name: schema.firms.name }).from(schema.firms).where(and(eq(schema.firms.id, base.firmId), isNull(schema.firms.deletedAt))).limit(1);
   const [user] = await db.select().from(schema.workspaceUsers).where(eq(schema.workspaceUsers.id, base.userId)).limit(1);
   if (!firm || !user || user.deletedAt) return unauth;
+  if (base.via === "api_key" && !user.emailVerifiedAt) return unauth;
   const role = await getOrgRole(user.id, firm.id);
   if (role !== "owner" && role !== "admin") return { ok: false, status: 403, code: "not_an_admin", error: "Only organisation owners and admins can use the AI connector." };
 

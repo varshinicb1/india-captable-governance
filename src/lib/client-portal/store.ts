@@ -292,6 +292,14 @@ export async function resolvePortalAddress(firmSlug: string, clientSlug: string)
   return { client: toClient(r), firmName: str(r.firm_name), firmSlug: f };
 }
 
+/**
+ * Whether a staff member limited to some client companies may open this portal. Portals not linked to a
+ * company (people, trusts, partnerships) belong to the whole firm.
+ */
+export function staffMayOpenPortal(allowedStartupIds: ReadonlySet<string> | null, startupId: string | null): boolean {
+  return !allowedStartupIds || (startupId !== null && allowedStartupIds.has(startupId));
+}
+
 export async function createPortalClient(input: {
   firmId: string;
   name: string;

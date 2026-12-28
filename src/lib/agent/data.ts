@@ -102,10 +102,16 @@ export async function shareLedger(company: CompanyRow, limit = 5000) {
   };
 }
 
-/** Compliance deadlines across the organisation (or only some companies), soonest first. */
-export async function deadlines(firmId: string, opts: { includeFiled?: boolean; startupIds?: ReadonlySet<string> | null; withinDays?: number | null } = {}) {
+/**
+ * Compliance deadlines across the organisation, soonest first. `startupIds` keeps only those cap-table companies;
+ * `companyIds` keeps only those company profiles.
+ */
+export async function deadlines(
+  firmId: string,
+  opts: { includeFiled?: boolean; companyIds?: string[]; startupIds?: ReadonlySet<string> | null; withinDays?: number | null } = {},
+) {
   const links = opts.startupIds ? await companyLinksForFirm(firmId) : null;
-  const ids = (await opsCompanyIdsForFirm(firmId)).filter((id) => !links || opts.startupIds!.has(links.get(id) ?? ""));
+  const ids = (opts.companyIds ?? (await opsCompanyIdsForFirm(firmId))).filter((id) => !links || opts.startupIds!.has(links.get(id) ?? ""));
   const all = await deadlinesForCompanies(ids, { includeDone: Boolean(opts.includeFiled) });
   const cutoff = opts.withinDays && opts.withinDays > 0 ? new Date(Date.now() + opts.withinDays * 86_400_000).toISOString().slice(0, 10) : null;
   return all

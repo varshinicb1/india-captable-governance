@@ -69,7 +69,7 @@ export async function collectDeadlines(userId: string): Promise<DeadlineSource[]
   const memberships = await getUserMemberships(userId);
   const out: DeadlineSource[] = [];
 
-  const opsIds = await listOpsCompanyIdsForUser({ memberships });
+  const opsIds = await listOpsCompanyIdsForUser({ memberships, userId }, "compliance:read");
   if (opsIds.size > 0) {
     const names = new Map((await listCompanies()).map((c) => [c.id, c.companyName] as const));
     for (const companyId of [...opsIds.keys()].slice(0, 25)) {

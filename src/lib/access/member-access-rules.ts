@@ -1,4 +1,4 @@
-import { isPermission, orgPermissions, type OrgRole, type Permission } from "./rbac";
+import { expandOpsPermissions, isPermission, OPS_AREAS, orgPermissions, type OrgRole, type Permission } from "./rbac";
 
 /**
  * Pure rules for per-member access (safe to import in client components). Storage is in member-access.ts.
@@ -86,8 +86,10 @@ export const PERMISSION_GROUPS: { id: string; label: string; perms: { perm: Perm
 export function applyMemberAccess(role: OrgRole | null, access: Pick<MemberAccess, "granted" | "revoked"> | null | undefined): Set<Permission> {
   const perms = orgPermissions(role);
   if (!role || role === "owner" || !access) return perms;
-  for (const p of access.granted) if (!NEVER_GRANTABLE.has(p)) perms.add(p);
-  for (const p of access.revoked) perms.delete(p);
+  for (const p of expandOpsPermissions(access.granted)) if (!NEVER_GRANTABLE.has(p)) perms.add(p);
+  for (const p of expandOpsPermissions(access.revoked)) perms.delete(p);
+  // Someone who can't see an area can't change it either.
+  for (const area of OPS_AREAS) if (!perms.has(`${area}:read`)) perms.delete(`${area}:write`);
   return perms;
 }
 
@@ -96,6 +98,14 @@ export function memberMayOpenCompany(role: OrgRole | null, access: Pick<MemberAc
   if (!role) return false;
   if (role === "owner" || !access || access.companyIds === null) return true;
   return access.companyIds.includes(startupId);
+}
+
+/**
+ * Pure: permissions someone would hand over with a role although they were taken away from them. A person
+ * whose HR access was removed can't invite an HR manager, or promote somebody into the role.
+ */
+export function permissionsNotTheirs(granterRole: OrgRole | null, granterPerms: ReadonlySet<Permission>, targetPerms: ReadonlySet<Permission>): Permission[] {
+  return [...orgPermissions(granterRole)].filter((p) => !granterPerms.has(p) && targetPerms.has(p));
 }
 
 export type AccessChangeError = { ok: false; error: string };
@@ -119,7 +129,7 @@ export function validateAccessChange(input: {
   // Grants that the role already has are dropped; revocations of things the role lacks are dropped.
   const granted = [...new Set(input.granted as Permission[])].filter((p) => !rolePerms.has(p));
   const revoked = [...new Set(input.revoked as Permission[])].filter((p) => rolePerms.has(p));
-  const blocked = granted.find((p) => NEVER_GRANTABLE.has(p) || !input.granterPerms.has(p));
+  const blocked = [...expandOpsPermissions(granted)].find((p) => NEVER_GRANTABLE.has(p) || !input.granterPerms.has(p));
   if (blocked) return { ok: false, error: `You can't give a permission you don't have yourself (${blocked}).` };
   if (granted.some((p) => revoked.includes(p))) return { ok: false, error: "A permission can't be both added and removed." };
   let companyIds: string[] | null = null;

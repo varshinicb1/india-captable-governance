@@ -7,7 +7,7 @@ import { isGoogleOAuthConfigured } from "@/lib/security/google-oauth";
 import { CLIENT_KINDS } from "@/lib/client-portal/rules";
 import { firmStorageUsed } from "@/lib/client-portal/files";
 import { auditPortal, json, planRequired, portalErrorResponse, portalPlan } from "@/lib/client-portal/http";
-import { addContact, createPortalClient, ensureFirmSlug, listPortalClients, setFirmSlug } from "@/lib/client-portal/store";
+import { addContact, createPortalClient, ensureFirmSlug, listPortalClients, setFirmSlug, staffMayOpenPortal } from "@/lib/client-portal/store";
 
 export const dynamic = "force-dynamic";
 
@@ -33,8 +33,8 @@ export async function GET(req: Request) {
     const p = g.ctx.permissions;
     return json({
       firm: { id: firmId, name: firmName, slug },
-      clients,
-      companies: companies.map((c) => ({ id: c.id, name: c.name, cin: c.cin })),
+      clients: clients.filter((c) => staffMayOpenPortal(g.ctx.allowedStartupIds, c.startupId)),
+      companies: companies.filter((c) => staffMayOpenPortal(g.ctx.allowedStartupIds, c.id)).map((c) => ({ id: c.id, name: c.name, cin: c.cin })),
       plan,
       storage: { usedBytes: used, quotaBytes: plan.quotaBytes },
       signIn: { email: true, sms: Boolean(smsProvider()), google: isGoogleOAuthConfigured() },
@@ -76,6 +76,9 @@ export async function POST(req: Request) {
     if (!g.ok) return g.response;
     const firmId = g.ctx.firmId;
     if (!firmId || !g.ctx.orgRole) return json({ error: "Client portals belong to a CA/CS firm workspace." }, 403);
+    if (!staffMayOpenPortal(g.ctx.allowedStartupIds, body.startupId ?? null)) {
+      return body.startupId ? json({ error: "Company not found." }, 404) : json({ error: "You can only add portals for the companies you work on. Pick a company." }, 403);
+    }
     const plan = await portalPlan(firmId);
     if (!plan.enabled) return planRequired(plan);
     const client = await createPortalClient({

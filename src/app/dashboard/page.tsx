@@ -1,4 +1,4 @@
-import { listAccessibleStartupIds, requirePageOpsAccess } from "@/lib/access/server";
+import { listVisibleStartupIds, requirePageOpsAccess } from "@/lib/access/server";
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { areaFilter } from "@/lib/access/ops-scope";
@@ -44,7 +44,7 @@ export default async function DashboardPage({
     listContractors(companyId).then((r) => view.only("finance", r)),
     listBoardMeetings(companyId).then((r) => view.only("secretarial", r)),
     listComplianceDeadlines(companyId),
-    listAccessibleStartupIds(access.ctx.user.id).then((visible) => listStartups([...visible])),
+    listVisibleStartupIds().then((visible) => listStartups([...visible])),
     resolveCompany(companyId),
   ]);
 
@@ -53,9 +53,9 @@ export default async function DashboardPage({
   const linked = startups.find((st) => st.id === match.startupId);
   const primary = linked ?? (match.startupId === null && !match.several && companies.length <= 1 && startups.length === 1 ? startups[0] : undefined);
 
-  // A name that fits several cap tables is never guessed: someone who can edit the company says which one it is.
+  // A name that fits several cap tables is never guessed: someone who can edit every company says which one it is.
   const mine = new Set(startups.map((st) => st.id));
-  const candidates = access.ctx.permissions.has("ops:write") ? match.candidates.filter((c) => mine.has(c.id)) : [];
+  const candidates = access.ctx.permissions.has("ops:write") && !access.ctx.allowedStartupIds ? match.candidates.filter((c) => mine.has(c.id)) : [];
   const askWhich =
     candidates.length > 0 && (match.several || (await listBooksAccess(access.ctx.user.id, candidates.map((c) => c.id))).length > 0);
 

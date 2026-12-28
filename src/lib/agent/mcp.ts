@@ -4,6 +4,7 @@ import { renderDraft, DRAFT_TYPES, type DraftInputs, type DraftType } from "@/li
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
+import type { Permission } from "@/lib/access/rbac";
 import { agentMay, type AgentContext } from "./auth";
 import { capTable, companyView, deadlines, getDraft, listCompanies, listDrafts, shareLedger, type CompanyRow } from "./data";
 import type { AgentScope } from "./oauth";
@@ -36,6 +37,8 @@ interface Tool {
   title: string;
   description: string;
   scope: AgentScope;
+  /** A permission the person needs on top of what the scope stands for. */
+  permission?: Permission;
   readOnly: boolean;
   inputSchema: Json;
   run: (ctx: AgentContext, args: Json, env: { base: string }) => Promise<unknown>;
@@ -154,6 +157,7 @@ export const TOOLS: Tool[] = [
     title: "List secretarial drafts",
     description: "Board notices, resolutions, minutes and filing checklists drafted for one company, with their review status.",
     scope: "compliance:read",
+    permission: "drafts:read",
     readOnly: true,
     inputSchema: { type: "object", properties: { company: companyArg }, required: ["company"], additionalProperties: false },
     run: async (ctx, args) => {
@@ -166,6 +170,7 @@ export const TOOLS: Tool[] = [
     title: "Read a draft",
     description: "The full text of one secretarial draft.",
     scope: "compliance:read",
+    permission: "drafts:read",
     readOnly: true,
     inputSchema: {
       type: "object",
@@ -355,6 +360,7 @@ export async function handleRpc(msg: RpcReq, ctx: AgentContext, env: { base: str
           true,
         );
       }
+      if (tool.permission && !ctx.permissions.has(tool.permission)) return text("Your role in this organisation doesn't include reading drafts.", true);
       try {
         const out = await tool.run(ctx, args, env);
         return ok({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out as Json });

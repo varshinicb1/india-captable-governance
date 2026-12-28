@@ -58,6 +58,15 @@ export async function POST(req: Request) {
       );
     }
 
+    // The name ties this profile to its cap table, and with it who may open it, so a person whose access is
+    // limited to this company can't change it.
+    if (g.ctx.allowedStartupIds && companyName.toLowerCase() !== (await getLetterhead(companyId)).companyName.trim().toLowerCase()) {
+      return NextResponse.json(
+        { error: "Ask an owner or admin to change the company's legal name." },
+        { status: 403, headers: BILLING_NO_STORE_HEADERS },
+      );
+    }
+
     let logoDataUrl: string | null | undefined = undefined;
     if (body.logoDataUrl === null || body.logoDataUrl === "") {
       logoDataUrl = null;

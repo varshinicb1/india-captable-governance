@@ -5,9 +5,9 @@ import { getDb, schema } from "@/db";
 import { countOwners } from "@/lib/access/accounts";
 import { requirePermission, requireSession } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
-import { canAssignOrgRole, canManageOrgMember, isOrgRole, ORG_ROLES } from "@/lib/access/rbac";
+import { canAssignOrgRole, canManageOrgMember, isOrgRole, ORG_ROLES, orgPermissions } from "@/lib/access/rbac";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
-import { deleteMemberAccess, saveMemberAccess, validateAccessChange } from "@/lib/access/member-access";
+import { deleteMemberAccess, getMemberAccess, permissionsNotTheirs, saveMemberAccess, validateAccessChange } from "@/lib/access/member-access";
 import { recordAudit } from "@/lib/audit/trail";
 import { watchBooksAccess } from "@/lib/books/access";
 
@@ -102,6 +102,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
     if (!target || !isOrgRole(target.m.role)) return NextResponse.json({ error: "Member not found." }, { status: 404 });
     if (!canManageOrgMember(g.ctx.orgRole, target.m.role) || !canAssignOrgRole(g.ctx.orgRole, parsed.data.role)) {
       return NextResponse.json({ error: "Your role can't make this change." }, { status: 403 });
+    }
+    if (permissionsNotTheirs(g.ctx.orgRole, g.ctx.permissions, orgPermissions(parsed.data.role)).length > 0) {
+      return NextResponse.json({ error: "That role includes access you don't have yourself." }, { status: 403 });
+    }
+    if (g.ctx.allowedStartupIds) {
+      const theirs = (await getMemberAccess(g.ctx.firmId!, userId))?.companyIds ?? null;
+      if (theirs === null || theirs.some((id) => !g.ctx.allowedStartupIds!.has(id))) {
+        return NextResponse.json({ error: "This member works on companies you can't open." }, { status: 403 });
+      }
     }
     const db = await getDb();
     const endBooks = await watchBooksAccess(target.u);

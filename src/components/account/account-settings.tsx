@@ -305,7 +305,7 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
         </form>
       </Section>
 
-      <Section title={hasPassword ? "Password" : "Add a password"} description={hasPassword ? "Changing it signs out your other devices." : "You sign in with Google. Add a password as a backup way in."}>
+      <Section title={hasPassword ? "Password" : "Add a password"} description={hasPassword ? "Changing it signs out your other devices and ends your API keys, calendar link and AI connections." : "You sign in with Google. Add a password as a backup way in."}>
         <form onSubmit={changePassword} className="space-y-4 max-w-sm">
           <FormError message={pwErr} />
           {hasPassword && (

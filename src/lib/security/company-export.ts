@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 import { asc, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { buildZip, type ZipEntry } from "@/lib/onboarding/kit-files";
@@ -22,14 +23,7 @@ function openField(v: string | null, startupId: string, id: string): string | nu
 
 export function toCsv(rows: Array<Record<string, unknown>>, columns?: string[]): string {
   const cols = columns ?? [...new Set(rows.flatMap((r) => Object.keys(r)))];
-  const cell = (v: unknown) => {
-    if (v == null) return "";
-    let s = v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v);
-    // Stop spreadsheet formula injection from names like "=HYPERLINK(...)".
-    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s)) s = `'${s}`;
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return "﻿" + [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n") + "\r\n";
+  return "﻿" + [cols.join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))].join("\r\n") + "\r\n";
 }
 
 export async function buildCompanyExport(startupId: string, exportedBy: string): Promise<{ zip: Uint8Array; fileName: string; counts: Record<string, number> }> {

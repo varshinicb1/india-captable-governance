@@ -14,7 +14,13 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
     return NextResponse.json({
       state,
       roleMeta,
-      link: data.link,
+      link: {
+        recipientLabel: data.link.recipientLabel,
+        role: data.link.role,
+        watermark: data.link.watermark,
+        expiresAt: data.link.expiresAt,
+        revokedAt: data.link.revokedAt,
+      },
       startup: {
         name: data.startup.name,
         slug: data.startup.slug,
@@ -22,7 +28,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
         sector: data.startup.sector,
         stage: data.startup.stage,
       },
-      documents: state === "active" ? (data.document ? [data.document] : data.documents) : [],
+      documents: state === "active" ? data.documents : [],
     });
   } catch (err) {
     return NextResponse.json(

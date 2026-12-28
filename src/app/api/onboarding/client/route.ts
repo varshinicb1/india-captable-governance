@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePermission } from "@/lib/access/guard";
+import { blockLimitedCreate, requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { enforceBillingMutationGuard } from "@/lib/billing/core";
 import { gateNewCompany } from "@/lib/billing/gates";
 import { decodeIdentity } from "@/lib/onboarding/identity";
-import { createClientCompany, findStartupByName } from "@/lib/onboarding/setup";
+import { createClientCompany, findStartupByName, opsCompanyNamed } from "@/lib/onboarding/setup";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +36,16 @@ export async function POST(req: Request) {
     for (const [label, value] of [["CIN", d.cin], ["GSTIN", d.gstin]] as const) {
       if (value && !decodeIdentity(value).source) return NextResponse.json({ error: `${d.name}: the ${label} doesn't look right.` }, { status: 400 });
     }
+    // A client with this name is updated below, so a member limited to some companies must be allowed to open it.
+    const allowed = g.ctx.allowedStartupIds;
+    const existing = await findStartupByName(firmId, d.name);
+    if (allowed && (existing ? !allowed.has(existing.id) : await opsCompanyNamed(firmId, d.name))) {
+      return NextResponse.json({ error: "Company not found.", code: "not_found" }, { status: 404 });
+    }
+    const limited = existing ? null : blockLimitedCreate(g.ctx);
+    if (limited) return limited;
     // Re-running an import updates a client already added; only genuinely new clients count against the plan.
-    const blocked = (await findStartupByName(firmId, d.name)) ? null : await gateNewCompany(firmId);
+    const blocked = existing ? null : await gateNewCompany(firmId);
     if (blocked) return blocked;
     const r = await createClientCompany(firmId, d);
     if (r.created) {

@@ -1,13 +1,12 @@
 import { redirect } from "next/navigation";
-import { listAccessibleStartupIds, requirePageSession } from "@/lib/access/server";
+import { requirePageDataScope } from "@/lib/access/server";
 import { listStartups } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 /** /capital opens the first company the person can see. */
 export default async function CapitalIndex() {
-  const session = await requirePageSession("/capital");
-  const visible = await listAccessibleStartupIds(session.user.id);
-  const first = (await listStartups([...visible]))[0];
+  const { scope } = await requirePageDataScope("/capital");
+  const first = (await listStartups([...scope.startupIds]))[0];
   redirect(first ? `/capital/${first.slug}` : "/onboarding");
 }
