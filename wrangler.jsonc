@@ -34,8 +34,11 @@
   // The earlier container setup created a Durable Object class; v2 removes it (it held no data).
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["CapTableContainer"] },
-    { "tag": "v2", "deleted_classes": ["CapTableContainer"] }
+    { "tag": "v2", "deleted_classes": ["CapTableContainer"] },
+    { "tag": "v3", "new_sqlite_classes": ["BooksSessions"] }
   ],
+  // Each person's open MyCA sessions, shared between servers. In memory only, nothing is stored (cloudflare/books-sessions.ts).
+  "durable_objects": { "bindings": [{ "name": "BOOKS_SESSIONS", "class_name": "BooksSessions" }] },
   // Workers AI (free 10k neurons/day) for draft polishing.
   "ai": { "binding": "AI" },
   // Encrypted uploads (R2 free tier: 10 GB storage).

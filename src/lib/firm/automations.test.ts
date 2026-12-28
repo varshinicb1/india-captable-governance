@@ -23,6 +23,7 @@ import {
   periodToSend,
   toCsv,
 } from "./automations";
+import { saveOrgPolicy } from "@/lib/security/org-policy";
 import { runFirm } from "./automation-run";
 import { rowsOf } from "./store";
 
@@ -229,6 +230,12 @@ describe("Firm automations, end to end", () => {
     const again = await runFirm(firmId, today);
     expect(again.escalations).toBe(0);
     expect(again.digests).toBe(0);
+
+    // Someone the firm's two-step rule keeps out gets no client names by digest either.
+    await saveOrgPolicy(firmId, { requireMfa: true, ipAllowlist: [] }, "test");
+    expect((await runFirm(firmId, "2026-12-08")).digests).toBe(0);
+    await saveOrgPolicy(firmId, { requireMfa: false, ipAllowlist: [] }, "test");
+    expect((await runFirm(firmId, "2026-12-08")).digests).toBeGreaterThanOrEqual(1);
 
     // The founder sees the fee on their requests page; another company's page isn't theirs.
     const page = await (await reqGet(founder("http://localhost/api/startups/kaveri-agritech/requests"), slugP("kaveri-agritech"))).json();

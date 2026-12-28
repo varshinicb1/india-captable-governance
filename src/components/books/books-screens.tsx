@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { BooksAccess } from "@/lib/books/access";
 import type { BooksDeadline, BooksOverview } from "@/lib/books/client";
 import type { BooksState } from "@/lib/books/load";
+import { day, plural } from "@/lib/books/format";
 import { monthName, plainReturn, taxKind } from "@/lib/books/returns";
 import { hasNoGst, isGst, openDates } from "@/lib/books/today";
 import { twoStepHref } from "@/lib/books/two-step";
@@ -14,12 +15,9 @@ import { GstTab } from "./gst-tab";
  * The Books screens. Every figure is MyCA's own, printed as it came: nothing is added up or worked out here.
  */
 
-const day = (iso: string, year = false) =>
-  new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const periodTitle = (period: string) => (monthName(period) === period ? period : `${monthName(period)} ${period.slice(0, 4)}`);
 
-function Header({ context, title, line, mode }: { context: string; title: ReactNode; line?: string; mode?: string | null }) {
+export function Header({ context, title, line, mode, action }: { context: string; title: ReactNode; line?: string; mode?: string | null; action?: ReactNode }) {
   return (
     <header className="max-w-2xl">
       <p className="eyebrow">{context}</p>
@@ -31,11 +29,12 @@ function Header({ context, title, line, mode }: { context: string; title: ReactN
         )}
       </div>
       {line && <p className="mt-2 text-[15px] text-fg-secondary">{line}</p>}
+      {action && <div className="mt-4">{action}</div>}
     </header>
   );
 }
 
-function Message({ access, title, children }: { access: BooksAccess; title: ReactNode; children: ReactNode }) {
+export function Message({ access, title, children }: { access: BooksAccess; title: ReactNode; children: ReactNode }) {
   return (
     <div className="page space-y-6">
       <Header context={access.name} title={title} />
@@ -122,7 +121,7 @@ function SetupStrip({ access }: { access: BooksAccess }) {
   );
 }
 
-function Figure({ label, value, children, href }: { label: string; value: string; children: ReactNode; href?: string }) {
+export function Figure({ label, value, children, href }: { label: string; value: string; children: ReactNode; href?: string }) {
   const body = (
     <>
       <p className="text-[13px] font-medium text-fg-muted">{label}</p>
@@ -214,8 +213,12 @@ export function BooksOverviewScreen({ access, books, datesHref }: Screen) {
         <section className="surface-card max-w-2xl p-5 sm:p-6">
           <h2 className="section-title">Record your first sale</h2>
           <p className="mt-2 text-[15px] text-fg-secondary">
-            Or bring your bank statement. What customers owe, your bills and the tax show up here from the first entry.
+            What customers owe, your bills and the tax show up here from the first entry.
           </p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href={`/books/${access.slug}/entry/create_invoice`} className="btn btn-primary">Record a sale</Link>
+            <Link href={`/books/${access.slug}/entry/import_bank`} className="inline-flex min-h-11 items-center text-[14px] font-medium text-fg underline underline-offset-4">Bring your bank statement</Link>
+          </div>
         </section>
       ) : (
         <div className={`grid gap-4 ${gst ? "md:grid-cols-3" : "md:grid-cols-2"}`}>

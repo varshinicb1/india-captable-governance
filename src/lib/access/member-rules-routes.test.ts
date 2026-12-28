@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { makePerson } from "@/test/people";
 import { requester, readCookie, signIn } from "@/test/session";
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import { GET as meGet } from "@/app/api/auth/me/route";
@@ -64,7 +65,9 @@ import { POST as roomPost } from "@/app/api/share/[token]/room/route";
 import { createPortalClient } from "@/lib/client-portal/store";
 import { signDownload } from "@/lib/client-portal/files";
 import { addUdin, createRequests } from "@/lib/firm/store";
-import { collectDeadlines } from "@/lib/notifications/sweep";
+import { collectDeadlines, notifyCompanyMembers } from "@/lib/notifications/sweep";
+import { listNotifications } from "@/lib/notifications/store";
+import { notifyClientUsers } from "@/lib/firm/notify";
 import { publishGovernanceEvent } from "@/lib/realtime/bus";
 import { saveOrgPolicy } from "@/lib/security/org-policy";
 import { createApiKey, findActiveToken, rotateCalendarFeed } from "@/lib/security/tokens";
@@ -595,6 +598,33 @@ describe("calendar links and reminders", () => {
     await setAccess(pro, { revoked: ["compliance:read"] });
     expect(await feedNames(pro)).not.toContain("Alpha Foods");
     expect((await collectDeadlines(pro.id)).filter((d) => d.id.startsWith("ops:"))).toEqual([]);
+  });
+
+  it("leave out a company whose two-step rule the person doesn't meet", async () => {
+    const tell = (key: string) => notifyCompanyMembers({ startupId: alpha.id, exceptUserId: owner.id, perm: "company:read", notification: { kind: "filing", dedupeKey: key, title: key, body: "", url: "/", severity: "info" } });
+    const told = async (p: Person, key: string) => (await listNotifications(p.id)).items.some((n) => n.title === key);
+    // Another person at the company, so the ones its CA or CS writes to are counted too.
+    await makePerson({ name: "Meera Client", company: { startupId: alpha.id, role: "founder" } });
+    const ask = (key: string) => notifyClientUsers(alpha.id, { kind: "document_request", dedupeKey: key, title: key, body: "", url: "/", severity: "info" });
+    const asked = await ask("ask before");
+    expect(asked).toBeGreaterThan(0);
+    expect(await collectDeadlines(pro.id)).not.toEqual([]);
+    await tell("before the rule");
+    expect(await told(pro, "before the rule")).toBe(true);
+    await saveOrgPolicy(firmId, { requireMfa: true, ipAllowlist: [] }, "test");
+    expect(await collectDeadlines(pro.id)).toEqual([]);
+    await tell("under the rule");
+    expect(await told(pro, "under the rule")).toBe(false);
+    expect(await ask("ask under the rule")).toBe(0);
+    const db = await getDb();
+    await db.update(schema.workspaceUsers).set({ mfaEnabled: true }).where(eq(schema.workspaceUsers.id, pro.id));
+    try {
+      expect(await collectDeadlines(pro.id)).not.toEqual([]);
+      await tell("with two-step on");
+      expect(await told(pro, "with two-step on")).toBe(true);
+    } finally {
+      await db.update(schema.workspaceUsers).set({ mfaEnabled: false }).where(eq(schema.workspaceUsers.id, pro.id));
+    }
   });
 });
 

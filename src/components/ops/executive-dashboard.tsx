@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { BadgeIndianRupee, CheckCircle2, CircleAlert, FileSignature, Landmark, PartyPopper, Wrench, type LucideIcon } from "lucide-react";
 import { fineUnknown } from "@/lib/books/today";
 import type { CompanyLetterhead } from "@/lib/ops/store";
@@ -36,6 +37,8 @@ interface ExecutiveDashboardProps {
   whichCapTable: CapTableChoice[];
   /** Null when books are off, not linked or can't open. */
   books: TodayBooks | null;
+  /** What waits in the books. It loads on its own and may show nothing. */
+  needsYou?: ReactNode;
   /** Said in place of the GST dates while the books' own aren't here. */
   gstNote?: string | null;
 }
@@ -73,7 +76,7 @@ function Row({ item, currency }: { item: TodayItem; currency: string }) {
   );
 }
 
-export function ExecutiveDashboard({ userName, activeCompany, companies, queue, readiness, capTableHref, whichCapTable, books, gstNote = null }: ExecutiveDashboardProps) {
+export function ExecutiveDashboard({ userName, activeCompany, companies, queue, readiness, capTableHref, whichCapTable, books, gstNote = null, needsYou }: ExecutiveDashboardProps) {
   const firstName =
     userName
       .replace(/\(.*?\)/g, "")
@@ -118,6 +121,8 @@ export function ExecutiveDashboard({ userName, activeCompany, companies, queue, 
           <Link href={`/books/${books.slug}/connect`} className="btn btn-secondary shrink-0">Finish setup</Link>
         </section>
       )}
+
+      {needsYou}
 
       {/* New company with no cap table yet: the product starts here, so say so before anything else. */}
       {capTableHref === "/onboarding" && (

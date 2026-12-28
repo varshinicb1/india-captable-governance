@@ -86,7 +86,11 @@ export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
   { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "holder" },
   { section: "equity", label: "Employee portal", href: "/portal/{slug}", match: "/portal", hint: "Grant acceptance, requests and investor updates" },
   { section: "books", label: "Overview", href: "/books/{slug}", exact: true, hint: "Bank, what customers owe, bills and tax to pay", when: "books" },
+  { section: "books", label: "Sales", href: "/books/{slug}/sales", hint: "Invoices, quotes, credit notes and money received", when: "books" },
+  { section: "books", label: "Purchases", href: "/books/{slug}/purchases", hint: "Bills, expenses and payments you made", when: "books" },
+  { section: "books", label: "Bank", href: "/books/{slug}/bank", hint: "Match the bank statement to your books", when: "books" },
   { section: "books", label: "GST", href: "/books/{slug}/gst", hint: "What you owe for the month and the two return dates", when: "books" },
+  { section: "books", label: "Reports", href: "/books/{slug}/reports", hint: "Profit and loss, balance sheet, trial balance and change history", when: "books" },
   { section: "equity", label: "Investor access", href: "/portal/{slug}/investors", hint: "Who sees the cap table, share links, MIS reports, view log" },
 ];
 

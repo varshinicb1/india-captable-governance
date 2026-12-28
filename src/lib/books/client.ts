@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { booksConfigured, mycaBaseUrl, MYCA_SAVE_TIMEOUT_MS, MYCA_TIMEOUT_MS } from "./config";
+import { forgetSessions } from "./sessions";
 import { signPass, type PassPerson } from "./pass";
 import type { PassRole } from "./roles";
 
@@ -13,7 +14,14 @@ import type { PassRole } from "./roles";
 export type BooksError = "CONSENT_REQUIRED" | "NEEDS_TWO_STEP" | "COMPANY_NOT_LINKED" | "ALREADY_LINKED" | "REFUSED" | "DENIED" | "BUSY" | "UNAVAILABLE";
 /** REFUSED: an answer in the form is wrong. DENIED: this person may not come in. UNAVAILABLE: nothing (usable) came back. */
 /** `code` and `message` are MyCA's own words for what is wrong with an answer. Only with REFUSED. */
-export type BooksResult<T> = { ok: true; data: T } | { ok: false; error: BooksError; code?: string; message?: string };
+export interface BooksFailure {
+  error: BooksError;
+  code?: string;
+  message?: string;
+  /** MyCA's status for a refused read or change of the books. */
+  status?: number;
+}
+export type BooksResult<T> = { ok: true; data: T } | ({ ok: false } & BooksFailure);
 
 export interface PassFor {
   person: PassPerson;
@@ -70,10 +78,12 @@ export interface BooksSetup {
   esi: boolean;
 }
 
-interface Opts {
+export interface Opts {
   timeoutMs?: number;
+  /** The answer is a file, not JSON. The schema then gets its bytes. */
+  file?: boolean;
 }
-type Failure = BooksError | "BAD_PASS";
+export type Failure = BooksError | "BAD_PASS";
 
 /** A code such as INVALID_GSTIN. Anything that doesn't look like one is dropped, so free text never travels on. */
 const asCode = (v: unknown): string | undefined => {
@@ -82,9 +92,12 @@ const asCode = (v: unknown): string | undefined => {
 };
 
 /** MyCA's sentence for the person: one line, plain text, not endless. Shown, never logged. */
+export const oneLine = (text: unknown): string | undefined =>
+  typeof text === "string" ? text.replace(/[\s\p{Cc}]+/gu, " ").trim().slice(0, 240) || undefined : undefined;
+/** The link calls say it in `message`, the books calls in `hint`. */
 const asMessage = (v: unknown): string | undefined => {
-  const text = (v as { message?: unknown } | null)?.message;
-  return typeof text === "string" ? text.replace(/[\s\p{Cc}]+/gu, " ").trim().slice(0, 240) || undefined : undefined;
+  const said = v as { message?: unknown; hint?: unknown } | null;
+  return oneLine(said?.message) ?? oneLine(said?.hint);
 };
 
 function readFailure(status: number, code: string | undefined): Failure {
@@ -98,8 +111,21 @@ function readFailure(status: number, code: string | undefined): Failure {
   return status > 400 && status < 500 ? "DENIED" : "UNAVAILABLE";
 }
 
+/** Inside a company's books, MyCA refuses for many reasons (a closed month, a role) and says which. */
+function readBusinessFailure(status: number, code: string | undefined): Failure {
+  const known = readFailure(status, code);
+  // Asking for something outside the linked session is our mistake, not the person's.
+  if (code === "LINKED_SESSION_SCOPE") return "UNAVAILABLE";
+  return known === "DENIED" ? "REFUSED" : known;
+}
+
+/** One HTTP call with a session token, inside one company's books. */
+export function callBusiness<T>(what: string, method: string, path: string, accessToken: string, body: unknown, schema: z.ZodType<T>, opts: Opts = {}) {
+  return call(what, method, path, `Bearer ${accessToken}`, body, schema, opts, readBusinessFailure);
+}
+
 /** One HTTP call. `what` is the only thing logged about it: never the address, headers, body or person. */
-async function call<T>(what: string, method: string, path: string, authorization: string, body: unknown, schema: z.ZodType<T>, opts: Opts) {
+async function call<T>(what: string, method: string, path: string, authorization: string, body: unknown, schema: z.ZodType<T>, opts: Opts, read = readFailure) {
   let status = 0;
   try {
     const res = await fetch(`${mycaBaseUrl()}${path}`, {
@@ -111,14 +137,14 @@ async function call<T>(what: string, method: string, path: string, authorization
       signal: AbortSignal.timeout(opts.timeoutMs ?? MYCA_SAVE_TIMEOUT_MS),
     });
     status = res.status;
-    const json: unknown = await res.json().catch(() => null);
+    const json: unknown = res.ok && opts.file ? new Uint8Array(await res.arrayBuffer()) : await res.json().catch(() => null);
     if (!res.ok) {
       const nested = (json as { error?: unknown } | null)?.error;
       const code = asCode(json) ?? asCode(nested);
       const message = asMessage(json) ?? asMessage(nested);
-      const error = readFailure(status, code);
+      const error = read(status, code);
       if (error === "UNAVAILABLE" || error === "BAD_PASS" || error === "REFUSED" || error === "DENIED") logger.warn("books.call_failed", { call: what, status, code });
-      return { ok: false as const, error, ...(error === "REFUSED" ? { ...(code ? { code } : {}), ...(message ? { message } : {}) } : {}) };
+      return { ok: false as const, error, ...(error === "REFUSED" ? { ...(code ? { code } : {}), ...(message ? { message } : {}), ...(read === readBusinessFailure ? { status } : {}) } : {}) };
     }
     const parsed = schema.safeParse(json);
     if (parsed.success) return { ok: true as const, data: parsed.data };
@@ -129,9 +155,11 @@ async function call<T>(what: string, method: string, path: string, authorization
   return { ok: false as const, error: "UNAVAILABLE" as Failure };
 }
 
+type PassSubject = Parameters<typeof signPass>[0];
+
 /** A call with a signed pass. A refused pass is signed again once, then given up. */
 async function withPass<T>(
-  who: Omit<PassFor, "role"> & { role: PassRole | "none" },
+  who: PassSubject,
   req: { what: string; method: string; path: string; body?: unknown },
   schema: z.ZodType<T>,
   opts: Opts = {},
@@ -141,7 +169,7 @@ async function withPass<T>(
   for (let attempt = 0; attempt < 2; attempt++) {
     let pass: string;
     try {
-      pass = await signPass({ person: who.person, company: who.company, role: who.role });
+      pass = await signPass(who);
     } catch {
       logger.error("books.pass_not_signed", { call: req.what });
       break;
@@ -163,6 +191,23 @@ export async function fetchOverview(who: PassFor, opts?: Opts): Promise<BooksRes
     return { ok: false, error: "UNAVAILABLE" };
   }
   return r;
+}
+
+const needsCountSchema = z.object({ drafts: z.number(), exceptions: z.number(), remindersDue: z.number(), oldestAt: z.string().nullish() });
+export type NeedsCount = z.infer<typeof needsCountSchema>;
+const manySchema = z.object({ overviews: z.array(z.object({ companyId: z.string(), needsYou: needsCountSchema.nullish().catch(null) })) });
+const MANY = 50;
+
+/**
+ * How much waits in each company's books, counts only. A company MyCA sends no counts for is left out, so nobody
+ * reads a missing count as "nothing to do". Opens no session, so a firm with many clients never runs out of them.
+ */
+export async function fetchNeedsCounts(person: PassPerson, companies: Array<{ id: string; role: PassRole }>, opts?: Opts): Promise<Map<string, NeedsCount>> {
+  const read = { timeoutMs: MYCA_TIMEOUT_MS, ...opts };
+  const asked = new Set(companies.map((c) => c.id));
+  const chunks = Array.from({ length: Math.ceil(companies.length / MANY) }, (_, i) => companies.slice(i * MANY, (i + 1) * MANY));
+  const answers = await Promise.all(chunks.map((c) => withPass({ person, companies: c }, { what: "overview of many", method: "POST", path: "/v1/link/overview" }, manySchema, read)));
+  return new Map(answers.flatMap((r) => (r.ok ? r.data.overviews.flatMap((c) => (c.needsYou && asked.has(c.companyId) ? [[c.companyId, c.needsYou] as const] : [])) : [])));
 }
 
 const linkSchema = z.object({
@@ -194,6 +239,7 @@ export async function giveConsent(who: PassFor, consent: { document: string; ver
 }
 
 /** Ends a person's MyCA sessions for one company, when they are removed or lose access here. */
-export function revokePerson(p: { person: PassPerson; company: string }, opts?: Opts): Promise<BooksResult<unknown>> {
+export async function revokePerson(p: { person: PassPerson; company: string }, opts?: Opts): Promise<BooksResult<unknown>> {
+  await forgetSessions(p.person.userId, p.company);
   return withPass({ ...p, role: "none" }, { what: "revoke", method: "POST", path: "/v1/link/revoke" }, z.unknown(), opts);
 }

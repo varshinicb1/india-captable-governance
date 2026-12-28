@@ -119,7 +119,7 @@ function PolicyPanel({ q, mfaEnabled }: { q: string; mfaEnabled: boolean }) {
             <span className="min-w-0">
               <span className="block text-[13px] font-medium text-fg">Require two-step verification</span>
               <span className="block text-xs text-fg-muted">
-                Members without it can still sign in, but must turn it on before they can open any company.
+                Members without it can still sign in, but must turn it on before they can open any company. A change takes up to 30 seconds to apply everywhere.
                 {!mfaEnabled && " Turn it on for your own account first (Account & security)."}
               </span>
             </span>

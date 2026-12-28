@@ -1,4 +1,4 @@
-import { getUserMemberships } from "@/lib/access/accounts";
+import type { UserMemberships } from "@/lib/access/accounts";
 import { companyPermissions, isCompanyRole } from "@/lib/access/rbac";
 import { listOpenRequestsForCompanies } from "./store";
 
@@ -7,11 +7,10 @@ import { listOpenRequestsForCompanies } from "./store";
  * reminder sweep (one reminder when it enters the lead window, the day before, and when it goes late).
  * Firm staff are not included: they see these on the Practice page.
  */
-export async function collectRequestDeadlines(userId: string): Promise<
+export async function collectRequestDeadlines(companies: UserMemberships["companies"]): Promise<
   Array<{ id: string; company: string; title: string; dueDate: string; cost: string | null; url: string }>
 > {
-  const memberships = await getUserMemberships(userId);
-  const ids = memberships.companies
+  const ids = companies
     .filter((c) => isCompanyRole(c.role) && companyPermissions(c.role).has("documents:write"))
     .map((c) => c.startupId)
     .slice(0, 25);

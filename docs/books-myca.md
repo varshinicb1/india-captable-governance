@@ -26,7 +26,8 @@ To change keys: set the new key as `MYCA_LINK_NEXT_KEY`, deploy, wait a day, mov
 
 - `src/lib/books/pass.ts` signs the pass (RS256, 60 seconds, one use). Public keys: `/.well-known/jwks.json`.
 - `src/lib/books/roles.ts` is the contract's role table. `access.ts` works out who may open which books, every time.
-- `src/lib/books/client.ts` is the only code that talks to MyCA. Server only, 8-second limit, never logs a pass or token.
+- `src/lib/books/client.ts` is the only code that talks to MyCA. Server only, never logs a pass or token.
+  Pages wait 4 seconds, saves 8, and papers going up or down 20.
 - `src/lib/books/store.ts` holds `books_links`: company, MyCA business id, status, and the day it was linked.
 - `src/lib/books/today.ts` swaps our GST, TDS and PF dates for MyCA's on Today.
 - `src/lib/ops/company-link.ts` ties a company profile to its cap table by id (`company_letterheads.startup_id`).
@@ -84,6 +85,53 @@ behind, so the button waits until MyCA can reconnect the old books. The route is
 | `amr: ["mfa"]` in the example | Sent only when the person has two-step sign-in set up and used it. Otherwise the list is empty. |
 | The GST picture splits IGST, CGST and SGST | The overview has one total, so one total is shown. |
 | The error body isn't shown | `{ "code": "..." }` or `{ "error": { "code": "..." } }` are both read. |
+
+## Release 2: daily work and "Needs you"
+
+Pages under `/books/<slug>`: `sales`, `purchases`, `bank`, `reports`, `needs-you`, `entry/<change>` (the three-step form)
+and `draft/<id>`. All sit behind the same switch and the same role table.
+
+- `names.ts` lists the MyCA names each page may read or propose. Any other name is refused before a call is made.
+- `answers.ts` checks every answer against the shape in `contract/release-2.json` and drops fields we don't know.
+- `change.ts` and `daily.ts` do preview, confirm and drafts. MyCA's preview token never reaches the browser: the page gets
+  a sealed copy tied to the company and the person.
+- "Posted" is shown only when MyCA says `posted: true`. A 200 with `blocked: true` shows MyCA's reasons.
+- A draft is checked again when it is opened and again just before posting. If it is no longer open, the page says it is
+  finished. If MyCA's figures changed, the new ones are shown and nothing is posted.
+- "Needs you" loads one client's rows when that client is opened. The counts in the client list come from `needsYou` on
+  `POST /v1/link/overview`, and are hidden when MyCA doesn't send them.
+- MyCA allows 30 new sessions for each person in 10 minutes, and Cloudflare may send each request to another server. So
+  sessions are kept in one Durable Object for each person (`cloudflare/books-sessions.ts`), in memory only, never in its
+  storage. `readyBooks` opens one before several calls go out together. A CA who opens more than 30 different clients
+  within 10 minutes still meets MyCA's limit.
+- Books counts 120 requests a minute for each person, not for each internet address. The count is kept by each server.
+- An unmatched bank line offers MyCA's suggestions first, then "Something else" with every way `match_bank_line` takes.
+- A customer or supplier with no GSTIN needs a state (`partyState`), because the place of supply decides IGST or CGST and SGST.
+- Bills go up as PDF, JPG or PNG to 5 MB, checked by their first bytes in the browser and again on the server. A stored
+  paper comes back as a download, typed by its first bytes and never as a web page.
+- Refusals are said in Books' words: an older preview, a finished draft, a missing entry. 'Say "…"' lines meant for MyCA's
+  own chat are left out.
+- Anyone with a Books session can tick off a reminder. MyCA refuses only an agent.
+- Bank has a part for the owner's money: what they put in, lent or took out, and the starting balance of each account.
+  Owners and accountants see it, staff don't (`owner-money.ts` holds MyCA's role rules). A correction sends only what
+  changed. Only an accountant marks entries as checked. The owner sets the address on invoices under Sales.
+- Payroll here is labelled an estimate, and no longer posts to the old Finance page for a company with books.
+
+Differences and gaps in the release 2 contract:
+
+| Contract | What was built |
+| --- | --- |
+| Release 1 errors use `code` and `message`, release 2 uses `error` and `hint` | Both are read. |
+| `collection_drafts` customer rows and `supplier_dues` bill rows have no example | Only the fields we are sure of are shown. |
+| `list_invoices` has no amount still to pay | The list shows MyCA's status. The amount is on the invoice page. |
+| A reminder's `createdBy` is only an id | Reminders show without a name. |
+| A payment suggestion holds `billIds`, a list, and `match_bank_line` takes one `billId` | Each bill gets its own link, and one `billId` is sent. |
+| `list_owner_entries` answers beside `ok`, not inside `data` | It is read there (`BESIDE_OK` in `answers.ts`). |
+| Owner's money booked from a bank line can't be undone: `unmatch_bank_line` says to reverse the entry first, and `correct_owner_entry` says to open the line again | The form says to check before confirming. The correction isn't offered on such an entry. |
+| `set_business_address` has no read of the address it holds | The form starts empty. An invoice that lacks the address says so. |
+
+Going live: the Worker migration `v3` adds the session object. Cloudflare can't roll back to a version from before a
+Durable Object migration, and `npm run cf:rollback` says so. What to do instead is in `docs/RUNBOOK.md`, "Going back past Books".
 
 Payroll is not part of this. The PF ceiling here is ₹25,000 and MyCA's is still ₹15,000, so no salary figure crosses over.
 

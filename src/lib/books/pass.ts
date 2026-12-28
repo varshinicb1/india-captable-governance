@@ -59,7 +59,7 @@ export async function publicJwks(): Promise<{ keys: PublicJwk[] }> {
 }
 
 /** Role "none" is only for ending a removed person's sessions (POST /v1/link/revoke). */
-export async function signPass(p: { person: PassPerson; company: string; role: PassRole | "none" }, now = new Date()): Promise<string> {
+export async function signPass(p: { person: PassPerson } & ({ company: string; role: PassRole | "none" } | { companies: Array<{ id: string; role: PassRole }> }), now = new Date()): Promise<string> {
   const { current } = linkKeys();
   if (!current) throw new Error("The books signing key is not set.");
   const { key, jwk } = await loadKey(current);
@@ -72,8 +72,7 @@ export async function signPass(p: { person: PassPerson; company: string; role: P
       sub: p.person.userId,
       name: p.person.name,
       email: p.person.email,
-      company: p.company,
-      role: p.role,
+      ...("companies" in p ? { companies: p.companies } : { company: p.company, role: p.role }),
       amr: p.person.mfa ? ["mfa"] : [],
       jti: crypto.randomUUID(),
       iat,

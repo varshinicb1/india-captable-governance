@@ -9,6 +9,7 @@ import { getCompanyFilings } from "@/lib/filings/queue";
 import { listComplianceDeadlines } from "@/lib/ops/extended-store";
 import { listCompanies } from "@/lib/ops/store";
 import { logger } from "@/lib/logger";
+import { firmsWantingTwoStep, meetingTwoStep } from "@/lib/security/org-policy";
 import { appBaseUrlFromEnv, isEmailConfigured, sendEmail, type OptionalKind } from "@/lib/email/mailer";
 import { SITE } from "@/lib/site";
 import {
@@ -64,9 +65,11 @@ export function remindersFor(items: DeadlineSource[], today: string, leadDays: n
   return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }
 
-/** Every open deadline across the companies this user may see. */
+/** Every open deadline across the companies this user may see, without those whose two-step rule they don't meet. */
 export async function collectDeadlines(userId: string): Promise<DeadlineSource[]> {
-  const memberships = await getUserMemberships(userId);
+  const all = await getUserMemberships(userId);
+  const blocked = await firmsWantingTwoStep(userId, [...all.orgs, ...all.companies].map((m) => m.firmId));
+  const memberships = { orgs: all.orgs.filter((o) => !blocked.has(o.firmId)), companies: all.companies.filter((c) => !blocked.has(c.firmId)) };
   const out: DeadlineSource[] = [];
 
   const opsIds = await listOpsCompanyIdsForUser({ memberships, userId }, "compliance:read");
@@ -87,7 +90,7 @@ export async function collectDeadlines(userId: string): Promise<DeadlineSource[]
     }
   }
 
-  const startupIds = await listAccessibleStartupIds(userId, "filings:read");
+  const startupIds = await listAccessibleStartupIds(userId, "filings:read", blocked);
   if (startupIds.size > 0) {
     const db = await getDb();
     const startups = await db.select().from(schema.startups).where(inArray(schema.startups.id, [...startupIds].slice(0, 25)));
@@ -109,7 +112,7 @@ export async function collectDeadlines(userId: string): Promise<DeadlineSource[]
   // Document requests from the user's CA/CS firm (client users only).
   try {
     const { collectRequestDeadlines } = await import("@/lib/firm/reminders");
-    out.push(...(await collectRequestDeadlines(userId)));
+    out.push(...(await collectRequestDeadlines(memberships.companies)));
   } catch (err) {
     logger.warn("Document request reminders skipped", { error: err instanceof Error ? err.message : String(err) });
   }
@@ -205,12 +208,13 @@ export async function notifyCompanyMembers(input: {
       SELECT m."user_id", m."role", 'org' AS "scope", m."firm_id" FROM "org_memberships" m
         JOIN "startups" s ON s."firm_id" = m."firm_id" WHERE s."id" = ${input.startupId}::uuid
       UNION ALL
-      SELECT c."user_id", c."role", 'company' AS "scope", NULL AS "firm_id" FROM "company_memberships" c WHERE c."startup_id" = ${input.startupId}::uuid
+      SELECT c."user_id", c."role", 'company' AS "scope", s."firm_id" FROM "company_memberships" c
+        JOIN "startups" s ON s."id" = c."startup_id" WHERE c."startup_id" = ${input.startupId}::uuid
     `)) as unknown;
     const rows = (Array.isArray(res) ? res : (res as { rows: Record<string, unknown>[] }).rows) ?? [];
     const recipients = new Set<string>();
     // Per-member access set by the primary user: removed permissions and company limits apply to alerts too.
-    const orgFirm = rows.find((r) => r.scope === "org")?.firm_id;
+    const orgFirm = rows[0]?.firm_id;
     const overrides = orgFirm ? new Map((await listMemberAccess(String(orgFirm))).map((a) => [a.userId, a])) : new Map();
     for (const r of rows) {
       const uid = String(r.user_id);
@@ -228,8 +232,9 @@ export async function notifyCompanyMembers(input: {
     }
     // Everyone gets the in-app alert; the first few get email/push now and the daily job sends the rest
     // (each send is several subrequests, and Workers allows 50 per call on the free plan).
+    const mayOpen = orgFirm ? await meetingTwoStep(String(orgFirm), [...recipients]) : recipients;
     let n = 0;
-    for (const uid of [...recipients].slice(0, 50)) {
+    for (const uid of [...recipients].filter((u) => mayOpen.has(u)).slice(0, 50)) {
       const fresh = await insertNotifications(uid, [input.notification]);
       if (fresh.length && n++ < 3) {
         await markDeliveryTried(uid, fresh.map((f) => f.id));

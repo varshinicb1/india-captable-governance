@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "overviews": [
+    {
+      "companyId": "9b769612-0cac-4b92-adf7-83b735383b0e",
+      "businessId": "b285a37f-46d1-499a-98b7-640a157b919f",
+      "asOf": "2026-12-27",
+      "providerMode": "test",
+      "gstin": "36AAACD0000D1ZQ",
+      "bank": {
+        "amount": -708,
+        "source": "recorded"
+      },
+      "receivable": {
+        "total": 12967.86,
+        "count": 4,
+        "overdueTotal": 0,
+        "overdueCount": 0
+      },
+      "payable": {
+        "total": 6800,
+        "count": 1
+      },
+      "gst": {
+        "period": "2026-12",
+        "outputTax": 3460.86,
+        "inputCredit": 1800,
+        "toPay": 1660.86,
+        "twoBLoaded": false,
+        "approved": false
+      },
+      "toSort": 0,
+      "needsYou": {
+        "drafts": 2,
+        "exceptions": 0,
+        "remindersDue": 0,
+        "oldestAt": "2026-12-26T23:23:35.541Z"
+      },
+      "deadlines": [
+        {
+          "returnType": "TDS_DEPOSIT",
+          "returnLabel": "TDS deposit",
+          "period": "2026-10",
+          "dueDate": "2026-11-07",
+          "daysUntil": -50,
+          "level": "nothing_due"
+        },
+        {
+          "returnType": "TDS_DEPOSIT",
+          "returnLabel": "TDS deposit",
+          "period": "2026-11",
+          "dueDate": "2026-12-07",
+          "daysUntil": -20,
+          "level": "nothing_due"
+        },
+        {
+          "returnType": "TDS_DEPOSIT",
+          "returnLabel": "TDS deposit",
+          "period": "2026-12",
+          "dueDate": "2027-01-07",
+          "daysUntil": 11,
+          "level": "nothing_due"
+        }
+      ],
+      "setupComplete": true,
+      "unreviewedRules": true
+    }
+  ]
+}

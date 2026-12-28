@@ -17,7 +17,28 @@ const rateBuckets = new Map<string, number[]>();
  * on state-changing endpoints.
  */
 export function enforceBillingMutationGuard(req: Request): { ok: true } | { ok: false; status: number; error: string } {
-  // 1. CSRF check: block cross-site browser mutations
+  const own = enforceSameOrigin(req);
+  if (!own.ok) return own;
+
+  // Per-IP sliding-window rate limit (20 billing mutations / 60s). CF-Connecting-IP first: on Cloudflare the
+  // caller can prepend their own X-Forwarded-For entries, so keying on that let anyone dodge the limit.
+  const ip = clientIpFromRequest(req);
+  const now = Date.now();
+  const windowMs = 60_000;
+  if (rateBuckets.size > 5_000) {
+    for (const [k, v] of rateBuckets) if (!v.some((t) => now - t < windowMs)) rateBuckets.delete(k);
+  }
+  const hits = (rateBuckets.get(ip) ?? []).filter((t) => now - t < windowMs);
+  if (hits.length >= 20) {
+    return { ok: false, status: 429, error: "Too many requests. Please wait a minute and retry." };
+  }
+  hits.push(now);
+  rateBuckets.set(ip, hits);
+  return { ok: true };
+}
+
+/** Blocks browser requests sent from another site. */
+export function enforceSameOrigin(req: Request): { ok: true } | { ok: false; status: number; error: string } {
   const fetchSite = req.headers.get("sec-fetch-site")?.toLowerCase();
   if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site" && fetchSite !== "none") {
     return { ok: false, status: 403, error: "Cross-origin billing mutation blocked (CSRF protection)." };
@@ -34,20 +55,5 @@ export function enforceBillingMutationGuard(req: Request): { ok: true } | { ok: 
       return { ok: false, status: 403, error: "Malformed Origin header." };
     }
   }
-
-  // 2. Per-IP sliding-window rate limit (20 billing mutations / 60s). CF-Connecting-IP first: on Cloudflare the
-  // caller can prepend their own X-Forwarded-For entries, so keying on that let anyone dodge the limit.
-  const ip = clientIpFromRequest(req);
-  const now = Date.now();
-  const windowMs = 60_000;
-  if (rateBuckets.size > 5_000) {
-    for (const [k, v] of rateBuckets) if (!v.some((t) => now - t < windowMs)) rateBuckets.delete(k);
-  }
-  const hits = (rateBuckets.get(ip) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= 20) {
-    return { ok: false, status: 429, error: "Too many requests. Please wait a minute and retry." };
-  }
-  hits.push(now);
-  rateBuckets.set(ip, hits);
   return { ok: true };
 }

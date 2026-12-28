@@ -20,7 +20,7 @@ export default async function InvoicesArchivePage({ searchParams }: { searchPara
   const [invoices, visible, door] = await Promise.all([
     listInvoices(access.companyId),
     listVisibleStartupIds(),
-    doorForProfile(access.ctx.user.id, access.companyId),
+    doorForProfile(access.ctx.user.id, access.companyId, "/sales"),
   ]);
   const slug = (await listStartups([...visible]))[0]?.slug;
   return (

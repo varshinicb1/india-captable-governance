@@ -5,9 +5,11 @@ import { areaFilter } from "@/lib/access/ops-scope";
 import { getLetterhead, listOpsDocuments } from "@/lib/ops/store";
 import { listBoardMeetings, listComplianceDeadlines, listContractors } from "@/lib/ops/extended-store";
 import { ExecutiveDashboard } from "@/components/ops/executive-dashboard";
-import { listBooksAccess } from "@/lib/books/access";
+import { listBooksAccess, passPerson } from "@/lib/books/access";
 import { booksDates } from "@/lib/books/date-source";
 import { gstNoteFor, ownDates, type DateSource } from "@/lib/books/dates";
+import { loadNeedsYou, type NeedsYou } from "@/lib/books/needs-you";
+import { NeedsYouToday } from "@/components/books/needs-list";
 import { booksQueueItems, hasNoGst } from "@/lib/books/today";
 import { resolveCompany } from "@/lib/ops/company-link";
 import { mayOpen } from "@/lib/nav";
@@ -73,6 +75,10 @@ export default async function DashboardPage({
   // Books, when they are switched on, linked and this person's role may see them. Never without a certain match.
   const { access: booksAccess, first, load } = await booksDates(access.ctx, linked?.id ?? null);
 
+  // Asked for once and shown when it comes, in both the first and the final version of the page.
+  const needs = booksAccess?.linked ? loadNeedsYou({ person: passPerson(access.ctx), company: booksAccess.startupId, role: booksAccess.role }, booksAccess.slug).catch((): NeedsYou => ({ state: "down" })) : null;
+  const needsYou = needs && booksAccess ? <Suspense fallback={null}><NeedsYouWhenReady slug={booksAccess.slug} needs={needs} /></Suspense> : null;
+
   const screen = (source: DateSource) => {
     const books = source.state === "books" ? source.books : null;
     const dates = ownDates(deadlines, source);
@@ -88,6 +94,7 @@ export default async function DashboardPage({
         capTableHref={primary ? `/startups/${primary.slug}` : askWhich || match.several ? null : "/onboarding"}
         gstNote={gstNoteFor(source.state)}
         whichCapTable={askWhich ? candidates.map((c) => ({ id: c.id, name: c.name, cin: c.cin })) : []}
+        needsYou={needsYou}
         books={
           books && booksAccess
             ? {
@@ -107,6 +114,10 @@ export default async function DashboardPage({
 }
 
 const LOADING = <div className="p-8 text-xs text-fg-muted">Loading workspace…</div>;
+
+async function NeedsYouWhenReady({ slug, needs }: { slug: string; needs: Promise<NeedsYou> }) {
+  return <NeedsYouToday slug={slug} needs={await needs} />;
+}
 
 async function WithBooks({ load, screen }: { load: Promise<DateSource>; screen: (source: DateSource) => ReactNode }) {
   return screen(await load);

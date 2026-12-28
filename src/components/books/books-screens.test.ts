@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { BooksOverview } from "@/lib/books/client";
+import { isChange } from "@/lib/books/forms";
 import overview from "@/lib/books/contract/overview.json";
 import { BooksGstScreen, BooksNotReady, BooksOverviewScreen } from "./books-screens";
 
@@ -24,6 +25,9 @@ describe("Books overview", () => {
     const zero = { total: 0, count: 0, overdueTotal: 0, overdueCount: 0 };
     const html = show({ bank: null, receivable: zero, payable: { total: 0, count: 0 }, gst: null });
     expect(html).toContain("Record your first sale");
+    const steps = [...html.matchAll(/\/books\/acme\/entry\/(\w+)/g)].map((m) => m[1]!);
+    expect(steps).toEqual(["create_invoice", "import_bank"]);
+    expect(steps.every(isChange)).toBe(true);
     expect(html).not.toContain("₹0");
     expect(html).not.toContain("Customers owe you");
     expect(show({})).not.toContain("Record your first sale");
