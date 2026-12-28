@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import crypto from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { sql } from "drizzle-orm";
@@ -48,7 +49,7 @@ export function ensureRequestsTable(): Promise<void> {
 
 const PAN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-15");
+const isoDate = realDate();
 
 export const kycSchema = z.object({
   kind: z.literal("kyc"),

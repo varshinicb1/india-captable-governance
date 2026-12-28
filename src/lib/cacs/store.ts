@@ -2,8 +2,7 @@ import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { rowsOf } from "@/lib/firm/store";
-import { assignOpsCompanyToFirm, ensureOpsTenancy } from "@/lib/access/ops-guard";
-import { createCompany, type CompanyJurisdiction } from "@/lib/ops/store";
+import { ensureOpsTenancy } from "@/lib/access/ops-guard";
 import { isOpen, type TaskMode, type TaskSource, type TaskStatus } from "./rules";
 
 /**
@@ -416,28 +415,6 @@ export async function listFirmOpsCompanies(firmId: string): Promise<Array<{ id: 
   ).map((r) => ({ id: str(r.id), name: str(r.company_name), cin: str(r.cin) }));
 }
 
-/** The operations company linked to a cap-table company (same organisation, same name). */
-export async function opsCompanyForStartup(firmId: string, name: string): Promise<string | null> {
-  await ensureOpsTenancy();
-  const db = await getDb();
-  const r = rowsOf(
-    await db.execute(sql`SELECT "id" FROM "company_letterheads" WHERE "firm_id" = ${firmId}::uuid AND "company_name" = ${name} LIMIT 1`),
-  )[0];
-  return r ? str(r.id) : null;
-}
-
 export function openCount(tasks: CacsTask[]): number {
   return tasks.filter((t) => isOpen(t.status)).length;
-}
-
-/**
- * The operations profile (letterhead, vault, calendar) for a firm's cap-table client, created on first use with
- * only what the firm already holds (name, CIN). Nothing is invented.
- */
-export async function ensureOpsForStartup(firmId: string, client: { name: string; cin: string; country?: string }): Promise<string> {
-  const existing = await opsCompanyForStartup(firmId, client.name);
-  if (existing) return existing;
-  const company = await createCompany({ companyName: client.name, domain: "", jurisdiction: (client.country || "IN") as CompanyJurisdiction, cin: client.cin });
-  await assignOpsCompanyToFirm(company.id, firmId);
-  return company.id;
 }

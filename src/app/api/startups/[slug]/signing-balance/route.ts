@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/access/http";
 import { requirePermission } from "@/lib/access/guard";
 import { recordAudit } from "@/lib/audit/trail";
 import { billingRateLimited, errorResponse, json } from "@/lib/billing/http";
@@ -47,7 +48,9 @@ export async function POST(req: Request, { params }: Params) {
     const limited = billingRateLimited(startup.firmId);
     if (limited) return limited;
     const companyId = agreementCompanyId(startup.id);
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
 
     if (body.action === "topup") {
       const rupees = Number(body.rupees);

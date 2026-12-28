@@ -22,6 +22,7 @@
     "cf:migrate": "DB_DRIVER=neon-http NODE_USE_ENV_PROXY=1 tsx scripts/cf-migrate.ts",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy",
+    "uptime:deploy": "wrangler deploy --config cloudflare/uptime.wrangler.jsonc",
     "cf:rollback": "bash scripts/rollback.sh",
     "backup:keygen": "tsx scripts/backup-keygen.ts",
     "backup:restore": "NODE_USE_ENV_PROXY=1 tsx scripts/backup-restore.ts"

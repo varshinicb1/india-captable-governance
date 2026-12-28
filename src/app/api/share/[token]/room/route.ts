@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { z } from "zod";
 import { activeShare, UUID_RE } from "@/lib/dataroom/share-access";
 import { askQuestion, deviceLabel, listQuestionsForLink, SESSION_ID_RE, touchSession } from "@/lib/dataroom/store";
@@ -41,7 +42,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   try {
     const data = await activeShare((await ctx.params).token);
     if (!data) return gone();
-    const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = bodySchema.safeParse(read.body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Bad request." }, { status: 400 });
     const body = parsed.data;
 

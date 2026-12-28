@@ -10,13 +10,15 @@
 //
 // Keep this file plain data: no icon or component imports, so it costs nothing in the bundle.
 
-export type NavSectionId = "today" | "equity" | "people" | "capital" | "docs" | "comply" | "autopilot";
+export type NavSectionId = "today" | "equity" | "books" | "people" | "docs" | "comply" | "autopilot";
 
 export interface ExtraNavPage {
   section: NavSectionId;
   label: string;
   href: string;
   match?: string;
+  /** Active only on the exact path, for a section's home page that has other pages below it. */
+  exact?: boolean;
   /** Shown in the command palette under the label. */
   hint?: string;
   /**
@@ -25,13 +27,14 @@ export interface ExtraNavPage {
    * "member" = company-only user (employee or investor invited to one company, no organisation).
    * "investor" = anyone who holds an investor seat (investor account or investor role in a company).
    * "holder" = anyone with an employee/option-holder seat in a company.
-   * Company-only users see ONLY "member", "investor" and "holder" pages.
+   * "books" = books are switched on for the active company and this person's role may open them.
+   * What a role may open is checked separately, by mayOpen in src/lib/nav.ts.
    * Leave out to show it to every organisation user.
    */
   when?: NavAudience;
 }
 
-export type NavAudience = "practice" | "client" | "member" | "investor" | "holder";
+export type NavAudience = "practice" | "client" | "member" | "investor" | "holder" | "books";
 
 /** What the nav knows about the signed-in user, from /api/auth/me. */
 export interface NavContext {
@@ -43,16 +46,22 @@ export interface NavContext {
   investor?: boolean;
   /** Employee / option-holder seat in any company. */
   holder?: boolean;
+  /** Slugs of the companies whose books this person may open (switched on, and their role allows it). */
+  books?: string[];
+  /** What this person may do in the organisation they are working in now. Left out: not known, so nothing is hidden for it. */
+  perms?: string[];
+  /** Their seats in single companies. `own` = the company belongs to an organisation they are also in. */
+  seats?: { slug: string; own: boolean; perms: string[] }[];
 }
 
-export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null): boolean {
+export function visibleTo(when: NavAudience | undefined, ctx: NavContext | null, slug?: string): boolean {
   // Personal portals: shown to whoever actually holds that seat, organisation user or not.
   if (when === "investor") return Boolean(ctx?.investor);
   if (when === "holder") return Boolean(ctx?.holder);
-  if (ctx?.companyOnly) return when === "member";
+  if (when === "books") return Boolean(slug && ctx?.books?.includes(slug));
   if (!when) return true;
   if (!ctx) return false;
-  if (when === "member") return false;
+  if (when === "member") return Boolean(ctx.companyOnly);
   return when === "practice" ? ctx.orgKind === "practice" : ctx.hasCompany;
 }
 
@@ -76,6 +85,8 @@ export const EXTRA_NAV_PAGES: ExtraNavPage[] = [
   { section: "equity", label: "Investments", href: "/investor", hint: "Holdings, certificates, documents and founder updates", when: "investor" },
   { section: "equity", label: "My equity", href: "/me", hint: "Your grants, vesting and what they are worth", when: "holder" },
   { section: "equity", label: "Employee portal", href: "/portal/{slug}", match: "/portal", hint: "Grant acceptance, requests and investor updates" },
+  { section: "books", label: "Overview", href: "/books/{slug}", exact: true, hint: "Bank, what customers owe, bills and tax to pay", when: "books" },
+  { section: "books", label: "GST", href: "/books/{slug}/gst", hint: "What you owe for the month and the two return dates", when: "books" },
   { section: "equity", label: "Investor access", href: "/portal/{slug}/investors", hint: "Who sees the cap table, share links, MIS reports, view log" },
 ];
 
@@ -109,9 +120,9 @@ export function extraPagesFor(
   slug: string,
   ctx: NavContext | null,
 ): { label: string; href: string; match: (p: string) => boolean }[] {
-  return EXTRA_NAV_PAGES.filter((p) => p.section === section && visibleTo(p.when, ctx)).map((p) => {
+  return EXTRA_NAV_PAGES.filter((p) => p.section === section && visibleTo(p.when, ctx, slug)).map((p) => {
     const href = resolveHref(p.href, slug);
     const prefix = resolveHref(p.match ?? p.href.split("?")[0]!, slug);
-    return { label: p.label, href, match: (path: string) => path === prefix || path.startsWith(`${prefix}/`) };
+    return { label: p.label, href, match: (path: string) => path === prefix || (!p.exact && path.startsWith(`${prefix}/`)) };
   });
 }

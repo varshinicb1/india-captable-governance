@@ -1,7 +1,8 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { CALENDAR_KEY, applyOverrideToCalendar, archiveOverride, listOverrides, saveOverride } from "@/lib/registers/g2-store";
 import { isPlatformAdmin } from "@/lib/filings/platform-admin";
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
 const body = z.object({
   scope: z.enum(["firm", "platform"]).default("firm"),
   calendarKey: z.string().regex(CALENDAR_KEY, "Pick a deadline"),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-31"),
+  dueDate: realDate(),
   reference: z.string().trim().max(160).default(""),
 });
 
@@ -33,7 +34,9 @@ export async function POST(req: Request) {
   try {
     const g = await requirePermission(req, "compliance:manage");
     if (!g.ok) return g.response;
-    const parsed = body.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = body.safeParse(read.body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
     const { scope, calendarKey, dueDate, reference } = parsed.data;
     if (scope === "platform" && !isPlatformAdmin(g.ctx.user)) {

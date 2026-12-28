@@ -204,9 +204,9 @@ export function balanceLeads(input: {
 export interface DigestInput {
   today: string;
   clientIds: Set<string>;
-  clientNames: Map<string, string>;
   requests: Array<{ startupId: string; status: string; dueDate: string }>;
-  deadlines: Array<{ companyName: string; dueDate: string }>;
+  /** startupId is null for a profile that isn't linked to a client. */
+  deadlines: Array<{ startupId: string | null; dueDate: string }>;
   directors: Array<{ startupId: string; dscExpiry: string | null }>;
   fees: Array<{ startupId: string; status: string; dueDate: string }>;
 }
@@ -220,11 +220,10 @@ export interface Digest {
 
 /** One summary for one person's clients. Null when there is nothing to say (no message on a quiet day). */
 export function buildDigest(d: DigestInput): Digest | null {
-  const names = new Set([...d.clientIds].map((id) => d.clientNames.get(id)).filter(Boolean) as string[]);
   const week = addDaysIso(d.today, 7);
   const month = addDaysIso(d.today, 30);
   const mine = <T extends { startupId: string }>(rows: T[]) => rows.filter((r) => d.clientIds.has(r.startupId));
-  const deadlines = d.deadlines.filter((x) => names.has(x.companyName));
+  const deadlines = d.deadlines.filter((x) => x.startupId !== null && d.clientIds.has(x.startupId));
   const counts = {
     filingsLate: deadlines.filter((x) => x.dueDate < d.today).length,
     filingsWeek: deadlines.filter((x) => x.dueDate >= d.today && x.dueDate <= week).length,

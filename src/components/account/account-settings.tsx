@@ -57,9 +57,9 @@ const ROLE_LABEL: Record<string, string> = {
   auditor: "Auditor",
 };
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+function Section({ id, title, description, children }: { id?: string; title: string; description?: string; children: ReactNode }) {
   return (
-    <Card className="p-6">
+    <Card id={id} className="scroll-mt-24 p-6">
       <div className="mb-5">
         <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
         {description && <p className="text-[13px] text-fg-muted mt-1">{description}</p>}
@@ -78,7 +78,7 @@ function describeDevice(ua: string | null): string {
 
 const fmt = (d: string) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
-export function AccountSettings({ initialUser, organisations, welcome, policyBlock = null }: { initialUser: AccountUser; organisations: AccountOrg[]; welcome: boolean; policyBlock?: string | null }) {
+export function AccountSettings({ initialUser, organisations, welcome, policyBlock = null, booksHref = null }: { initialUser: AccountUser; organisations: AccountOrg[]; welcome: boolean; policyBlock?: string | null; booksHref?: string | null }) {
   const [user, setUser] = useState(initialUser);
   const hasPassword = user.authProvider === "password" || user.authProvider === "google+password" || user.authProvider === "demo-seed";
 
@@ -326,8 +326,13 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
         </form>
       </Section>
 
-      <Section title="Two-step verification" description="Ask for a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and similar) whenever you sign in.">
+      <Section id="two-step" title="Two-step verification" description="Ask for a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and similar) whenever you sign in.">
         <FormError message={mfaErr} />
+        {booksHref && !recoveryCodes && (
+          <p className="mb-4 text-[14px] text-fg-secondary">
+            {user.mfaEnabled ? <Link href={booksHref} className="font-medium text-fg underline underline-offset-4">Back to Books</Link> : "Books needs this. Once it is on, you go straight back there."}
+          </p>
+        )}
         {recoveryCodes ? (
           <div className="space-y-4">
             <p className="text-[13px] text-fg">
@@ -342,7 +347,11 @@ export function AccountSettings({ initialUser, organisations, welcome, policyBlo
               <Button variant="secondary" onClick={downloadCodes}>
                 <Download className="h-3.5 w-3.5" /> Download
               </Button>
-              <Button onClick={() => setRecoveryCodes(null)}>I&apos;ve saved them</Button>
+              {booksHref ? (
+                <Link href={booksHref} className="btn btn-primary">I&apos;ve saved them, open Books</Link>
+              ) : (
+                <Button onClick={() => setRecoveryCodes(null)}>I&apos;ve saved them</Button>
+              )}
             </div>
           </div>
         ) : user.mfaEnabled ? (

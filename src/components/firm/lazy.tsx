@@ -12,4 +12,5 @@ const Skeleton = () => (
 );
 
 export const PracticeWorkspaceLazy = dynamic(() => import("./practice-workspace"), { ssr: false, loading: Skeleton });
+export const FirmTodayLazy = dynamic(() => import("./firm-today"), { ssr: false, loading: Skeleton });
 export const ClientRequestsLazy = dynamic(() => import("./client-requests"), { ssr: false, loading: Skeleton });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { CLOSING_ITEMS } from "@/lib/reports/closing";
 import { createRound, deleteRound, getSchedule, listRounds, setSchedule, updateRound } from "@/lib/reports/store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
@@ -51,7 +51,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
 export async function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
-    const parsed = actionSchema.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = actionSchema.safeParse(read.body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
     const body = parsed.data;
 

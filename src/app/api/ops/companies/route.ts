@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJson } from "@/lib/access/http";
 import { logger } from "@/lib/logger";
 import { assignOpsCompanyToFirm, listCompaniesForUser } from "@/lib/access/ops-guard";
 import { requirePermission } from "@/lib/access/guard";
@@ -36,7 +37,9 @@ export async function POST(req: Request) {
     if (g.ctx.allowedStartupIds) {
       return NextResponse.json({ error: "Only people who work on every company can add one." }, { status: 403, headers: BILLING_NO_STORE_HEADERS });
     }
-    const body = (await req.json()) as Record<string, unknown>;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
     const domain = typeof body.domain === "string" ? body.domain.trim() : "";
     const jurisdiction: CompanyJurisdiction = body.jurisdiction === "US" ? "US" : "IN";

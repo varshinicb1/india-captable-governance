@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { stakeholderProfileSchema } from "@/lib/validation";
@@ -15,7 +15,9 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
     const g = await requirePermission(req, "captable:write", { startupSlug: slug });
     if (!g.ok) return g.response;
     const startup = g.ctx.startup!;
-    const parsed = stakeholderProfileSchema.safeParse(await req.json());
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = stakeholderProfileSchema.safeParse(read.body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 });
     }

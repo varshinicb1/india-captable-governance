@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ACCOUNTING_APP } from "@/lib/site";
+import { doorFor } from "@/lib/books/door";
+import { getBooksAccess } from "@/lib/books/access";
 import { redirect } from "next/navigation";
 import { requirePageStartupAccess } from "@/lib/access/server";
 import { getInstruments, getLedgerData } from "@/lib/queries";
@@ -49,6 +50,7 @@ export default async function CapitalPage({ params }: { params: Promise<{ slug: 
     id: e.id, eventType: e.eventType, eventDate: e.eventDate, kind: e.kind, series: e.series, holder: e.holder,
     counterparty: e.counterparty, quantity: e.quantity, pricePerUnit: e.pricePerUnit, amountInr: e.amountInr,
   }));
+  const books = await getBooksAccess(ctx.userId, startup.id);
   const holders = [...new Set(instruments.map((i) => i.holder))].sort();
   const series = [...new Set(instruments.map((i) => i.series))].sort();
   return (
@@ -61,8 +63,7 @@ export default async function CapitalPage({ params }: { params: Promise<{ slug: 
       holders={holders}
       series={series}
       canWrite={ctx.permissions.has("captable:write")}
-      accountingUrl={ACCOUNTING_APP.url}
-      accountingName={ACCOUNTING_APP.name}
+      startBooks={books?.linked ? null : doorFor(books)}
     />
     </JurisdictionProvider>
   );

@@ -1,6 +1,7 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { getDisclosure, submitDisclosure } from "@/lib/registers/g2-store";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
@@ -31,7 +32,7 @@ const body = z.object({
         entity: text(200).min(1),
         nature: text(120).min(1),
         shareholdingPct: z.coerce.number().min(0).max(100).optional(),
-        since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+        since: realDate().optional().or(z.literal("")),
       }),
     )
     .max(100)
@@ -47,7 +48,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     const view = await getDisclosure(token);
     if (!view) return NextResponse.json({ error: "This link isn't valid." }, { status: 404 });
     if (view.state !== "open") return NextResponse.json({ error: view.state === "submitted" ? "Already submitted." : "This link has expired." }, { status: 410 });
-    const parsed = body.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const parsed = body.safeParse(read.body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Please check the form" }, { status: 400 });
     const d = parsed.data;
     if ((view.kind === "dir8" || view.kind === "both") && !d.notDisqualified) {

@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission, type AccessContext } from "@/lib/access/guard";
@@ -24,6 +25,7 @@ import {
   setEngagementItem,
   startupsInFirm,
 } from "@/lib/firm/store";
+import { watchAssignedStaff } from "@/lib/books/access";
 import { notifyClientUsers } from "@/lib/firm/notify";
 import { listDirectorsForCompanies } from "@/lib/registers/g2-store";
 
@@ -106,7 +108,7 @@ function onlyAllowed(ids: Set<string>, ctx: Pick<AccessContext, "allowedStartupI
 }
 
 const ids = z.array(z.string().uuid()).min(1).max(200);
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-31");
+const isoDate = realDate();
 const userIdOrNull = z.string().uuid().nullable().optional();
 
 const actionSchema = z.discriminatedUnion("action", [
@@ -175,7 +177,9 @@ export async function POST(req: Request) {
         for (const u of [d.leadUserId, d.reviewerUserId]) {
           if (u && !staff.has(u)) return NextResponse.json({ error: "That person isn't in your team." }, { status: 400 });
         }
+        const endBooks = await watchAssignedStaff(firmId, [...mine]);
         await setAssignments(firmId, [...mine], { leadUserId: d.leadUserId, reviewerUserId: d.reviewerUserId }, actor);
+        await endBooks();
         await appendAuditEntry({
           actor,
           action: "firm.assigned",

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { refuseFields, readJson, serverError } from "@/lib/access/http";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { patchDraftSchema } from "@/lib/validation";
@@ -15,14 +15,11 @@ const reviewedLocked = () =>
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
-    const body = await req.json();
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body;
     const parsed = patchDraftSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten().fieldErrors },
-        { status: 400 },
-      );
-    }
+    if (!parsed.success) return refuseFields(parsed.error);
 
     const db = await getDb();
     const [existing] = await db.select().from(schema.drafts).where(eq(schema.drafts.id, id)).limit(1);

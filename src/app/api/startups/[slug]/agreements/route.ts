@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePermission, type AccessContext } from "@/lib/access/guard";
-import { serverError } from "@/lib/access/http";
+import { readJson, serverError } from "@/lib/access/http";
 import { recordAudit } from "@/lib/audit/trail";
 import { appBaseUrl, isEmailConfigured, sendEmail } from "@/lib/email/mailer";
 import { clientIpFromRequest } from "@/lib/security/auth";
@@ -199,7 +199,9 @@ export async function POST(req: Request, { params }: Params) {
     const { slug } = await params;
     const g = await requirePermission(req, "documents:write", { startupSlug: slug });
     if (!g.ok) return g.response;
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     const parsed = parseEnvelopeInput({ ...body, rule: "all_sign" });
     if (typeof parsed === "string") return NextResponse.json({ error: parsed }, { status: 400, headers: NO_STORE });
     const type: AgreementType = isAgreementType(body.type) ? body.type : "other";
@@ -343,7 +345,9 @@ export async function PATCH(req: Request, { params }: Params) {
     const companyId = agreementCompanyId(g.ctx.startup!.id);
     const env = await getEnvelope(id, companyId);
     if (!env) return NextResponse.json({ error: "Not found." }, { status: 404, headers: NO_STORE });
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown>;
     if (body.action === "edit") {
       const parsed = parseEnvelopeInput({ ...body, rule: "all_sign" });
       if (typeof parsed === "string") return NextResponse.json({ error: parsed }, { status: 400, headers: NO_STORE });

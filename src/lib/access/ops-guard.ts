@@ -28,6 +28,9 @@ export async function ensureOpsTenancy(): Promise<void> {
     await ensureExtendedOpsTables();
     const db = await getDb();
     await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "firm_id" uuid`);
+    // The cap-table company this profile belongs to. Set by src/lib/ops/company-link.ts, never guessed from a shared name.
+    await db.execute(sql`ALTER TABLE "company_letterheads" ADD COLUMN IF NOT EXISTS "startup_id" uuid REFERENCES "startups"("id") ON DELETE SET NULL`);
+    await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS "company_letterheads_startup_uq" ON "company_letterheads" ("startup_id") WHERE "startup_id" IS NOT NULL`);
     // Sample companies created before tenancy belong to the demo organisation.
     await db.execute(sql`
       UPDATE "company_letterheads" SET "firm_id" = (
@@ -42,16 +45,22 @@ export async function ensureOpsTenancy(): Promise<void> {
 }
 
 /**
- * An ops company and the cap-table company it stands for are the same business in two tables: same
- * organisation, same name. Member limits and company roles are kept on the cap-table side, so every check
- * on an ops company goes through these ids. Empty for an organisation's own profile with no cap table.
+ * An ops company and the cap-table company it stands for are the same business in two tables: the one it was
+ * matched to (startup_id, see src/lib/ops/company-link.ts), and any in the same organisation with the same name.
+ * A person needs access to all of them, so a match never opens more than the name alone would for a namesake.
+ */
+const SAME_COMPANY = sql`(c."startup_id" = s."id" OR lower(trim(c."company_name")) = lower(trim(s."name")))`;
+
+/**
+ * The cap-table companies an ops company stands for. Member limits and company roles are kept on that side, so
+ * every check on an ops company goes through these ids. Empty for an organisation's own profile with no cap table.
  */
 async function linkedStartupIds(opsCompanyId: string): Promise<string[]> {
   const db = await getDb();
   return rowsOf(
     await db.execute(sql`
       SELECT s."id" FROM "startups" s JOIN "company_letterheads" c
-        ON c."firm_id" = s."firm_id" AND lower(trim(c."company_name")) = lower(trim(s."name"))
+        ON c."firm_id" = s."firm_id" AND ${SAME_COMPANY}
       WHERE c."id" = ${opsCompanyId}`),
   ).map((r) => String(r.id));
 }
@@ -71,7 +80,7 @@ async function reachableOpsCompanies(ctx: OpsReader, anyOf: Permission[], also?:
   const rows = rowsOf(
     await db.execute(sql`
       SELECT c."id", c."firm_id", s."id" AS "startup_id" FROM "company_letterheads" c
-      LEFT JOIN "startups" s ON s."firm_id" = c."firm_id" AND lower(trim(s."name")) = lower(trim(c."company_name"))
+      LEFT JOIN "startups" s ON s."firm_id" = c."firm_id" AND ${SAME_COMPANY}
       WHERE c."firm_id" IN (${sql.join(firmIds.map((f) => sql`${f}::uuid`), sql`, `)}) ORDER BY c."id" ASC`),
   );
   const byOps = new Map<string, { firmId: string; startups: string[] }>();

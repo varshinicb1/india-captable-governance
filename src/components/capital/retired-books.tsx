@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Archive } from "lucide-react";
-import { AccountingUpsell } from "./accounting-upsell";
+import type { BooksDoor } from "@/lib/books/door";
+import { BooksCard } from "./books-card";
 
 export interface RetiredRow {
   id: string;
@@ -13,34 +14,31 @@ export interface RetiredRow {
 
 /**
  * Read-only home for records from the retired bookkeeping screens (cash, invoices, commissions).
- * Nothing was deleted: the rows are still stored and shown here, but new bookkeeping belongs in the accounting app.
+ * Nothing was deleted: the rows are still stored and shown here, but new entries belong in Books.
  */
 export function RetiredBooks({
   title,
   rows,
   capitalHref,
-  accountingUrl,
-  accountingName,
+  door,
 }: {
   title: string;
   rows: RetiredRow[];
   capitalHref: string;
-  accountingUrl: string;
-  accountingName: string;
+  /** Where new entries go. Null when someone else has to start the books first. */
+  door: BooksDoor | null;
 }) {
   return (
     <div className="page space-y-6">
       <header className="space-y-2 max-w-2xl">
-        <p className="eyebrow">Archive</p>
         <h1 className="page-title text-fg">{title}</h1>
         <p className="text-[15px] text-fg-secondary">
-          Bookkeeping has moved out of this workspace so it can focus on equity and company secretarial work. Your earlier records are
-          kept below, read-only. For rounds, share capital, valuations and dividends, open{" "}
+          These are your earlier records, kept read-only. For rounds, share capital, valuations and dividends, open{" "}
           <Link href={capitalHref} className="underline underline-offset-2 hover:text-fg">Capital</Link>.
         </p>
       </header>
 
-      <AccountingUpsell url={accountingUrl} name={accountingName} />
+      {door && <BooksCard door={door} />}
 
       <section className="surface-card rounded-2xl p-5 sm:p-6">
         <h2 className="section-title text-fg flex items-center gap-2">

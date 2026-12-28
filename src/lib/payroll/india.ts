@@ -192,6 +192,16 @@ export function professionalTaxMonthly(state: string, monthlyGross: number, opts
   return { amount, mode: rules.mode, note: rules.note, source: rules.source };
 }
 
+/** What the monthly deductions on the team page are made of, for the state the company is in. */
+export function deductionsNote(state: string): string {
+  const base = "PF and estimated TDS.";
+  if (!state) return `${base} Add the company's address for profession tax.`;
+  const { mode } = ptRules(state);
+  if (mode === "none") return `${base} ${state} has no profession tax.`;
+  if (mode !== "monthly") return `${base} Profession tax for ${state} isn't worked out here.`;
+  return `PF, ${state} profession tax and estimated TDS`;
+}
+
 /**
  * Break an annual CTC into a monthly salary structure. CTC here = fixed gross + employer PF + employer ESI
  * + gratuity provision (if shown) + employer NPS + variable pay. Rounded to the rupee; monthly = annual / 12.

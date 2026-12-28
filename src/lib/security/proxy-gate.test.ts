@@ -25,7 +25,7 @@ describe("API session gate", () => {
 
 describe("signed-out app screens redirect server-side", () => {
   it("sends /practice, /me, /investor and /requests to /auth with a 307", () => {
-    for (const p of ["/practice", "/me", "/investor", "/investor/acme", "/requests", "/dashboard"]) {
+    for (const p of ["/practice", "/me", "/investor", "/investor/acme", "/requests", "/dashboard", "/books/acme", "/books/acme/gst"]) {
       const res = proxy(new NextRequest(`http://localhost${p}`));
       expect(res.status).toBe(307);
       const loc = new URL(res.headers.get("location")!);

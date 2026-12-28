@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -68,11 +69,7 @@ export function AutomationsHub({
   ) => {
     setRunningId(workflow);
     try {
-      const res = await fetch("/api/ops/automations/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workflow, companyId: activeCompany.id, payload }),
-      });
+      const res = await postOnce("/api/ops/automations/run", { workflow, companyId: activeCompany.id, payload });
       const data = (await res.json()) as { steps?: ExecutionStep[]; error?: string };
       if (!res.ok || !data.steps) throw new Error(data.error || "Automation failed.");
       setLastRun({ title, steps: data.steps });

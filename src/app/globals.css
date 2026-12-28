@@ -872,6 +872,9 @@
     background-color: var(--field-bg-focus);
     box-shadow: var(--field-inset), 0 0 0 4px var(--focus-halo);
   }
+  .field[aria-invalid="true"] {
+    border-color: var(--late);
+  }
   .field:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -1133,20 +1136,55 @@ html {
 /* Phones: KPI strips become a swipeable row instead of a tall stack of cards */
 @media (max-width: 639px) {
   .kpi-strip {
-    grid-template-columns: none !important;
-    grid-auto-flow: column;
-    grid-auto-columns: 74%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1px;
+    background-color: var(--border-hairline);
+    background-image: none;
   }
   .kpi-strip > * {
-    scroll-snap-align: start;
-    border-block-width: 0 !important;
-    padding: 1rem 1.125rem !important;
+    border-width: 0 !important;
+    padding: 0.875rem 1rem !important;
+    background-color: var(--bg-surface-solid);
   }
-  .kpi-strip > :not(:last-child) {
-    border-inline-end: 1px solid var(--border-hairline) !important;
+  .kpi-strip > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones: lists people act on stack each row instead of cutting it off; data-label names a figure that has lost its column. */
+@media (max-width: 639px) {
+  .page table.stack-table {
+    min-width: 0;
+    white-space: normal;
+  }
+  .stack-table thead {
+    display: none;
+  }
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+  }
+  .stack-table tr {
+    padding: 0.75rem 1.25rem;
+  }
+  .stack-table td {
+    padding: 0.125rem 0 !important;
+    text-align: left !important;
+    white-space: normal;
+  }
+  .stack-table td:empty {
+    display: none;
+  }
+  .stack-table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    font-weight: 400;
   }
 }
 

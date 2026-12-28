@@ -2,15 +2,15 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import * as RadixTabs from "@radix-ui/react-tabs";
-import { motion } from "motion/react";
-import { BookOpenCheck, Calculator, FileBarChart, FileSignature, FileStack, FileText, FolderLock, Layers, PieChart, ShieldCheck, UserRound, Wrench } from "lucide-react";
+import { UserRound } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { DocumentRow, DraftRow, InstrumentRow, StartupRow } from "@/lib/queries";
 import type { Instrument, InstrumentKind } from "@/lib/domain/types";
 import { JurisdictionProvider, jurisdictionView } from "@/jurisdictions/react";
 import { CountrySetting } from "./country-setting";
+import { GroupTabs } from "@/components/ui/group-tabs";
 import { Badge } from "@/components/ui/primitives";
+import { CAP_TABLE_TABS, groupsWithout } from "@/lib/tab-groups";
 import { CapTableTab } from "./cap-table-tab";
 import { RoundModelerTab } from "./round-modeler-tab";
 import { WaterfallTab } from "./waterfall-tab";
@@ -48,10 +48,13 @@ export function StartupWorkspace({
   initial,
   defaultTab = "captable",
   canEditCountry = false,
+  noAccess = [],
 }: {
   initial: WorkspaceInitialData;
   defaultTab?: string;
   canEditCountry?: boolean;
+  /** Screens this person's role may not open. */
+  noAccess?: string[];
 }) {
   const [data, setData] = useState<WorkspaceInitialData>(initial);
   const place = useMemo(
@@ -59,7 +62,7 @@ export function StartupWorkspace({
     [data.startup.jurisdiction, data.startup.country, data.startup.currency], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Tabs a company's country doesn't have (statutory filings outside India, until its pack exists) fall back to the cap table.
-  const hiddenTabs = useMemo(() => new Set(place.features.filings ? [] : ["filings"]), [place.features.filings]);
+  const hiddenTabs = useMemo(() => new Set([...noAccess, ...(place.features.filings ? [] : ["filings"])]), [noAccess, place.features.filings]);
   const [activeTab, setActiveTabRaw] = useState<string>(hiddenTabs.has(defaultTab) ? "captable" : defaultTab);
   const setActiveTab = useCallback((t: string) => setActiveTabRaw(hiddenTabs.has(t) ? "captable" : t), [hiddenTabs]);
   // Follow ?tab= when it changes on the same page (the guided tour links straight to a tab).
@@ -177,62 +180,24 @@ export function StartupWorkspace({
         </p>
       )}
 
-      <RadixTabs.Root value={activeTab} onValueChange={setActiveTab} className="space-y-7">
-        <RadixTabs.List
-          aria-label="Startup governance modules"
-          className="no-print flex items-center gap-1 overflow-x-auto border-b border-line"
-        >
-          {[
-            { id: "captable", label: "Cap table", icon: PieChart, badge: String(data.instruments.length) },
-            { id: "registers", label: "Registers", icon: BookOpenCheck },
-            {
-              id: "filings",
-              label: "Filings",
-              icon: FileStack,
-              badge: openFilings > 0 ? `${openFilings} open` : undefined,
-            },
-            { id: "round", label: "Round modeler", icon: Calculator },
-            { id: "waterfall", label: "Exit waterfall", icon: Layers },
-            { id: "equity", label: "Equity tools", icon: Wrench },
-            { id: "drafts", label: "Secretarial drafts", icon: FileText, badge: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined },
-            { id: "dataroom", label: "Data room", icon: FolderLock, badge: `${activeLinks} active` },
-            { id: "agreements", label: "Agreements", icon: FileSignature },
-            { id: "reports", label: "Reports", icon: FileBarChart },
-            { id: "privacy", label: "Privacy & export", icon: ShieldCheck },
-          ].filter((tab) => !hiddenTabs.has(tab.id)).map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = activeTab === tab.id;
-            return (
-              <RadixTabs.Trigger
-                key={tab.id}
-                value={tab.id}
-                data-tour={`tab:${tab.id}`}
-                className="relative flex items-center gap-2 px-4 py-3 text-[13px] font-medium whitespace-nowrap text-fg-muted transition-colors cursor-pointer hover:text-fg data-[state=active]:text-brand dark:data-[state=active]:text-brand focus-visible:outline-none"
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-                {tab.badge && (
-                  <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.07] px-2 py-0.5 text-xs font-num text-fg-secondary">
-                    {tab.badge}
-                  </span>
-                )}
-                {isSelected && (
-                  <motion.span
-                    layoutId="workspace-tab-underline"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute bottom-0 inset-x-2 h-[2px] rounded-full bg-accent"
-                  />
-                )}
-              </RadixTabs.Trigger>
-            );
-          })}
-        </RadixTabs.List>
+      <div className="space-y-7">
+        <GroupTabs
+          label="Cap table pages"
+          groups={groupsWithout(CAP_TABLE_TABS, hiddenTabs)}
+          value={activeTab}
+          onChange={setActiveTab}
+          notes={{
+            filings: openFilings > 0 ? `${openFilings} open` : undefined,
+            drafts: pendingDrafts > 0 ? `${pendingDrafts} open` : undefined,
+            dataroom: activeLinks > 0 ? `${activeLinks} shared` : undefined,
+          }}
+        />
 
-        <RadixTabs.Content value="captable" className="focus:outline-none">
+        {activeTab === "captable" && (
           <CapTableTab startup={data.startup} instruments={data.instruments} onRefresh={refresh} />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="registers" className="focus:outline-none">
+        {activeTab === "registers" && (
           <RegistersTab
             startup={data.startup}
             instruments={data.instruments}
@@ -240,54 +205,52 @@ export function StartupWorkspace({
             stakeholders={data.stakeholders}
             onRefresh={refresh}
           />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="filings" className="focus:outline-none">
+        {activeTab === "filings" && (
           <FilingsTab startup={data.startup} packs={data.filings} onRefresh={refresh} />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="round" className="focus:outline-none">
+        {activeTab === "round" && (
           <RoundModelerTab startup={data.startup} instruments={domainInstruments} />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="waterfall" className="focus:outline-none">
+        {activeTab === "waterfall" && (
           <WaterfallTab startup={data.startup} instruments={domainInstruments} />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="equity" className="focus:outline-none">
-          {activeTab === "equity" && <EquityTools startup={data.startup} instruments={domainInstruments} onRefresh={refresh} />}
-        </RadixTabs.Content>
+        {activeTab === "equity" && (
+          <EquityTools startup={data.startup} instruments={domainInstruments} onRefresh={refresh} />
+        )}
 
-        <RadixTabs.Content value="drafts" className="focus:outline-none">
+        {activeTab === "drafts" && (
           <DraftsTab startup={data.startup} drafts={data.drafts} aiProvider={data.aiProvider} onRefresh={refresh} />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="dataroom" className="focus:outline-none">
+        {activeTab === "dataroom" && (
           <DataRoomTab startup={data.startup} documents={data.documents} shareLinks={data.shareLinks} onRefresh={refresh} />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="privacy" className="focus:outline-none">
+        {activeTab === "privacy" && (
           <PrivacyTab slug={data.startup.slug} companyName={data.startup.name} />
-        </RadixTabs.Content>
+        )}
 
-        <RadixTabs.Content value="agreements" className="focus:outline-none">
-          {activeTab === "agreements" && <AgreementsTab slug={data.startup.slug} />}
-        </RadixTabs.Content>
+        {activeTab === "agreements" && (
+          <AgreementsTab slug={data.startup.slug} />
+        )}
 
-        <RadixTabs.Content value="reports" className="focus:outline-none">
-          {activeTab === "reports" && (
-            <ReportsTab
-              startup={data.startup}
-              instruments={data.instruments}
-              domainInstruments={domainInstruments}
-              events={data.events}
-              stakeholders={data.stakeholders}
-              filings={data.filings}
-              shareLinks={data.shareLinks}
-            />
-          )}
-        </RadixTabs.Content>
-      </RadixTabs.Root>
+        {activeTab === "reports" && (
+          <ReportsTab
+            startup={data.startup}
+            instruments={data.instruments}
+            domainInstruments={domainInstruments}
+            events={data.events}
+            stakeholders={data.stakeholders}
+            filings={data.filings}
+            shareLinks={data.shareLinks}
+          />
+        )}
+      </div>
     </div>
     </JurisdictionProvider>
   );

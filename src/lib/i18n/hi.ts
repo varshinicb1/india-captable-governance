@@ -9,6 +9,7 @@ export const HI: Record<string, string> = {
   Equity: "इक्विटी",
   People: "लोग",
   Capital: "पूंजी",
+  Books: "बहीखाता",
   Docs: "दस्तावेज़",
   Comply: "अनुपालन",
   Autopilot: "ऑटोपायलट",

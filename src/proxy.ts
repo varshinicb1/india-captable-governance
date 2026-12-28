@@ -24,6 +24,7 @@ const PROTECTED_ROUTES = [
   "/org",
   "/boardroom",
   "/calendar",
+  "/books",
   "/hr",
   "/contractors",
   "/invoices",

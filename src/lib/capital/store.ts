@@ -1,3 +1,4 @@
+import { realDate } from "@/lib/input";
 import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
@@ -44,7 +45,7 @@ function rowsOf(res: unknown): Array<Record<string, unknown>> {
   return [];
 }
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-03");
+const isoDate = realDate();
 const name = z.string().trim().min(1).max(160);
 const money = z.coerce.number().min(0).max(1e13);
 
@@ -79,7 +80,7 @@ export const capitalEntrySchema = z.discriminatedUnion("kind", [
     data: z.object({
       holder: name,
       series: name,
-      options: money.refine((n) => n > 0, "Enter the options exercised"),
+      options: money.refine((n) => n > 0, "Enter the options exercised").refine(Number.isInteger, "Options must be a whole number."),
       strikeInr: money,
       fmvInr: money,
       paidInr: money,
@@ -91,7 +92,7 @@ export const capitalEntrySchema = z.discriminatedUnion("kind", [
     data: z.object({
       series: name,
       perShareInr: money.refine((n) => n > 0, "Enter the dividend per share"),
-      sharesEligible: money,
+      sharesEligible: money.refine(Number.isInteger, "Shares must be a whole number."),
       kind: z.enum(["interim", "final"]).default("final"),
       paidOn: isoDate.nullable().optional(),
     }),

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireOpsAccess } from "@/lib/access/ops-guard";
+import { readJson, serverError } from "@/lib/access/http";
 import { areaFilter } from "@/lib/access/ops-scope";
 import { canUseArea, docCategoryArea } from "@/lib/access/rbac";
-import { serverError } from "@/lib/access/http";
 import { enforceBillingMutationGuard } from "@/lib/billing/core";
 import { getLetterhead } from "@/lib/ops/store";
 import { listKitDocuments, saveKitDocuments, validateKitDocs } from "@/lib/onboarding/setup";
@@ -29,7 +29,9 @@ export async function POST(req: Request) {
   const guard = enforceBillingMutationGuard(req);
   if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: guard.status });
   try {
-    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = read.body as Record<string, unknown> | null;
     if (!body) return NextResponse.json({ error: "Send the documents as JSON." }, { status: 400 });
     const g = await requireOpsAccess(req, "write", typeof body.companyId === "string" ? body.companyId : null);
     if (!g.ok) return g.response;

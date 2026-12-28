@@ -143,14 +143,12 @@ export const TOOLS: Tool[] = [
       additionalProperties: false,
     },
     run: async (ctx, args) => {
-      const name = args.company ? (await resolveCompany(ctx, args.company)).name : null;
-      const allowedNames = ctx.allowedStartupIds ? new Set((await companiesFor(ctx)).map((c) => c.name.toLowerCase())) : null;
-      const rows = await deadlines(ctx.firmId, {
+      const startupIds = args.company ? new Set([(await resolveCompany(ctx, args.company)).id]) : ctx.allowedStartupIds;
+      const data = await deadlines(ctx.firmId, {
         includeFiled: args.include_filed === true,
-        companyName: name,
+        startupIds,
         withinDays: typeof args.within_days === "number" ? Math.floor(args.within_days) : null,
       });
-      const data = allowedNames ? rows.filter((d) => allowedNames.has(d.company.toLowerCase())) : rows;
       return { today: new Date().toISOString().slice(0, 10), count: data.length, data: data.slice(0, 300) };
     },
   },

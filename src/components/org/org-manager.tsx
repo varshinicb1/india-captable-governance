@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { postOnce } from "@/lib/client/post-once";
+import { CheckedForm } from "@/components/ui/checked-form";
+import type { Refusal } from "@/components/ui/field-errors";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { FileText, PenLine, Plus, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
@@ -18,7 +21,7 @@ import {
   type SigningScope,
 } from "@/lib/org/types";
 import { CompanySwitcher } from "@/components/ops/company-switcher";
-import { useEscapeToClose } from "@/components/ui/primitives";
+import { Field, Input, Select, Textarea, useEscapeToClose } from "@/components/ui/primitives";
 
 interface Props {
   letterhead: CompanyLetterhead;
@@ -60,27 +63,22 @@ export function OrgManager({ letterhead, companies, initial }: Props) {
   const signers = members.filter((m) => m.isSignatory);
   const primary = primarySignatory(members);
 
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
+  const save = async (): Promise<Refusal | void> => {
     if (!draft) return;
     if (draft.id && createsCycle(members, draft.id, draft.reportsTo)) {
-      toast.error("That would make a reporting loop.");
-      return;
+      return { error: "That would make a reporting loop.", details: { reportsTo: ["That would make a reporting loop."] } };
     }
     setSaving(true);
     try {
-      const res = await fetch("/api/ops/org", {
-        method: draft.id ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...draft, companyId: letterhead.id }),
-      });
-      const data = (await res.json()) as { member?: OrgMember; error?: string };
-      if (!res.ok || !data.member) throw new Error(data.error || "Couldn't save.");
+      const body = { ...draft, companyId: letterhead.id };
+      const res = draft.id
+        ? await fetch("/api/ops/org", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        : await postOnce("/api/ops/org", body);
+      const data = (await res.json().catch(() => ({}))) as Refusal & { member?: OrgMember };
+      if (!res.ok || !data.member) return data;
       setMembers((prev) => (draft.id ? prev.map((m) => (m.id === draft.id ? data.member! : m)) : [...prev, data.member!]));
       toast.success(draft.id ? "Saved." : `${data.member.fullName} added.`);
       setDraft(null);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't save.");
     } finally {
       setSaving(false);
     }
@@ -224,7 +222,7 @@ export function OrgManager({ letterhead, companies, initial }: Props) {
       {draft && (
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={draft.id ? "Edit person" : "Add person"}>
           <button type="button" aria-label="Close" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setDraft(null)} />
-          <form onSubmit={save} className="glass-solid relative h-full w-full max-w-[460px] overflow-y-auto p-5 space-y-4">
+          <CheckedForm onSend={save} className="glass-solid relative h-full w-full max-w-[460px] overflow-y-auto p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-fg">{draft.id ? "Edit person" : "Add person"}</h2>
               <button type="button" onClick={() => setDraft(null)} className="p-1.5 rounded-md hover:bg-fg/5 cursor-pointer" aria-label="Close">
@@ -251,7 +249,7 @@ export function OrgManager({ letterhead, companies, initial }: Props) {
                 {saving ? "Saving…" : "Save"}
               </button>
             </div>
-          </form>
+          </CheckedForm>
         </div>
       )}
     </div>
@@ -313,72 +311,60 @@ function TreeRow({ node, depth, onEdit }: { node: OrgTreeNode; depth: number; on
 
 function PersonForm({ draft, members, onChange }: { draft: Draft; members: OrgMember[]; onChange: (d: Draft) => void }) {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => onChange({ ...draft, [k]: v });
-  const input = "field";
-  const lbl = "block text-xs font-medium text-fg-secondary mb-1";
   const director = ["director", "independent-director", "nominee-director"].includes(draft.role);
   const managers = members.filter((m) => m.id !== draft.id && !(draft.id && createsCycle(members, draft.id, m.id)));
 
   return (
     <div className="space-y-3.5">
-      <div>
-        <label className={lbl} htmlFor="o-name">Full name *</label>
-        <input id="o-name" required autoFocus className={input} value={draft.fullName} onChange={(e) => set("fullName", e.target.value)} />
-      </div>
+      <Field label="Full name" name="fullName">
+        <Input required minLength={2} autoFocus value={draft.fullName} onChange={(e) => set("fullName", e.target.value)} />
+      </Field>
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={lbl} htmlFor="o-role">Role</label>
-          <select id="o-role" className={input} value={draft.role} onChange={(e) => set("role", e.target.value as OrgRole)}>
+        <Field label="Role" name="role">
+          <Select value={draft.role} onChange={(e) => set("role", e.target.value as OrgRole)}>
             {(Object.keys(ORG_ROLE_LABELS) as OrgRole[]).map((r) => (
               <option key={r} value={r}>{ORG_ROLE_LABELS[r]}</option>
             ))}
-          </select>
-        </div>
-        <div>
-          <label className={lbl} htmlFor="o-des">Designation</label>
-          <input id="o-des" className={input} placeholder="Managing Director" value={draft.designation} onChange={(e) => set("designation", e.target.value)} />
-        </div>
+          </Select>
+        </Field>
+        <Field label="Designation" name="designation">
+          <Input placeholder="Managing Director" value={draft.designation} onChange={(e) => set("designation", e.target.value)} />
+        </Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={lbl} htmlFor="o-rep">Reports to</label>
-          <select id="o-rep" className={input} value={draft.reportsTo ?? ""} onChange={(e) => set("reportsTo", e.target.value || null)}>
+        <Field label="Reports to" name="reportsTo">
+          <Select value={draft.reportsTo ?? ""} onChange={(e) => set("reportsTo", e.target.value || null)}>
             <option value="">Nobody (top level)</option>
             {managers.map((m) => (
               <option key={m.id} value={m.id}>{m.fullName}</option>
             ))}
-          </select>
-        </div>
-        <div>
-          <label className={lbl} htmlFor="o-dep">Team</label>
-          <input id="o-dep" className={input} value={draft.department} onChange={(e) => set("department", e.target.value)} />
-        </div>
+          </Select>
+        </Field>
+        <Field label="Team" name="department">
+          <Input value={draft.department} onChange={(e) => set("department", e.target.value)} />
+        </Field>
       </div>
       {director && (
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={lbl} htmlFor="o-din">DIN</label>
-            <input id="o-din" inputMode="numeric" maxLength={8} className={input} value={draft.din} onChange={(e) => set("din", e.target.value.replace(/\D/g, ""))} />
-          </div>
-          <div>
-            <label className={lbl} htmlFor="o-appt">Appointed on</label>
-            <input id="o-appt" type="date" className={input} value={draft.appointedOn} onChange={(e) => set("appointedOn", e.target.value)} />
-          </div>
+          <Field label="DIN" name="din">
+            <Input inputMode="numeric" maxLength={8} value={draft.din} onChange={(e) => set("din", e.target.value.replace(/\D/g, ""))} />
+          </Field>
+          <Field label="Appointed on" name="appointedOn">
+            <Input type="date" value={draft.appointedOn} onChange={(e) => set("appointedOn", e.target.value)} />
+          </Field>
         </div>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={lbl} htmlFor="o-email">Email</label>
-          <input id="o-email" type="email" className={input} value={draft.email} onChange={(e) => set("email", e.target.value)} />
-        </div>
-        <div>
-          <label className={lbl} htmlFor="o-pan">PAN</label>
-          <input id="o-pan" maxLength={10} className={input} value={draft.pan} onChange={(e) => set("pan", e.target.value.toUpperCase())} />
-        </div>
+        <Field label="Email" name="email">
+          <Input type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} />
+        </Field>
+        <Field label="PAN" name="pan">
+          <Input maxLength={10} value={draft.pan} onChange={(e) => set("pan", e.target.value.toUpperCase())} />
+        </Field>
       </div>
-      <div>
-        <label className={lbl} htmlFor="o-addr">Address (used in agreements and consents)</label>
-        <textarea id="o-addr" rows={2} className={input} value={draft.address} onChange={(e) => set("address", e.target.value)} />
-      </div>
+      <Field label="Address (used in agreements and consents)" name="address">
+        <Textarea rows={2} value={draft.address} onChange={(e) => set("address", e.target.value)} />
+      </Field>
 
       <div className="rounded-lg border border-line p-3 space-y-3">
         <label className="flex items-center justify-between gap-3 cursor-pointer">
@@ -418,14 +404,12 @@ function PersonForm({ draft, members, onChange }: { draft: Draft; members: OrgMe
               })}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={lbl} htmlFor="o-lim">Can sign alone up to (₹, 0 = no limit)</label>
-                <input id="o-lim" inputMode="numeric" className={input} value={draft.signingLimit || ""} onChange={(e) => set("signingLimit", Number(e.target.value.replace(/\D/g, "")) || 0)} />
-              </div>
-              <div>
-                <label className={lbl} htmlFor="o-ord">Signing order (1 signs first)</label>
-                <input id="o-ord" inputMode="numeric" className={input} value={draft.signOrder} onChange={(e) => set("signOrder", Number(e.target.value.replace(/\D/g, "")) || 100)} />
-              </div>
+              <Field label="Can sign alone up to (₹, 0 = no limit)" name="signingLimit">
+                <Input inputMode="numeric" value={draft.signingLimit || ""} onChange={(e) => set("signingLimit", Number(e.target.value.replace(/\D/g, "")) || 0)} />
+              </Field>
+              <Field label="Signing order (1 signs first)" name="signOrder">
+                <Input inputMode="numeric" value={draft.signOrder} onChange={(e) => set("signOrder", Number(e.target.value.replace(/\D/g, "")) || 100)} />
+              </Field>
             </div>
           </>
         )}

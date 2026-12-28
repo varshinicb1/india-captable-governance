@@ -8,6 +8,7 @@ import { requireSession } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { sendEmail } from "@/lib/email/mailer";
 import { clearSessionCookie, hashPassword, revokeAllUserSessions, verifyPassword } from "@/lib/security/auth";
+import { watchBooksAccess } from "@/lib/books/access";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
@@ -82,8 +83,10 @@ export async function DELETE(req: Request) {
     }
     const originalEmail = user.email;
     const originalName = user.name;
+    const endBooks = await watchBooksAccess(user);
     await db.delete(schema.orgMemberships).where(eq(schema.orgMemberships.userId, user.id));
     await db.delete(schema.companyMemberships).where(eq(schema.companyMemberships.userId, user.id));
+    await endBooks();
     await db.delete(schema.authTokens).where(eq(schema.authTokens.userId, user.id));
     await revokeAllUserSessions(user.id);
     await db

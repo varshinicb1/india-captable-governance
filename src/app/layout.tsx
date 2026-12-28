@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import type { NavContext } from "@/lib/nav-extra";
-import { pickActiveFirmId } from "@/lib/access/accounts";
+import { navContextFor } from "@/lib/access/nav-context";
 import type { ReactNode } from "react";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -97,21 +96,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const startups = access ? await listStartups([...visibleIds]) : [];
   const navItems = startups.map((s) => ({ slug: s.slug, name: s.name, stage: s.stage }));
   const initialAuthenticated = Boolean(access);
-  // Same shape the nav later reads from /api/auth/me, so each portal renders its own menu from the first paint.
-  const initialNavCtx: NavContext | null = access
-    ? (() => {
-        const orgs = access.memberships.orgs;
-        const companies = access.memberships.companies;
-        const roles = companies.map((c) => c.role as string);
-        return {
-          orgKind: orgs.find((o) => o.firmId === pickActiveFirmId(access.user, access.memberships))?.firmKind ?? null,
-          hasCompany: companies.length > 0,
-          companyOnly: orgs.length === 0 && (companies.length > 0 || access.user.role === "investor"),
-          investor: access.user.role === "investor" || roles.includes("investor"),
-          holder: roles.includes("employee"),
-        };
-      })()
-    : null;
+  // Same answer the menu later reads from /api/auth/me, so it is right from the first paint.
+  const initialNavCtx = access ? await navContextFor(access.user, access.memberships) : null;
 
   return (
     <html

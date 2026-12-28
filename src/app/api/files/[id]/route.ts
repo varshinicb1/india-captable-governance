@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/access/http";
 import { z } from "zod";
 import { requirePermission } from "@/lib/files/access";
 import { errorResponse, getStartupById, json } from "@/lib/files/http";
@@ -43,7 +44,9 @@ const patchSchema = z
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
-    const body = patchSchema.safeParse(await req.json().catch(() => null));
+    const read = await readJson(req);
+    if (!read.ok) return read.response;
+    const body = patchSchema.safeParse(read.body);
     if (!body.success) return json({ error: "Invalid changes.", details: body.error.flatten().fieldErrors }, 400);
     const needsAdmin = body.data.legalHold !== undefined || body.data.restore;
     const r = await load(req, (await ctx.params).id, needsAdmin ? "documents:delete" : "documents:write");

@@ -1,5 +1,6 @@
 "use client";
 
+import { postOnce } from "@/lib/client/post-once";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -468,18 +469,14 @@ function Composer({
     }
     setSaving(true);
     try {
-      const res = await fetch("/api/ops/documents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await postOnce("/api/ops/documents", {
           companyId: letterhead.id,
           category: tpl.docCategory,
           docType: `tpl:${tpl.id}`,
           title,
           counterparty: counterparty || letterhead.companyName,
           bodyText: text,
-        }),
-      });
+        });
       const data = (await res.json()) as { document?: OpsDocumentRecord; error?: string };
       if (!res.ok || !data.document) throw new Error(data.error || "Couldn't save.");
       setSaved(data.document);

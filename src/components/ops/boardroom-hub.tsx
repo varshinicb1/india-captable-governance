@@ -1,9 +1,10 @@
 "use client";
 
+import { CheckedForm } from "@/components/ui/checked-form";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarPlus, FileSignature, Landmark, Plus, Trash2, Video } from "lucide-react";
 import { toast } from "sonner";
-import { Modal } from "@/components/ui/primitives";
+import { Field, Modal } from "@/components/ui/primitives";
 import type { CompanyLetterhead } from "@/lib/ops/store";
 import type { OpsBoardMeetingRecord } from "@/lib/ops/extended-store";
 import type { ActionItem, BoardCommittee, BoardDirector } from "@/lib/board/store";
@@ -280,10 +281,9 @@ function ScheduleDialog({ open, onOpenChange, companyId, committees, onCreated }
   const [busy, setBusy] = useState(false);
   return (
     <Modal open={open} onOpenChange={onOpenChange} title="Schedule a meeting" description="You can add the notice date, attendance and minutes after.">
-      <form
+      <CheckedForm
         className="space-y-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
+        onSend={async () => {
           setBusy(true);
           try {
             const { id } = await api<{ id: string }>("/api/board", { body: { companyId, type: "meeting", title, kind, date, committeeId, agenda: agenda.split("\n") } });
@@ -292,19 +292,17 @@ function ScheduleDialog({ open, onOpenChange, companyId, committees, onCreated }
             setTitle("");
             onCreated(id);
           } catch (err) {
-            toast.error(err instanceof Error ? err.message : "Could not schedule.");
+            return { error: err instanceof Error ? err.message : "Could not schedule." };
           } finally {
             setBusy(false);
           }
         }}
       >
-        <label className="block space-y-1.5">
-          <span className="text-[13px] font-medium text-fg-secondary">Title</span>
+        <Field label="Title" name="title">
           <input className="field" required minLength={3} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Q4 board meeting" />
-        </label>
+        </Field>
         <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1.5">
-            <span className="text-[13px] font-medium text-fg-secondary">Type</span>
+          <Field label="Type" name="kind">
             <select className="field" value={kind} onChange={(e) => setKind(e.target.value as MeetingKind)}>
               {(Object.keys(KIND_LABEL) as MeetingKind[]).map((k) => (
                 <option key={k} value={k} disabled={k === "committee" && committees.length === 0}>
@@ -313,15 +311,13 @@ function ScheduleDialog({ open, onOpenChange, companyId, committees, onCreated }
                 </option>
               ))}
             </select>
-          </label>
-          <label className="block space-y-1.5">
-            <span className="text-[13px] font-medium text-fg-secondary">Date</span>
+          </Field>
+          <Field label="Date" name="date">
             <input className="field font-num" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
+          </Field>
         </div>
         {kind === "committee" && (
-          <label className="block space-y-1.5">
-            <span className="text-[13px] font-medium text-fg-secondary">Committee</span>
+          <Field label="Committee" name="committeeId">
             <select className="field" value={committeeId} onChange={(e) => setCommitteeId(e.target.value)} required>
               <option value="">Choose…</option>
               {committees.map((c) => (
@@ -330,12 +326,11 @@ function ScheduleDialog({ open, onOpenChange, companyId, committees, onCreated }
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
         )}
-        <label className="block space-y-1.5">
-          <span className="text-[13px] font-medium text-fg-secondary">Agenda (one item per line)</span>
+        <Field label="Agenda (one item per line)" name="agenda">
           <textarea className="field" rows={4} value={agenda} onChange={(e) => setAgenda(e.target.value)} />
-        </label>
+        </Field>
         <label className="flex items-center gap-2 text-sm text-fg-secondary">
           <input type="checkbox" checked={video} onChange={(e) => setVideo(e.target.checked)} /> <Video className="h-4 w-4" /> Held by video conference
         </label>
@@ -347,7 +342,7 @@ function ScheduleDialog({ open, onOpenChange, companyId, committees, onCreated }
             <CalendarPlus className="h-3.5 w-3.5" /> Schedule
           </button>
         </div>
-      </form>
+      </CheckedForm>
     </Modal>
   );
 }

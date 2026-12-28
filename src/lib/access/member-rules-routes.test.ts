@@ -26,6 +26,7 @@ import MyEquityPage from "@/app/me/page";
 import OnboardingPage from "@/app/onboarding/page";
 import PartnerDashboardPage from "@/app/partners/dashboard/page";
 import PracticePage from "@/app/practice/page";
+import PracticeTodayPage from "@/app/practice/today/page";
 import RequestsPage from "@/app/requests/page";
 import RolesPage from "@/app/settings/roles/page";
 import SecuritySettingsPage from "@/app/settings/security/page";
@@ -71,6 +72,7 @@ import { getLinkByToken } from "@/lib/queries";
 import { issueAuthToken } from "./tokens";
 import { saveMemberAccess } from "./member-access";
 import { ensureOpsTenancy } from "./ops-guard";
+import { companyLinksForFirm } from "@/lib/ops/company-link";
 import type { Permission } from "./rbac";
 
 // Pages read the visitor from next/headers; tests sign one in by setting this cookie header.
@@ -277,6 +279,27 @@ describe("operations follow the chosen companies", () => {
     const rename = (companyName: string) => letterheadPost(send(pro.req, "/ops/letterhead", { id: alpha.ops, companyName }));
     expect((await rename("Something Else Limited")).status).toBe(403);
     expect((await rename(alpha.name)).status).toBe(200);
+  });
+
+  it("a profile matched to a cap table follows that company, whatever either is called now", async () => {
+    const db = await getDb();
+    const rename = (name: string) => db.update(schema.startups).set({ name }).where(eq(schema.startups.id, beta.id));
+    await companyLinksForFirm(firmId);
+    await rename("Beta Mills and Sons Private Limited");
+    try {
+      const read = async () => (await letterheadGet(pro.req(`${base}/ops/letterhead?company=${beta.ops}`))).status;
+      await setAccess(pro, { companyIds: [alpha.id] });
+      expect(await read()).toBe(404);
+      await setAccess(pro, { companyIds: [beta.id] });
+      expect(await read()).toBe(200);
+      const list = (await (await companiesGet(pro.req(`${base}/ops/companies`))).json()) as { companies: { id: string }[] };
+      expect(list.companies.map((c) => c.id)).toEqual([beta.ops]);
+      const founder = await join("beta-founder@rules.example", "Bina Founder", "founder", beta.id);
+      expect((await boardGet(founder.req(`${base}/board?company=${beta.ops}`))).status).toBe(200);
+      expect((await boardGet(founder.req(`${base}/board?company=${alpha.ops}`))).status).toBe(404);
+    } finally {
+      await rename(beta.name);
+    }
   });
 
   it("onboarding can't rewrite a company outside the limit", async () => {
@@ -593,7 +616,8 @@ describe("pages and the investor view follow the organisation's sign-in rules", 
     ["roles", () => RolesPage()],
     ["partner programme", () => PartnerDashboardPage()],
     ["security", () => SecuritySettingsPage()],
-    ["practice", () => PracticePage()],
+    ["practice", () => PracticePage({ searchParams: Promise.resolve({}) })],
+    ["firm Today", () => PracticeTodayPage()],
     ["requests", () => RequestsPage({ searchParams: Promise.resolve({}) })],
   ];
 

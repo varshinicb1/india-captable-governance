@@ -5,10 +5,12 @@ import { enforceOrgPolicy, POLICY_HEADER } from "@/lib/security/org-policy";
 import type { InvestorLink } from "@/lib/investor/access";
 import { openInvestorLinks } from "@/lib/investor/guard";
 import type { CompanyLetterhead } from "@/lib/ops/store";
-import { getDataScope, listAccessibleStartupIds as listStartupIds } from "./accounts";
+import { getDataScope, listAccessibleStartupIds as listStartupIds, pickActiveFirmId } from "./accounts";
 import { requireDataSession, requirePermission, requireSession, type AccessContext } from "./guard";
-import { listCompaniesForUser, requireOpsAccess } from "./ops-guard";
-import type { OpsArea, Permission } from "./rbac";
+import { companySeatHome } from "./landing";
+import { listCompaniesForUser, listOpsCompanyIdsForUser, requireOpsAccess } from "./ops-guard";
+import { applyMemberAccess, getMemberAccess } from "./member-access";
+import { ANY_OPS_READ, hasAnyPermission, type OpsArea, type Permission } from "./rbac";
 
 /**
  * Server components can't receive a Request, so we rebuild a minimal one from the incoming cookies and
@@ -98,15 +100,23 @@ export async function requirePageOpsAccess(
   if (!g.ok) {
     if (g.response.status === 401) toAuth(path);
     policyRedirect(g.response);
-    // Employees and investors invited to one company have no operations workspace: send them to their equity portal.
+    // People invited to one company have no operations workspace there: send them to the page made for their seat.
+    // That includes someone with their own firm who just joined another firm's company.
     const s = await requireSession(req);
-    if (s.ok && s.ctx.memberships.orgs.length === 0) {
-      // Investors (and investor accounts with no company linked yet) get the investor view; option holders, My equity.
-      if (s.ctx.user.role === "investor" || s.ctx.memberships.companies.some((c) => c.role === "investor")) redirect("/investor");
-      if (s.ctx.memberships.companies.some((c) => c.holderName?.trim())) redirect("/me");
+    if (s.ok) {
+      const { user, memberships } = s.ctx;
+      const activeFirmId = pickActiveFirmId(user, memberships);
+      const home = memberships.orgs.some((o) => o.firmId === activeFirmId) ? null : companySeatHome(user.role, memberships, activeFirmId);
+      if (home) redirect(home);
+      // Someone who only looks after the bill has no company pages at all, so their start is billing.
+      const org = memberships.orgs.find((o) => o.firmId === activeFirmId);
+      const perms = org ? applyMemberAccess(org.role, org.role === "owner" ? null : await getMemberAccess(org.firmId, user.id)) : null;
+      if (perms?.has("billing:read") && !hasAnyPermission(perms, ANY_OPS_READ)) redirect("/billing");
     }
     // In the organisation but the role doesn't cover this area (a Viewer opening payroll): say so, not "page not found".
-    if (s.ok && s.ctx.memberships.orgs.length > 0 && area && g.response.status === 403) redirect(`/no-access?area=${area}`);
+    // The same goes for a company named in the address, as long as it is one they can open.
+    const theirs = s.ok && company && area ? (await listOpsCompanyIdsForUser({ memberships: s.ctx.memberships, userId: s.ctx.user.id })).has(company) : false;
+    if (s.ok && s.ctx.memberships.orgs.length > 0 && area && (g.response.status === 403 || theirs)) redirect(`/no-access?area=${area}`);
     notFound();
   }
   return { ctx: g.ctx, companyId: g.ctx.companyId, companies: await listCompaniesForUser(g.ctx) };

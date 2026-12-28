@@ -9,7 +9,7 @@ import type { PlanCode } from "@/lib/billing/catalog";
  * address would shadow (or be shadowed by) an app page. Keep in sync with the folders in src/app and public.
  */
 export const RESERVED_FIRM_SLUGS = new Set([
-  "account", "admin", "api", "app", "approve", "assets", "audit", "auth", "automations", "billing", "blog", "boardroom",
+  "account", "admin", "api", "app", "approve", "assets", "audit", "auth", "automations", "billing", "blog", "boardroom", "books",
   "brand", "calendar", "capital", "captable", "client", "clients", "compliance", "contact", "contractors", "cookie-policy", "dashboard",
   "desktop", "disclose", "doc-templates", "docs", "email", "filings", "finance", "founder", "help", "hr", "icons", "import", "investor",
   "invoices", "legal", "letterhead", "login", "logout", "lottie", "mascot", "me", "media", "no-access", "offline", "og", "onboarding", "org",

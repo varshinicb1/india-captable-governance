@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/access/http";
 import { z } from "zod";
 import { requirePermission } from "@/lib/files/access";
 import { errorResponse, getStartupById, json } from "@/lib/files/http";
@@ -15,7 +16,9 @@ const bodySchema = z.object({
 /** Issues a short-lived signed download link for one version of a file. */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const body = bodySchema.safeParse(await req.json().catch(() => ({})));
+    const read = await readJson(req, { optional: true });
+    if (!read.ok) return read.response;
+    const body = bodySchema.safeParse(read.body);
     if (!body.success) return json({ error: "Invalid link request." }, 400);
     const found = await getFile((await ctx.params).id);
     if (!found || found.file.deletedAt) return json({ error: "File not found." }, 404);

@@ -1,21 +1,40 @@
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { logger } from "@/lib/logger";
+import { readRequestBody } from "@/lib/request-body";
 import { buildSessionCookie, createUserSession } from "@/lib/security/auth";
 import type { UserRow } from "./accounts";
+
+/**
+ * The one way to read a JSON body. Empty, broken or null JSON and characters the database can't hold get a 400 with a
+ * reason. `optional` is for routes that work without a body.
+ */
+export async function readJson(
+  req: Request,
+  opts: { optional?: boolean } = {},
+): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; response: NextResponse }> {
+  const read = await readRequestBody(req, opts.optional);
+  if ("error" in read) {
+    return { ok: false, response: NextResponse.json({ error: read.error }, { status: 400, headers: { "cache-control": "no-store" } }) };
+  }
+  return { ok: true, body: read.body };
+}
+
+/** A 400 that names what is wrong and, in `details`, the field that holds it, so the form can mark it. */
+export function refuseFields(error: z.ZodError): NextResponse {
+  const details: Record<string, string[]> = {};
+  for (const issue of error.issues) (details[String(issue.path.at(-1) ?? "form")] ??= []).push(issue.message);
+  return NextResponse.json({ error: error.issues[0]?.message ?? "Check the form and try again.", details }, { status: 400, headers: { "cache-control": "no-store" } });
+}
 
 /** Parses a JSON body against a schema. Returns a 400 response instead of throwing. */
 export async function parseJson<T extends z.ZodTypeAny>(
   req: Request,
   schema: T,
 ): Promise<{ ok: true; data: z.infer<T> } | { ok: false; response: NextResponse }> {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return { ok: false, response: NextResponse.json({ error: "Request body must be JSON." }, { status: 400 }) };
-  }
-  const parsed = schema.safeParse(body);
+  const read = await readJson(req);
+  if (!read.ok) return read;
+  const parsed = schema.safeParse(read.body);
   if (!parsed.success) {
     const fieldErrors = (parsed.error as z.ZodError).flatten().fieldErrors as Record<string, string[] | undefined>;
     const first = Object.values(fieldErrors).flat().find(Boolean);

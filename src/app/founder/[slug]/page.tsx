@@ -32,6 +32,7 @@ export default async function FounderPage({ params }: { params: Promise<{ slug: 
       startup={startup}
       instruments={instruments}
       drafts={drafts}
+      canOpenWorkspace={can("captable:read")}
       shareLinks={links.map((l) => ({ ...l, state: linkState(l, now) }))}
     />
     </JurisdictionProvider>

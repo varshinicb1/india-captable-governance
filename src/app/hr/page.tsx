@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requirePageOpsAccess } from "@/lib/access/server";
+import { opsAreaPermissions } from "@/lib/access/rbac";
+import { thisMonth } from "@/lib/ops/payroll-month";
 import { getLetterhead, listHrEmployees } from "@/lib/ops/store";
 import { HrPortal } from "@/components/ops/hr-portal";
 
@@ -33,6 +35,8 @@ export default async function HrPage({
         activeCompany={activeCompany}
         companies={companies}
         initialEmployees={employees}
+        canEdit={opsAreaPermissions("write", "hr").some((p) => access.ctx.permissions.has(p))}
+        thisMonth={thisMonth()}
       />
     </Suspense>
   );

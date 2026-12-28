@@ -1,3 +1,4 @@
+import { opsCompanyForStartup } from "@/lib/ops/company-link";
 import crypto from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -67,15 +68,9 @@ const LOGO = /^data:image\/(png|jpe?g);base64,/i;
 async function findLetterhead(startup: StartupRow): Promise<Record<string, unknown> | null> {
   const db = await getDb();
   try {
-    // Same organisation only; matched by CIN, else by name. Ops tables are created lazily, so a missing table is fine.
-    const rows = rowsOf(
-      await db.execute(sql`
-        SELECT * FROM "company_letterheads"
-        WHERE "firm_id" = ${startup.firmId}::uuid
-          AND ((${startup.cin} <> '' AND upper("cin") = upper(${startup.cin})) OR lower("company_name") = lower(${startup.name}))
-        ORDER BY (upper("cin") = upper(${startup.cin})) DESC
-        LIMIT 1`),
-    );
+    const opsId = await opsCompanyForStartup(startup.firmId, startup.id);
+    if (!opsId) return null;
+    const rows = rowsOf(await db.execute(sql`SELECT * FROM "company_letterheads" WHERE "id" = ${opsId} LIMIT 1`));
     return rows[0] ?? null;
   } catch {
     return null;

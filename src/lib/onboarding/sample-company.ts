@@ -417,12 +417,12 @@ export async function seedSampleCompany(params: {
       "id", "domain", "jurisdiction", "currency", "company_name", "tagline", "cin", "gstin", "registered_address",
       "email", "phone", "website", "logo_data_url", "accent_color", "template_style",
       "watermark_enabled", "watermark_text", "watermark_opacity",
-      "signatory_name", "signatory_title", "footer_note", "updated_at", "firm_id"
+      "signatory_name", "signatory_title", "footer_note", "updated_at", "firm_id", "startup_id"
     ) VALUES (
       ${opsId}, '', 'IN', 'INR', ${p.name}, 'Private Limited Company', ${p.cin}, ${p.gstin},
       ${`${p.place.area}, ${p.place.state}, India`}, '', '', '', NULL, '#1b2733', 'executive',
       true, ${stemName.toUpperCase().slice(0, 28)}, 0.06, ${f1}, 'Director', ${"Sample company · Companies Act, 2013"},
-      ${nowIso}, ${params.firmId}::uuid
+      ${nowIso}, ${params.firmId}::uuid, ${startupId}::uuid
     )
   `);
 
