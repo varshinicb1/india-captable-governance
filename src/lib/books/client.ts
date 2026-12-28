@@ -203,9 +203,10 @@ const MANY = 50;
  * reads a missing count as "nothing to do". Opens no session, so a firm with many clients never runs out of them.
  */
 export async function fetchNeedsCounts(person: PassPerson, companies: Array<{ id: string; role: PassRole }>, opts?: Opts): Promise<Map<string, NeedsCount>> {
+  const read = { timeoutMs: MYCA_TIMEOUT_MS, ...opts };
   const asked = new Set(companies.map((c) => c.id));
   const chunks = Array.from({ length: Math.ceil(companies.length / MANY) }, (_, i) => companies.slice(i * MANY, (i + 1) * MANY));
-  const answers = await Promise.all(chunks.map((c) => withPass({ person, companies: c }, { what: "overview of many", method: "POST", path: "/v1/link/overview" }, manySchema, opts)));
+  const answers = await Promise.all(chunks.map((c) => withPass({ person, companies: c }, { what: "overview of many", method: "POST", path: "/v1/link/overview" }, manySchema, read)));
   return new Map(answers.flatMap((r) => (r.ok ? r.data.overviews.flatMap((c) => (c.needsYou && asked.has(c.companyId) ? [[c.companyId, c.needsYou] as const] : [])) : [])));
 }
 

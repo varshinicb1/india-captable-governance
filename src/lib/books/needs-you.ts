@@ -60,8 +60,7 @@ export async function loadNeedsYou(who: PassFor, slug: string, after?: string): 
           due: r.inDays <= 0,
           row: {
             id: r.id, kind: "reminder", what: r.inDays <= 0 ? `Reminder, due ${day(r.due)}` : `Reminder for ${day(r.due)}`, title: r.text, who: `Set on ${day(r.createdOn)}`, source: "A reminder in Books", note: "",
-            // MyCA lets staff see a reminder but not tick it off.
-            href: who.role === "staff" ? null : `/books/${slug}/entry/complete_reminder?for=${encodeURIComponent(r.id)}`, cta: "Mark as done",
+            href: `/books/${slug}/entry/complete_reminder?for=${encodeURIComponent(r.id)}`, cta: "Mark as done",
           } satisfies NeedsRow,
         }))
     : [];

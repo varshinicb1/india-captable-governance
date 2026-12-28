@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import { decryptSecret, encryptSecret } from "@/lib/security/crypto";
 import { ANSWERS, type Answer } from "./answers";
 import { callBusiness, oneLine, openSession, type BooksFailure, type BooksResult, type Opts, type PassFor } from "./client";
+import { MYCA_TIMEOUT_MS } from "./config";
 import type { Checked, Confirmed, DraftDetails, DraftState, Preview } from "./change";
 import { mayChange, mayRead, pageOfChange, type BooksPage, type ReadName } from "./names";
 import { dropSession, heldSession, holdSession } from "./sessions";
@@ -16,6 +17,9 @@ export { forgetSessions } from "./sessions";
  */
 
 type Args = Record<string, unknown>;
+
+/** MyCA takes most questions as a POST, so the method can't tell a page that waits from a save. */
+const READ: Opts = { timeoutMs: MYCA_TIMEOUT_MS };
 
 const sessionKey = (who: PassFor) => ({ userId: who.person.userId, company: who.company, role: who.role, mfa: who.person.mfa });
 
@@ -31,7 +35,7 @@ async function session(who: PassFor, opts?: Opts): Promise<BooksResult<{ accessT
 
 /** Call before asking for several things at once, so they share one session instead of opening one each. */
 export async function readyBooks(who: PassFor): Promise<BooksFailure | null> {
-  const s = await session(who);
+  const s = await session(who, READ);
   return s.ok ? null : s;
 }
 
@@ -56,7 +60,7 @@ function refusedHere(page: BooksPage, name: string): { ok: false; error: "UNAVAI
 export async function askBooks<N extends ReadName<BooksPage>>(who: PassFor, page: BooksPage, name: N, args: Args = {}): Promise<BooksResult<Answer<N>>> {
   if (!mayRead(page, name)) return refusedHere(page, name);
   const schema = z.object({ data: ANSWERS[name] as unknown as z.ZodType<Answer<N>> });
-  const r = await inBooks(who, { what: `query ${name}`, method: "POST", path: "query", body: { name, args } }, schema);
+  const r = await inBooks(who, { what: `query ${name}`, method: "POST", path: "query", body: { name, args } }, schema, READ);
   return r.ok ? { ok: true, data: r.data.data } : r;
 }
 
@@ -187,7 +191,7 @@ export const detailsOf = (d: OpenDraft): DraftDetails => ({
 /** `next` is MyCA's own mark for the following page. It is sent back as it came. */
 export function listOpenDrafts(who: PassFor, page: { cursor?: string; limit?: number } = {}): Promise<BooksResult<z.infer<typeof listSchema>>> {
   const q = new URLSearchParams({ state: "open", limit: String(page.limit ?? 50), ...(page.cursor ? { cursor: page.cursor } : {}) });
-  return inBooks(who, { what: "drafts", method: "GET", path: `drafts?${q}` }, listSchema);
+  return inBooks(who, { what: "drafts", method: "GET", path: `drafts?${q}` }, listSchema, READ);
 }
 
 /** Null when MyCA doesn't answer. A company has at most 200 open drafts. */
@@ -217,8 +221,8 @@ export async function saveDraft(
 const ended = (f: BooksFailure) => f.error === "REFUSED" && (f.code === "DRAFT_NOT_FOUND" || f.code === "DRAFT_NOT_OPEN");
 const howOf = (state: string): DraftState => (state === "posted" || state === "dropped" ? state : null);
 
-async function loadDraft(who: PassFor, id: string): Promise<BooksResult<{ checked: Checked; answer: MycaAnswer | null }>> {
-  const r = await inBooks(who, { what: "draft preview", method: "POST", path: `drafts/${encodeURIComponent(id)}/preview`, body: {} }, answerSchema.extend({ draft: draftSchema }));
+async function loadDraft(who: PassFor, id: string, opts?: Opts): Promise<BooksResult<{ checked: Checked; answer: MycaAnswer | null }>> {
+  const r = await inBooks(who, { what: "draft preview", method: "POST", path: `drafts/${encodeURIComponent(id)}/preview`, body: {} }, answerSchema.extend({ draft: draftSchema }), opts);
   if (!r.ok) return ended(r) ? { ok: true, data: { checked: { state: "finished", how: null }, answer: null } } : r;
   const { draft: raw, ...answer } = r.data;
   const draft = detailsOf(raw);
@@ -229,7 +233,7 @@ async function loadDraft(who: PassFor, id: string): Promise<BooksResult<{ checke
 
 /** Opens a draft with a preview worked out on today's books. */
 export async function checkDraft(who: PassFor, id: string): Promise<BooksResult<Checked>> {
-  const r = await loadDraft(who, id);
+  const r = await loadDraft(who, id, READ);
   return r.ok ? { ok: true, data: r.data.checked } : r;
 }
 

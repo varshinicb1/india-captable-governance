@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requirePermission } from "@/lib/access/guard";
+import { listAccessibleStartupIds } from "@/lib/access/accounts";
+import { requireDataSession } from "@/lib/access/guard";
 import { serverError } from "@/lib/access/http";
 import { listBooksAccess, passPerson } from "@/lib/books/access";
 import { fetchNeedsCounts } from "@/lib/books/client";
@@ -12,9 +13,10 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   try {
-    const g = await requirePermission(req, "company:read");
+    const g = await requireDataSession(req);
     if (!g.ok) return g.response;
-    const linked = (await listBooksAccess(g.ctx.userId)).filter((a) => a.linked);
+    const { user, blockedFirms } = g.ctx;
+    const linked = (await listBooksAccess(user.id, [...(await listAccessibleStartupIds(user.id, "company:read", blockedFirms))])).filter((a) => a.linked);
     const counts = linked.length > 0 ? await fetchNeedsCounts(passPerson(g.ctx), linked.map((a) => ({ id: a.startupId, role: a.role }))) : new Map();
     return NextResponse.json({ clients: linked.map((a) => ({ startupId: a.startupId, slug: a.slug, needsYou: counts.get(a.startupId) ?? null })) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {

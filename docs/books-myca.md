@@ -111,7 +111,7 @@ and `draft/<id>`. All sit behind the same switch and the same role table.
   paper comes back as a download, typed by its first bytes and never as a web page.
 - Refusals are said in Books' words: an older preview, a finished draft, a missing entry. 'Say "…"' lines meant for MyCA's
   own chat are left out.
-- Reminders can be ticked off by an owner or accountant. Staff see them without the button.
+- Anyone with a Books session can tick off a reminder. MyCA refuses only an agent.
 - Payroll here is labelled an estimate, and no longer posts to the old Finance page for a company with books.
 
 Differences and gaps in the release 2 contract:
@@ -122,7 +122,6 @@ Differences and gaps in the release 2 contract:
 | `collection_drafts` customer rows and `supplier_dues` bill rows have no example | Only the fields we are sure of are shown. |
 | `list_invoices` has no amount still to pay | The list shows MyCA's status. The amount is on the invoice page. |
 | A reminder's `createdBy` is only an id | Reminders show without a name. |
-| The contract gives `complete_reminder` to everyone with a session, MyCA's side reports 403 for staff | The button is hidden for staff. |
 | A bank line's `payment` suggestion has no example | `billIds` is read. |
 
 Going live: the Worker migration `v3` adds the session object. Cloudflare can't roll back to a version from before a

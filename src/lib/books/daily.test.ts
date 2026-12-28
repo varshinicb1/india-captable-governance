@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getDb } from "@/db";
+import { getDb, schema } from "@/db";
 import { saveMemberAccess } from "@/lib/access/member-access";
 import { POST as previewRoute } from "@/app/api/startups/[slug]/books/preview/route";
 import { POST as confirmRoute } from "@/app/api/startups/[slug]/books/confirm/route";
@@ -14,11 +14,12 @@ import { GET as downloadRoute } from "@/app/api/startups/[slug]/books/download/r
 import { GET as needsRoute } from "@/app/api/startups/[slug]/books/needs-you/route";
 import { POST as uploadRoute } from "@/app/api/startups/[slug]/books/upload/route";
 import { GET as countsRoute } from "@/app/api/firm/books/route";
+import { saveOrgPolicy } from "@/lib/security/org-policy";
 import { resetRateLimits } from "@/lib/security/rate-limit";
 import { FakeMyca, newLinkKeyPem } from "@/test/fake-myca";
 import { makeFirm, makePerson, makeStartup, type Person } from "@/test/people";
 import { revokePerson } from "./client";
-import { askBooks, forgetSessions, listOpenDrafts } from "./daily";
+import { askBooks, checkDraft as openDraft, forgetSessions, listOpenDrafts, previewChange } from "./daily";
 import { mayChange, mayRead } from "./names";
 import { publicJwks } from "./pass";
 import { loadNeedsYou } from "./needs-you";
@@ -327,6 +328,47 @@ describe("Needs you", () => {
     expect(r.later.map((x) => x.title)).toEqual(["Later one"]);
     expect(r.rows[3]).toMatchObject({ href: `/books/${acme.slug}/entry/complete_reminder?for=REM-1`, cta: "Mark as done" });
     expect(r.rows.slice(0, 3).map((x) => x.cta)).toEqual(["Review", "Review", "Review"]);
+  });
+
+  it("lets staff tick off a reminder too", async () => {
+    fake.answers.set("list_reminders", { today: "2026-12-26", due: 1, reminders: [{ id: "REM-1", text: "Send bills to Dev", due: "2026-12-26", createdOn: "2026-12-20", createdBy: "x", done: null, inDays: 0, state: "today" }] });
+    const r = await loadNeedsYou({ ...whoIs(clerk), role: "staff" }, acme.slug);
+    if (r.state !== "ready") throw new Error(r.state);
+    expect(r.rows.find((x) => x.kind === "reminder")).toMatchObject({ href: `/books/${acme.slug}/entry/complete_reminder?for=REM-1`, cta: "Mark as done" });
+  });
+
+  it("waits 4 seconds for anything it only reads, and 8 when saving", async () => {
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    const waits = async (run: () => Promise<unknown>) => {
+      await forgetSessions();
+      spy.mockClear();
+      await run();
+      return Math.max(...spy.mock.calls.map(([ms]) => ms));
+    };
+    try {
+      const who = whoIs(owner);
+      expect(await waits(() => askBooks(who, "sales", "list_invoices"))).toBeLessThanOrEqual(4000);
+      expect(await waits(() => loadNeedsYou(who, acme.slug))).toBeLessThanOrEqual(4000);
+      expect(await waits(() => listOpenDrafts(who))).toBeLessThanOrEqual(4000);
+      expect(await waits(() => openDraft(who, "none"))).toBeLessThanOrEqual(4000);
+      expect(await waits(() => countsRoute(owner.req("http://localhost/api/firm/books")))).toBeLessThanOrEqual(4000);
+      expect(await waits(() => previewChange(who, "sales", "create_invoice", change.args))).toBe(8000);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("leaves out clients of an organisation whose sign-in rules this visit doesn't meet", async () => {
+    const strict = await makeFirm("Strict firm");
+    const theirs = await makeStartup(strict.id, "Strict Daily");
+    await setBooksSwitch(theirs.id, true, "test");
+    await saveBooksLink(theirs.id, "44444444-4444-4444-8444-444444444444", "test");
+    const both = await makePerson({ name: "Both Firms", org: { firmId: acme.firmId, role: "owner" } });
+    await (await getDb()).insert(schema.orgMemberships).values({ firmId: strict.id, userId: both.id, role: "owner" });
+    const ask = async () => ((await (await countsRoute(both.req("http://localhost/api/firm/books"))).json()) as { clients: { slug: string }[] }).clients.map((c) => c.slug).sort();
+    expect(await ask()).toEqual([acme.slug, theirs.slug].sort());
+    await saveOrgPolicy(strict.id, { requireMfa: true, ipAllowlist: [] }, "test");
+    expect(await ask()).toEqual([acme.slug]);
   });
 
   it("still shows the rest when one of the three doesn't answer, and says so", async () => {
