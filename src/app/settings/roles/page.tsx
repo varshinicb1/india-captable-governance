@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Check, Eye, Minus, ShieldCheck, User } from "lucide-react";
-import { requirePageSession } from "@/lib/access/server";
+import { requirePageOrgSession } from "@/lib/access/server";
 import { pickActiveFirmId } from "@/lib/access/accounts";
 import { CAPABILITIES, LEVEL_LABEL, roleGuide, type Level } from "@/lib/access/role-guide";
 
@@ -38,7 +38,7 @@ function Cell({ level }: { level: Level }) {
  * Phones get one card per role; wide screens get the full table.
  */
 export default async function RolesPage() {
-  const ctx = await requirePageSession("/settings/roles");
+  const ctx = await requirePageOrgSession("/settings/roles");
   const firmId = pickActiveFirmId(ctx.user, ctx.memberships);
   const mine = ctx.memberships.orgs.find((o) => o.firmId === firmId)?.role ?? null;
   const guide = roleGuide();

@@ -7,6 +7,8 @@ import { consumeAuthToken, peekAuthToken, sendSecurityNotice } from "@/lib/acces
 import { hashPassword, passwordPolicyErrors, revokeAllUserSessions } from "@/lib/security/auth";
 import { BREACHED_PASSWORD_MESSAGE, isBreachedPassword } from "@/lib/security/breached-password";
 import { PASSWORD_TOO_LONG_MESSAGE } from "@/lib/security/password-policy";
+import { revokeAllGrantsForUser } from "@/lib/agent/oauth";
+import { revokeAllTokensForUser } from "@/lib/security/tokens";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
 const bodySchema = z.object({
@@ -54,13 +56,16 @@ export async function POST(req: Request) {
       })
       .where(eq(schema.workspaceUsers.id, user.id));
     await revokeAllUserSessions(user.id);
+    // Whoever had the old password may have made keys, calendar links or AI connections with it.
+    await revokeAllTokensForUser(user.id);
+    await revokeAllGrantsForUser(user.id, "password_reset");
     await sendSecurityNotice(user, "Your password was reset");
     await appendAuditEntry({
       actor: user.name,
       action: "auth.password_reset",
       resourceType: "workspace_user",
       resourceId: user.id,
-      summary: `${user.name} reset their password from an emailed link; all sessions were signed out`,
+      summary: `${user.name} reset their password from an emailed link; all sessions, API keys and connections were ended`,
       metadata: {},
       silentRealtime: true,
     });

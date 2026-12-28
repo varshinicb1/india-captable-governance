@@ -68,7 +68,7 @@ describe("sample companies for new accounts", () => {
 
     const db = await getDb();
     const [u] = (await db.query.workspaceUsers.findMany()).filter((x) => x.email === "founder@onboard.example");
-    const ops = await listOpsCompanyIdsForUser({ memberships: await getUserMemberships(u!.id) });
+    const ops = await listOpsCompanyIdsForUser({ memberships: await getUserMemberships(u!.id), userId: u!.id });
     expect(ops.has(created.samples[0]!.opsCompanyId)).toBe(true);
     expect(ops.has("mldynamic")).toBe(false);
     expect(ops.has("vidyuthlabs")).toBe(false);

@@ -133,11 +133,20 @@ export async function getStartupAccess(
   return { startup: row.s, orgRole, companyRole, holderName: cm?.holderName ?? null, permissions };
 }
 
-/** All companies the user may see with `perm` (default company:read), across every organisation. */
-export async function listAccessibleStartupIds(userId: string, perm: Permission = "company:read"): Promise<Set<string>> {
+const NO_FIRMS: ReadonlySet<string> = new Set();
+
+/**
+ * All companies the user may see with `perm` (default company:read), across every organisation. Leaves out
+ * `blockedFirms`: organisations whose sign-in rules this request doesn't meet (see requireDataSession).
+ */
+export async function listAccessibleStartupIds(
+  userId: string,
+  perm: Permission = "company:read",
+  blockedFirms: ReadonlySet<string> = NO_FIRMS,
+): Promise<Set<string>> {
   const memberships = await getUserMemberships(userId);
   const overrides = memberships.orgs.length > 0 ? await listMemberAccessForUser(userId) : new Map();
-  const orgs = memberships.orgs.filter((o) => applyMemberAccess(o.role, overrides.get(o.firmId)).has(perm));
+  const orgs = memberships.orgs.filter((o) => !blockedFirms.has(o.firmId) && applyMemberAccess(o.role, overrides.get(o.firmId)).has(perm));
   const firmIds = orgs.map((o) => o.firmId);
   const ids = new Set<string>();
   if (firmIds.length > 0) {
@@ -152,7 +161,7 @@ export async function listAccessibleStartupIds(userId: string, perm: Permission 
     }
   }
   for (const c of memberships.companies) {
-    if (effectivePermissions({ companyRole: c.role }).has(perm)) ids.add(c.startupId);
+    if (!blockedFirms.has(c.firmId) && effectivePermissions({ companyRole: c.role }).has(perm)) ids.add(c.startupId);
   }
   return ids;
 }
@@ -248,10 +257,10 @@ export async function retireSandboxAccount(email: string): Promise<void> {
 }
 
 /** Data scope for portfolio-wide views: companies the user can read and the members of their organisations. */
-export async function getDataScope(userId: string, perm: Permission = "company:read") {
-  const startupIds = await listAccessibleStartupIds(userId, perm);
+export async function getDataScope(userId: string, perm: Permission = "company:read", blockedFirms: ReadonlySet<string> = NO_FIRMS) {
+  const startupIds = await listAccessibleStartupIds(userId, perm, blockedFirms);
   const memberships = await getUserMemberships(userId);
-  const firmIds = memberships.orgs.map((o) => o.firmId);
+  const firmIds = memberships.orgs.map((o) => o.firmId).filter((id) => !blockedFirms.has(id));
   const userIds = new Set<string>([userId]);
   if (firmIds.length > 0) {
     const db = await getDb();

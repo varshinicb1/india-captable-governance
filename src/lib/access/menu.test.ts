@@ -38,7 +38,7 @@ beforeAll(async () => {
   const owner = await makePerson({ name: "Owner", org: { firmId: firm.id, role: "owner" } });
   signInAs(owner);
   await requirePageOpsAccess(undefined, "/dashboard");
-  opsId = (await listCompaniesForUser({ memberships: await getUserMemberships(owner.id) }))[0]!.id;
+  opsId = (await listCompaniesForUser({ memberships: await getUserMemberships(owner.id), userId: owner.id }))[0]!.id;
 });
 
 /** The same check each page makes before it opens. Pages with no check of their own open for anyone signed in. */

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { doorForProfile } from "@/lib/books/door";
-import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
+import { requirePageOpsAccess, listVisibleStartupIds } from "@/lib/access/server";
 import { listFinanceTransactions } from "@/lib/ops/store";
 import { fmtMoney } from "@/lib/ops/templates";
 import { listStartups } from "@/lib/queries";
@@ -19,7 +19,7 @@ export default async function FinanceArchivePage({ searchParams }: { searchParam
   const access = await requirePageOpsAccess(company, "/finance", "finance");
   const [transactions, visible, door] = await Promise.all([
     listFinanceTransactions(access.companyId),
-    listAccessibleStartupIds(access.ctx.user.id),
+    listVisibleStartupIds(),
     doorForProfile(access.ctx.user.id, access.companyId),
   ]);
   const slug = (await listStartups([...visible]))[0]?.slug;

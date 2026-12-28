@@ -21,6 +21,8 @@ export async function POST(req: Request) {
     const { companyId, startupId } = parsed.data;
     const g = await requireOpsAccess(req, "write", companyId);
     if (!g.ok) return g.response;
+    // The match decides who may open this profile, so a person limited to some companies can't change it.
+    if (g.ctx.allowedStartupIds) return NextResponse.json({ error: "Ask an owner or admin to match this company to its cap table." }, { status: 403 });
     const mine = await listAccessibleStartupIds(g.ctx.userId);
     const result = mine.has(startupId) ? await linkCompany({ firmId: g.ctx.firmId!, opsId: companyId, startupId }) : "not_found";
     if (result === "not_found") return NextResponse.json({ error: "Company not found." }, { status: 404 });

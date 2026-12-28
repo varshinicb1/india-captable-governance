@@ -87,6 +87,33 @@ export async function requireSession(
 }
 
 /**
+ * For reads that span every company a person can open (company list, search, audit trail, live updates).
+ * Applies each organisation's sign-in rules: refused when the organisation they are working in blocks this
+ * request, otherwise `blockedFirms` names the other organisations whose data must be left out.
+ */
+export async function requireDataSession(
+  req: Request,
+): Promise<GuardResult<{ session: SessionPayload; user: UserRow; memberships: UserMemberships; blockedFirms: ReadonlySet<string> }>> {
+  const base = await requireSession(req);
+  if (!base.ok) return base;
+  const { user, memberships } = base.ctx;
+  const active = pickActiveFirmId(user, memberships);
+  const blockedFirms = new Set<string>();
+  for (const firmId of new Set([...memberships.orgs, ...memberships.companies].map((m) => m.firmId))) {
+    const block = await enforceOrgPolicy(firmId, user, req);
+    if (block && firmId === active) return { ok: false, response: block };
+    if (block) blockedFirms.add(firmId);
+  }
+  return { ok: true, ctx: { ...base.ctx, blockedFirms } };
+}
+
+/** Refusal for someone limited to a few companies: they couldn't open the one they add. Null when they may add one. */
+export function blockLimitedCreate(ctx: Pick<AccessContext, "allowedStartupIds">): NextResponse | null {
+  if (!ctx.allowedStartupIds) return null;
+  return deny(403, "Only people who work on every company can add one. Ask an owner or admin to add it.", "limited_companies").response;
+}
+
+/**
  * Authenticates the request and checks `perm` (one or several) in the given scope.
  *  - `startupId` / `startupSlug`: checks the user's organisation role on the company's organisation plus any
  *    company-level role. A user with no access at all gets 404 so company existence isn't leaked.

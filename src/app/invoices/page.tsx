@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { doorForProfile } from "@/lib/books/door";
-import { requirePageOpsAccess, listAccessibleStartupIds } from "@/lib/access/server";
+import { requirePageOpsAccess, listVisibleStartupIds } from "@/lib/access/server";
 import { listInvoices } from "@/lib/ops/extended-store";
 import { fmtMoney } from "@/lib/ops/templates";
 import { listStartups } from "@/lib/queries";
@@ -19,7 +19,7 @@ export default async function InvoicesArchivePage({ searchParams }: { searchPara
   const access = await requirePageOpsAccess(company, "/invoices", "finance");
   const [invoices, visible, door] = await Promise.all([
     listInvoices(access.companyId),
-    listAccessibleStartupIds(access.ctx.user.id),
+    listVisibleStartupIds(),
     doorForProfile(access.ctx.user.id, access.companyId, "/sales"),
   ]);
   const slug = (await listStartups([...visible]))[0]?.slug;

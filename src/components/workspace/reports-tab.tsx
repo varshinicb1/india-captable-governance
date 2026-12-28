@@ -1,5 +1,6 @@
 "use client";
 
+import { csvCell } from "@/lib/csv";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BookCheck, FileDown, FileSpreadsheet, FolderArchive, Mail, Plus, Presentation, Trash2, Users } from "lucide-react";
@@ -266,8 +267,7 @@ export function ReportsTab({
             entries.push({ name: `documents/${saved}`, data: new Uint8Array(await res.arrayBuffer()) });
           }
         }
-        const csv = (v: string) => `"${v.replace(/"/g, '""')}"`;
-        index.push([n, csv(item.phase), csv(item.label), st?.done ? "Done" : "Open", st?.doneOn ?? "", csv(saved)].join(","));
+        index.push([n, csvCell(item.phase), csvCell(item.label), st?.done ? "Done" : "Open", st?.doneOn ?? "", csvCell(saved)].join(","));
       }
       entries.unshift({ name: "00 Closing index.csv", data: enc.encode("﻿" + index.join("\r\n")) });
       entries.push({ name: "Cap table after closing.xlsx", data: workbook() });

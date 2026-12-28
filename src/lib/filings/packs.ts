@@ -20,6 +20,7 @@
  * - FLA return: annual return on foreign liabilities and assets, by 15 July, for companies with FDI.
  */
 
+import { csvCell } from "@/lib/csv";
 import type { LedgerEvent, StakeholderProfile } from "@/lib/registers/registers";
 
 export type PackForm = "PAS-3" | "MGT-14" | "FC-GPR" | "FC-TRS" | "SH-7" | "FLA";
@@ -533,9 +534,5 @@ export function renderPackText(pack: FilingPack, company: FilingCompany): string
 
 export function packTableCsv(pack: FilingPack): string | null {
   if (!pack.table) return null;
-  const cell = (v: unknown) => {
-    const s = String(v ?? "");
-    return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-  };
-  return [pack.table.head.map(cell).join(","), ...pack.table.rows.map((r) => r.map(cell).join(","))].join("\n");
+  return [pack.table.head.map(csvCell).join(","), ...pack.table.rows.map((r) => r.map(csvCell).join(","))].join("\n");
 }

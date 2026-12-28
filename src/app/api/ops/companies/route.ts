@@ -33,6 +33,10 @@ export async function POST(req: Request) {
   try {
     const g = await requirePermission(req, "ops:write");
     if (!g.ok) return g.response;
+    // Someone limited to a few companies couldn't open the one they add.
+    if (g.ctx.allowedStartupIds) {
+      return NextResponse.json({ error: "Only people who work on every company can add one." }, { status: 403, headers: BILLING_NO_STORE_HEADERS });
+    }
     const read = await readJson(req);
     if (!read.ok) return read.response;
     const body = read.body as Record<string, unknown>;

@@ -5,7 +5,8 @@ import { getDb, schema } from "@/db";
 import { requirePermission } from "@/lib/access/guard";
 import { parseJson, serverError } from "@/lib/access/http";
 import { createInvitation } from "@/lib/access/invitations";
-import { canAssignCompanyRole, canAssignOrgRole, COMPANY_ROLES, ORG_ROLES } from "@/lib/access/rbac";
+import { permissionsNotTheirs } from "@/lib/access/member-access-rules";
+import { canAssignCompanyRole, canAssignOrgRole, COMPANY_ROLES, companyPermissions, ORG_ROLES, orgPermissions, type CompanyRole, type OrgRole } from "@/lib/access/rbac";
 import { gateNewTeamMember } from "@/lib/billing/gates";
 import { consumeRateLimit } from "@/lib/security/throttle";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
@@ -40,6 +41,14 @@ export async function POST(req: Request) {
       ? canAssignCompanyRole({ orgRole: g.ctx.orgRole, companyRole: g.ctx.companyRole }, d.role as (typeof COMPANY_ROLES)[number])
       : canAssignOrgRole(g.ctx.orgRole, d.role as (typeof ORG_ROLES)[number]);
     if (!allowed) return NextResponse.json({ error: "Your role can't invite people with that role." }, { status: 403 });
+    const roleGives = d.startupId ? companyPermissions(d.role as CompanyRole) : orgPermissions(d.role as OrgRole);
+    if (permissionsNotTheirs(g.ctx.orgRole, g.ctx.permissions, roleGives).length > 0) {
+      return NextResponse.json({ error: "That role includes access you don't have yourself." }, { status: 403 });
+    }
+    // An organisation role opens every company, so someone limited to a few can only invite to one of those.
+    if (!d.startupId && g.ctx.allowedStartupIds) {
+      return NextResponse.json({ error: "You can only invite people to companies you can open yourself. Pick a company." }, { status: 403 });
+    }
 
     if (!(await consumeRateLimit(`invite:${g.ctx.userId}`, 30, 60 * 60_000)).allowed) {
       return NextResponse.json({ error: "You've sent a lot of invitations. Try again in an hour." }, { status: 429 });

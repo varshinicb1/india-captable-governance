@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requirePageSession, requirePageStartupAccess } from "@/lib/access/server";
+import { requirePageOrgSession, requirePageStartupAccess } from "@/lib/access/server";
 import { loadHolderView } from "@/lib/portal/store";
 import { EquityPortal } from "@/components/portal/equity-portal";
 
@@ -14,11 +14,13 @@ export const metadata: Metadata = {
  * to a cap-table holder name, and shows only that holder's own grants and shares.
  */
 export default async function MyEquityPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
-  const ctx = await requirePageSession("/me");
+  const ctx = await requirePageOrgSession("/me");
   const { company } = await searchParams;
   const linked = ctx.memberships.companies.filter((c) => c.holderName?.trim());
-  const companies = linked.map((c) => ({ slug: c.startupSlug, name: c.startupName, role: c.role }));
-  const selected = linked.find((c) => c.startupSlug === company) ?? linked[0];
+  // Companies whose organisation's sign-in rules this visit doesn't meet are left out; asking for one says why.
+  const open = linked.filter((c) => !ctx.blockedFirms.has(c.firmId));
+  const companies = open.map((c) => ({ slug: c.startupSlug, name: c.startupName, role: c.role }));
+  const selected = linked.find((c) => c.startupSlug === company) ?? open[0] ?? linked[0];
   if (!selected) {
     return <EquityPortal view={null} companies={[]} userName={ctx.user.name} />;
   }

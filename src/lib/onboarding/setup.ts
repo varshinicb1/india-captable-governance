@@ -110,6 +110,15 @@ export interface ClientInput extends CompanyBasics {
   phone?: string;
 }
 
+/** The firm's operations profile with exactly this company name, if there is one. */
+export async function opsCompanyNamed(firmId: string, name: string): Promise<string | null> {
+  const db = await getDb();
+  const [row] = rowsOf(
+    await db.execute(sql`SELECT "id" FROM "company_letterheads" WHERE "firm_id" = ${firmId}::uuid AND "company_name" = ${name} LIMIT 1`),
+  );
+  return row?.id ? String(row.id) : null;
+}
+
 /**
  * A CA/CS firm's client: the cap-table record plus an operations profile (letterhead, calendar) filled from the
  * CIN/GSTIN. Fields we can't know stay blank; nothing is invented.
@@ -192,16 +201,17 @@ export async function saveKitDocuments(companyId: string, docs: KitDocInput[], c
 }
 
 /** Kit documents already in the vault for this company. */
-export async function listKitDocuments(companyId: string): Promise<Array<{ id: string; docType: string; title: string; status: string }>> {
+export async function listKitDocuments(companyId: string): Promise<Array<{ id: string; docType: string; category: string; title: string; status: string }>> {
   const db = await getDb();
   const rows = rowsOf(
     await db.execute(
-      sql`SELECT "id", "doc_type", "title", "status" FROM "ops_documents" WHERE "company_id" = ${companyId} AND "doc_type" LIKE 'kit:%' ORDER BY "created_at" ASC`,
+      sql`SELECT "id", "doc_type", "category", "title", "status" FROM "ops_documents" WHERE "company_id" = ${companyId} AND "doc_type" LIKE 'kit:%' ORDER BY "created_at" ASC`,
     ),
   );
   return rows.map((r) => ({
     id: String(r.id),
     docType: String(r.doc_type),
+    category: String(r.category),
     title: String(r.title),
     status: String(r.status),
   }));

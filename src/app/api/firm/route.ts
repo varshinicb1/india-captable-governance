@@ -46,8 +46,9 @@ export async function GET(req: Request) {
     const p = g.ctx.permissions;
     // A member the primary user limited to some clients sees only those clients' rows.
     const allowed = g.ctx.allowedStartupIds;
-    const keep = <T,>(rows: T[], id: (r: T) => string | null | undefined) => (allowed ? rows.filter((r) => { const v = id(r); return !v || allowed.has(v); }) : rows);
-    const [allClients, staff, allAssignments, allRequests, allEngagement, udins, branding, referrals] = await Promise.all([
+    // Rows filed under no client belong to the whole firm, so a limited member doesn't see those either.
+    const keep = <T,>(rows: T[], id: (r: T) => string | null | undefined) => (allowed ? rows.filter((r) => allowed.has(id(r) ?? "")) : rows);
+    const [allClients, staff, allAssignments, allRequests, allEngagement, allUdins, branding, referrals] = await Promise.all([
       listFirmClients(firmId),
       listFirmStaff(firmId),
       listAssignments(firmId),
@@ -61,6 +62,7 @@ export async function GET(req: Request) {
     const assignments = keep(allAssignments, (a) => a.startupId);
     const requests = keep(allRequests, (r) => r.startupId);
     const engagement = keep(allEngagement, (e) => e.startupId);
+    const udins = keep(allUdins, (u) => u.startupId);
     // Directors' DSC and KYC dates live in the filings group's director register; only this firm's clients are passed.
     const directors = p.has("filings:read") ? await listDirectorsForCompanies(clients.map((c) => c.id)) : [];
     const firmName = g.ctx.memberships.orgs.find((o) => o.firmId === firmId)?.firmName ?? "";
@@ -77,7 +79,7 @@ export async function GET(req: Request) {
           udinRead: p.has("filings:read"),
           branding: p.has("org:update"),
           refer: p.has("members:invite"),
-          onboard: p.has("company:create"),
+          onboard: p.has("company:create") && !g.ctx.allowedStartupIds,
           filings: p.has("filings:write"),
         },
         clients,
@@ -216,6 +218,7 @@ export async function POST(req: Request) {
       case "udin": {
         const check = checkUdin(d.udin, d.body, d.membershipNo);
         if (!check.ok) return NextResponse.json({ error: check.problem }, { status: 400 });
+        if (!d.startupId && g.ctx.allowedStartupIds) return NextResponse.json({ error: "Pick the client this UDIN is for." }, { status: 400 });
         if (d.startupId && !onlyAllowed(await startupsInFirm(firmId, [d.startupId]), g.ctx).has(d.startupId)) return notFound();
         const saved = await addUdin(
           firmId,
