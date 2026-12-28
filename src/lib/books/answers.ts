@@ -53,14 +53,22 @@ export const ANSWERS = {
       id: z.string(), date: text, narration: text, in: money, out: money, status: text,
       match: z.object({ id: text }).nullish(),
       suggestions: z.array(z.object({ kind: text, partyName: text, invoiceIds: ids, billIds: ids, why: text })).default([]),
+      ownerMoney: ids,
     })),
     totals: z.object({ statementBalance: maybe, statementOn: text, booksBalance: maybe, difference: maybe, lines: z.object({ unmatched: z.number() }) }),
   }),
-  list_bank_accounts: z.object({ accounts: z.array(z.object({ id: z.string(), label: text, kind: text, maskedNumber: text, balance: maybe })) }),
+  list_bank_accounts: z.object({ accounts: z.array(z.object({ id: z.string(), label: text, kind: text, maskedNumber: text, balance: maybe, builtIn: z.boolean().nullish() })) }),
   list_bank_rules: z.object({ rules: z.array(z.object({ id: z.string(), side: text, contains: text, hits: z.number(), then: z.object({ kind: text }) })) }),
   cash_forecast: z.object({
     from: text, until: text, start: z.object({ amount: money, note: text }), coming: ahead, going: ahead, overdue: ahead, end: money,
     lowest: z.object({ date: text, amount: money }).nullish(), risks: z.array(z.object({ text })).default([]), notes: z.array(z.string()).default([]),
+  }),
+  list_owner_entries: z.object({
+    entries: z.array(z.object({
+      id: z.string(), kind: text, account: text, accountLabel: text, amount: money, date: text, note: text, caCheck: text, source: text,
+      reversed: z.boolean().nullish(), replacedBy: text, checkedOn: text, checkNote: text,
+    })),
+    waitingForCa: z.number(),
   }),
   profit_and_loss: z.object({ income: z.array(account), totalIncome: money, expenses: z.array(account), totalExpenses: money, netProfit: money, ...file }),
   balance_sheet: z.object({
@@ -80,5 +88,8 @@ export const ANSWERS = {
   list_reminders: z.object({ reminders: z.array(z.object({ id: z.string(), text, due: text, createdOn: text, done: z.unknown(), inDays: z.number() })) }),
   automation_status: z.object({ lastRun: text, warnings: z.array(z.unknown()).default([]) }),
 } satisfies Record<ReadName<BooksPage>, z.ZodType>;
+
+/** MyCA answers these beside `ok`, not inside `data`. */
+export const BESIDE_OK: ReadonlySet<string> = new Set<ReadName<BooksPage>>(["list_owner_entries"]);
 
 export type Answer<N extends ReadName<BooksPage>> = z.output<(typeof ANSWERS)[N]>;

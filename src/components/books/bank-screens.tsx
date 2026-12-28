@@ -1,23 +1,29 @@
 import Link from "next/link";
 import type { Answer } from "@/lib/books/answers";
 import { day, plural, rupees } from "@/lib/books/format";
+import { awaitsCheck, canCorrect, ownerWords, roleMay } from "@/lib/books/owner-money";
+import type { PassRole } from "@/lib/books/roles";
 import { Figure } from "./books-screens";
 import { inWords, List, More, parts, Row, textLink } from "./daily-parts";
 
 export const BANK_PARTS = [
   { key: "statement", label: "Statement" },
   { key: "accounts", label: "Accounts" },
+  { key: "owner", label: "Owner's money" },
   { key: "rules", label: "Rules" },
   { key: "ahead", label: "Cash ahead" },
 ] as const;
 export type BankPart = (typeof BANK_PARTS)[number]["key"];
+
+/** Books keeps the owner's money from staff, so they don't get that part. */
+export const bankParts = (role: PassRole) => BANK_PARTS.filter((p) => p.key !== "owner" || roleMay(role, "record_owner_money"));
 
 const entry = (slug: string, change: string, id?: string, to?: string) =>
   `/books/${slug}/entry/${change}${id ? `?for=${encodeURIComponent(id)}` : ""}${to ? `&to=${encodeURIComponent(to)}` : ""}`;
 
 export function BankAction({ slug, part }: { slug: string; part: BankPart }) {
   if (part === "ahead") return null;
-  const [change, label] = part === "accounts" ? ["record_transfer", "Record a transfer"] : part === "rules" ? ["add_bank_rule", "New rule"] : ["import_bank", "Add a statement"];
+  const [change, label] = part === "accounts" ? ["record_transfer", "Record a transfer"] : part === "owner" ? ["record_owner_money", "Record owner's money"] : part === "rules" ? ["add_bank_rule", "New rule"] : ["import_bank", "Add a statement"];
   return <Link href={entry(slug, change!)} className="btn btn-primary self-start lg:self-end">{label}</Link>;
 }
 
@@ -64,9 +70,49 @@ export function Statement({ slug, bank, more }: { slug: string; bank: Answer<"ba
   );
 }
 
-export function Accounts({ accounts }: Answer<"list_bank_accounts">) {
+const StartingBalance = ({ slug }: { slug: string }) => <Link href={entry(slug, "record_opening_balance")} className={textLink}>Set a starting balance</Link>;
+
+/** Starting balances and the owner's own money, newest first. */
+export function OwnerMoney({ slug, role, entries, waitingForCa }: { slug: string; role: PassRole } & Answer<"list_owner_entries">) {
+  const checks = roleMay(role, "check_owner_entries");
+  const rows = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   return (
-    <List empty="No accounts yet.">
+    <List
+      empty="Nothing yet. Record what the owner puts in, lends or takes out."
+      foot={
+        <div className="flex flex-wrap gap-x-5">
+          <StartingBalance slug={slug} />
+          {checks && waitingForCa > 0 && <Link href={entry(slug, "check_owner_entries", "all")} className={textLink}>Mark all as checked</Link>}
+        </div>
+      }
+    >
+      {rows.map((e) => (
+        <Row
+          key={e.id}
+          title={ownerWords(e.kind)}
+          sub={parts(e.id, day(e.date, true), e.accountLabel, e.note)}
+          amount={rupees(e.amount)}
+          amountNote={e.reversed ? `Corrected${e.replacedBy ? `, see ${e.replacedBy}` : ""}` : e.caCheck === "checked" ? "Checked by the accountant" : "Waiting for the accountant"}
+          actions={
+            (canCorrect(e) || (checks && awaitsCheck(e))) && (
+              <>
+                {checks && awaitsCheck(e) && <Link href={entry(slug, "check_owner_entries", e.id)} className={textLink}>Mark as checked</Link>}
+                {canCorrect(e) && <Link href={entry(slug, "correct_owner_entry", e.id)} className={textLink}>Correct it</Link>}
+              </>
+            )
+          }
+        >
+          {e.checkNote && <p className="mt-1 break-words text-[13px] text-fg-muted">{e.checkNote}</p>}
+        </Row>
+      ))}
+    </List>
+  );
+}
+
+/** `slug` only for someone who may set a starting balance. */
+export function Accounts({ slug, accounts }: { slug?: string } & Answer<"list_bank_accounts">) {
+  return (
+    <List empty="No accounts yet." foot={slug && <StartingBalance slug={slug} />}>
       {accounts.map((a) => <Row key={a.id} title={a.label || a.id} sub={a.maskedNumber || undefined} amount={known(a.balance)} />)}
     </List>
   );

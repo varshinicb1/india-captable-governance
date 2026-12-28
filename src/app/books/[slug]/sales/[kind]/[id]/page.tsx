@@ -5,6 +5,7 @@ import { DailyPage } from "@/components/books/daily-page";
 import { PaperScreen } from "@/components/books/sales-screens";
 import { notFound } from "next/navigation";
 import { askBooks } from "@/lib/books/daily";
+import { roleMay } from "@/lib/books/owner-money";
 import { map, requirePageBooks } from "@/lib/books/page";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
         books={books}
         href={path}
         title={id}
-        load={(who) => map(askBooks(who, "sales", kind === "invoice" ? "invoice_document" : "quote_document", { id }), (paper) => <PaperScreen slug={slug} kind={kind} paper={paper} />)}
+        load={(who) => map(askBooks(who, "sales", kind === "invoice" ? "invoice_document" : "quote_document", { id }), (paper) => <PaperScreen slug={slug} kind={kind} paper={paper} canSetAddress={roleMay(books.access.role, "set_business_address")} />)}
       >
         {(screen) => screen}
       </DailyPage>

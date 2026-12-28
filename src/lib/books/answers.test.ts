@@ -15,4 +15,9 @@ describe("MyCA's answers", () => {
     const bills = ANSWERS.list_bills.parse({ bills: [{ id: "B", total: 1, outstanding: 1, bankAccount: "123456" }], next: null });
     expect(JSON.stringify(bills)).not.toContain("123456");
   });
+
+  it("says which bank lines can be owner's money", () => {
+    const { lines } = ANSWERS.bank_reconciliation.parse(examples.openBankLines);
+    expect(lines.map((l) => l.ownerMoney)).toEqual([["in", "loan"], ["out"], ["in", "loan"], ["out"], ["in", "loan"]]);
+  });
 });

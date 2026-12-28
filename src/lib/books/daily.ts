@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { decryptSecret, encryptSecret } from "@/lib/security/crypto";
-import { ANSWERS, type Answer } from "./answers";
+import { ANSWERS, BESIDE_OK, type Answer } from "./answers";
 import { callBusiness, oneLine, openSession, type BooksFailure, type BooksResult, type Opts, type PassFor } from "./client";
 import { MYCA_TIMEOUT_MS } from "./config";
 import type { Checked, Confirmed, DraftDetails, DraftState, Preview } from "./change";
@@ -59,7 +59,8 @@ function refusedHere(page: BooksPage, name: string): { ok: false; error: "UNAVAI
 
 export async function askBooks<N extends ReadName<BooksPage>>(who: PassFor, page: BooksPage, name: N, args: Args = {}): Promise<BooksResult<Answer<N>>> {
   if (!mayRead(page, name)) return refusedHere(page, name);
-  const schema = z.object({ data: ANSWERS[name] as unknown as z.ZodType<Answer<N>> });
+  const answer = ANSWERS[name] as unknown as z.ZodType<Answer<N>>;
+  const schema = BESIDE_OK.has(name) ? answer.transform((data) => ({ data })) : z.object({ data: answer });
   const r = await inBooks(who, { what: `query ${name}`, method: "POST", path: "query", body: { name, args } }, schema, READ);
   return r.ok ? { ok: true, data: r.data.data } : r;
 }

@@ -152,7 +152,10 @@ export class FakeMyca {
     if (rest === "query") {
       this.queries.push({ name, args: body.args });
       const reads = release2.reads as Record<string, unknown>;
-      return this.answers.has(name) ? [200, { ok: true, data: this.answers.get(name) }] : name in reads ? [200, { ok: true, data: reads[name] }] : refuse("NOT_QUERYABLE");
+      if (!this.answers.has(name) && !(name in reads)) return refuse("NOT_QUERYABLE");
+      const data = this.answers.has(name) ? this.answers.get(name) : reads[name];
+      // MyCA puts this one beside "ok", not inside "data".
+      return [200, name === "list_owner_entries" ? { ok: true, ...(data as object) } : { ok: true, data }];
     }
     if (rest === "uploads") {
       const content = String(body.content);
@@ -161,6 +164,8 @@ export class FakeMyca {
       return [200, { ok: true, sha256, bytes: Buffer.byteLength(content) }];
     }
     if (rest === "propose") {
+      const owners = ["record_opening_balance", "record_owner_money", "correct_owner_entry", "check_owner_entries", "set_business_address"].includes(name) || (body.args as { kind?: string }).kind === "owner";
+      if (owners && pass.role === "staff") return refuse("OWNER_OR_CA_ONLY");
       if (name === "import_bank" && !(body.args as { documentSha256?: string }).documentSha256) return refuse("IMPORT_NEEDS_UPLOAD");
       return [200, preview(name, body.args)];
     }

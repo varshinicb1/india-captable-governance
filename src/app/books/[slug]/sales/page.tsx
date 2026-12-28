@@ -5,6 +5,7 @@ import { DailyPage } from "@/components/books/daily-page";
 import { Parts } from "@/components/books/daily-parts";
 import { CreditNotes, Customers, Invoices, Monthly, Quotes, ReminderWording, SALES_PARTS, SalesAction } from "@/components/books/sales-screens";
 import { askBooks } from "@/lib/books/daily";
+import { roleMay } from "@/lib/books/owner-money";
 import { map, one, partOf, requirePageBooks, type Query } from "@/lib/books/page";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
         nav={nav}
         load={(who) => {
           switch (part) {
-            case "invoices": return map(askBooks(who, "sales", "list_invoices"), (rows) => <Invoices slug={slug} rows={rows} />);
+            case "invoices": return map(askBooks(who, "sales", "list_invoices"), (rows) => <Invoices slug={slug} rows={rows} canSetAddress={roleMay(books.access.role, "set_business_address")} />);
             case "quotes": return map(askBooks(who, "sales", "list_quotes"), (r) => <Quotes slug={slug} {...r} />);
             case "credit-notes": return map(askBooks(who, "sales", "list_credit_notes"), (rows) => <CreditNotes slug={slug} rows={rows} />);
             case "monthly": return map(askBooks(who, "sales", "list_recurring"), (r) => <Monthly slug={slug} {...r} />);

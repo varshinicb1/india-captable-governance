@@ -6,7 +6,7 @@ import examples from "@/lib/books/contract/release-2.json";
 import type { NeedsRow, NeedsYou } from "@/lib/books/needs-you";
 import { countLine } from "@/components/firm/client-books";
 import { RetiredBooks } from "@/components/capital/retired-books";
-import { Accounts, Statement } from "./bank-screens";
+import { Accounts, bankParts, OwnerMoney, Statement } from "./bank-screens";
 import { Refused } from "./daily-page";
 import { NeedsYouToday } from "./needs-list";
 import { Bills } from "./purchase-screens";
@@ -65,6 +65,30 @@ describe("the daily pages", () => {
     const paper = { ...read("invoice_document"), status: "cancelled" };
     expect(show(createElement(PaperScreen, { slug: "acme", kind: "invoice", paper }))).not.toContain("/entry/");
     expect(show(createElement(PaperScreen, { slug: "acme", kind: "invoice", paper: read("invoice_document") }))).toContain("record_receipt?for=INV-0001");
+  });
+
+  it("offer to correct only an entry MyCA still lets change, and to check only for the accountant", () => {
+    const money = (role: "owner" | "accountant") => show(createElement(OwnerMoney, { slug: "acme", role, ...read("list_owner_entries") }));
+    const owner = money("owner");
+    expect(owner).toContain("The owner lent");
+    expect(owner).toContain("correct_owner_entry?for=OM-0005");
+    expect(owner).not.toContain("correct_owner_entry?for=OM-0001"); // corrected already
+    expect(owner).toContain("Corrected, see OM-0004");
+    expect(owner).not.toContain("check_owner_entries");
+    const ca = money("accountant");
+    expect(ca).toContain("check_owner_entries?for=OM-0005");
+    expect(ca).toContain("check_owner_entries?for=all");
+    expect(ca).not.toContain("check_owner_entries?for=OM-0002");
+    expect(owner).not.toContain("8534979f"); // no ids of people
+    expect(bankParts("staff").map((p) => p.key)).not.toContain("owner");
+    expect(bankParts("owner").map((p) => p.key)).toContain("owner");
+  });
+
+  it("offer the invoice address to the owner when the paper has none", () => {
+    const paper = { ...read("invoice_document"), missing: ["SELLER_ADDRESS"] };
+    const at = (canSetAddress: boolean) => show(createElement(PaperScreen, { slug: "acme", kind: "invoice", paper, canSetAddress }));
+    expect(at(true)).toContain("/entry/set_business_address");
+    expect(at(false)).not.toContain("set_business_address");
   });
 
   it("never claim nobody owes when the reminder wording can't be read", () => {

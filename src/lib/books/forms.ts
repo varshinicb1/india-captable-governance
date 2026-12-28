@@ -1,4 +1,5 @@
 import { pageOfChange, type BooksPage } from "./names";
+import { OWNER_KINDS } from "./owner-money";
 import { STATES } from "./setup";
 
 /**
@@ -9,7 +10,7 @@ import { STATES } from "./setup";
 export interface FormField {
   name: string;
   label: string;
-  kind: "text" | "date" | "money" | "number" | "choice" | "long";
+  kind: "text" | "date" | "money" | "number" | "choice" | "long" | "pin";
   optional?: boolean;
   /** The choices, when they are always the same. Others come from the books (see `entry.ts`). */
   choices?: ReadonlyArray<{ value: string; label: string }>;
@@ -44,6 +45,8 @@ export interface ChangeForm {
   /** A file to add. `papers`: a PDF or photo, and otherwise a text file. */
   file?: { label: string; hint: string; optional?: boolean; papers?: boolean };
   always?: Record<string, unknown>;
+  /** Sends only the answers that differ from what the form opened with. */
+  changesOnly?: boolean;
   /** Opened from a row, never empty. */
   needsRow?: boolean;
 }
@@ -85,8 +88,11 @@ export const SETTLE = [
   { value: "charge", label: "A bank charge", side: "out" },
   { value: "interest", label: "Bank interest", side: "both" },
   { value: "transfer", label: "A move between our own accounts", side: "both" },
+  { value: "owner", label: "The owner's own money", side: "both" },
   { value: "ignore", label: "Leave it out of the books", side: "both" },
 ] as const;
+const paidBy: FormField = { name: "paidBy", label: "Bank or cash", kind: "choice" };
+const ownerNote: FormField = { name: "note", label: "Note (optional)", kind: "text", optional: true, max: 200 };
 const only = (is: string) => ({ when: { field: "kind", is } });
 
 export const CHANGE_FORMS = {
@@ -105,6 +111,10 @@ export const CHANGE_FORMS = {
   add_recurring: { page: "sales", label: "Monthly invoice", title: "New monthly invoice", confirm: "Start monthly invoice", lines: true, always: { kind: "invoice", every: "month" }, fields: [...customer, { name: "startDate", label: "First invoice on", kind: "date" }] },
   stop_recurring: { page: "sales", label: "Stopped monthly invoice", title: "Stop the monthly invoice", confirm: "Stop monthly invoice", needsRow: true, fields: [] },
   set_payment_terms: { page: "sales", label: "Payment terms", title: "Set payment terms", confirm: "Set payment terms", needsRow: true, fields: [{ name: "days", label: "Days to pay", kind: "number" }] },
+  set_business_address: {
+    page: "sales", label: "Invoice address", title: "Address on your invoices", confirm: "Save address",
+    fields: [{ name: "address", label: "Building and street", kind: "text", max: 200 }, { name: "city", label: "City (optional)", kind: "text", optional: true, max: 80 }, { name: "pin", label: "PIN code", kind: "pin", max: 7 }],
+  },
   create_purchase: {
     page: "purchases", label: "Bill", title: "New bill", confirm: "Post bill", lines: true,
     file: { label: "The supplier's bill (optional)", hint: PAPER, optional: true, papers: true },
@@ -137,6 +147,7 @@ export const CHANGE_FORMS = {
       { name: "billId", label: "Which bill", kind: "choice", ...only("payment") },
       { name: "head", label: "Kind of expense", kind: "choice", ...only("expense") },
       { name: "otherAccount", label: "The other account", kind: "choice", ...only("transfer") },
+      { name: "ownerKind", label: "What happened", kind: "choice", hint: "Check this before you confirm. Once it is booked from a bank line, it can't be changed here.", ...only("owner") },
       { name: "note", label: "Why it stays out", kind: "text", max: 200, ...only("ignore") },
     ],
   },
@@ -151,6 +162,26 @@ export const CHANGE_FORMS = {
     fields: [{ name: "contains", label: "When the bank's text contains", kind: "text", max: 80, hint: "Books then treats the line as a bank charge." }, { name: "side", label: "On money going", kind: "choice", choices: [{ value: "out", label: "Out" }, { value: "in", label: "In" }] }],
   },
   remove_bank_rule: { page: "bank", label: "Removed bank rule", title: "Remove the bank rule", confirm: "Remove rule", needsRow: true, fields: [] },
+  record_opening_balance: {
+    page: "bank", label: "Starting balance", title: "Set a starting balance", confirm: "Set starting balance",
+    fields: [{ name: "account", label: "Account", kind: "choice", hint: "Set once for each account." }, amount("What it held"), { ...date("On which day"), hint: "The day your books start, such as 1 April." }],
+  },
+  record_owner_money: {
+    page: "bank", label: "Owner's money", title: "Record the owner's money", confirm: "Record owner's money",
+    fields: [{ name: "kind", label: "What happened", kind: "choice", choices: OWNER_KINDS }, amount("Amount"), paidBy, date(), ownerNote],
+  },
+  correct_owner_entry: {
+    page: "bank", label: "Corrected entry", title: "Correct the entry", confirm: "Correct entry", needsRow: true, changesOnly: true,
+    fields: [
+      { name: "kind", label: "What happened", kind: "choice", choices: OWNER_KINDS, when: { field: "of", is: "money" } },
+      amount("Amount"),
+      { name: "account", label: "Account", kind: "choice", when: { field: "of", is: "opening" } },
+      { ...paidBy, when: { field: "of", is: "money" } },
+      date(),
+      { ...ownerNote, when: { field: "of", is: "money" } },
+    ],
+  },
+  check_owner_entries: { page: "bank", label: "Checked by the accountant", title: "Mark as checked", confirm: "Mark as checked", needsRow: true, fields: [ownerNote] },
   exception_decide: { page: "needs-you", label: "Sorted out", title: "Mark as sorted out", confirm: "Mark as sorted out", needsRow: true, always: { decision: "resolve" }, fields: [{ name: "note", label: "What you found", kind: "long", max: 300 }] },
   complete_reminder: { page: "needs-you", label: "Reminder done", title: "Mark the reminder as done", confirm: "Mark as done", needsRow: true, fields: [] },
 } as const satisfies Record<string, ChangeForm>;
@@ -175,27 +206,39 @@ const plain = (label: string) => label.replace(/\s*\(.*\)$/, "");
 export const fieldsNow = (form: ChangeForm, values: Record<string, string>, fixed: Record<string, unknown> = {}): FormField[] =>
   form.fields.filter((f) => !(f.name in fixed) && (!f.when || (values[f.when.field] ?? "").trim() === f.when.is));
 
-/** Puts the filled-in form into MyCA's own field names. `fixed` is what the row it was opened from decides. */
-export function buildArgs(name: ChangeName, values: Record<string, string>, lines: Line[] = [], fixed: Record<string, unknown> = {}): Built {
+const same = (f: FormField, a: string, b: string) => a === b || (f.kind === "money" && asNumber(a) !== null && asNumber(a) === asNumber(b));
+
+/**
+ * Puts the filled-in form into MyCA's own field names. `fixed` is what the row it was opened from decides, and `was`
+ * what the form opened with, for a correction.
+ */
+export function buildArgs(name: ChangeName, values: Record<string, string>, lines: Line[] = [], fixed: Record<string, unknown> = {}, was: Record<string, string> = {}): Built {
   const form = formOf(name);
   const args: Record<string, unknown> = { ...fixed };
   if (form.file && !form.file.optional && !fixed.documentSha256) return { ok: false, error: "Add the file first." };
   for (const f of fieldsNow(form, values, fixed)) {
     const text = (values[f.name] ?? "").trim();
+    if (form.changesOnly && same(f, text, (was[f.name] ?? "").trim())) continue;
     if (text === "") {
       if (!f.optional) return { ok: false, field: f.name, error: f.kind === "choice" ? `Choose an answer for "${plain(f.label)}".` : `Fill in "${plain(f.label)}".` };
       // MyCA's examples send an empty GSTIN for an unregistered party, and leave out other empty boxes.
       if (f.name === "partyGstin") args.partyGstin = "";
+      if (form.changesOnly) args[f.name] = "";
       continue;
     }
     if (f.kind === "money" || f.kind === "number") {
       const n = asNumber(text);
       if (n === null) return { ok: false, field: f.name, error: `${plain(f.label)} must be a number.` };
       args[f.name] = n;
+    } else if (f.kind === "pin") {
+      const pin = text.replace(/\s/g, "");
+      if (!/^[1-9]\d{5}$/.test(pin)) return { ok: false, field: f.name, error: `${plain(f.label)} must be 6 digits.` };
+      args[f.name] = pin;
     } else {
       args[f.name] = f.name === "partyGstin" ? text.toUpperCase() : text;
     }
   }
+  if (form.changesOnly && Object.keys(args).length === Object.keys(fixed).length) return { ok: false, error: "Nothing has changed yet. Change what was wrong first." };
   if (name === "import_bank") args.fileName = values.fileName ?? "";
   if (form.lines) {
     if (lines.length === 0) return { ok: false, error: "Add at least one line." };

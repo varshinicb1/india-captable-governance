@@ -57,7 +57,7 @@ export function EntryForm({ slug, name, entry, backHref, backLabel, againHref }:
 
   const check = async (): Promise<Refusal | void> => {
     // Look for gaps before the file is sent anywhere.
-    const build = (mark?: string) => buildArgs(name, file ? { ...values, fileName: file.name } : values, form.lines ? lines : [], { ...fixed, ...(mark ? { documentSha256: mark } : {}) });
+    const build = (mark?: string) => buildArgs(name, file ? { ...values, fileName: file.name } : values, form.lines ? lines : [], { ...fixed, ...(mark ? { documentSha256: mark } : {}) }, entry.values);
     const dry = build(file ? "x" : undefined);
     if (!dry.ok) return { error: dry.error, ...(dry.field ? { details: { [dry.field]: [dry.error] } } : {}) };
     setBusy(true);
@@ -142,8 +142,8 @@ export function EntryForm({ slug, name, entry, backHref, backLabel, againHref }:
       );
     }
     if (f.kind === "long") return <Textarea {...common} rows={3} maxLength={f.max} onChange={(e) => set(f.name, e.target.value)} />;
-    const number = f.kind === "money" || f.kind === "number";
-    return <Input {...common} type={f.kind === "date" ? "date" : "text"} inputMode={number ? "decimal" : undefined} maxLength={f.max} autoComplete="off" onChange={(e) => set(f.name, e.target.value)} />;
+    const number = f.kind === "money" || f.kind === "number" ? "decimal" : f.kind === "pin" ? "numeric" : undefined;
+    return <Input {...common} type={f.kind === "date" ? "date" : "text"} inputMode={number} maxLength={f.max} autoComplete="off" onChange={(e) => set(f.name, e.target.value)} />;
   };
 
   return (

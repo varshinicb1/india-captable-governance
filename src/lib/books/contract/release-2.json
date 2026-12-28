@@ -1308,6 +1308,132 @@
    "last": null,
    "warnings": [],
    "recent": []
+  },
+  "list_owner_entries": {
+   "entries": [
+    {
+     "id": "OB-0001",
+     "kind": "opening",
+     "account": "1002",
+     "accountLabel": "Bank",
+     "amount": 100000,
+     "date": "2026-04-01",
+     "transferId": "100001",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "waiting",
+     "reversed": true,
+     "reversedOn": "2026-12-27",
+     "reversedBy": "8534979f-e609-475f-910a-c367a91df2ca",
+     "replacedBy": "OB-0003",
+     "reversalTransferId": "100008"
+    },
+    {
+     "id": "OB-0002",
+     "kind": "opening",
+     "account": "1001",
+     "accountLabel": "Cash",
+     "amount": 10000,
+     "date": "2026-04-01",
+     "transferId": "100002",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "checked",
+     "checkedOn": "2026-12-27",
+     "checkedBy": "3aaf9544-d6c1-41e6-9c95-dd949e3d1f4e"
+    },
+    {
+     "id": "OM-0001",
+     "kind": "in",
+     "account": "1002",
+     "accountLabel": "Bank",
+     "amount": 50000,
+     "date": "2026-12-07",
+     "note": "Capital for the shop",
+     "transferId": "100003",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "waiting",
+     "source": "manual",
+     "reversed": true,
+     "reversedOn": "2026-12-27",
+     "reversedBy": "8534979f-e609-475f-910a-c367a91df2ca",
+     "replacedBy": "OM-0004",
+     "reversalTransferId": "100006"
+    },
+    {
+     "id": "OM-0002",
+     "kind": "out",
+     "account": "1001",
+     "accountLabel": "Cash",
+     "amount": 1000,
+     "date": "2026-12-17",
+     "note": "",
+     "transferId": "100004",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "checked",
+     "source": "manual",
+     "checkedOn": "2026-12-27",
+     "checkedBy": "3aaf9544-d6c1-41e6-9c95-dd949e3d1f4e"
+    },
+    {
+     "id": "OM-0003",
+     "kind": "loan",
+     "account": "1002",
+     "accountLabel": "Bank",
+     "amount": 20000,
+     "date": "2026-12-12",
+     "note": "",
+     "transferId": "100005",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "checked",
+     "source": "manual",
+     "checkedOn": "2026-12-27",
+     "checkedBy": "3aaf9544-d6c1-41e6-9c95-dd949e3d1f4e"
+    },
+    {
+     "id": "OM-0004",
+     "kind": "in",
+     "account": "1002",
+     "accountLabel": "Bank",
+     "amount": 55000,
+     "date": "2026-12-07",
+     "note": "Capital for the shop",
+     "transferId": "100007",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "checked",
+     "source": "manual",
+     "replaces": "OM-0001",
+     "checkedOn": "2026-12-27",
+     "checkedBy": "3aaf9544-d6c1-41e6-9c95-dd949e3d1f4e"
+    },
+    {
+     "id": "OB-0003",
+     "kind": "opening",
+     "account": "1002",
+     "accountLabel": "Bank",
+     "amount": 120000,
+     "date": "2026-04-01",
+     "transferId": "100009",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "checked",
+     "replaces": "OB-0001",
+     "checkedOn": "2026-12-27",
+     "checkedBy": "3aaf9544-d6c1-41e6-9c95-dd949e3d1f4e",
+     "checkNote": "Agrees with the March statement"
+    },
+    {
+     "id": "OM-0005",
+     "kind": "in",
+     "account": "1001",
+     "accountLabel": "Cash",
+     "amount": 100,
+     "date": "2026-12-26",
+     "note": "",
+     "transferId": "100010",
+     "by": "8534979f-e609-475f-910a-c367a91df2ca",
+     "caCheck": "waiting",
+     "source": "manual"
+    }
+   ],
+   "waitingForCa": 1
   }
  },
  "changes": {
@@ -1393,6 +1519,70 @@
     }
    },
    "reply": "Booked 1 line: ₹118.00 bank charges."
+  },
+  "record_opening_balance": {
+   "preview": {
+    "summary": "Record ₹1,00,000.00 as what Bank held on 1 April 2026.",
+    "effects": [
+     "It posts against Opening balance equity, once for this account.",
+     "It is marked as waiting for your CA's check."
+    ],
+    "figures": {
+     "amount": 100000
+    }
+   },
+   "reply": "Recorded the opening balance of ₹1,00,000.00 for Bank as of 1 April 2026 (OB-0001). It waits for your CA's check."
+  },
+  "record_owner_money": {
+   "preview": {
+    "summary": "Record ₹50,000.00 put in by the owner as capital, through Bank on 7 December 2026.",
+    "effects": [
+     "Bank goes up and Capital goes up.",
+     "It is marked as waiting for your CA's check."
+    ],
+    "figures": {
+     "amount": 50000
+    }
+   },
+   "reply": "Recorded ₹50,000.00 put in by the owner through Bank on 7 December 2026 (OM-0001). It waits for your CA's check."
+  },
+  "correct_owner_entry": {
+   "preview": {
+    "summary": "Correct OM-0001: reverse ₹50,000.00 dated 7 December 2026 and record ₹55,000.00 dated 7 December 2026 through Bank.",
+    "effects": [
+     "The old entry stays in the history, marked as reversed.",
+     "The new entry waits for your CA's check."
+    ],
+    "figures": {
+     "amount": 55000
+    }
+   },
+   "reply": "Corrected OM-0001: reversed ₹50,000.00 and recorded ₹55,000.00 as OM-0004 dated 7 December 2026. Both stay in the history, and the new one waits for your CA's check."
+  },
+  "check_owner_entries": {
+   "preview": {
+    "summary": "Mark OB-0003 (₹1,20,000.00, 1 April 2026) as checked.",
+    "effects": [
+     "Nothing is posted. It only records that the CA has looked at them."
+    ],
+    "figures": {
+     "entries": 1
+    }
+   },
+   "reply": "Marked OB-0003 as checked by the CA."
+  },
+  "set_business_address": {
+   "preview": {
+    "summary": "Your business address: 12 MG Road, Hyderabad, PIN 500001.",
+    "effects": [
+     "It prints on invoices from now on and goes into e-invoices and e-way bills. Invoices already made are not changed."
+    ],
+    "figures": {
+     "address": "12 MG Road",
+     "pin": "500001"
+    }
+   },
+   "reply": "Recorded your business address: 12 MG Road, PIN 500001. It prints on invoices and goes into e-invoices from now on."
   }
  },
  "awaitingReplyEnd": "\n\nNothing is posted yet. Reply \"yes\" to post it, \"no\" to discard, or \"confirm {token}\".",
@@ -1447,5 +1637,183 @@
   "DRAFTS_FULL": {
    "status": 409
   }
+ },
+ "openBankLines": {
+  "account": {
+   "id": "1002",
+   "label": "Bank",
+   "kind": "bank"
+  },
+  "from": "2026-09-27",
+  "to": "2026-12-26",
+  "lines": [
+   {
+    "id": "BL-000005",
+    "date": "2026-12-26",
+    "narration": "NEFT KIRAN STORES",
+    "refNo": "",
+    "in": 7080,
+    "out": 0,
+    "balance": 204540,
+    "status": "unmatched",
+    "category": "unclassified",
+    "tieBreak": false,
+    "match": null,
+    "suggestions": [
+     {
+      "kind": "receipt",
+      "partyName": "Kiran Stores",
+      "invoiceIds": [
+       "INV-0001"
+      ],
+      "amount": 7080,
+      "why": "Kiran Stores is named in the narration and has 1 open invoice worth ₹7,080.00."
+     }
+    ],
+    "ownerMoney": [
+     "in",
+     "loan"
+    ]
+   },
+   {
+    "id": "BL-000004",
+    "date": "2026-12-25",
+    "narration": "ATM SELF WDL",
+    "refNo": "",
+    "in": 0,
+    "out": 3000,
+    "balance": 197460,
+    "status": "unmatched",
+    "category": "unclassified",
+    "tieBreak": false,
+    "match": null,
+    "suggestions": [],
+    "ownerMoney": [
+     "out"
+    ]
+   },
+   {
+    "id": "BL-000003",
+    "date": "2026-12-24",
+    "narration": "IMPS KAVYA RAO",
+    "refNo": "",
+    "in": 4000,
+    "out": 0,
+    "balance": 200460,
+    "status": "unmatched",
+    "category": "unclassified",
+    "tieBreak": false,
+    "match": null,
+    "suggestions": [],
+    "ownerMoney": [
+     "in",
+     "loan"
+    ]
+   },
+   {
+    "id": "BL-000002",
+    "date": "2026-12-23",
+    "narration": "NEFT PAPER MART",
+    "refNo": "",
+    "in": 0,
+    "out": 3540,
+    "balance": 196460,
+    "status": "unmatched",
+    "category": "unclassified",
+    "tieBreak": false,
+    "match": null,
+    "suggestions": [
+     {
+      "kind": "payment",
+      "partyName": "Paper Mart",
+      "billIds": [
+       "BILL-0001"
+      ],
+      "amount": 3540,
+      "why": "Paper Mart is named in the narration and has 1 open bill worth ₹3,540.00."
+     }
+    ],
+    "ownerMoney": [
+     "out"
+    ]
+   },
+   {
+    "id": "BL-000001",
+    "date": "2026-12-22",
+    "narration": "NEFT KAVYA RAO",
+    "refNo": "",
+    "in": 25000,
+    "out": 0,
+    "balance": 200000,
+    "status": "unmatched",
+    "category": "unclassified",
+    "tieBreak": false,
+    "match": null,
+    "suggestions": [],
+    "ownerMoney": [
+     "in",
+     "loan"
+    ]
+   }
+  ],
+  "books": [
+   {
+    "transferId": "100005",
+    "date": "2026-12-12",
+    "docKind": "other",
+    "docId": "OWNER-loan",
+    "party": "",
+    "in": 20000,
+    "out": 0
+   },
+   {
+    "transferId": "100003",
+    "date": "2026-12-07",
+    "docKind": "other",
+    "docId": "OWNER-in",
+    "party": "",
+    "in": 105000,
+    "out": 0
+   },
+   {
+    "transferId": "100006",
+    "date": "2026-12-07",
+    "docKind": "other",
+    "docId": "REVERSE-OM-0001",
+    "party": "",
+    "in": 0,
+    "out": 50000
+   }
+  ],
+  "totals": {
+   "statementBalance": 204540,
+   "statementOn": "2026-12-26",
+   "booksBalance": 195000,
+   "difference": 9540,
+   "lines": {
+    "unmatched": 5,
+    "matched": 0,
+    "booked": 0,
+    "ignored": 0
+   },
+   "unmatchedIn": 36080,
+   "unmatchedOut": 6540
+  },
+  "reconciledThrough": null,
+  "rules": [],
+  "accounts": [
+   {
+    "id": "1001",
+    "label": "Cash",
+    "kind": "cash",
+    "balance": 9100
+   },
+   {
+    "id": "1002",
+    "label": "Bank",
+    "kind": "bank",
+    "balance": 195000
+   }
+  ]
  }
 }

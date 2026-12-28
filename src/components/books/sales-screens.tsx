@@ -24,9 +24,9 @@ export function SalesAction({ slug, part }: { slug: string; part: SalesPart }) {
   return <Link href={entry(slug, change!)} className="btn btn-primary self-start lg:self-end">{label}</Link>;
 }
 
-export function Invoices({ slug, rows }: { slug: string; rows: Answer<"list_invoices"> }) {
+export function Invoices({ slug, rows, canSetAddress }: { slug: string; rows: Answer<"list_invoices">; canSetAddress?: boolean }) {
   return (
-    <List empty="No invoices yet. The first one you post shows here.">
+    <List empty="No invoices yet. The first one you post shows here." foot={canSetAddress && <Link href={entry(slug, "set_business_address")} className={textLink}>Set the address on your invoices</Link>}>
       {newest(rows).map((i) => (
         <Row key={i.id} title={i.partyName || i.id} href={`/books/${slug}/sales/invoice/${encodeURIComponent(i.id)}`} sub={parts(i.id, day(i.date, true), i.dueDate && `due ${day(i.dueDate)}`)} amount={rupees(i.total)} amountNote={inWords(i.status)} />
       ))}
@@ -124,7 +124,7 @@ export function ReminderWording({ customers }: Answer<"collection_drafts">) {
 
 const MISSING: Record<string, string> = { SELLER_ADDRESS: "your address", SELLER_GSTIN: "your GSTIN", BUYER_ADDRESS: "the customer's address" };
 
-export function PaperScreen({ slug, kind, paper }: { slug: string; kind: "invoice" | "quote"; paper: Answer<"invoice_document"> }) {
+export function PaperScreen({ slug, kind, paper, canSetAddress }: { slug: string; kind: "invoice" | "quote"; paper: Answer<"invoice_document">; canSetAddress?: boolean }) {
   const taxes = [["Before tax", paper.taxable], ["CGST", paper.cgst], ["SGST", paper.sgst], ["IGST", paper.igst]] as const;
   const gaps = paper.missing.flatMap((m) => (Object.hasOwn(MISSING, m) ? [MISSING[m]!] : []));
   const open = kind === "quote" ? paper.status === "open" : paper.status !== "cancelled";
@@ -148,6 +148,7 @@ export function PaperScreen({ slug, kind, paper }: { slug: string; kind: "invoic
           <div className="flex justify-between gap-4 py-1 text-[15px] font-semibold text-fg"><dt>Total</dt><dd className="font-num">{rupees(paper.total)}</dd></div>
         </dl>
         {gaps.length > 0 && <p className="mt-3 text-[13px] text-fg-secondary">The printed copy still needs {gaps.join(" and ")}.</p>}
+        {canSetAddress && paper.missing.includes("SELLER_ADDRESS") && <Link href={entry(slug, "set_business_address")} className={textLink}>Add your address</Link>}
       </section>
       <div className="space-y-4">
         <section className="surface-card p-5 sm:p-6">

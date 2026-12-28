@@ -98,4 +98,53 @@ describe("opening a change from a row", () => {
     expect(await ready("create_invoice")).toMatchObject({ about: null, fixed: {} });
     expect(fake.calls).toEqual([]);
   });
+
+  it("offers owner's money on a bank line only where MyCA does, and never to staff", async () => {
+    fake.answers.set("bank_reconciliation", release2.openBankLines);
+    const into = await ready("match_bank_line", "BL-000003");
+    expect(into.choices.kind!.map((c) => c.value)).toContain("owner");
+    expect(into.choices.ownerKind!.map((c) => c.value)).toEqual(["in", "loan"]);
+    expect((await ready("match_bank_line", "BL-000004")).choices.ownerKind!.map((c) => c.value)).toEqual(["out"]);
+    const staff = await prepareEntry({ ...who, role: "staff" }, "match_bank_line", "BL-000003");
+    expect(staff.ok && staff.data.choices.kind!.map((c) => c.value)).not.toContain("owner");
+    fake.answers.delete("bank_reconciliation");
+    expect((await ready("match_bank_line", "BL-000005")).choices.kind!.map((c) => c.value)).not.toContain("owner");
+  });
+
+  it("sends one bill for a suggestion that names several", async () => {
+    const lines = structuredClone(release2.openBankLines);
+    const line = lines.lines.find((l) => l.id === "BL-000002")!;
+    (line.suggestions[0] as { billIds?: string[] }).billIds = ["BILL-0001", "BILL-0002"];
+    fake.answers.set("bank_reconciliation", lines);
+    expect((await ready("match_bank_line", "BL-000002", "BILL-0002")).fixed).toEqual({ lineId: "BL-000002", kind: "payment", billId: "BILL-0002" });
+  });
+
+  it("opens a correction with what the entry says now, by the account names MyCA takes", async () => {
+    expect(await ready("correct_owner_entry", "OM-0005")).toMatchObject({ about: "The owner put in ₹100, Cash, 26 Dec 2026", fixed: { id: "OM-0005" }, values: { of: "money", amount: "100", date: "2026-12-26", kind: "in", paidBy: "cash", note: "" } });
+    expect(await ready("correct_owner_entry", "OB-0003")).toMatchObject({ values: { of: "opening", amount: "120000", date: "2026-04-01", account: "bank" } });
+    expect((await ready("record_owner_money")).choices.paidBy!.map((c) => c.value)).toEqual(["cash", "bank"]);
+    // Already corrected, or booked from a bank line: MyCA takes no correction.
+    expect(await prepareEntry(who, "correct_owner_entry", "OM-0001")).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    const answer = structuredClone(release2.reads.list_owner_entries);
+    Object.assign(answer.entries.at(-1)!, { source: "bank_line" });
+    fake.answers.set("list_owner_entries", answer);
+    expect(await prepareEntry(who, "correct_owner_entry", "OM-0005")).toMatchObject({ ok: false, code: "NOT_FOUND" });
+  });
+
+  it("lets only an accountant mark entries as checked, one or all that wait", async () => {
+    const ca = { ...who, role: "accountant" as const };
+    expect(await prepareEntry(ca, "check_owner_entries", "OM-0005")).toMatchObject({ ok: true, data: { fixed: { id: "OM-0005" } } });
+    expect(await prepareEntry(ca, "check_owner_entries", "all")).toMatchObject({ ok: true, data: { about: "1 entry waiting for your check", fixed: { id: "all" } } });
+    expect(await prepareEntry(ca, "check_owner_entries", "OM-0002")).toMatchObject({ ok: false, code: "NOT_FOUND" }); // checked already
+    expect(await prepareEntry(who, "check_owner_entries", "all")).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it("asks MyCA nothing when this person's role can't make the change", async () => {
+    const staff = { ...who, role: "staff" as const };
+    for (const name of ["record_opening_balance", "record_owner_money", "correct_owner_entry", "check_owner_entries", "set_business_address"] as const) {
+      expect([name, await prepareEntry(staff, name, "OM-0005")]).toMatchObject([name, { ok: false, status: 403 }]);
+    }
+    expect(await prepareEntry({ ...who, role: "accountant" }, "set_business_address")).toMatchObject({ ok: false, status: 403 });
+    expect(fake.calls).toEqual([]);
+  });
 });

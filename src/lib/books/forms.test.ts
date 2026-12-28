@@ -10,7 +10,7 @@ describe("the forms for a change", () => {
     for (const [name, form] of Object.entries(CHANGE_FORMS)) expect(mayChange(form.page, name)).toBe(true);
     expect(Object.keys(CHANGE_FORMS).every((n) => pageOfChange(n) !== null)).toBe(true);
     expect(BOOKS_PAGES.every((p) => ["reports"].includes(p) || Object.values(CHANGE_FORMS).some((f) => f.page === p))).toBe(true);
-    expect(Object.keys(CHANGE_FORMS)).toHaveLength(22);
+    expect(Object.keys(CHANGE_FORMS)).toHaveLength(27);
     for (const name of ["lock_period", "constructor", "__proto__"]) expect(isChange(name)).toBe(false);
     expect(labelOf("lock_period")).toBe("Entry");
   });
@@ -63,5 +63,27 @@ describe("figures and dates", () => {
     expect(buildArgs("match_bank_line", { kind: "ignore" }, [], fixed)).toMatchObject({ ok: false, field: "note" });
     expect(buildArgs("match_bank_line", {}, [], fixed)).toMatchObject({ ok: false, field: "kind" });
     expect(buildArgs("match_bank_line", {}, [], { lineId: "BL-1", kind: "receipt", partyName: "Kiran", invoiceId: "INV-2" })).toEqual({ ok: true, args: { lineId: "BL-1", kind: "receipt", partyName: "Kiran", invoiceId: "INV-2" } });
+  });
+  it("sends owner's money and a starting balance in MyCA's words", () => {
+    expect(buildArgs("record_owner_money", { kind: "loan", amount: "20,000", paidBy: "bank", date: "2026-12-12", note: "" })).toEqual({ ok: true, args: { kind: "loan", amount: 20000, paidBy: "bank", date: "2026-12-12" } });
+    expect(buildArgs("record_opening_balance", { account: "cash", amount: "10000", date: "2026-04-01" })).toEqual({ ok: true, args: { account: "cash", amount: 10000, date: "2026-04-01" } });
+    expect(buildArgs("match_bank_line", { kind: "owner", ownerKind: "loan" }, [], { lineId: "BL-1" })).toEqual({ ok: true, args: { lineId: "BL-1", kind: "owner", ownerKind: "loan" } });
+    expect(buildArgs("match_bank_line", { kind: "owner" }, [], { lineId: "BL-1" })).toMatchObject({ ok: false, field: "ownerKind" });
+  });
+  it("sends only what a correction changes, and refuses one that changes nothing", () => {
+    const was = { of: "money", amount: "50000", date: "2026-12-07", kind: "in", paidBy: "bank", note: "Capital" };
+    const fix = (now: object) => buildArgs("correct_owner_entry", { ...was, ...now }, [], { id: "OM-0001" }, was);
+    expect(fix({ amount: "55,000" })).toEqual({ ok: true, args: { id: "OM-0001", amount: 55000 } });
+    expect(fix({ note: "" })).toEqual({ ok: true, args: { id: "OM-0001", note: "" } });
+    expect(fix({ kind: "loan", paidBy: "cash" })).toEqual({ ok: true, args: { id: "OM-0001", kind: "loan", paidBy: "cash" } });
+    expect(fix({ amount: "50,000.00" })).toEqual({ ok: false, error: "Nothing has changed yet. Change what was wrong first." });
+    expect(fix({ amount: "" })).toMatchObject({ ok: false, field: "amount" });
+    const opening = { of: "opening", amount: "100000", date: "2026-04-01", account: "bank" };
+    expect(buildArgs("correct_owner_entry", { ...opening, account: "cash" }, [], { id: "OB-0001" }, opening)).toEqual({ ok: true, args: { id: "OB-0001", account: "cash" } });
+  });
+  it("needs a real PIN code with the address on invoices", () => {
+    expect(buildArgs("set_business_address", { address: "12 MG Road", city: "Hyderabad", pin: "500 001" })).toEqual({ ok: true, args: { address: "12 MG Road", city: "Hyderabad", pin: "500001" } });
+    expect(buildArgs("set_business_address", { address: "12 MG Road", pin: "5000" })).toEqual({ ok: false, field: "pin", error: "PIN code must be 6 digits." });
+    expect(buildArgs("set_business_address", { address: "12 MG Road", pin: "" })).toMatchObject({ ok: false, field: "pin" });
   });
 });

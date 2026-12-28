@@ -112,6 +112,9 @@ and `draft/<id>`. All sit behind the same switch and the same role table.
 - Refusals are said in Books' words: an older preview, a finished draft, a missing entry. 'Say "…"' lines meant for MyCA's
   own chat are left out.
 - Anyone with a Books session can tick off a reminder. MyCA refuses only an agent.
+- Bank has a part for the owner's money: what they put in, lent or took out, and the starting balance of each account.
+  Owners and accountants see it, staff don't (`owner-money.ts` holds MyCA's role rules). A correction sends only what
+  changed. Only an accountant marks entries as checked. The owner sets the address on invoices under Sales.
 - Payroll here is labelled an estimate, and no longer posts to the old Finance page for a company with books.
 
 Differences and gaps in the release 2 contract:
@@ -122,10 +125,13 @@ Differences and gaps in the release 2 contract:
 | `collection_drafts` customer rows and `supplier_dues` bill rows have no example | Only the fields we are sure of are shown. |
 | `list_invoices` has no amount still to pay | The list shows MyCA's status. The amount is on the invoice page. |
 | A reminder's `createdBy` is only an id | Reminders show without a name. |
-| A bank line's `payment` suggestion has no example | `billIds` is read. |
+| A payment suggestion holds `billIds`, a list, and `match_bank_line` takes one `billId` | Each bill gets its own link, and one `billId` is sent. |
+| `list_owner_entries` answers beside `ok`, not inside `data` | It is read there (`BESIDE_OK` in `answers.ts`). |
+| Owner's money booked from a bank line can't be undone: `unmatch_bank_line` says to reverse the entry first, and `correct_owner_entry` says to open the line again | The form says to check before confirming. The correction isn't offered on such an entry. |
+| `set_business_address` has no read of the address it holds | The form starts empty. An invoice that lacks the address says so. |
 
 Going live: the Worker migration `v3` adds the session object. Cloudflare can't roll back to a version from before a
-Durable Object migration. To undo, switch the company off, or deploy older code with the migrations in `wrangler.jsonc` kept.
+Durable Object migration, and `npm run cf:rollback` says so. What to do instead is in `docs/RUNBOOK.md`, "Going back past Books".
 
 Payroll is not part of this. The PF ceiling here is ₹25,000 and MyCA's is still ₹15,000, so no salary figure crosses over.
 
