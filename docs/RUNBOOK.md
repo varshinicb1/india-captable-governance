@@ -50,7 +50,8 @@ curl -i https://stakethread.mldynamic.com/api/health/ready?light=1
    npm run cf:rollback              # previous version; takes effect in seconds
    npm run cf:rollback -- <id>      # or a specific version from the list it prints
    ```
-   This changes code only. Data and migrations stay as they are.
+   This changes code only. Data and migrations stay as they are. It can't go back past the release that
+   added Books' daily pages: see "Going back past Books" in section 3.
 2. **Health says the database is down** (`ready` fails, `live` works): check Neon status
    (https://neonstatus.com) and the Neon console. Common causes: the free plan's monthly compute
    hours ran out, or the database password changed and the `DATABASE_URL` Worker secret is stale
@@ -68,6 +69,20 @@ curl -i https://stakethread.mldynamic.com/api/health/ready?light=1
 2. If the deploy ran a migration, see section 4 before rolling the database.
 3. Fix forward on a branch, run `npm test`, then redeploy:
    `npm run cf:build && npm run check:worker-size && npx opennextjs-cloudflare deploy`.
+
+**Going back past Books.** The release that added Books' daily pages also added Worker migration `v3` (a Durable
+Object for each person's open sessions, in memory only). Cloudflare never rolls back to a version from before such a
+migration, so `cf:rollback` fails for those and the site keeps the version it had. Rolling back between newer
+versions still works. To undo the release:
+
+- **Only Books is wrong:** switch the company off. It takes effect at once, needs no deploy and keeps the connection:
+  `DATABASE_URL=... DB_DRIVER=neon-http NODE_USE_ENV_PROXY=1 npx tsx scripts/books-switch.ts off <slug>`
+- **Everything is wrong:** deploy the older code as a new version. Check out the older commit on a branch, and keep these
+  from today's code: `migrations` (`v1`, `v2`, `v3`) and `durable_objects` in `wrangler.jsonc`, `cloudflare/books-sessions.ts`,
+  and its `export { BooksSessions }` line in `cloudflare/worker.ts`. Without the class Cloudflare refuses the deploy too.
+  Then build and deploy as in step 3.
+
+This follows Cloudflare's rules and hasn't been tried on the live Worker.
 
 ## 4. Restore data
 
