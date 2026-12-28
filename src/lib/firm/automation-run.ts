@@ -5,6 +5,7 @@ import { companyLinksForFirm } from "@/lib/ops/company-link";
 import { logger } from "@/lib/logger";
 import { deliver } from "@/lib/notifications/sweep";
 import { insertNotifications, markDeliveryTried } from "@/lib/notifications/store";
+import { meetingTwoStep } from "@/lib/security/org-policy";
 import { listDirectorsForCompanies } from "@/lib/registers/g2-store";
 import { addDaysIso, buildDigest, chaseAction, digestDueToday, feeStage, formatInr, periodToSend, type RulePeriod } from "./automations";
 import {
@@ -100,7 +101,10 @@ export async function runFirm(firmId: string, today: string): Promise<FirmRunRes
     }
   });
 
-  const [assignments, staff] = await Promise.all([listAssignments(firmId), listFirmStaff(firmId)]);
+  const [assignments, everyone] = await Promise.all([listAssignments(firmId), listFirmStaff(firmId)]);
+  // Someone the firm's two-step rule keeps out isn't sent its clients' names.
+  const mayOpen = await meetingTwoStep(firmId, everyone.map((s) => s.userId));
+  const staff = everyone.filter((s) => mayOpen.has(s.userId));
   const leadOf = new Map(assignments.map((a) => [a.startupId, a.leadUserId ?? a.reviewerUserId] as const));
   const staffIds = new Set(staff.map((s) => s.userId));
   let requests = await listFirmRequests(firmId);

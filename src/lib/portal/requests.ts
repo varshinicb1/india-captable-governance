@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { decryptOptionalField, encryptOptionalField } from "@/lib/security/crypto";
+import { meetingTwoStep } from "@/lib/security/org-policy";
 import { insertNotifications, type NewNotification } from "@/lib/notifications/store";
 
 /**
@@ -212,7 +213,7 @@ export async function companyManagerIds(startup: { id: string; firmId: string })
       .from(schema.companyMemberships)
       .where(and(eq(schema.companyMemberships.startupId, startup.id), inArray(schema.companyMemberships.role, ["company_admin", "founder"]))),
   ]);
-  return [...new Set([...org, ...co].map((r) => r.userId))];
+  return [...(await meetingTwoStep(startup.firmId, [...new Set([...org, ...co].map((r) => r.userId))]))];
 }
 
 /** How many recipients get email/push straight away; the daily job emails the rest (Workers subrequest limit). */

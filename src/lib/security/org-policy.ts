@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
-import { getDb } from "@/db";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { getDb, schema } from "@/db";
 import { isIpAllowed } from "./ip-allowlist";
 import { ensureSecurityTables, iso, rowsOf } from "./store";
 
@@ -81,6 +81,24 @@ export function policyDenied(v: PolicyViolation): NextResponse {
       ? { error: "This organisation requires two-step verification. Turn it on in Account & security, then try again.", code: "org_requires_mfa" }
       : { error: "This organisation only allows access from approved networks. Connect from your office or VPN.", code: "org_ip_not_allowed" };
   return NextResponse.json(body, { status: 403, headers: { "cache-control": "no-store", [POLICY_HEADER]: v } });
+}
+
+/**
+ * Of these people, the ones the organisation's two-step rule lets in. For alerts, which have no request to check:
+ * the network rule can't be told from here, so it isn't applied.
+ */
+export async function meetingTwoStep(firmId: string, userIds: string[]): Promise<Set<string>> {
+  if (userIds.length === 0 || !(await getOrgPolicy(firmId)).requireMfa) return new Set(userIds);
+  const db = await getDb();
+  const rows = await db.select({ id: schema.workspaceUsers.id }).from(schema.workspaceUsers).where(and(inArray(schema.workspaceUsers.id, userIds), eq(schema.workspaceUsers.mfaEnabled, true)));
+  return new Set(rows.map((r) => r.id));
+}
+
+/** Of these organisations, the ones whose two-step rule keeps this person out. */
+export async function firmsWantingTwoStep(userId: string, firmIds: Iterable<string>): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (const firmId of new Set(firmIds)) if (!(await meetingTwoStep(firmId, [userId])).has(userId)) out.add(firmId);
+  return out;
 }
 
 /** Guard hook: returns a 403 response when the organisation's policy blocks this request. */
