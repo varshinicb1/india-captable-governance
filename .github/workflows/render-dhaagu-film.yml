@@ -66,7 +66,7 @@ jobs:
           /tmp/blender-4.2.5-linux-x64/blender -b -P design/mascot/film/film.py -- \
             --shot ${{ matrix.slice.shot }} --range ${{ matrix.slice.range }} \
             --out "$PWD/frames/${{ matrix.slice.shot }}/" --size $SIZE --samples $SAMPLES > render.log 2>&1 || (tail -50 render.log; exit 1)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.pick.outputs.go == '1'
         with:
           name: frames-${{ matrix.slice.shot }}-${{ matrix.slice.range }}
