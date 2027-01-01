@@ -107,7 +107,7 @@ jobs:
             [ "$RUNNER_OS" = "macOS" ] && EXTRA+=("-c.mac.identity=-" "-c.mac.hardenedRuntime=false") && echo "macOS: ad-hoc signing (no Developer ID yet)"
           fi
           npx electron-builder --publish never "${EXTRA[@]}"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ runner.os }}
           retention-days: 7
